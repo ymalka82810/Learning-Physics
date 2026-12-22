@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { findSubtopic } from '../../content/topics'
-import { useSession } from '../account/session'
 import { InquiryPage } from '../messages/InquiryPage'
 import { InquiryList } from '../messages/MessagesPage'
 import { mastery } from '../practice/mastery'
 import { errorText } from '../shared/errors'
 import type { Inquiry, Role } from '../shared/types'
-import { createClass, loadClasses, loadRoles, loadStudents, replaceCode, setRole, type ClassInfo, type Student } from './data'
+import { createClass, loadClasses, loadStudents, replaceCode, type ClassInfo, type Student } from './data'
 
 export function AdminPage(props: { role: Role; inbox: Inquiry[] | null; tab?: string; item?: string }) {
   const { role, inbox, tab = 'inbox', item } = props
@@ -15,7 +14,7 @@ export function AdminPage(props: { role: Role; inbox: Inquiry[] | null; tab?: st
   const tabs = [
     ['inbox', 'תיבת פניות'],
     ['progress', 'התקדמות הכיתה'],
-    ...(role.role === 'head' ? [['classes', 'כיתות'], ['roles', 'הרשאות']] : []),
+    ...(role.role === 'head' ? [['classes', 'כיתות']] : []),
   ] as [string, string][]
   return (
     <>
@@ -30,7 +29,6 @@ export function AdminPage(props: { role: Role; inbox: Inquiry[] | null; tab?: st
       {tab === 'inbox' && <Inbox inbox={inbox} />}
       {tab === 'progress' && <ClassProgress role={role} />}
       {tab === 'classes' && role.role === 'head' && <Classes />}
-      {tab === 'roles' && role.role === 'head' && <Roles role={role} />}
     </>
   )
 }
@@ -142,21 +140,10 @@ function Classes() {
   return (
     <>
       {error && <p className="feedback wrong">{error}</p>}
-      <ul className="list">
-        {data?.map((c) => (
-          <li key={c.id} className="row">
-            <span>
-              <strong>{c.name}</strong>
-              <small>
-                קוד הצטרפות: <code dir="ltr">{c.codes.join(', ') || 'אין'}</code>
-              </small>
-            </span>
-            <button className="button small" onClick={() => run(() => replaceCode(c))}>
-              החלפת קוד
-            </button>
-          </li>
-        ))}
-      </ul>
+      {data?.length === 0 && <p>כותבים שם לכיתה, ומקבלים קישור הזמנה לשליחה לתלמידים.</p>}
+      {data?.map((c) => (
+        <ClassCard key={c.id} info={c} onReplace={() => run(() => replaceCode(c))} />
+      ))}
       <form className="card" onSubmit={submit}>
         <label>
           שם כיתה חדשה
@@ -170,49 +157,39 @@ function Classes() {
   )
 }
 
-function Roles({ role }: { role: Role }) {
-  const { user } = useSession()
-  const { data, error, run } = useLoaded(async () => {
-    const [people, roles, classes] = await Promise.all([loadStudents(role), loadRoles(), loadClasses()])
-    return { people, roles, classes }
-  })
+function ClassCard({ info, onReplace }: { info: ClassInfo; onReplace: () => void }) {
+  const [copied, setCopied] = useState(false)
+  const code = info.codes[0]
+  const link = `${window.location.href.split('#')[0]}#/join/${code}`
+
+  async function share() {
+    // בטלפון נפתח חלון השיתוף. במחשב הקישור מועתק.
+    if (navigator.share) {
+      await navigator.share({ title: `הצטרפות לכיתה ${info.name}`, url: link }).catch(() => {})
+      return
+    }
+    await navigator.clipboard.writeText(link)
+    setCopied(true)
+  }
+
   return (
-    <>
-      <p className="muted">מנהל ראשי רואה את כל הכיתות וממנה מנהלים. מנהל כיתה רואה רק את הכיתה שלו.</p>
-      {error && <p className="feedback wrong">{error}</p>}
-      <ul className="list">
-        {data?.people.map((p) => {
-          const current = data.roles[p.uid]
-          const value = !current ? '' : current.role === 'head' ? 'head' : current.classId
-          return (
-            <li key={p.uid} className="row">
-              <span>
-                <strong>{p.name}</strong>
-                <small dir="ltr">{p.email}</small>
-              </span>
-              <select
-                aria-label={`תפקיד של ${p.name}`}
-                disabled={p.uid === user.uid}
-                value={value}
-                onChange={(e) => {
-                  const next = e.target.value
-                  void run(() =>
-                    setRole(p.uid, next === '' ? null : next === 'head' ? { role: 'head' } : { role: 'class', classId: next }),
-                  )
-                }}
-              >
-                <option value="">תלמיד</option>
-                {data.classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    מנהל כיתה: {c.name}
-                  </option>
-                ))}
-                <option value="head">מנהל ראשי</option>
-              </select>
-            </li>
-          )
-        })}
-      </ul>
-    </>
+    <div className="card">
+      <strong>{info.name}</strong>
+      {code && (
+        <p className="muted">
+          קוד הכיתה: <code dir="ltr">{code}</code>
+        </p>
+      )}
+      <div className="actions">
+        {code && (
+          <button className="button primary" onClick={() => share().catch(console.error)}>
+            {copied ? 'הקישור הועתק' : 'שליחת קישור הזמנה'}
+          </button>
+        )}
+        <button className="button quiet" onClick={onReplace}>
+          ביטול הקישור ויצירת חדש
+        </button>
+      </div>
+    </div>
   )
 }

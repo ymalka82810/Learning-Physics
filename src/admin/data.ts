@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore'
 import { db } from '../shared/firebase'
 import type { Profile, Role } from '../shared/types'
 
@@ -31,11 +31,6 @@ export async function loadClasses(): Promise<ClassInfo[]> {
   }))
 }
 
-export async function loadRoles(): Promise<Record<string, Role>> {
-  const roles = await getDocs(collection(db, 'roles'))
-  return Object.fromEntries(roles.docs.map((r) => [r.id, r.data() as Role]))
-}
-
 /** בלי אותיות וספרות שקל להתבלבל ביניהן, כמו O ו־0 */
 function newCode() {
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -56,9 +51,4 @@ export async function replaceCode(info: ClassInfo) {
   batch.set(doc(db, 'classCodes', newCode()), { classId: info.id, className: info.name })
   for (const code of info.codes) batch.delete(doc(db, 'classCodes', code))
   await batch.commit()
-}
-
-export async function setRole(uid: string, role: Role | null) {
-  if (role) await setDoc(doc(db, 'roles', uid), role)
-  else await deleteDoc(doc(db, 'roles', uid))
 }

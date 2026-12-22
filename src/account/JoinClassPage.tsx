@@ -1,15 +1,17 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { errorText } from '../shared/errors'
+import { go } from '../shared/router'
 import { joinClass } from './classes'
 import { useSession } from './session'
 
-export function JoinClassPage() {
+/** invite הוא הקוד שהגיע בקישור הזמנה. איתו ההצטרפות קורית לבד. */
+export function JoinClassPage({ invite }: { invite?: string }) {
   const { profile } = useSession()
   return (
     <>
       <h1>שלום, {profile.name.split(' ')[0]}</h1>
-      <p>כדי להתחיל, כתבו את קוד הכיתה שקיבלתם. עושים את זה פעם אחת.</p>
-      <JoinClassForm />
+      <p>כדי להתחיל, פתחו את קישור ההזמנה לכיתה, או כתבו כאן את הקוד שקיבלתם. עושים את זה פעם אחת.</p>
+      <JoinClassForm key={invite} invite={invite} />
       <p>
         <a href="#/account">לחשבון שלי</a>
       </p>
@@ -17,22 +19,33 @@ export function JoinClassPage() {
   )
 }
 
-export function JoinClassForm() {
+export function JoinClassForm({ invite = '' }: { invite?: string }) {
   const { user } = useSession()
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(invite)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
+  async function join() {
     setBusy(true)
     setError(null)
     try {
-      if (!(await joinClass(user.uid, code))) setError('אין כיתה עם הקוד הזה. בדקו את הקוד ונסו שוב.')
+      if (await joinClass(user.uid, code)) {
+        if (invite) go('')
+      } else setError('אין כיתה עם הקוד הזה. בדקו את הקוד ונסו שוב.')
     } catch (e) {
       setError(errorText(e))
     }
     setBusy(false)
+  }
+
+  // פעם אחת, כשמגיעים מקישור הזמנה
+  useEffect(() => {
+    if (invite) void join()
+  }, [])
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    void join()
   }
 
   return (

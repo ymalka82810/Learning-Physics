@@ -4,7 +4,7 @@ import { mastery } from '../practice/mastery'
 import { DIFFICULTY_NAMES, type Difficulty } from '../questions/types'
 
 export function HomePage({ unseen, waiting }: { unseen: number; waiting: number }) {
-  const { profile } = useSession()
+  const { profile, role } = useSession()
   const last = profile.lastPractice
   const found = last && findSubtopic(last.subtopicId)
   const firstOpen = topics.flatMap((t) => t.subtopics).find((s) => s.templates.length > 0)
@@ -29,6 +29,11 @@ export function HomePage({ unseen, waiting }: { unseen: number; waiting: number 
       {waiting > 0 && (
         <a className="notice" href="#/admin">
           {waiting === 1 ? 'פנייה חדשה מחכה למענה' : `${waiting} פניות חדשות מחכות למענה`}
+        </a>
+      )}
+      {role?.role === 'head' && (
+        <a className="notice" href="#/admin/classes">
+          הכיתות שלי: פתיחת כיתה והזמנת תלמידים
         </a>
       )}
       <h2>ההתקדמות שלי</h2>
