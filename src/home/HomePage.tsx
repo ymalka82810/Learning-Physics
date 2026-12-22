@@ -1,29 +1,27 @@
-import { findSubtopic, topics } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/ClassPage'
 import { gameState } from '../game/rules'
-import { nextSubtopic } from '../practice/round'
-import { DIFFICULTY_NAMES, type Difficulty } from '../questions/types'
+import { StoryMap } from '../story/StoryMap'
+import { currentMission, missions } from '../story/story'
 
+/** מסך הבית הוא הסיפור: המשימה הבאה, ומתחתיה המפה. */
 export function HomePage({ unseen, waiting }: { unseen: number; waiting: number }) {
   const { profile, role } = useSession()
-  const last = profile.lastPractice
-  const found = last && findSubtopic(last.subtopicId)
-  const firstOpen = topics.flatMap((t) => t.subtopics).find((s) => s.templates.length > 0)
-  const next = found && nextSubtopic(profile.progress, found.subtopic.id)
-  const target = found ? `practice/${found.subtopic.id}/${last.difficulty}` : `practice/${firstOpen?.id ?? ''}`
-
+  const mission = currentMission(profile.progress)
+  const first = mission === missions[0]
   return (
     <>
       <h1>שלום, {profile.name.split(' ')[0]}</h1>
-      <a className="continue" href={`#/${target}`}>
-        <strong>{found ? 'להמשיך מאיפה שעצרתי' : 'להתחיל לתרגל'}</strong>
-        <span>
-          {found
-            ? `${found.topic.title}: ${found.subtopic.title}, רמה ${DIFFICULTY_NAMES[last.difficulty as Difficulty]}`
-            : firstOpen?.title}
-        </span>
-      </a>
+      {mission ? (
+        <a className="continue" href={`#/story/${mission.subtopicId}`}>
+          <strong>{first ? 'להתחיל את הסיפור' : 'להמשיך בסיפור'}</strong>
+          <span>
+            משימה {missions.indexOf(mission) + 1} מתוך {missions.length}: {mission.title}
+          </span>
+        </a>
+      ) : (
+        <p className="ask">סיימתם את הסיפור, והכפר ניצל! ההמשך בדרך. בינתיים אפשר לאסוף את הכוכבים שנשארו.</p>
+      )}
       {unseen > 0 && (
         <a className="notice" href="#/messages">
           {unseen === 1 ? 'קיבלת תשובה לפנייה שלך' : `קיבלת תשובות ל־${unseen} פניות`}
@@ -39,25 +37,8 @@ export function HomePage({ unseen, waiting }: { unseen: number; waiting: number 
           הכיתות שלי: פתיחת כיתה והזמנת תלמידים
         </a>
       )}
-      <h2>הנקודות שלי</h2>
       <LevelCard game={gameState(profile.progress)} />
-      <a className="button" href="#/class">
-        הסקינים והכיתה
-      </a>
-      {next && (
-        <>
-          <h2>הנושא הבא</h2>
-          <div className="list">
-            <a className="row" href={`#/practice/${next.id}`}>
-              <strong>{next.title}</strong>
-              <small>להתחיל מההסבר</small>
-            </a>
-          </div>
-        </>
-      )}
-      <p className="muted">
-        בקרוב: <a href="#/story">סטורי מוד</a>, מסע דרך כל הנושאים.
-      </p>
+      <StoryMap />
     </>
   )
 }

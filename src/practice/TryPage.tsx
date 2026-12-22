@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { topics } from '../../content/topics'
-import { nextQuestion } from '../questions/engine'
+import { findSubtopic } from '../../content/topics'
+import { missionQuestion, missions, missionTemplate } from '../story/story'
 import { QuestionCard } from './QuestionCard'
 import { NEW_ATTEMPT } from './round'
 
 const NO_SKINS = {}
-const subtopic = topics[0]!.subtopics.find((s) => s.templates.some((t) => t.scene))!
+const mission = missions[0]!
+const { subtopic } = findSubtopic(mission.subtopicId)!
 
-/** שאלה לניסיון, בלי חשבון ובלי כיתה. שום דבר לא נשמר. back הוא המסך שממנו באו, כדי לא לאבד קישור הזמנה. */
+/** המשימה הראשונה בסיפור, לניסיון, בלי חשבון ובלי כיתה. שום דבר לא נשמר. back הוא המסך שממנו באו, כדי לא לאבד קישור הזמנה. */
 export function TryPage({ back }: { back: string }) {
-  const [question] = useState(() => nextQuestion(subtopic, 'easy')!)
+  const [question] = useState(() => missionQuestion(missionTemplate(mission, false)))
   const [attempt, setAttempt] = useState(NEW_ATTEMPT)
   return (
     <div className="app">
@@ -17,7 +18,10 @@ export function TryPage({ back }: { back: string }) {
         <p className="crumb">
           <a href={`#/${back}`}>חזרה</a>
         </p>
-        <h1>שאלה לניסיון</h1>
+        <h1>{mission.title}</h1>
+        {mission.event.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
         <QuestionCard
           guest
           question={question}
@@ -28,9 +32,9 @@ export function TryPage({ back }: { back: string }) {
           onFinish={() => {}}
           after={
             <>
-              <p>אהבתם? יש עוד הרבה שאלות, ועל כל תשובה נכונה מקבלים נקודות.</p>
+              <p>הסיפור רק מתחיל. נכנסים, ויוצאים עם השיירה לדרך.</p>
               <a className="button primary" href={`#/${back}`}>
-                להמשיך לאתר
+                להמשיך בסיפור
               </a>
             </>
           }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterRound, isHalf, nextSubtopic } from '../src/practice/round'
+import { afterRound, isHalf } from '../src/practice/round'
 
 describe('סבב', () => {
   it('ניסיון שני או רמז שווים חצי', () => {
@@ -18,13 +18,5 @@ describe('סבב', () => {
   })
   it('אחרי הנושא האחרון אין לאן להתקדם', () => {
     expect(afterRound('newton-9', 'hard', 5)).toBeNull()
-  })
-})
-
-describe('הנושא הבא', () => {
-  it('הראשון שעוד לא התחילו, בלי הנושא שכבר מוצג', () => {
-    const started = { answered: 1, correct: 0, recent: '0' }
-    expect(nextSubtopic({}, 'velocity-1')?.id).toBe('velocity-2')
-    expect(nextSubtopic({ 'velocity-1': started, 'velocity-2': started })?.id).toBe('velocity-3')
   })
 })

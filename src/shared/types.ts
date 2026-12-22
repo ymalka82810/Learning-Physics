@@ -18,6 +18,8 @@ export interface SubtopicProgress {
   /** רצף הניצחונות הנוכחי, והארוך ביותר עד היום */
   streak?: number
   bestStreak?: number
+  /** כוכבים במשימה של תת הנושא בסטורי מוד. חסר אצל מי שעוד לא סיים אותה */
+  stars?: number
 }
 
 export interface Profile {
