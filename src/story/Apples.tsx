@@ -31,6 +31,8 @@ export function AppleShape({ place, full, className }: { place: number; full: bo
         </clipPath>
         {/* השפה התחתונה של השקע תופסת אור */}
         <path d={BODY + LEAF} transform="translate(0.5 1.1)" fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="1.2" />
+        {/* תחתית אטומה בצבע שמתחת, כדי שהשפה הלבנה של השלב לא תחתוך את השקע */}
+        <path className="mould-base" d={BODY + LEAF} />
         {/* השקע חצי שקוף, ולכן הוא נראה חצוב בצבע שמתחתיו. הדופן העליונה מטילה פנימה צל בשלוש מדרגות */}
         <g clipPath={`url(#${id})`}>
           <path d="M-15-15h30v30h-30z" fillOpacity="0.3" />
@@ -69,7 +71,7 @@ export function Apple({ place = 1, full = true }: { place?: number; full?: boole
 }
 
 /** המקום של כל תפוח בקשת. האמצעי גדול, ומצויר אחרון כדי שיהיה מקדימה */
-const PLACES = ['translate(18 23) rotate(-10)', 'translate(40 19) scale(1.3)', 'translate(62 23) rotate(10)']
+const PLACES = ['translate(12.5 23) rotate(-10)', 'translate(40 19) scale(1.3)', 'translate(67.5 23) rotate(10)']
 
 /** שלושה תפוחים מעל סרט שהוא סרגל מדידה. */
 export function Apples({ count }: { count: number }) {

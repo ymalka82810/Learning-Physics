@@ -44,6 +44,7 @@
 .map .node[data-state='done'] .number { translate: 0 -17px; }
 .map .node[data-state='current'] { width: 88px; height: 88px; font-size: 2.1rem; }
 .map .node .apples { position: absolute; bottom: -8px; left: 50%; translate: -50% 0; }
+.map .node { --apple-base: var(--stage); }
 .map .node .apples svg { width: 76px; }
 .map .node .ribbon, .map .node .tail { stroke: #fff; stroke-width: 1.2; }
 .map .node > .extra, .map .node > .lock { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); overflow: visible; stroke: #23200f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
