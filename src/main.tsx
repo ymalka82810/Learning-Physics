@@ -9,11 +9,13 @@ import './app.css'
 import { preloadSkins } from './engine/vehicles'
 import { startFocus } from './focus/focus'
 import { startSplash } from './nerdy/splash'
+import { startGravity } from './shared/gravity'
 import { startRouter } from './shared/router'
 import { startTheme } from './shared/theme'
 
 startRouter()
 startTheme()
+startGravity()
 startFocus()
 startSplash()
 // אחרי שהמסך הראשון כבר על המסך, כדי לא לעכב אותו

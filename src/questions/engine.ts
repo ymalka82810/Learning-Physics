@@ -1,5 +1,6 @@
+import { G, G_OPTIONS, setG } from '../physics/dynamics'
 import { createRng, newSeed } from './random'
-import type { Difficulty, Question, Subtopic, Template } from './types'
+import type { Difficulty, Numbers, Question, Subtopic, Template } from './types'
 
 export function buildQuestion(source: Template, seed: number): Question {
   const n = source.numbers(createRng(seed))
@@ -19,7 +20,18 @@ export function buildQuestion(source: Template, seed: number): Question {
       .filter((m, i, all) => !isClose(m.value, answer) && !all.slice(0, i).some((earlier) => isClose(m.value, earlier.value)))
       .map((m) => ({ ...m, explain: groupDigits(m.explain) })),
     scene: source.scene?.(n),
+    otherG: otherGravities(source, n),
   }
+}
+
+function otherGravities(source: Template, n: Numbers) {
+  const chosen = G
+  const found = G_OPTIONS.filter((g) => g !== chosen).map((g) => {
+    setG(g)
+    return { g: g as number, value: source.answer(n) }
+  })
+  setG(chosen)
+  return found
 }
 
 /** שאלה חדשה ברמת הקושי שנבחרה. מנסה לא לחזור על אותם מספרים פעמיים ברצף. */
@@ -55,15 +67,23 @@ export type Verdict = { correct: true } | { correct: false; explain: string | nu
 export function checkAnswer(question: Question, value: number): Verdict {
   if (isClose(value, question.answer)) return { correct: true }
   const known = question.mistakes.find((m) => isClose(value, m.value))
-  return { correct: false, explain: known?.explain ?? null }
+  if (known) return { correct: false, explain: known.explain }
+  const other = question.otherG.find((o) => isClose(value, o.value))
+  return {
+    correct: false,
+    explain: other ? `זו התוצאה עם g = ${other.g}. בהגדרות בחרתם g = ${G}, ולכן מחשבים איתו.` : null,
+  }
 }
 
 /** "שנייה אחת" או "3 שניות", לתוך משפט */
 export const seconds = (n: number) => (n === 1 ? 'שנייה אחת' : `${formatNumber(n)} שניות`)
 
+/** שאריות של חישוב בינארי, כמו 29.049999999999997, מקוצרות */
+const trimNoise = (text: string) => text.replace(/\d+\.\d{7,}/g, (digits) => String(Number(Number(digits).toFixed(4))))
+
 /** פסיק אחרי כל שלוש ספרות, בכל מספר שבטקסט: 5400 הופך ל־5,400. ספרות שאחרי הנקודה לא משתנות. */
 export const groupDigits = (text: string) =>
-  text.replace(/(?<![\d.,])\d{4,}/g, (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ','))
+  trimNoise(text).replace(/(?<![\d.,])\d{4,}/g, (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ','))
 
 export function formatNumber(value: number, digits = 2) {
   const rounded = Number(value.toFixed(digits))

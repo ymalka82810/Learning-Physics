@@ -50,7 +50,7 @@ export const inclinedPlane: Subtopic = {
     symbols: [
       { sign: 'θ', meaning: 'זווית המדרון (קוראים לה ״תטא״)', unit: 'מעלות' },
       { sign: 'F', meaning: 'הכוח במורד המדרון', unit: 'ניוטון' },
-      { sign: 'g', meaning: 'תאוצת הכובד, 10 בשאלות כאן', unit: 'מטר לשנייה בריבוע' },
+      { sign: 'g', meaning: 'תאוצת הכובד. בוחרים את הערך בהגדרות', unit: 'מטר לשנייה בריבוע' },
       { sign: 'μ', meaning: 'מקדם החיכוך, בלי יחידות', unit: '' },
       { sign: 'a', meaning: 'התאוצה במורד המדרון', unit: 'מטר לשנייה בריבוע' },
     ],
@@ -65,7 +65,7 @@ export const inclinedPlane: Subtopic = {
         m: { name: 'המסה', unit: 'ק״ג', min: 1, max: 50, step: 1, start: 10 },
       },
       result: { name: 'הכוח במורד המדרון', unit: 'ניוטון', value: (n) => weight(n.m) * sine(n.q) },
-      math: (n) => `F = ${n.m} · 10 · ${f(sine(n.q))} = ${f(weight(n.m) * sine(n.q))} N`,
+      math: (n) => `F = ${n.m} · ${G} · ${f(sine(n.q))} = ${f(weight(n.m) * sine(n.q))} N`,
     }),
   },
   templates: [
@@ -74,11 +74,11 @@ export const inclinedPlane: Subtopic = {
       difficulty: 'easy',
       numbers: (rng) => ({ ...slope(rng), mass: int(rng, 20, 90, 5) }),
       text: (n) =>
-        `ילדה עם מזחלת, ${n.mass} ק״ג יחד, מחליקה במדרון שלג חלק בזווית ${n.angle} מעלות. מה התאוצה שלה? (g = 10, sin ${n.angle}° = ${n.sin})`,
+        `ילדה עם מזחלת, ${n.mass} ק״ג יחד, מחליקה במדרון שלג חלק בזווית ${n.angle} מעלות. מה התאוצה שלה? (g = ${G}, sin ${n.angle}° = ${n.sin})`,
       unit: 'מטר לשנייה בריבוע',
       answer: (n) => slopeAcceleration({ sin: n.sin, cos: n.cos }),
       hint: () => 'אין חיכוך. שימו לב שהמסה מצטמצמת, ואין בה צורך.',
-      solution: (n) => [{ text: 'במדרון חלק התאוצה תלויה רק בזווית.', math: `a = 10 · ${n.sin} = ${f(G * n.sin)} m/s²` }],
+      solution: (n) => [{ text: 'במדרון חלק התאוצה תלויה רק בזווית.', math: `a = ${G} · ${n.sin} = ${f(G * n.sin)} m/s²` }],
       mistakes: (n) => [
         { value: G, explain: 'זו התאוצה בנפילה חופשית. במדרון רק חלק מהמשקל מושך למטה.' },
         { value: along(n), explain: 'זה הכוח במורד המדרון. חלקו אותו במסה.' },
@@ -91,12 +91,12 @@ export const inclinedPlane: Subtopic = {
       difficulty: 'medium',
       numbers: (rng) => ({ ...slope(rng), mass: int(rng, 10, 80, 5) }),
       text: (n) =>
-        `פורקים מקרר של ${n.mass} ק״ג ממשאית, על רמפה חלקה בזווית ${n.angle} מעלות. באיזה כוח לאורך הרמפה צריך להחזיק אותו כדי שלא יחליק? (g = 10, sin ${n.angle}° = ${n.sin})`,
+        `פורקים מקרר של ${n.mass} ק״ג ממשאית, על רמפה חלקה בזווית ${n.angle} מעלות. באיזה כוח לאורך הרמפה צריך להחזיק אותו כדי שלא יחליק? (g = ${G}, sin ${n.angle}° = ${n.sin})`,
       unit: 'ניוטון',
       answer: along,
       hint: () => 'כדי שהמקרר יעמוד במקום, צריך להחזיק בדיוק נגד החלק של המשקל שמושך במורד.',
       solution: (n) => [
-        { text: 'המשקל.', math: `W = ${n.mass} · 10 = ${weight(n.mass)} N` },
+        { text: 'המשקל.', math: `W = ${n.mass} · ${G} = ${weight(n.mass)} N` },
         { text: 'החלק שמושך במורד הרמפה.', math: `F = ${weight(n.mass)} · ${n.sin} = ${f(along(n))} N` },
       ],
       mistakes: (n) => [
@@ -118,13 +118,13 @@ export const inclinedPlane: Subtopic = {
         mass: int(rng, 5, 60, 5),
       }),
       text: (n) =>
-        `ארגז של ${n.mass} ק״ג השתחרר ומחליק במורד רמפה בזווית ${n.angle} מעלות. מקדם החיכוך הוא ${n.mu}. מה התאוצה שלו? (g = 10, sin ${n.angle}° = ${n.sin}, cos ${n.angle}° = ${n.cos})`,
+        `ארגז של ${n.mass} ק״ג השתחרר ומחליק במורד רמפה בזווית ${n.angle} מעלות. מקדם החיכוך הוא ${n.mu}. מה התאוצה שלו? (g = ${G}, sin ${n.angle}° = ${n.sin}, cos ${n.angle}° = ${n.cos})`,
       unit: 'מטר לשנייה בריבוע',
       answer: (n) => slopeAcceleration({ sin: n.sin, cos: n.cos, coefficient: n.mu }),
       hint: () => 'במורד מושך החלק עם הסינוס, והחיכוך מתנגד. במדרון הנורמל קטן מהמשקל, ולכן מופיע בו הקוסינוס.',
       solution: (n) => [
-        { text: 'מה שמושך במורד, לכל קילוגרם.', math: `10 · ${n.sin} = ${f(G * n.sin)} m/s²` },
-        { text: 'מה שהחיכוך מוריד, לכל קילוגרם.', math: `${n.mu} · 10 · ${n.cos} = ${f(n.mu * G * n.cos)} m/s²` },
+        { text: 'מה שמושך במורד, לכל קילוגרם.', math: `${G} · ${n.sin} = ${f(G * n.sin)} m/s²` },
+        { text: 'מה שהחיכוך מוריד, לכל קילוגרם.', math: `${n.mu} · ${G} · ${n.cos} = ${f(n.mu * G * n.cos)} m/s²` },
         {
           text: 'מחסרים. המסה הצטמצמה.',
           math: `a = ${f(G * n.sin)} − ${f(n.mu * G * n.cos)} = ${f(slopeAcceleration({ sin: n.sin, cos: n.cos, coefficient: n.mu }))} m/s²`,

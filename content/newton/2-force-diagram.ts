@@ -50,7 +50,7 @@ export const forceDiagram: Subtopic = {
     symbols: [
       { sign: 'W', meaning: 'המשקל', unit: 'ניוטון' },
       { sign: 'm', meaning: 'המסה', unit: 'קילוגרם' },
-      { sign: 'g', meaning: 'תאוצת הכובד. בשאלות כאן היא 10', unit: 'מטר לשנייה בריבוע' },
+      { sign: 'g', meaning: 'תאוצת הכובד. בוחרים את הערך בהגדרות', unit: 'מטר לשנייה בריבוע' },
       { sign: 'N', meaning: 'הנורמל, הכוח שבו הרצפה דוחפת בחזרה', unit: 'ניוטון' },
       { sign: 'F↑, F↓', meaning: 'כוחות נוספים, למעלה או למטה', unit: 'ניוטון' },
     ],
@@ -66,7 +66,7 @@ export const forceDiagram: Subtopic = {
         d: { name: 'נשענים בכוח', unit: 'ניוטון', min: 0, max: 100, step: 10, start: 0 },
       },
       result: { name: 'הנורמל', unit: 'ניוטון', value: (n) => weight(n.m) + n.d - n.u },
-      math: (n) => `N = ${n.m} · 10 + ${n.d} − ${n.u} = ${weight(n.m) + n.d - n.u} N`,
+      math: (n) => `N = ${n.m} · ${G} + ${n.d} − ${n.u} = ${weight(n.m) + n.d - n.u} N`,
     }),
   },
   templates: [
@@ -120,12 +120,12 @@ export const forceDiagram: Subtopic = {
         return { mass, up: int(rng, 20, mass * G - 20, 10) }
       },
       text: (n) =>
-        `מזוודה של ${n.mass} ק״ג עומדת על הרצפה. אתם מושכים את הידית למעלה בכוח של ${n.up} ניוטון, והיא עדיין לא מתרוממת. באיזה כוח הרצפה דוחפת אותה למעלה? (g = 10)`,
+        `מזוודה של ${n.mass} ק״ג עומדת על הרצפה. אתם מושכים את הידית למעלה בכוח של ${n.up} ניוטון, והיא עדיין לא מתרוממת. באיזה כוח הרצפה דוחפת אותה למעלה? (g = ${G})`,
       unit: 'ניוטון',
       answer: (n) => weight(n.mass) - n.up,
       hint: () => 'המזוודה לא זזה, ולכן הכוחות למעלה שווים יחד למשקל. אתם כבר מחזיקים חלק ממנו.',
       solution: (n) => [
-        { text: 'מחשבים את המשקל.', math: `W = ${n.mass} · 10 = ${weight(n.mass)} N` },
+        { text: 'מחשבים את המשקל.', math: `W = ${n.mass} · ${G} = ${weight(n.mass)} N` },
         { text: 'הרצפה מחזיקה את מה שנשאר.', math: `N = ${weight(n.mass)} − ${n.up} = ${weight(n.mass) - n.up} N` },
       ],
       mistakes: (n) => [
@@ -155,12 +155,12 @@ export const forceDiagram: Subtopic = {
         return { mass, up: int(rng, 30, 100, 10), down: int(rng, 20, 90, 10) }
       },
       text: (n) =>
-        `ארגז של ${n.mass} ק״ג נמצא על רצפת משאית. עובד אחד נשען עליו בכוח של ${n.down} ניוטון כלפי מטה, ועובדת אחרת מושכת אותו בחבל כלפי מעלה בכוח של ${n.up} ניוטון. הארגז לא זז. מה הנורמל שמפעילה הרצפה? (g = 10)`,
+        `ארגז של ${n.mass} ק״ג נמצא על רצפת משאית. עובד אחד נשען עליו בכוח של ${n.down} ניוטון כלפי מטה, ועובדת אחרת מושכת אותו בחבל כלפי מעלה בכוח של ${n.up} ניוטון. הארגז לא זז. מה הנורמל שמפעילה הרצפה? (g = ${G})`,
       unit: 'ניוטון',
       answer: (n) => weight(n.mass) + n.down - n.up,
       hint: () => 'רשמו מה דוחף למטה ומה דוחף למעלה. שני הצדדים שווים.',
       solution: (n) => [
-        { text: 'כל מה שדוחף למטה: המשקל וההישענות.', math: `${n.mass} · 10 + ${n.down} = ${weight(n.mass) + n.down} N` },
+        { text: 'כל מה שדוחף למטה: המשקל וההישענות.', math: `${n.mass} · ${G} + ${n.down} = ${weight(n.mass) + n.down} N` },
         {
           text: 'למעלה עוזר החבל, והרצפה משלימה את השאר.',
           math: `N = ${weight(n.mass) + n.down} − ${n.up} = ${weight(n.mass) + n.down - n.up} N`,

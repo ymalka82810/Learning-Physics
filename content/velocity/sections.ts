@@ -12,6 +12,7 @@ export const reactionSections: NonNullable<Parameters<typeof mission<Reaction>>[
   parts: [
     {
       ask: () => 'כמה מטרים תעבור המשאית בזמן התגובה, לפני שהבלם נלחץ?',
+      found: (n) => ({ text: 'הדרך בזמן התגובה:', math: `Δx₁ = ${f(n.v * n.reaction)} m` }),
       weight: 1,
       unit: 'מטר',
       answer: (n) => n.v * n.reaction,
@@ -21,6 +22,7 @@ export const reactionSections: NonNullable<Parameters<typeof mission<Reaction>>[
     },
     {
       ask: () => 'כמה זמן נמשכת הבלימה עצמה, מהלחיצה על הבלם ועד העצירה?',
+      found: (n) => ({ text: 'זמן הבלימה:', math: `t = ${f(n.v / n.a)} s` }),
       weight: 1,
       unit: 'שניות',
       answer: (n) => n.v / n.a,
@@ -30,6 +32,7 @@ export const reactionSections: NonNullable<Parameters<typeof mission<Reaction>>[
     },
     {
       ask: () => 'איזו דרך תעבור המשאית בזמן הבלימה בלבד?',
+      found: (n) => ({ text: 'הדרך בזמן הבלימה:', math: `Δx₂ = ${f(brakingDistance(n.v, n.a))} m` }),
       weight: 2,
       unit: 'מטר',
       answer: (n) => brakingDistance(n.v, n.a),
@@ -40,6 +43,7 @@ export const reactionSections: NonNullable<Parameters<typeof mission<Reaction>>[
     {
       ask: (n) =>
         `שאלה הפוכה: משאית אחרת, שבולמת באותה עוצמה, השאירה סימני בלימה באורך ${f(4 * brakingDistance(n.v, n.a))} מטר, פי 4 משל המשאית שלנו. באיזו מהירות היא נסעה כשהתחילה לבלום?`,
+      found: (n) => ({ text: 'בדרך בלימה פי 4, המהירות היא פי 2:', math: `v = ${2 * n.v} m/s` }),
       weight: 3,
       unit: 'מטר לשנייה',
       answer: (n) => 2 * n.v,
@@ -52,6 +56,7 @@ export const reactionSections: NonNullable<Parameters<typeof mission<Reaction>>[
     },
     {
       ask: () => 'ובחזרה למשאית שלנו: מה כל הדרך עד העצירה, מהרגע שהנהגת ראתה את הילד?',
+      found: (n) => ({ text: 'כל דרך העצירה:', math: `Δx = ${f(total(n))} m` }),
       weight: 2,
       unit: 'מטר',
       answer: total,

@@ -1,10 +1,10 @@
-import { G } from './dynamics'
+import { clean, G } from './dynamics'
 
 /** נפילה ממנוחה: כמה מטרים עוברים בזמן נתון */
-export const fallDistance = (time: number) => (G * time * time) / 2
+export const fallDistance = (time: number) => clean((G * time * time) / 2)
 
 /** כמה זמן נמשכת נפילה ממנוחה מגובה נתון. גם גוף שנזרק אופקית נופל באותו זמן */
-export const fallTime = (height: number) => Math.sqrt((2 * height) / G)
+export const fallTime = (height: number) => clean(Math.sqrt((2 * height) / G))
 
 /** המהירות בסוף נפילה ממנוחה */
 export const fallSpeed = (height: number) => Math.sqrt(2 * G * height)

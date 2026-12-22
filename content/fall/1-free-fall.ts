@@ -23,7 +23,7 @@ export const freeFall: Subtopic = {
       { math: 'v² = 2 · g · h', text: 'המהירות אחרי נפילה של h, כשהזמן לא נתון' },
     ],
     symbols: [
-      { sign: 'g', meaning: 'תאוצת הכובד, 10 בשאלות כאן', unit: 'מטר לשנייה בריבוע' },
+      { sign: 'g', meaning: 'תאוצת הכובד. בוחרים את הערך בהגדרות', unit: 'מטר לשנייה בריבוע' },
       { sign: 'h', meaning: 'הגובה שממנו נופלים', unit: 'מטר' },
       { sign: 't', meaning: 'זמן הנפילה', unit: 'שניות' },
       { sign: 'v', meaning: 'המהירות', unit: 'מטר לשנייה' },
@@ -36,7 +36,7 @@ export const freeFall: Subtopic = {
     explore: explorer({
       inputs: { t: { name: 'זמן הנפילה', unit: 'שניות', min: 0, max: 6, step: 0.5, start: 2 } },
       result: { name: 'הגובה', unit: 'מטר', value: (n) => fallDistance(n.t) },
-      math: (n) => `h = (10 · ${n.t}²) / 2 = ${f(fallDistance(n.t))} m`,
+      math: (n) => `h = (${G} · ${n.t}²) / 2 = ${f(fallDistance(n.t))} m`,
     }),
   },
   templates: [
@@ -45,11 +45,11 @@ export const freeFall: Subtopic = {
       difficulty: 'easy',
       numbers: (rng) => ({ t: int(rng, 2, 12) / 2 }),
       text: (n) =>
-        `אבן ניתקת ממצוק ונופלת ממנוחה במשך ${seconds(n.t)}. מה המהירות שלה בסוף הנפילה? מתעלמים מהאוויר. (g = 10)`,
+        `אבן ניתקת ממצוק ונופלת ממנוחה במשך ${seconds(n.t)}. מה המהירות שלה בסוף הנפילה? מתעלמים מהאוויר. (g = ${G})`,
       unit: 'מטר לשנייה',
       answer: (n) => G * n.t,
       hint: () => 'בכל שנייה נוספים לאבן 10 מטר לשנייה.',
-      solution: (n) => [{ text: 'מתחילים ממנוחה, ולכן כופלים את תאוצת הכובד בזמן.', math: `v = 10 · ${n.t} = ${f(G * n.t)} m/s` }],
+      solution: (n) => [{ text: 'מתחילים ממנוחה, ולכן כופלים את תאוצת הכובד בזמן.', math: `v = ${G} · ${n.t} = ${f(G * n.t)} m/s` }],
       mistakes: (n) => [
         { value: fallDistance(n.t), explain: 'זו הדרך שהאבן נפלה, במטרים. השאלה היא על המהירות.' },
         { value: G, explain: 'זו תאוצת הכובד. היא אומרת כמה מהירות נוספת בכל שנייה, וצריך לכפול במספר השניות.' },
@@ -61,13 +61,13 @@ export const freeFall: Subtopic = {
       difficulty: 'medium',
       numbers: (rng) => ({ t: int(rng, 1, 6) }),
       text: (n) =>
-        `כדי למדוד את העומק של באר, מפילים לתוכה אבן ממנוחה. היא פוגעת במים אחרי ${seconds(n.t)}. מה העומק עד המים? מתעלמים מהאוויר. (g = 10)`,
+        `כדי למדוד את העומק של באר, מפילים לתוכה אבן ממנוחה. היא פוגעת במים אחרי ${seconds(n.t)}. מה העומק עד המים? מתעלמים מהאוויר. (g = ${G})`,
       unit: 'מטר',
       answer: (n) => fallDistance(n.t),
       hint: () => 'האבן מתחילה ממנוחה. אל תשכחו את הריבוע ואת החצי.',
       solution: (n) => [
         { text: 'בוחרים בנוסחה שיש בה גובה וזמן.', math: 'h = (g · t²) / 2' },
-        { text: 'מציבים.', math: `h = (10 · ${n.t}²) / 2 = ${fallDistance(n.t)} m` },
+        { text: 'מציבים.', math: `h = (${G} · ${n.t}²) / 2 = ${fallDistance(n.t)} m` },
       ],
       mistakes: (n) => [
         { value: G * n.t ** 2, explain: 'כמעט. שכחת לחלק ב־2.' },
@@ -81,12 +81,12 @@ export const freeFall: Subtopic = {
       difficulty: 'hard',
       numbers: (rng) => ({ h: fallDistance(int(rng, 1, 6)) }),
       text: (n) =>
-        `פטיש נשמט ממנוחה מפיגום בגובה ${n.h} מטר. באיזו מהירות הוא פוגע בקרקע? מתעלמים מהאוויר. (g = 10)`,
+        `פטיש נשמט ממנוחה מפיגום בגובה ${n.h} מטר. באיזו מהירות הוא פוגע בקרקע? מתעלמים מהאוויר. (g = ${G})`,
       unit: 'מטר לשנייה',
       answer: (n) => fallSpeed(n.h),
       hint: () => 'הזמן לא נתון. איזו נוסחה מסתדרת בלעדיו?',
       solution: (n) => [
-        { text: 'בוחרים בנוסחה בלי הזמן, ומציבים.', math: `v² = 2 · 10 · ${n.h} = ${2 * G * n.h}` },
+        { text: 'בוחרים בנוסחה בלי הזמן, ומציבים.', math: `v² = 2 · ${G} · ${n.h} = ${2 * G * n.h}` },
         { text: 'מוציאים שורש.', math: `v = √(${2 * G * n.h}) = ${f(fallSpeed(n.h))} m/s` },
       ],
       mistakes: (n) => [

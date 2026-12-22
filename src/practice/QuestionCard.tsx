@@ -47,6 +47,8 @@ export function QuestionCard(props: {
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
   const [feedback, setFeedback] = useState<string | null>(null)
+  /** התשובה הנכונה שהוקלדה, כדי להסביר סטייה מהתוצאה המדויקת */
+  const [given, setGiven] = useState<number | null>(null)
   const [formula, setFormula] = useState(false)
   const [reporting, setReporting] = useState(false)
   const done = phase !== 'asking'
@@ -59,6 +61,7 @@ export function QuestionCard(props: {
     const verdict = checkAnswer(question, value)
     if (verdict.correct) {
       if (!lost) onFinish({ value, correct: true, half: isHalf(attempt) })
+      setGiven(value)
       setPhase('solved')
       setFeedback(null)
       return
@@ -99,6 +102,9 @@ export function QuestionCard(props: {
           <p className="feedback right">
             נכון! התשובה היא {formatNumber(question.answer)} {question.unit}.
           </p>
+        )}
+        {phase === 'solved' && given !== null && Math.abs(given - Number(question.answer.toFixed(2))) > 1e-9 && (
+          <p className="feedback hint">{deviation(question, given)}</p>
         )}
         {attempt.hint && !done && <p className="feedback hint">רמז: {question.hint}</p>}
         {!done && worth && <p className="muted">{worthText(worth, attempt)}</p>}
@@ -151,6 +157,14 @@ export function QuestionCard(props: {
   )
 }
 
+/** למה התקבלה תשובה שלא זהה לתוצאה */
+function deviation(question: Question, given: number) {
+  const exact = formatNumber(question.answer)
+  const other = question.otherG.find((o) => Math.abs(o.value - given) <= 0.005 && Math.abs(o.value - question.answer) > 0.005)
+  const why = other ? `זו התוצאה עם g = ${other.g}, וההפרש בינה לבין הערך שבחרתם קטן מאוד.` : 'ההפרש בדרך כלל נובע מעיגול באמצע החישוב. כדאי לעגל רק בסוף.'
+  return `כתבתם ${given}, והתוצאה המדויקת יותר היא ${exact}. הסטייה קטנה מ־1%, ולכן התשובה התקבלה. ${why}`
+}
+
 function worthText(worth: (attempt: Attempt) => number, attempt: Attempt) {
   if (attempt.wrong.length >= TRIES) return 'נגמרו הניסיונות לנקודות. אפשר להמשיך לנסות, או לראות את הפתרון.'
   if (worth(NEW_ATTEMPT) === 0) return 'את הנקודות כאן כבר קיבלתם. עכשיו משחקים בשביל הפיזיקה.'
@@ -164,6 +178,9 @@ function Solution({ question }: { question: Question }) {
   return (
     <section className="solution">
       <h2>הפתרון, שלב אחר שלב</h2>
+      {Math.abs(question.answer - Number(question.answer.toFixed(2))) > 1e-9 && (
+        <p className="muted">תוצאות עם הרבה ספרות אחרי הנקודה מעוגלות לשתי ספרות, ולכן ייתכן הפרש קטן בין השלבים.</p>
+      )}
       <ol className="steps">
         {question.solution.map((step, i) => (
           <li key={i}>
