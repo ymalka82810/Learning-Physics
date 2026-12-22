@@ -10,7 +10,10 @@ import { Lesson } from './LessonPage'
 import { addResult } from './mastery'
 import { QuestionCard, type Finish } from './QuestionCard'
 import { afterRound, clearRound, loadRound, NEW_ATTEMPT, ROUND_LENGTH, roundKey, saveRound, type Attempt, type Outcome } from './round'
+import { RewardNote } from './RewardNote'
 import { saveAnswer } from './save'
+import { BackToStory } from '../story/BackToStory'
+import { currentMission } from '../story/story'
 
 export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wanted?: string }) {
   const { profile } = useSession()
@@ -32,7 +35,7 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   return (
     <>
       <p className="crumb">
-        <a href="#/practice">תרגול חופשי</a> / {found.topic.title}
+        <a href="#/practice">תרגול</a> / {found.topic.title}
       </p>
       <h1>{found.subtopic.title}</h1>
       <div className="levels" role="group" aria-label="הסבר או רמת קושי">
@@ -171,6 +174,8 @@ function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: 
   const wins = outcomes.filter((o) => o.won).length
   const points = outcomes.reduce((sum, o) => sum + o.points, 0)
   const next = afterRound(subtopic.id, difficulty, wins)
+  // מי שבא להתחזק והצליח ברוב השאלות, מוכן לחזור לסיפור
+  const ready = wins > ROUND_LENGTH / 2 && currentMission(profile.progress)?.subtopicId === subtopic.id
   return (
     <section>
       <h2>סיימתם סבב!</h2>
@@ -179,12 +184,13 @@ function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: 
       </p>
       <LevelCard game={gameState(profile.progress)} />
       <div className="actions">
+        <BackToStory subtopicId={subtopic.id} primary={ready} />
         {next && (
-          <a className="button primary" href={`#/${next.path}`}>
+          <a className={ready ? 'button' : 'button primary'} href={`#/${next.path}`}>
             {next.label}
           </a>
         )}
-        <button className={next ? 'button' : 'button primary'} onClick={onAgain}>
+        <button className={next || ready ? 'button' : 'button primary'} onClick={onAgain}>
           עוד סבב
         </button>
         <a className="button quiet" href="#/practice">
@@ -192,15 +198,5 @@ function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: 
         </a>
       </div>
     </section>
-  )
-}
-
-function RewardNote({ reward }: { reward: Reward }) {
-  return (
-    <a className="notice" href="#/class">
-      ניצחון! קיבלת {formatPoints(reward.points)} נקודות.
-      {reward.level && ` עלית לרמה ${reward.level}.`}
-      {reward.items.map((i) => ` קיבלת סקין חדש: ${i.name}.`)}
-    </a>
   )
 }

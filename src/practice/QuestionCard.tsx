@@ -27,10 +27,14 @@ export function QuestionCard(props: {
   onFinish: (finish: Finish) => void
   /** מוצג מיד אחרי התוצאה: הנקודות והכפתור הבא */
   after: ReactNode
+  /** בסיפור: אחרי הטעות השנייה השאלה נגמרת, והפתרון מוצג */
+  endOnLoss?: boolean
+  /** בסיפור: מה קורה כשהתשובה קטנה מדי או גדולה מדי */
+  miss?: { low: string; high: string }
   /** בלי נקודות ובלי דיווח, כשאין חשבון */
   guest?: boolean
 }) {
-  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, guest } = props
+  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, guest, endOnLoss, miss } = props
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
   const [feedback, setFeedback] = useState<string | null>(null)
@@ -51,12 +55,15 @@ export function QuestionCard(props: {
       setFeedback(null)
       return
     }
-    setFeedback(verdict.explain ?? 'לא מדויק. בדקו את החישוב, או פתחו רמז.')
+    const explain = verdict.explain ?? (endOnLoss && attempt.wrong.length > 0 ? 'לא מדויק.' : 'לא מדויק. בדקו את החישוב, או פתחו רמז.')
+    setFeedback(miss ? `${value < question.answer ? miss.low : miss.high} ${explain}` : explain)
     // לחיצה כפולה על אותה טעות לא מבזבזת ניסיון
     if (lost || attempt.wrong.includes(value)) return
     const wrong = [...attempt.wrong, value]
     onAttempt({ ...attempt, wrong })
-    if (wrong.length === TRIES) onFinish({ value, correct: false, half: false })
+    if (wrong.length < TRIES) return
+    onFinish({ value, correct: false, half: false })
+    if (endOnLoss) setPhase('shown')
   }
 
   function show() {

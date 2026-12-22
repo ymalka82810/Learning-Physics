@@ -7,8 +7,8 @@ export function PracticePage() {
   const { profile } = useSession()
   return (
     <>
-      <h1>תרגול חופשי</h1>
-      <p className="muted">לוחצים על נושא, ובוחרים הסבר או רמת קושי.</p>
+      <h1>תרגול</h1>
+      <p className="muted">נתקעתם במשימה? כאן מתחזקים. לוחצים על נושא, ובוחרים הסבר או רמת קושי.</p>
       {topics.map((topic) => (
         <section key={topic.id}>
           <h2>{topic.title}</h2>

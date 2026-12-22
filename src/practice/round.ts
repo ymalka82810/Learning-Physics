@@ -1,7 +1,5 @@
 import { topics } from '../../content/topics'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty } from '../questions/types'
-import type { SubtopicProgress } from '../shared/types'
-import { mastery } from './mastery'
 
 /** כמה שאלות יש בסבב */
 export const ROUND_LENGTH = 5
@@ -53,9 +51,4 @@ export function afterRound(subtopicId: string, difficulty: Difficulty, wins: num
   if (harder) return { label: `לעלות לרמה ${DIFFICULTY_NAMES[harder]}`, path: `practice/${subtopicId}/${harder}` }
   const next = all[at + 1]
   return next ? { label: `לנושא הבא: ${next.title}`, path: `practice/${next.id}/learn` } : null
-}
-
-/** הנושא הראשון שעוד לא התחילו, חוץ מהנושא שכבר מוצג */
-export function nextSubtopic(progress: Record<string, SubtopicProgress>, except?: string) {
-  return openSubtopics().find((s) => s.id !== except && mastery(progress[s.id]).level === 'none') ?? null
 }

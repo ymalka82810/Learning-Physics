@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { formatNumber as f } from '../questions/engine'
 import { Formula } from '../questions/Formula'
 import type { Explorer, Subtopic } from '../questions/types'
+import { BackToStory } from '../story/BackToStory'
 
 /** ההסבר של תת נושא: הרעיון, הנוסחה, משחק עם המספרים ומה קורה כשמשנים. */
 export function Lesson({ subtopic }: { subtopic: Subtopic }) {
@@ -30,6 +31,7 @@ export function Lesson({ subtopic }: { subtopic: Subtopic }) {
           <a className="button primary" href={`#/practice/${subtopic.id}/${first.difficulty}`}>
             הבנתי, לשאלות
           </a>
+          <BackToStory subtopicId={subtopic.id} />
         </div>
       )}
     </article>

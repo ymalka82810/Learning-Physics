@@ -14,7 +14,7 @@ import { PracticePage } from './practice/PracticePage'
 import { QuestionPage } from './practice/QuestionPage'
 import { TryPage } from './practice/TryPage'
 import { useRoute } from './shared/router'
-import { StoryPage } from './story/StoryPage'
+import { MissionPage } from './story/MissionPage'
 
 export function App() {
   const state = useSessionState()
@@ -52,7 +52,8 @@ function SignedIn() {
   if (area === 'account') page = <AccountPage />
   else if (needsClass) page = <JoinClassPage invite={area === 'join' ? first : undefined} />
   else if (area === 'class') page = <ClassPage card={card} />
-  else if (area === 'story') page = <StoryPage />
+  else if (area === 'story' && first)
+    page = <MissionPage key={`${first}/${second}`} subtopicId={first} challenge={second === 'challenge'} />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
   else if (area === 'messages' && first) page = <InquiryPage key={first} inquiry={mine?.find((i) => i.id === first)} loading={!mine} />
@@ -61,8 +62,8 @@ function SignedIn() {
   else page = <HomePage unseen={unseen} waiting={waiting} />
 
   const tabs = [
-    { id: '', name: 'בית', icon: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z', badge: 0 },
-    { id: 'practice', name: 'תרגול חופשי', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', badge: 0 },
+    { id: '', name: 'סטורי מוד', icon: 'M4 20V5m0 0h12l-2 4 2 4H4', badge: 0 },
+    { id: 'practice', name: 'תרגול', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', badge: 0 },
     { id: 'class', name: 'הכיתה', icon: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8', badge: 0 },
     { id: 'messages', name: 'הודעות', icon: 'M4 5h16v11H10l-5 4v-4H4z', badge: unseen },
     { id: 'account', name: 'חשבון', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-6 8-6s8 1 8 6', badge: 0 },
@@ -77,7 +78,7 @@ function SignedIn() {
       {!needsClass && (
         <nav aria-label="ניווט ראשי">
           {tabs.map((t) => (
-            <a key={t.id} href={`#/${t.id}`} aria-current={area === t.id ? 'page' : undefined}>
+            <a key={t.id} href={`#/${t.id}`} aria-current={(area === 'story' ? '' : area) === t.id ? 'page' : undefined}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={t.icon} />
               </svg>
