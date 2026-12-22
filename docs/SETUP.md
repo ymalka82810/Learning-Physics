@@ -19,5 +19,5 @@
 ## בהמשך
 
 - כל מיזוג ל־`main` מפרסם את האתר מחדש, רק אם כל הבדיקות עברו.
-- שינוי ב־`firestore.rules` לא מתפרסם לבד. צריך להדביק אותו שוב במסך הכללים.
+- שינוי ב־`firestore.rules` מתפרסם לבד אחרי מיזוג ל־`main` (`.github/workflows/rules.yml`). זה דורש הגדרה חד פעמית: לפתוח את [Cloud Shell](https://shell.cloud.google.com/?project=learning-physics-553f7&show=terminal) ולהריץ את הפקודה שבראש [`scripts/setup-rules-publish.sh`](../scripts/setup-rules-publish.sh). לא נוצר מפתח.
 - לא מעלים למאגר מפתח של חשבון שירות (service account). הפרטים שב־`src/shared/firebase.ts` גלויים ממילא לכל גולש, ומי שמגן על הנתונים הם הכללים.
