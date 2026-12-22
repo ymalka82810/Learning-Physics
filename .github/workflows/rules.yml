@@ -1,0 +1,46 @@
+name: פרסום כללי האבטחה
+
+# מפרסם את firestore.rules ל־Firebase אחרי כל מיזוג שמשנה אותו.
+# אין כאן מפתח סודי: Google מאשרת את GitHub ישירות, ורק עבור המאגר הזה ורק מהענף main.
+# ההגדרה החד פעמית: scripts/setup-rules-publish.sh
+on:
+  push:
+    branches: [main]
+    paths: [firestore.rules, .github/workflows/rules.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: rules
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/183528949238/locations/global/workloadIdentityPools/github/providers/learning-physics
+          service_account: rules-publisher@learning-physics-553f7.iam.gserviceaccount.com
+          token_format: access_token
+          create_credentials_file: false
+      - name: פרסום
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          PROJECT: projects/learning-physics-553f7
+        run: |
+          api() {
+            curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+              -X "$1" "https://firebaserules.googleapis.com/v1/$2" -d @-
+          }
+          # יצירת ruleset בודקת גם את התחביר, וכללים שגויים לא יתפרסמו
+          ruleset=$(jq -n --rawfile rules firestore.rules '{source: {files: [{name: "firestore.rules", content: $rules}]}}' |
+            api POST "$PROJECT/rulesets" | jq -r .name)
+          release="$PROJECT/releases/cloud.firestore"
+          jq -n --arg name "$release" --arg ruleset "$ruleset" '{release: {name: $name, rulesetName: $ruleset}}' |
+            api PATCH "$release"
