@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { signOut } from 'firebase/auth'
 import { useClassName } from '../account/classes'
 import { deleteAccount } from '../account/deleteAccount'
@@ -5,6 +6,8 @@ import { JoinClassForm } from '../account/JoinClassPage'
 import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
 import { Confirm } from '../shared/Confirm'
+import { canFocus, enterFocus, leaveFocus, useFocused } from '../focus/focus'
+import { errorText } from '../shared/errors'
 import { auth } from '../shared/firebase'
 import { NOTATION, QUANTITIES } from '../questions/notation'
 import { Formula } from '../questions/Formula'
@@ -19,6 +22,8 @@ const THEMES: [Theme, string][] = [
 
 export function SettingsPage() {
   const [theme, setTheme] = useTheme()
+  const focused = useFocused()
+  const [error, setError] = useState<string | null>(null)
   const [notation, setNotation] = useNotation()
   const { user, profile, role } = useSession()
   const className = useClassName(profile.classId)
@@ -32,6 +37,16 @@ export function SettingsPage() {
           </button>
         ))}
       </div>
+
+      {canFocus && (
+        <>
+          <h2>מיקוד</h2>
+          <button className="button" onClick={() => (focused ? leaveFocus() : enterFocus()).catch((e: unknown) => setError(errorText(e)))}>
+            {focused ? 'יציאה ממסך מלא' : 'מעבר למסך מלא'}
+          </button>
+          {error && <p className="feedback wrong">{error}</p>}
+        </>
+      )}
 
       <h2>סימונים בנוסחאות</h2>
       <p className="muted">ברירת המחדל היא הסימון הנפוץ. אם במקום שבו אתם לומדים מסמנים אחרת, בחרו כאן.</p>

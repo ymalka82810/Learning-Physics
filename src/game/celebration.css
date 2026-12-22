@@ -1,4 +1,4 @@
-.party { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 20px 16px; border: 0; background: none; color: var(--ink); overflow-y: auto; }
+.party { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: calc(20px + var(--strip)) 16px 20px; border: 0; background: none; color: var(--ink); overflow-y: auto; }
 .party[open] { display: grid; }
 .party::backdrop { background: rgb(6 22 36 / 0.72); animation: party-fade 0.25s; }
 .party canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }

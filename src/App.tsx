@@ -5,6 +5,7 @@ import { OtherClassPage } from './account/LeaveClass'
 import { useSession, useSessionState } from './account/session'
 import { WelcomePage } from './account/WelcomePage'
 import { AdminPage } from './admin/AdminPage'
+import { Focus } from './focus/Focus'
 import { useMyCard } from './game/card'
 import { ClassPage } from './game/ClassPage'
 import { HomePage } from './home/HomePage'
@@ -40,9 +41,14 @@ export function App() {
       </div>
     )
   // אפשר לנסות שאלה גם לפני הכניסה וגם לפני ההצטרפות לכיתה
-  if (area === 'try') return <TryPage back={invite ? `join/${invite}` : ''} />
-  if (state.status === 'out') return <WelcomePage />
-  return <SignedIn />
+  const out = state.status === 'out'
+  return (
+    <>
+      {area === 'try' ? <TryPage back={invite ? `join/${invite}` : ''} /> : out ? <WelcomePage /> : <SignedIn />}
+      {/* הכניסה עם גוגל נפתחת בחלון אחר וסוגרת את המסך המלא, ולכן מציעים שוב אחריה */}
+      <Focus key={out ? 'out' : 'in'} />
+    </>
+  )
 }
 
 /** ההודעות והחשבון עברו לאזור האישי. קישורים ישנים ממשיכים לעבוד. */
