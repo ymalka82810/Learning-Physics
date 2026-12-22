@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
-import { LevelCard } from '../game/ClassPage'
+import { LevelCard } from '../game/LevelCard'
 import { Celebration } from '../game/Celebration'
 import { activeSkins, formatPoints, gameState, rewardBetween, type GameState, type Reward } from '../game/rules'
 import { buildQuestion, nextQuestion } from '../questions/engine'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
+import { Tabs } from '../shared/Tabs'
 import { Lesson } from './LessonPage'
 import { addResult } from './mastery'
 import { QuestionCard, type Finish } from './QuestionCard'
@@ -39,21 +40,13 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
         <a href="#/practice">תרגול</a> / {found.topic.title}
       </p>
       <h1>{found.subtopic.title}</h1>
-      <div className="levels" role="group" aria-label="הסבר או רמת קושי">
-        <a className="button small" aria-current={learning ? 'true' : undefined} href={`#/practice/${subtopicId}/learn`}>
-          הסבר
-        </a>
-        {levels.map((d) => (
-          <a
-            key={d}
-            className="button small"
-            aria-current={!learning && d === difficulty ? 'true' : undefined}
-            href={`#/practice/${subtopicId}/${d}`}
-          >
-            {DIFFICULTY_NAMES[d]}
-          </a>
-        ))}
-      </div>
+      <Tabs
+        label="הסבר או רמת קושי"
+        tabs={[
+          { path: `practice/${subtopicId}/learn`, name: 'הסבר', current: learning },
+          ...levels.map((d) => ({ path: `practice/${subtopicId}/${d}`, name: DIFFICULTY_NAMES[d], current: !learning && d === difficulty })),
+        ]}
+      />
       {learning ? (
         <Lesson subtopic={found.subtopic} />
       ) : (

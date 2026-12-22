@@ -38,6 +38,7 @@ export function QuestionCard(props: {
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
   const [feedback, setFeedback] = useState<string | null>(null)
+  const [formula, setFormula] = useState(false)
   const [reporting, setReporting] = useState(false)
   const done = phase !== 'asking'
   const lost = attempt.wrong.length >= TRIES
@@ -112,25 +113,28 @@ export function QuestionCard(props: {
       ) : (
         <div className="actions">
           {!attempt.hint && (
-            <button className="button" onClick={() => onAttempt({ ...attempt, hint: true })}>
+            <button className="button small" onClick={() => onAttempt({ ...attempt, hint: true })}>
               רמז
             </button>
           )}
-          <button className="button" onClick={show}>
-            להראות פתרון
+          <button className="button small" onClick={() => setFormula(!formula)} aria-expanded={formula}>
+            נוסחה
           </button>
+          {/* הפתרון מסיים את השאלה, ולכן הוא מוצע רק אחרי רמז או טעות */}
+          {isHalf(attempt) && (
+            <button className="button small" onClick={show}>
+              פתרון מלא
+            </button>
+          )}
         </div>
       )}
+      {formula && !done && <Formulas subtopic={subtopic} />}
 
       {done && <Solution question={question} />}
       {question.scene && <SceneView scene={question.scene} revealed={done} skins={skins} />}
-      <details>
-        <summary className="button quiet">הנוסחה של הנושא</summary>
-        <Formulas subtopic={subtopic} />
-      </details>
       {!guest && (
-        <button className="button quiet" onClick={() => setReporting(!reporting)} aria-expanded={reporting}>
-          דיווח על השאלה
+        <button className="button quiet small" onClick={() => setReporting(!reporting)} aria-expanded={reporting}>
+          יש טעות בשאלה?
         </button>
       )}
       {reporting && (

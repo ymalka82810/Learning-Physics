@@ -1,18 +1,25 @@
 import { signOut } from 'firebase/auth'
 import { useState } from 'react'
+import { useClassName } from '../account/classes'
+import { deleteAccount } from '../account/deleteAccount'
+import { JoinClassForm } from '../account/JoinClassPage'
+import { useSession } from '../account/session'
 import { errorText } from '../shared/errors'
 import { auth } from '../shared/firebase'
-import { useClassName } from './classes'
-import { deleteAccount } from './deleteAccount'
-import { JoinClassForm } from './JoinClassPage'
-import { useSession } from './session'
+import { useTheme, type Theme } from '../shared/theme'
 
-export function AccountPage() {
+const THEMES: [Theme, string][] = [
+  ['auto', 'כמו במכשיר'],
+  ['light', 'בהיר'],
+  ['dark', 'כהה'],
+]
+
+export function SettingsPage() {
+  const [theme, setTheme] = useTheme()
   const { user, profile, role } = useSession()
   const className = useClassName(profile.classId)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function remove() {
@@ -28,26 +35,28 @@ export function AccountPage() {
 
   return (
     <>
-      <h1>חשבון</h1>
-      <div className="row card">
-        <span>
-          <strong>{profile.name}</strong>
-          <small dir="ltr">{profile.email}</small>
-          {role && <small>{role.role === 'head' ? 'מנהל ראשי' : 'מנהל כיתה'}</small>}
-        </span>
-        {profile.photo && <img className="photo" src={profile.photo} alt="" referrerPolicy="no-referrer" />}
+      <h2 id="theme">צבעי האתר</h2>
+      <div className="tabs" role="group" aria-labelledby="theme">
+        {THEMES.map(([id, name]) => (
+          <button key={id} aria-pressed={theme === id} onClick={() => setTheme(id)}>
+            {name}
+          </button>
+        ))}
       </div>
 
       <h2>הכיתה שלי</h2>
       {profile.classId ? <p>{className ?? 'טוען…'}</p> : <JoinClassForm />}
 
-      <h2>יציאה ומחיקה</h2>
+      <h2>החשבון</h2>
+      <p className="muted">
+        נכנסתם עם <span dir="ltr">{profile.email}</span>
+      </p>
       <div className="actions">
         <button className="button" onClick={() => signOut(auth)}>
           יציאה מהחשבון
         </button>
         {!confirming && (
-          <button className="button danger" onClick={() => setConfirming(true)}>
+          <button className="button quiet danger" onClick={() => setConfirming(true)}>
             מחיקת החשבון
           </button>
         )}
@@ -72,13 +81,7 @@ export function AccountPage() {
 
       {role && (
         <p className="muted">
-          מזהה משתמש: <code dir="ltr">{user.uid}</code>{' '}
-          <button
-            className="button quiet small"
-            onClick={() => navigator.clipboard.writeText(user.uid).then(() => setCopied(true), console.error)}
-          >
-            {copied ? 'הועתק' : 'העתקה'}
-          </button>
+          מזהה משתמש, למנהלים: <code dir="ltr">{user.uid}</code>
         </p>
       )}
     </>

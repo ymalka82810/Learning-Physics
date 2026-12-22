@@ -3,14 +3,21 @@ import { useSession } from '../account/session'
 import { Stars } from './Stars'
 import { currentMission, isOpen, missions, starsOf } from './story'
 
-/** מפת הסיפור: מה כבר עברו, איפה עומדים ומה מחכה. */
+/** מפת הסיפור: מה כבר עברו, איפה עומדים ומה מחכה. פתוח רק הפרק הנוכחי. */
 export function StoryMap() {
   const { profile, role } = useSession()
   const { progress } = profile
   const current = currentMission(progress)
   return chapters.map((chapter) => (
-    <section key={chapter.title}>
-      <h2>{chapter.title}</h2>
+    <details key={chapter.title} className="chapter" open={!current || chapter.missions.includes(current)}>
+      <summary className="row">
+        <h2>{chapter.title}</h2>
+        {chapter.missions.length > 0 && (
+          <small>
+            {chapter.missions.filter((m) => starsOf(progress, m.subtopicId) > 0).length} מתוך {chapter.missions.length}
+          </small>
+        )}
+      </summary>
       <ol className="path">
         {chapter.missions.map((m) => {
           const stars = starsOf(progress, m.subtopicId)
@@ -36,6 +43,6 @@ export function StoryMap() {
         })}
       </ol>
       {chapter.soon && <p className="muted">בקרוב: {chapter.soon.join(', ')}.</p>}
-    </section>
+    </details>
   ))
 }

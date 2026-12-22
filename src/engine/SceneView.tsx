@@ -86,8 +86,10 @@ export function SceneView({ scene, revealed, skins }: { scene: Scene; revealed: 
     <figure className="scene">
       <canvas ref={canvas} role="img" aria-label={scene.label} />
       <figcaption>
-        <button className="button small" onClick={toggle}>
-          {playing ? 'עצירה' : 'הפעלה'}
+        <button className="button small icon" onClick={toggle} aria-label={playing ? 'עצירה' : 'הפעלה'}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4l13 8-13 8z'} />
+          </svg>
         </button>
         <input
           type="range"
@@ -99,11 +101,10 @@ export function SceneView({ scene, revealed, skins }: { scene: Scene; revealed: 
           value={shown}
           onChange={(e) => seek(Number(e.target.value))}
         />
-        <output>{shown.toFixed(1)} שניות</output>
-        <label className="check">
-          <input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} />
-          הילוך איטי
-        </label>
+        <output>{shown.toFixed(1)} שנ׳</output>
+        <button className="button small" aria-pressed={slow} onClick={() => setSlow(!slow)}>
+          לאט
+        </button>
       </figcaption>
       {rate > 1 && <p className="muted">הסרטון מואץ פי {formatNumber(rate, 1)}, כדי שלא תחכו.</p>}
       {!revealed && scene.revealUntil < scene.duration && <p className="muted">האנימציה נעצרת לפני הסוף. אחרי שעונים רואים את כולה.</p>}
