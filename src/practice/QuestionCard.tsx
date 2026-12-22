@@ -1,0 +1,164 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { SceneView } from '../engine/SceneView'
+import type { Skins } from '../engine/vehicles'
+import { formatPoints, winPoints } from '../game/rules'
+import { InquiryForm } from '../messages/InquiryForm'
+import { checkAnswer, formatNumber, parseAnswer } from '../questions/engine'
+import { Formula } from '../questions/Formula'
+import type { Question, Subtopic } from '../questions/types'
+import { Formulas } from './LessonPage'
+import { isHalf, TRIES, type Attempt } from './round'
+
+export interface Finish {
+  /** null כשפתחו את הפתרון בלי לענות */
+  value: number | null
+  correct: boolean
+  half: boolean
+}
+
+/** שאלה אחת, מההצגה ועד הפתרון. לא שומרת כלום בעצמה, ולכן מתאימה גם למי שעוד לא נכנס. */
+export function QuestionCard(props: {
+  question: Question
+  subtopic: Subtopic
+  skins: Skins
+  attempt: Attempt
+  onAttempt: (attempt: Attempt) => void
+  /** נקרא פעם אחת, כשהשאלה הוכרעה: ניצחון, שתי טעויות או פתיחת הפתרון */
+  onFinish: (finish: Finish) => void
+  /** מוצג מיד אחרי התוצאה: הנקודות והכפתור הבא */
+  after: ReactNode
+  /** בלי נקודות ובלי דיווח, כשאין חשבון */
+  guest?: boolean
+}) {
+  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, guest } = props
+  const [raw, setRaw] = useState('')
+  const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
+  const [feedback, setFeedback] = useState<string | null>(null)
+  const [reporting, setReporting] = useState(false)
+  const done = phase !== 'asking'
+  const lost = attempt.wrong.length >= TRIES
+  const full = formatPoints(winPoints(question.difficulty, false))
+  const half = formatPoints(winPoints(question.difficulty, true))
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const value = parseAnswer(raw)
+    if (value === null) return setFeedback('כתבו מספר בלבד, למשל 12 או 2.5.')
+    const verdict = checkAnswer(question, value)
+    if (verdict.correct) {
+      if (!lost) onFinish({ value, correct: true, half: isHalf(attempt) })
+      setPhase('solved')
+      setFeedback(null)
+      return
+    }
+    setFeedback(verdict.explain ?? 'לא מדויק. בדקו את החישוב, או פתחו רמז.')
+    // לחיצה כפולה על אותה טעות לא מבזבזת ניסיון
+    if (lost || attempt.wrong.includes(value)) return
+    const wrong = [...attempt.wrong, value]
+    onAttempt({ ...attempt, wrong })
+    if (wrong.length === TRIES) onFinish({ value, correct: false, half: false })
+  }
+
+  function show() {
+    if (!lost) onFinish({ value: null, correct: false, half: false })
+    setFeedback(null)
+    setPhase('shown')
+  }
+
+  let worth = `ניסיון ראשון: ${full} נקודות. ניסיון שני או רמז: ${half}.`
+  if (isHalf(attempt)) worth = `תשובה נכונה עכשיו שווה ${half} נקודות.`
+  if (lost) worth = 'נגמרו הניסיונות לנקודות. אפשר להמשיך לנסות, או לראות את הפתרון.'
+
+  return (
+    <article className="question">
+      <p className="ask">{question.text}</p>
+      {!done && (
+        <form onSubmit={submit}>
+          <label htmlFor="answer">התשובה שלך</label>
+          <div className="answer">
+            <input
+              id="answer"
+              dir="ltr"
+              inputMode="decimal"
+              autoComplete="off"
+              value={raw}
+              onChange={(e) => setRaw(e.target.value)}
+            />
+            <span>{question.unit}</span>
+            <button className="button primary">בדיקה</button>
+          </div>
+        </form>
+      )}
+      <div aria-live="polite">
+        {feedback && <p className="feedback wrong">{feedback}</p>}
+        {phase === 'solved' && (
+          <p className="feedback right">
+            נכון! התשובה היא {formatNumber(question.answer)} {question.unit}.
+          </p>
+        )}
+        {attempt.hint && !done && <p className="feedback hint">רמז: {question.hint}</p>}
+        {!done && !guest && <p className="muted">{worth}</p>}
+      </div>
+
+      {done ? (
+        after
+      ) : (
+        <div className="actions">
+          {!attempt.hint && (
+            <button className="button" onClick={() => onAttempt({ ...attempt, hint: true })}>
+              רמז
+            </button>
+          )}
+          <button className="button" onClick={show}>
+            להראות פתרון
+          </button>
+        </div>
+      )}
+
+      {done && <Solution question={question} />}
+      {question.scene && <SceneView scene={question.scene} revealed={done} skins={skins} />}
+      <details>
+        <summary className="button quiet">הנוסחה של הנושא</summary>
+        <Formulas subtopic={subtopic} />
+      </details>
+      {!guest && (
+        <button className="button quiet" onClick={() => setReporting(!reporting)} aria-expanded={reporting}>
+          דיווח על השאלה
+        </button>
+      )}
+      {reporting && (
+        <InquiryForm
+          types={['mistake', 'physics', 'bug']}
+          question={{
+            templateId: question.templateId,
+            seed: question.seed,
+            numbers: question.numbers,
+            text: question.text,
+            expected: question.answer,
+            given: parseAnswer(raw),
+          }}
+        />
+      )}
+    </article>
+  )
+}
+
+function Solution({ question }: { question: Question }) {
+  return (
+    <section className="solution">
+      <h2>הפתרון, שלב אחר שלב</h2>
+      <ol>
+        {question.solution.map((step, i) => (
+          <li key={i}>
+            {step.text}
+            {step.math && (
+              <p className="math" dir="ltr">
+                <Formula math={step.math} />
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

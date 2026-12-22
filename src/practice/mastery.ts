@@ -6,10 +6,11 @@ export const EMPTY: SubtopicProgress = { answered: 0, correct: 0, recent: '' }
 export interface Result {
   correct: boolean
   difficulty: Difficulty
-  hintUsed: boolean
+  /** חצי מהנקודות: אחרי רמז או בניסיון השני */
+  half: boolean
 }
 
-export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, hintUsed }: Result): SubtopicProgress {
+export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, half }: Result): SubtopicProgress {
   const streak = correct ? (progress.streak ?? 0) + 1 : 0
   const next: SubtopicProgress = {
     ...progress,
@@ -20,7 +21,7 @@ export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficu
     bestStreak: Math.max(progress.bestStreak ?? 0, streak),
   }
   if (correct) {
-    const kind = hintUsed ? 'hintedWins' : 'wins'
+    const kind = half ? 'hintedWins' : 'wins'
     next[kind] = { ...progress[kind], [difficulty]: (progress[kind]?.[difficulty] ?? 0) + 1 }
   }
   return next

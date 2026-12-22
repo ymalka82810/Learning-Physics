@@ -3,7 +3,7 @@ import type { Question } from '../questions/types'
 import { db } from '../shared/firebase'
 import type { SubtopicProgress } from '../shared/types'
 
-/** שומר את התשובה הראשונה לשאלה ומעדכן את השליטה. value הוא null כשהתלמיד פתח את הפתרון בלי לענות. */
+/** שומר את התשובה שהכריעה את השאלה ומעדכן את השליטה. value הוא null כשהתלמיד פתח את הפתרון בלי לענות. */
 export async function saveAnswer(input: {
   uid: string
   /** ההתקדמות בתת הנושא אחרי התשובה הזאת */

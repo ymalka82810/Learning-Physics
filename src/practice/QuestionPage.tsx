@@ -1,21 +1,23 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
-import { SceneView } from '../engine/SceneView'
+import { LevelCard } from '../game/ClassPage'
 import { activeSkins, formatPoints, gameState, rewardBetween, type Reward } from '../game/rules'
-import { InquiryForm } from '../messages/InquiryForm'
-import { checkAnswer, formatNumber, nextQuestion, parseAnswer } from '../questions/engine'
-import { Formula } from '../questions/Formula'
+import { buildQuestion, nextQuestion } from '../questions/engine'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
+import { Lesson } from './LessonPage'
 import { addResult } from './mastery'
-import { Formulas, Lesson } from './LessonPage'
+import { QuestionCard, type Finish } from './QuestionCard'
+import { afterRound, clearRound, loadRound, NEW_ATTEMPT, ROUND_LENGTH, roundKey, saveRound, type Attempt, type Outcome } from './round'
 import { saveAnswer } from './save'
 
 export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wanted?: string }) {
+  const { profile } = useSession()
   const found = findSubtopic(subtopicId)
   const levels = found ? DIFFICULTIES.filter((d) => found.subtopic.templates.some((t) => t.difficulty === d)) : []
-  const learning = wanted === 'learn'
+  // נושא חדש נפתח בהסבר, אלא אם ביקשו רמה מסוימת
+  const learning = wanted === 'learn' || (!wanted && !profile.progress[subtopicId])
   const difficulty = levels.find((d) => d === wanted) ?? levels[0]
   if (!found || !difficulty)
     return (
@@ -51,35 +53,45 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
       {learning ? (
         <Lesson subtopic={found.subtopic} />
       ) : (
-        <Practice key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
+        <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
       )}
     </>
   )
 }
 
-type Phase = 'asking' | 'solved' | 'shown'
-
-function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Difficulty }) {
+/** סבב של חמש שאלות וסיכום. מה שקרה עד עכשיו נשמר בלשונית. */
+function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Difficulty }) {
   const session = useSession()
   const skins = useMemo(() => activeSkins(session.profile), [session.profile])
-  const [question, setQuestion] = useState(() => nextQuestion(subtopic, difficulty)!)
-  const [raw, setRaw] = useState('')
-  const [phase, setPhase] = useState<Phase>('asking')
-  const [feedback, setFeedback] = useState<string | null>(null)
-  const [hint, setHint] = useState(false)
-  const [reporting, setReporting] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const key = roundKey(session.user.uid, subtopic.id, difficulty)
+  const [saved] = useState(() => loadRound(key))
+  const [outcomes, setOutcomes] = useState<Outcome[]>(saved.outcomes)
+  const [question, setQuestion] = useState<Question>(() => {
+    const source = subtopic.templates.find((t) => t.id === saved.open?.templateId)
+    return source && saved.open ? buildQuestion(source, saved.open.seed) : nextQuestion(subtopic, difficulty)!
+  })
+  const [attempt, setAttempt] = useState<Attempt>(saved.open ?? NEW_ATTEMPT)
+  /** השאלה הנוכחית כבר נספרה */
+  const [finished, setFinished] = useState(false)
+  const [summary, setSummary] = useState(saved.outcomes.length >= ROUND_LENGTH)
   const [reward, setReward] = useState<Reward | null>(null)
-  // רק הניסיון הראשון נשמר ונספר לשליטה
-  const recorded = useRef(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
-  function record(value: number | null, correct: boolean) {
-    if (recorded.current) return
-    recorded.current = true
-    setSaveError(null)
+  useEffect(() => {
+    if (summary) return clearRound(key)
+    const { templateId, seed } = question
+    const { wrong, hint } = attempt
+    saveRound(key, { outcomes, open: finished ? null : { templateId, seed, wrong, hint } })
+  }, [key, summary, outcomes, question, attempt, finished])
+
+  function finish({ value, correct, half }: Finish) {
     const before = session.profile.progress
-    const progress = addResult(before[subtopic.id], { correct, difficulty: question.difficulty, hintUsed: hint })
-    if (correct) setReward(rewardBetween(gameState(before), gameState({ ...before, [subtopic.id]: progress })))
+    const progress = addResult(before[subtopic.id], { correct, difficulty, half })
+    const gained = rewardBetween(gameState(before), gameState({ ...before, [subtopic.id]: progress }))
+    setFinished(true)
+    setSaveError(null)
+    if (correct) setReward(gained)
+    setOutcomes([...outcomes, { won: correct, points: gained.points }])
     saveAnswer({
       uid: session.user.uid,
       progress,
@@ -87,124 +99,99 @@ function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Di
       question,
       value,
       correct,
-      hintUsed: hint,
+      hintUsed: attempt.hint,
     }).catch((e) => setSaveError(`התשובה לא נשמרה. ${errorText(e) ?? ''}`))
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    const value = parseAnswer(raw)
-    if (value === null) return setFeedback('כתבו מספר בלבד, למשל 12 או 2.5.')
-    const verdict = checkAnswer(question, value)
-    record(value, verdict.correct)
-    if (verdict.correct) {
-      setPhase('solved')
-      setFeedback(null)
-    } else {
-      setFeedback(verdict.explain ?? 'לא מדויק. בדקו את החישוב ונסו שוב, או פתחו רמז.')
-    }
-  }
-
-  function next() {
+  function ask() {
     setQuestion(nextQuestion(subtopic, difficulty, question)!)
-    setRaw('')
-    setPhase('asking')
-    setFeedback(null)
-    setHint(false)
-    setReporting(false)
+    setAttempt(NEW_ATTEMPT)
+    setFinished(false)
     setReward(null)
-    recorded.current = false
     window.scrollTo(0, 0)
   }
 
-  const done = phase !== 'asking'
+  function restart() {
+    setOutcomes([])
+    setSummary(false)
+    ask()
+  }
+
+  if (summary) return <Summary subtopic={subtopic} difficulty={difficulty} outcomes={outcomes} onAgain={restart} />
+
+  const last = outcomes.length >= ROUND_LENGTH
   return (
-    <article className="question">
-      <p className="ask">{question.text}</p>
-      {question.scene && <SceneView scene={question.scene} revealed={done} skins={skins} />}
-
-      {!done && (
-        <form onSubmit={submit}>
-          <label htmlFor="answer">התשובה שלך</label>
-          <div className="answer">
-            <input
-              id="answer"
-              dir="ltr"
-              inputMode="decimal"
-              autoComplete="off"
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-            />
-            <span>{question.unit}</span>
-            <button className="button primary">בדיקה</button>
-          </div>
-        </form>
-      )}
-      <div aria-live="polite">
-        {feedback && <p className="feedback wrong">{feedback}</p>}
-        {phase === 'solved' && (
-          <p className="feedback right">
-            נכון! התשובה היא {formatNumber(question.answer)} {question.unit}.
-          </p>
-        )}
-        {phase === 'solved' &&
-          (reward ? (
-            <RewardNote reward={reward} />
-          ) : (
-            <p className="muted">נקודות מקבלים על תשובה נכונה בניסיון הראשון.</p>
-          ))}
-        {hint && !done && <p className="feedback hint">רמז: {question.hint}</p>}
-        {saveError && <p className="feedback wrong">{saveError}</p>}
+    <>
+      <div className="round">
+        <small>
+          שאלה {finished ? outcomes.length : outcomes.length + 1} מתוך {ROUND_LENGTH}
+        </small>
+        <span className="meter">
+          <i style={{ width: `${(outcomes.length / ROUND_LENGTH) * 100}%` }} />
+        </span>
       </div>
-
-      {done && <Solution question={question} />}
-      <details>
-        <summary className="button quiet">הנוסחה של הנושא</summary>
-        <Formulas subtopic={subtopic} />
-      </details>
-
-      <div className="actions">
-        {done ? (
-          <button className="button primary" onClick={next}>
-            שאלה חדשה
-          </button>
-        ) : (
+      {saveError && (
+        <p className="feedback wrong" role="alert">
+          {saveError}
+        </p>
+      )}
+      <QuestionCard
+        key={`${question.templateId}/${question.seed}`}
+        question={question}
+        subtopic={subtopic}
+        skins={skins}
+        attempt={attempt}
+        onAttempt={setAttempt}
+        onFinish={finish}
+        after={
           <>
-            {!hint && (
-              <button className="button" onClick={() => setHint(true)}>
-                רמז
+            {reward && <RewardNote reward={reward} />}
+            <div className="actions">
+              <button
+                className="button primary"
+                onClick={() => {
+                  if (!last) return ask()
+                  setSummary(true)
+                  window.scrollTo(0, 0)
+                }}
+              >
+                {last ? 'לסיכום הסבב' : 'לשאלה הבאה'}
               </button>
-            )}
-            <button
-              className="button"
-              onClick={() => {
-                record(null, false)
-                setFeedback(null)
-                setPhase('shown')
-              }}
-            >
-              להראות פתרון
-            </button>
+            </div>
           </>
+        }
+      />
+    </>
+  )
+}
+
+function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: Outcome[]; onAgain: () => void }) {
+  const { subtopic, difficulty, outcomes, onAgain } = props
+  const { profile } = useSession()
+  const wins = outcomes.filter((o) => o.won).length
+  const points = outcomes.reduce((sum, o) => sum + o.points, 0)
+  const next = afterRound(subtopic.id, difficulty, wins)
+  return (
+    <section>
+      <h2>סיימתם סבב!</h2>
+      <p className="ask">
+        {wins} מתוך {ROUND_LENGTH} נכונות, ו־{formatPoints(points)} נקודות חדשות.
+      </p>
+      <LevelCard game={gameState(profile.progress)} />
+      <div className="actions">
+        {next && (
+          <a className="button primary" href={`#/${next.path}`}>
+            {next.label}
+          </a>
         )}
-        <button className="button quiet" onClick={() => setReporting(!reporting)} aria-expanded={reporting}>
-          דיווח על השאלה
+        <button className={next ? 'button' : 'button primary'} onClick={onAgain}>
+          עוד סבב
         </button>
+        <a className="button quiet" href="#/practice">
+          לכל הנושאים
+        </a>
       </div>
-      {reporting && (
-        <InquiryForm
-          types={['mistake', 'physics', 'bug']}
-          question={{
-            templateId: question.templateId,
-            seed: question.seed,
-            numbers: question.numbers,
-            text: question.text,
-            expected: question.answer,
-            given: parseAnswer(raw),
-          }}
-        />
-      )}
-    </article>
+    </section>
   )
 }
 
@@ -215,25 +202,5 @@ function RewardNote({ reward }: { reward: Reward }) {
       {reward.level && ` עלית לרמה ${reward.level}.`}
       {reward.items.map((i) => ` קיבלת סקין חדש: ${i.name}.`)}
     </a>
-  )
-}
-
-function Solution({ question }: { question: Question }) {
-  return (
-    <section className="solution">
-      <h2>הפתרון, שלב אחר שלב</h2>
-      <ol>
-        {question.solution.map((step, i) => (
-          <li key={i}>
-            {step.text}
-            {step.math && (
-              <p className="math" dir="ltr">
-                <Formula math={step.math} />
-              </p>
-            )}
-          </li>
-        ))}
-      </ol>
-    </section>
   )
 }

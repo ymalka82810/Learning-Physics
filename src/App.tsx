@@ -12,11 +12,13 @@ import { useInbox, useMyInquiries } from './messages/inquiries'
 import { MessagesPage } from './messages/MessagesPage'
 import { PracticePage } from './practice/PracticePage'
 import { QuestionPage } from './practice/QuestionPage'
+import { TryPage } from './practice/TryPage'
 import { useRoute } from './shared/router'
 import { StoryPage } from './story/StoryPage'
 
 export function App() {
   const state = useSessionState()
+  const [area, invite] = useRoute()
   if (state.status === 'loading') return <p className="center muted">טוען…</p>
   if (state.status === 'error')
     return (
@@ -27,6 +29,8 @@ export function App() {
         </button>
       </div>
     )
+  // אפשר לנסות שאלה גם לפני הכניסה וגם לפני ההצטרפות לכיתה
+  if (area === 'try') return <TryPage back={invite ? `join/${invite}` : ''} />
   if (state.status === 'out') return <WelcomePage />
   return <SignedIn />
 }
@@ -58,8 +62,8 @@ function SignedIn() {
 
   const tabs = [
     { id: '', name: 'בית', icon: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z', badge: 0 },
-    { id: 'story', name: 'סטורי מוד', icon: 'M4 20V5m0 0h12l-2 4 2 4H4', badge: 0 },
     { id: 'practice', name: 'תרגול חופשי', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', badge: 0 },
+    { id: 'class', name: 'הכיתה', icon: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8', badge: 0 },
     { id: 'messages', name: 'הודעות', icon: 'M4 5h16v11H10l-5 4v-4H4z', badge: unseen },
     { id: 'account', name: 'חשבון', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-6 8-6s8 1 8 6', badge: 0 },
     ...(session.role

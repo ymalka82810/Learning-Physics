@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { formatNumber } from '../questions/engine'
 import type { Scene } from './scene'
 import { loadSkins, type Skins } from './vehicles'
 
@@ -11,8 +12,8 @@ export function SceneView({ scene, revealed, skins }: { scene: Scene; revealed: 
   const [slow, setSlow] = useState(false)
   const end = revealed ? scene.duration : scene.revealUntil
 
-  // אירוע ארוך מוצג מהר יותר, כך שהוא תמיד נמשך כשש שניות
-  const rate = Math.max(1, scene.duration / 6) * (slow ? 0.25 : 1)
+  // עד עשר שניות השעון אמיתי. אירוע ארוך יותר מואץ לכשש שניות, וכתוב פי כמה
+  const rate = (scene.duration <= 10 ? 1 : scene.duration / 6) * (slow ? 0.25 : 1)
 
   const paint = useRef(() => {})
   paint.current = () => {
@@ -104,6 +105,7 @@ export function SceneView({ scene, revealed, skins }: { scene: Scene; revealed: 
           הילוך איטי
         </label>
       </figcaption>
+      {rate > 1 && <p className="muted">הסרטון מואץ פי {formatNumber(rate, 1)}, כדי שלא תחכו.</p>}
       {!revealed && scene.revealUntil < scene.duration && <p className="muted">האנימציה נעצרת לפני הסוף. אחרי שעונים רואים את כולה.</p>}
     </figure>
   )

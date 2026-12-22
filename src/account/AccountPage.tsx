@@ -1,6 +1,5 @@
 import { signOut } from 'firebase/auth'
 import { useState } from 'react'
-import { ProgressList } from '../home/HomePage'
 import { errorText } from '../shared/errors'
 import { auth } from '../shared/firebase'
 import { useClassName } from './classes'
@@ -41,9 +40,6 @@ export function AccountPage() {
 
       <h2>הכיתה שלי</h2>
       {profile.classId ? <p>{className ?? 'טוען…'}</p> : <JoinClassForm />}
-
-      <h2>ההתקדמות שלי</h2>
-      <ProgressList />
 
       <h2>יציאה ומחיקה</h2>
       <div className="actions">
