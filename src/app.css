@@ -252,6 +252,7 @@ textarea { width: 100%; resize: vertical; }
   .question .notice, .question .feedback.right { animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
 }
 @keyframes pop { from { opacity: 0; transform: scale(0.8); } }
+.mould-base { fill: var(--apple-base, var(--card)); }
 .apple-one { width: 1.35em; vertical-align: -0.25em; overflow: visible; }
 .apples { display: inline-block; vertical-align: middle; }
 .apples svg { display: block; width: 120px; overflow: visible; stroke-linejoin: round; }
