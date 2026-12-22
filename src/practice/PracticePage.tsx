@@ -8,7 +8,7 @@ export function PracticePage() {
   return (
     <>
       <h1>תרגול</h1>
-      <p className="muted">נתקעתם במשימה? בוחרים נושא ומתחזקים.</p>
+      <p className="muted">נתקעתם בשלב? בוחרים נושא ומתחזקים.</p>
       {topics.map((topic) => {
         const open = topic.subtopics.filter((s) => s.templates.length > 0)
         const soon = topic.subtopics.filter((s) => s.templates.length === 0)

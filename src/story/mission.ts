@@ -9,16 +9,16 @@ export interface Guess {
   why: string
 }
 
-/** משימה אחת בסיפור. החישוב, הרמז והפתרון באים מתבנית התרגול, וכאן כותבים רק את העלילה. */
+/** שלב אחד במפה. החישוב, הרמז והפתרון באים מתבנית התרגול, וכאן כותבים רק את העלילה. */
 export interface Mission<N extends Numbers = Numbers> {
   subtopicId: string
-  /** התבנית שממנה באים המספרים והפתרון */
+  /** התבנית שממנה באים המספרים והפתרון. היא גם המזהה של השלב, ולכן לכל תבנית שלב אחד */
   templateId: string
   title: string
   event: string[]
-  guess: Guess
-  /** השאלה בתוך הסיפור, עם כל הנתונים של התבנית */
-  text: (n: N) => string
+  guess?: Guess
+  /** השאלה בתוך הסיפור, עם כל הנתונים של התבנית. בלעדיה מוצגת השאלה של התבנית */
+  text?: (n: N) => string
   /** מה קורה בשטח כשהתשובה קטנה מדי או גדולה מדי */
   miss?: { low: string; high: string }
   win: string
@@ -27,9 +27,9 @@ export interface Mission<N extends Numbers = Numbers> {
 
 export interface Chapter {
   title: string
+  /** הנוף של הפרק במפה */
+  land: 'road' | 'storm' | 'snow' | 'village'
   missions: Mission[]
-  /** רמות מתוכננות שעוד אין להן שאלות */
-  soon?: string[]
 }
 
 /** עוזר לכתיבת משימה עם שמות מדויקים למספרים שלה. */

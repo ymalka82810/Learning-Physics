@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSession } from '../account/session'
 import { formatNumber } from '../questions/engine'
+import { Loading } from '../nerdy/Loading'
 import { errorText } from '../shared/errors'
 import type { Inquiry, InquiryStatus, Time } from '../shared/types'
 import { markSeen, sendReply, setStatus, STATUS_NAMES, TYPE_NAMES, useReplies } from './inquiries'
@@ -9,7 +10,7 @@ const when = (t: Time) => t?.toDate().toLocaleString('he-IL', { dateStyle: 'shor
 
 /** אותו מסך לתלמיד ולמנהל. למנהל יש גם שינוי מצב, והתשובה שלו מסומנת כתשובת מנהל. */
 export function InquiryPage({ inquiry, loading, admin }: { inquiry?: Inquiry; loading: boolean; admin?: boolean }) {
-  if (!inquiry) return <p className="muted">{loading ? 'טוען…' : 'הפנייה לא נמצאה.'}</p>
+  if (!inquiry) return loading ? <Loading /> : <p className="muted">הפנייה לא נמצאה.</p>
   return <Conversation inquiry={inquiry} admin={admin} />
 }
 

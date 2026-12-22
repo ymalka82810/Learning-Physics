@@ -3,6 +3,7 @@ import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
 import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
+import { NerdyNote } from '../nerdy/NerdyNote'
 import { addResult } from '../practice/mastery'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
@@ -13,28 +14,28 @@ import type { Guess, Mission } from './mission'
 import { Stars } from './Stars'
 import { finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
 
-export function MissionPage({ subtopicId, challenge }: { subtopicId: string; challenge: boolean }) {
+export function MissionPage({ stageId }: { stageId: string }) {
   const { profile, role } = useSession()
-  const mission = missions.find((m) => m.subtopicId === subtopicId)
-  // מנהל יכול לפתוח כל משימה, כדי לבדוק אותה או להקרין אותה בכיתה
-  const open = role !== null || (challenge ? starsOf(profile.progress, subtopicId) >= 2 : isOpen(profile.progress, subtopicId))
-  if (!mission || !open)
+  const mission = missions.find((m) => m.templateId === stageId)
+  // מנהל יכול לפתוח כל שלב, כדי לבדוק אותו או להקרין אותו בכיתה
+  const open = mission && (role !== null || isOpen(profile.progress, mission))
+  if (!open)
     return (
       <>
-        <h1>{mission ? 'המשימה עוד נעולה' : 'המשימה לא נמצאה'}</h1>
+        <h1>{mission ? 'השלב עוד נעול' : 'השלב לא נמצא'}</h1>
         <p>
-          {mission && 'מתקדמים בסיפור לפי הסדר. '}
-          <a href="#/">חזרה לסיפור</a>
+          {mission && 'מתקדמים במפה לפי הסדר. '}
+          <a href="#/">חזרה למפה</a>
         </p>
       </>
     )
   return (
     <>
       <p className="crumb">
-        <a href="#/">הסיפור</a> / משימה {missions.indexOf(mission) + 1} מתוך {missions.length}
+        <a href="#/">המפה</a> / שלב {missions.indexOf(mission) + 1}
       </p>
-      <h1>{challenge ? `אתגר: ${mission.title}` : mission.title}</h1>
-      <Play mission={mission} challenge={challenge} />
+      <h1>{mission.title}</h1>
+      <Play mission={mission} />
     </>
   )
 }
@@ -51,16 +52,16 @@ interface Ending {
 
 const TITLES = ['', 'הצלחתם!', 'מעולה!', 'מושלם!']
 
-function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) {
+function Play({ mission }: { mission: Mission }) {
   const session = useSession()
   const { subtopicId } = mission
   const { subtopic } = findSubtopic(subtopicId)!
   const skins = useMemo(() => activeSkins(session.profile), [session.profile])
-  const source = useMemo(() => missionTemplate(mission, challenge), [mission, challenge])
+  const source = useMemo(() => missionTemplate(mission), [mission])
   const key = `story/${session.user.uid}/${source.id}`
   const [open] = useState(() => loadRound(key).open)
   // מי שרענן באמצע החישוב חוזר ישר לשאלה שלו
-  const [started, setStarted] = useState(challenge || open !== null)
+  const [started, setStarted] = useState(open !== null)
   const [question, setQuestion] = useState(() => (open ? buildQuestion(source, open.seed) : missionQuestion(source)))
   const [attempt, setAttempt] = useState<Attempt>(open ?? NEW_ATTEMPT)
   const [ending, setEnding] = useState<Ending | null>(null)
@@ -74,14 +75,15 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
 
   function finish({ value, correct, half }: Finish) {
     const before = session.profile.progress
-    const stars = starsAfter(starsOf(before, subtopicId), { challenge, correct, half })
+    const starsBefore = starsOf(before, mission)
+    const stars = starsAfter(starsBefore, { correct, hint: attempt.hint, missed: attempt.wrong.length > 0 })
     const progress = addResult(before[subtopicId], { correct, difficulty: question.difficulty, half })
-    if (stars > 0) progress.stars = stars
+    if (stars > 0) progress.stages = { ...progress.stages, [mission.templateId]: stars }
     const all = { ...before, [subtopicId]: progress }
     const chapter = finishedChapter(before, all)
     setEnding({
       won: correct,
-      starsBefore: starsOf(before, subtopicId),
+      starsBefore,
       stars,
       before: gameState(before),
       after: gameState(all),
@@ -117,7 +119,7 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
             {text}
           </p>
         ))}
-        <GuessCard guess={mission.guess} />
+        {mission.guess && <GuessCard guess={mission.guess} />}
         <div className="actions">
           <button
             className="button primary big"
@@ -126,33 +128,21 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
               window.scrollTo(0, 0)
             }}
           >
-            למשימה
+            יוצאים לדרך
           </button>
         </div>
       </>
     )
 
   const next = missions[missions.indexOf(mission) + 1]
-  const winText = challenge ? 'פתרתם את השאלה הקשה של המשימה הזאת.' : mission.win
   const onward = ending?.won && (
     <>
-      {next ? (
-        <a className="button primary" href={`#/story/${next.subtopicId}`}>
-          למשימה הבאה: {next.title}
-        </a>
-      ) : (
-        <a className="button primary" href="#/">
-          לסיום הסיפור
-        </a>
-      )}
-      {ending.stars === MAX_STARS - 1 && (
-        <a className="button" href={`#/story/${subtopicId}/challenge`}>
-          אתגר לכוכב שלישי
-        </a>
-      )}
-      {ending.stars === 1 && (
+      <a className="button primary" href="#/">
+        {next ? 'להמשיך במפה' : 'לסוף המפה'}
+      </a>
+      {ending.stars < MAX_STARS && (
         <button className="button" onClick={again}>
-          שוב, לכוכב שני
+          שוב, ל־3 כוכבים
         </button>
       )}
     </>
@@ -173,11 +163,11 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
         onAttempt={setAttempt}
         onFinish={finish}
         endOnLoss
-        miss={challenge ? undefined : mission.miss}
+        miss={mission.miss}
         after={
           ending?.won ? (
             <>
-              <p className="ask">{winText}</p>
+              <p className="ask">{mission.win}</p>
               <p>
                 <Stars count={ending.stars} />
               </p>
@@ -188,7 +178,7 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
             </>
           ) : (
             <>
-              <p className="ask">{challenge ? 'האתגר עוד מחכה. הכוכבים שלכם נשארים.' : mission.fail}</p>
+              <p className="ask">{mission.fail}</p>
               <p>לא נורא. תרגול קצר ב״{subtopic.title}״, וחוזרים להצליח.</p>
               <div className="actions">
                 <a className="button primary" href={`#/practice/${subtopicId}/learn`}>
@@ -198,6 +188,7 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
                   לנסות שוב
                 </button>
               </div>
+              <NerdyNote />
             </>
           )
         }
@@ -209,7 +200,7 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
           before={ending.before}
           after={ending.after}
           stars={{ before: ending.starsBefore, after: ending.stars, max: MAX_STARS }}
-          text={winText}
+          text={mission.win}
           actions={onward}
           closeLabel="לראות את הפתרון"
           onClose={() => setCelebrating(false)}
