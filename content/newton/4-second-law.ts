@@ -3,7 +3,7 @@ import { drawSled } from '../../src/engine/vehicles'
 import { acceleration, pullForStart } from '../../src/physics/dynamics'
 import { formatNumber as f } from '../../src/questions/engine'
 import { int, type Rng } from '../../src/questions/random'
-import { template, type Subtopic } from '../../src/questions/types'
+import { explorer, template, type Subtopic } from '../../src/questions/types'
 
 type Simple = { mass: number; force: number }
 type Resisted = { mass: number; force: number; resistance: number }
@@ -62,6 +62,35 @@ function sledScene(input: { mass: number; pull: number; resistance?: number; pul
 export const secondLaw: Subtopic = {
   id: 'newton-4',
   title: 'החוק השני',
+  lesson: {
+    idea: [
+      'עגלת קניות ריקה מאיצה בדחיפה קלה. אותה דחיפה על עגלה מלאה כמעט לא מזיזה אותה.',
+      'החוק השני אומר בדיוק את זה: ככל שדוחפים חזק יותר מאיצים יותר, וככל שהגוף כבד יותר מאיצים פחות.',
+    ],
+    formulas: [
+      { math: 'ΣF = m · a', text: 'שקול הכוחות שווה למסה כפול התאוצה' },
+      { math: 'a = ΣF / m', text: 'אותה נוסחה, כשמחפשים את התאוצה' },
+    ],
+    symbols: [
+      { sign: 'ΣF', meaning: 'שקול הכוחות, כל הכוחות יחד', unit: 'ניוטון' },
+      { sign: 'm', meaning: 'המסה', unit: 'קילוגרם' },
+      { sign: 'a', meaning: 'התאוצה', unit: 'מטר לשנייה בריבוע' },
+    ],
+    changes: [
+      { change: 'דוחפים פי 2 יותר חזק', result: 'התאוצה גדלה פי 2.' },
+      { change: 'הגוף כבד פי 2', result: 'התאוצה קטנה פי 2.' },
+      { change: 'מוסיפים כוח שמתנגד', result: 'קודם מחסרים אותו. רק מה שנשאר מאיץ את הגוף.' },
+    ],
+    explore: explorer({
+      inputs: {
+        F: { name: 'הכוח המושך', unit: 'ניוטון', min: 10, max: 100, step: 5, start: 20 },
+        r: { name: 'כוח שמתנגד', unit: 'ניוטון', min: 0, max: 10, step: 1, start: 0 },
+        m: { name: 'המסה', unit: 'ק״ג', min: 1, max: 20, step: 1, start: 4 },
+      },
+      result: { name: 'התאוצה', unit: 'מטר לשנייה בריבוע', value: (n) => acceleration(n.F - n.r, n.m) },
+      math: (n) => `a = (${n.F} − ${n.r}) / ${n.m} = ${f(acceleration(n.F - n.r, n.m))} m/s²`,
+    }),
+  },
   templates: [
     template<Simple>({
       id: 'newton-4-acceleration',

@@ -1,19 +1,27 @@
 import type { Topic } from '../../src/questions/types'
+import { netForce } from './1-net-force'
+import { forceDiagram } from './2-force-diagram'
+import { firstLaw } from './3-first-law'
 import { secondLaw } from './4-second-law'
+import { weightAndNormal } from './5-weight'
+import { thirdLaw } from './6-third-law'
+import { connectedBodies } from './7-connected'
+import { friction } from './8-friction'
+import { inclinedPlane } from './9-slope'
 
 /** תת נושא בלי תבניות מוצג באפליקציה כ״בקרוב״. */
 export const newton: Topic = {
   id: 'newton',
   title: 'ניוטון',
   subtopics: [
-    { id: 'newton-1', title: 'כוח ושקול כוחות', templates: [] },
-    { id: 'newton-2', title: 'תרשים כוחות', templates: [] },
-    { id: 'newton-3', title: 'החוק הראשון: התמדה', templates: [] },
+    netForce,
+    forceDiagram,
+    firstLaw,
     secondLaw,
-    { id: 'newton-5', title: 'משקל ונורמל', templates: [] },
-    { id: 'newton-6', title: 'החוק השלישי', templates: [] },
-    { id: 'newton-7', title: 'גופים מחוברים', templates: [] },
-    { id: 'newton-8', title: 'חיכוך', templates: [] },
-    { id: 'newton-9', title: 'מישור משופע', templates: [] },
+    weightAndNormal,
+    thirdLaw,
+    connectedBodies,
+    friction,
+    inclinedPlane,
   ],
 }

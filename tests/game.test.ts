@@ -57,6 +57,8 @@ describe('סקינים', () => {
     for (const i of items) {
       if (i.subtopicId) expect(findSubtopic(i.subtopicId)).not.toBeNull()
       else expect(i.comingWith).toBeTruthy()
+      // סקין שכבר אפשר להשיג חייב תמונה
+      if (i.subtopicId) expect(Object.keys(i.images ?? {}).length, i.id).toBeGreaterThan(0)
       for (const path of Object.values(i.images ?? {})) expect(existsSync(`public/${path}`), path).toBe(true)
     }
   })

@@ -1,17 +1,15 @@
 import type { Topic } from '../../src/questions/types'
+import { distance } from './1-distance'
+import { average } from './2-average'
+import { positionGraph } from './3-position-graph'
 import { meeting } from './4-meeting'
+import { acceleration } from './5-acceleration'
+import { speedGraph } from './6-speed-graph'
+import { constantAcceleration } from './7-constant-acceleration'
 
 /** תת נושא בלי תבניות מוצג באפליקציה כ״בקרוב״. */
 export const velocity: Topic = {
   id: 'velocity',
   title: 'מהירות',
-  subtopics: [
-    { id: 'velocity-1', title: 'דרך והעתק', templates: [] },
-    { id: 'velocity-2', title: 'מהירות קבועה וממוצעת', templates: [] },
-    { id: 'velocity-3', title: 'גרף מקום־זמן', templates: [] },
-    meeting,
-    { id: 'velocity-5', title: 'תאוצה', templates: [] },
-    { id: 'velocity-6', title: 'גרף מהירות־זמן', templates: [] },
-    { id: 'velocity-7', title: 'תנועה בתאוצה קבועה', templates: [] },
-  ],
+  subtopics: [distance, average, positionGraph, meeting, acceleration, speedGraph, constantAcceleration],
 }

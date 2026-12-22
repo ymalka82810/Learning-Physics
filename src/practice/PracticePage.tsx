@@ -8,7 +8,7 @@ export function PracticePage() {
   return (
     <>
       <h1>תרגול חופשי</h1>
-      <p className="muted">בכל שאלה המספרים מתחלפים, ואחריה אפשר לראות פתרון מלא.</p>
+      <p className="muted">מתחילים מההסבר, או קופצים ישר לשאלות. אחרי כל שאלה רואים איך פותרים אותה.</p>
       {topics.map((topic) => (
         <section key={topic.id}>
           <h2>{topic.title}</h2>
@@ -27,6 +27,9 @@ export function PracticePage() {
                   </div>
                   {open && (
                     <div className="levels">
+                      <a className="button small quiet" href={`#/practice/${s.id}/learn`}>
+                        הסבר
+                      </a>
                       {levels.map((d) => (
                         <a className="button small" key={d} href={`#/practice/${s.id}/${d}`}>
                           {DIFFICULTY_NAMES[d]}

@@ -1,0 +1,208 @@
+import { formatNumber as f } from '../questions/engine'
+import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene } from './scene'
+import { CAR_LENGTH, drawCar, drawPerson, drawSled, drawTruck, TRUCK_LENGTH } from './vehicles'
+
+/** תנועה לאורך קו ישר. כמה מהתנועה רואים לפני שעונים נקבע ב־reveal. */
+export function moveScene(input: {
+  who: 'car' | 'truck' | 'person' | 'sled'
+  label: string
+  duration: number
+  meters: number
+  position: (t: number) => number
+  /** בלי speed לא מוצגת מהירות, למשל כשהיא התשובה */
+  speed?: (t: number) => number
+  reveal?: number
+}): Scene {
+  const { who, duration, meters, position, speed, reveal = 0.4 } = input
+  const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, person: 16, sled: 34 }[who]
+  const fastest = speed ? Math.max(speed(0), speed(duration / 2), speed(duration)) : 0
+  return {
+    duration,
+    revealUntil: duration * reveal,
+    label: input.label,
+    draw(c, { w, h, t, skins }) {
+      const ground = h - 46
+      const margin = length + 8
+      const scale = (w - margin - 40) / meters
+      const x = margin + position(t) * scale
+      drawLandscape(c, w, h, ground)
+      if (who === 'car') drawCar(c, { x, ground, skins })
+      if (who === 'truck') drawTruck(c, { x, ground, skins })
+      if (who === 'sled') drawSled(c, { x, ground, skins })
+      if (who === 'person') drawPerson(c, { x, ground, stride: position(t) === position(t + 0.01) ? 0 : (t / duration) * 60 })
+      if (speed) {
+        const now = Math.max(0, speed(t))
+        const from = Math.min(x - length / 2, w - 90)
+        arrow(c, from, ground - 58, from + (54 * now) / fastest, ground - 58, BLUE)
+        label(c, `${f(now, 1)} m/s`, from + 20, ground - 70, BLUE)
+      }
+      ruler(c, { x0: margin, pxPerMeter: scale, meters, y: ground + 6 })
+    },
+  }
+}
+
+/** גרף שנמתח עם הזמן. כל נקודה היא [זמן, ערך]. area צובע את השטח שמתחתיו. */
+export function graphScene(input: {
+  label: string
+  points: [number, number][]
+  value: string
+  area?: boolean
+}): Scene {
+  const { points, value, area } = input
+  const duration = points.at(-1)![0]
+  const top = Math.max(...points.map((p) => p[1]))
+  return {
+    duration,
+    // כל הנתונים כתובים בשאלה, ולכן מותר לראות את כל הגרף
+    revealUntil: duration,
+    label: input.label,
+    draw(c, { w, h, t }) {
+      const x0 = 44
+      const y0 = h - 30
+      const px = (time: number) => x0 + (time / duration) * (w - x0 - 34)
+      const py = (v: number) => y0 - (v / top) * (h - 78)
+      c.fillStyle = '#fff'
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = INK
+      c.lineWidth = 2
+      c.beginPath()
+      c.moveTo(x0, 22)
+      c.lineTo(x0, y0)
+      c.lineTo(w - 12, y0)
+      c.stroke()
+      label(c, value, x0 + 6, 18, INK, 'left')
+      label(c, 't [s]', w - 8, y0 - 8, INK, 'right')
+
+      const seen: [number, number][] = []
+      for (const [i, point] of points.entries()) {
+        if (point[0] <= t) seen.push(point)
+        else {
+          const [t0, v0] = points[i - 1]!
+          seen.push([t, v0 + ((point[1] - v0) * (t - t0)) / (point[0] - t0)])
+          break
+        }
+      }
+      if (area) {
+        c.fillStyle = '#cfe3fb'
+        c.beginPath()
+        c.moveTo(px(0), y0)
+        for (const [time, v] of seen) c.lineTo(px(time), py(v))
+        c.lineTo(px(seen.at(-1)![0]), y0)
+        c.fill()
+      }
+      const marked = new Set<number>()
+      for (const [time, v] of points.filter((p) => p[0] <= t)) {
+        c.strokeStyle = '#9fb4c2'
+        c.lineWidth = 1
+        c.setLineDash([4, 4])
+        c.beginPath()
+        c.moveTo(x0, py(v))
+        c.lineTo(px(time), py(v))
+        c.lineTo(px(time), y0)
+        c.stroke()
+        c.setLineDash([])
+        label(c, f(time), px(time), y0 + 19)
+        if (!marked.has(v) && v > 0) label(c, f(v), x0 - 6, py(v) + 5, INK, 'right')
+        marked.add(v)
+      }
+      c.strokeStyle = BLUE
+      c.lineWidth = 3.5
+      c.lineJoin = 'round'
+      c.beginPath()
+      for (const [i, [time, v]] of seen.entries()) i ? c.lineTo(px(time), py(v)) : c.moveTo(px(time), py(v))
+      c.stroke()
+    },
+  }
+}
+
+export interface Force {
+  to: 'right' | 'left' | 'up' | 'down'
+  size: number
+  text: string
+  color?: string
+  /** הזזה הצידה בפיקסלים, כששני כוחות פועלים באותו כיוון */
+  shift?: number
+  /** מגלה את התשובה, ולכן מופיע רק אחרי שעונים */
+  late?: boolean
+}
+
+/** גוף אחד או שניים והכוחות שפועלים עליהם. angle מטה את הרצפה, במעלות. */
+export function forcesScene(input: {
+  label: string
+  bodies: { text: string; forces: Force[] }[]
+  angle?: number
+  rope?: boolean
+  /** גוף שלא עומד על רצפה, למשל מנורה תלויה */
+  hanging?: boolean
+}): Scene {
+  const { bodies, angle = 0, rope, hanging } = input
+  const all = bodies.flatMap((b) => b.forces)
+  const largest = Math.max(...all.map((force) => force.size))
+  const hidden = all.some((force) => force.late)
+  return {
+    duration: hidden ? 2 : 1,
+    revealUntil: 1,
+    label: input.label,
+    draw(c, { w, h, t }) {
+      const ground = hanging ? h : h - 52
+      drawLandscape(c, w, h, ground)
+      const tilt = (angle * Math.PI) / 180
+      const gap = bodies.length > 1 ? 104 : 0
+      const cx = w / 2
+      const cy = hanging ? h * 0.55 : angle ? h * 0.52 : ground - 19
+      const at = (x: number, y: number) =>
+        [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)] as const
+      if (angle) {
+        // המדרון יורד ימינה
+        const [lx, ly] = at(-w, 19)
+        const [rx, ry] = at(w, 19)
+        c.fillStyle = '#b98d48'
+        c.beginPath()
+        c.moveTo(lx, ly)
+        c.lineTo(rx, ry)
+        c.lineTo(lx, Math.max(ry, h))
+        c.fill()
+      }
+      bodies.forEach((body, i) => {
+        const offset = bodies.length > 1 ? (i - 0.5) * gap : 0
+        const [x, y] = at(offset, 0)
+        if (rope && i === 0) {
+          c.strokeStyle = INK
+          c.lineWidth = 3
+          c.beginPath()
+          c.moveTo(x + 24, y)
+          c.lineTo(x + gap - 24, y)
+          c.stroke()
+        }
+        c.save()
+        c.translate(x, y)
+        c.rotate(tilt)
+        c.fillStyle = '#b98d48'
+        c.strokeStyle = '#6e4522'
+        c.lineWidth = 2
+        c.fillRect(-24, -19, 48, 38)
+        c.strokeRect(-24, -19, 48, 38)
+        c.restore()
+        for (const force of body.forces) {
+          const grown = Math.min(1, Math.max(0, force.late ? t - 1 : t) * 1.4)
+          if (grown === 0) continue
+          // המשקל תמיד ישר למטה, גם במדרון. שאר הכוחות ביחס למשטח
+          const turn = force.to === 'down' ? 0 : tilt
+          const [ux, uy] = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[force.to] as [number, number]
+          const dx = ux * Math.cos(turn) - uy * Math.sin(turn)
+          const dy = ux * Math.sin(turn) + uy * Math.cos(turn)
+          const start = ux ? 25 : force.to === 'up' ? 20 : 0
+          const size = (22 + 34 * (force.size / largest)) * grown
+          const shift = force.shift ?? 0
+          const [ex, ey] = [x + shift + dx * (start + size), y + dy * (start + size)]
+          const color = force.color ?? RED
+          arrow(c, x + shift + dx * start, y + dy * start, ex, ey, color)
+          if (ux) label(c, force.text, x + dx * (start + size * 0.6), y + dy * (start + size * 0.6) - 12, color)
+          else label(c, force.text, ex + (shift < 0 ? -9 : 9), ey + (uy > 0 ? 2 : 12), color, shift < 0 ? 'right' : 'left')
+        }
+        label(c, body.text, x, y + 5)
+      })
+    },
+  }
+}
+

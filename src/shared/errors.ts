@@ -13,7 +13,7 @@ export function errorText(error: unknown): string | null {
     case 'unavailable':
       return 'אין חיבור לאינטרנט. בדקו את החיבור ונסו שוב.'
     case 'permission-denied':
-      return 'אין הרשאה לפעולה הזאת.'
+      return 'זה עוד לא זמין אצלך. אם זה נמשך, כתבו לנו במסך ההודעות.'
     default:
       console.error(error)
       return 'משהו השתבש. נסו שוב, ואם זה חוזר, רעננו את הדף.'

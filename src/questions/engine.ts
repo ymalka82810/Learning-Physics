@@ -14,8 +14,10 @@ export function buildQuestion(source: Template, seed: number): Question {
     answer,
     hint: source.hint(n),
     solution: source.solution(n),
-    // במספרים מסוימים טעות יכולה לתת במקרה את התשובה הנכונה, ואז אין מה להסביר
-    mistakes: (source.mistakes?.(n) ?? []).filter((m) => !isClose(m.value, answer)),
+    // במספרים מסוימים טעות יכולה לתת במקרה את התשובה הנכונה, ואז אין מה להסביר. שתי טעויות עם אותה תוצאה מקבלות את ההסבר הראשון
+    mistakes: (source.mistakes?.(n) ?? []).filter(
+      (m, i, all) => !isClose(m.value, answer) && !all.slice(0, i).some((earlier) => isClose(m.value, earlier.value)),
+    ),
     scene: source.scene?.(n),
   }
 }
@@ -54,6 +56,9 @@ export function checkAnswer(question: Question, value: number): Verdict {
   const known = question.mistakes.find((m) => isClose(value, m.value))
   return { correct: false, explain: known?.explain ?? null }
 }
+
+/** "שנייה אחת" או "3 שניות", לתוך משפט */
+export const seconds = (n: number) => (n === 1 ? 'שנייה אחת' : `${formatNumber(n)} שניות`)
 
 export function formatNumber(value: number, digits = 2) {
   const rounded = Number(value.toFixed(digits))

@@ -3,7 +3,7 @@ import { drawTrain, TRAIN_LENGTH } from '../../src/engine/vehicles'
 import { meeting as solve } from '../../src/physics/kinematics'
 import { formatNumber as f } from '../../src/questions/engine'
 import { int, type Rng } from '../../src/questions/random'
-import { template, type Subtopic } from '../../src/questions/types'
+import { explorer, template, type Subtopic } from '../../src/questions/types'
 
 type Trains = { distance: number; speedA: number; speedB: number; time: number }
 
@@ -60,6 +60,41 @@ const intro = (n: { distance: number; speedA: number; speedB: number }) =>
 export const meeting: Subtopic = {
   id: 'velocity-4',
   title: 'מפגש בין שני גופים',
+  lesson: {
+    idea: [
+      'חבר יוצא אליכם ואתם יוצאים אליו. אתם נפגשים מהר יותר מאשר אם רק אחד מכם היה הולך, כי שניכם סוגרים את המרחק.',
+      'לכן מספיק לשאול: בכמה המרחק ביניכם מתקצר בכל שנייה?',
+    ],
+    formulas: [
+      { math: 't = d / (v₁ + v₂)', text: 'זמן המפגש, כשנעים זה לקראת זה' },
+      { math: 'x = v₁ · t', text: 'מקום המפגש, מנקודת היציאה של הראשון' },
+    ],
+    symbols: [
+      { sign: 'd', meaning: 'המרחק ביניהם בהתחלה', unit: 'מטרים' },
+      { sign: 'v₁, v₂', meaning: 'שתי המהירויות', unit: 'מטר לשנייה' },
+      { sign: 't', meaning: 'הזמן עד המפגש', unit: 'שניות' },
+      { sign: 'x', meaning: 'מקום המפגש', unit: 'מטרים' },
+    ],
+    changes: [
+      { change: 'אחד מהם נוסע מהר יותר', result: 'נפגשים מוקדם יותר, והמפגש קרוב יותר לנקודת היציאה של השני.' },
+      { change: 'המרחק גדל פי 2', result: 'גם הזמן עד המפגש גדל פי 2.' },
+      { change: 'שתי המהירויות שוות', result: 'נפגשים בדיוק באמצע.' },
+      { change: 'אחד רודף אחרי השני', result: 'המרחק מתקצר רק בהפרש המהירויות, ולכן מחסרים במקום לחבר.' },
+    ],
+    explore: explorer({
+      inputs: {
+        d: { name: 'המרחק ביניהם', unit: 'מטר', min: 100, max: 1000, step: 100, start: 300 },
+        a: { name: 'המהירות של הראשון', unit: 'מטר לשנייה', min: 5, max: 40, step: 5, start: 20 },
+        b: { name: 'המהירות של השני', unit: 'מטר לשנייה', min: 0, max: 40, step: 5, start: 10 },
+      },
+      result: {
+        name: 'הזמן עד המפגש',
+        unit: 'שניות',
+        value: (n) => solve({ distance: n.d, speedA: n.a, speedB: n.b }).time,
+      },
+      math: (n) => `t = ${n.d} / (${n.a} + ${n.b}) = ${f(n.d / (n.a + n.b))} s`,
+    }),
+  },
   templates: [
     template<Trains>({
       id: 'velocity-4-when',

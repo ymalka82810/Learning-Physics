@@ -41,7 +41,19 @@ export const items: Item[] = [
     subtopicId: 'newton-4',
     images: { plain: 'skins/treasure-sled.webp' },
   },
-  { id: 'race-car', kind: 'car', name: 'מכונית מרוץ', subtopicId: 'velocity-2' },
-  { id: 'fire-truck', kind: 'truck', name: 'משאית כיבוי', subtopicId: 'velocity-7' },
+  {
+    id: 'race-car',
+    kind: 'car',
+    name: 'מכונית מרוץ',
+    subtopicId: 'velocity-2',
+    images: { plain: 'skins/race-car.webp' },
+  },
+  {
+    id: 'fire-truck',
+    kind: 'truck',
+    name: 'משאית כיבוי',
+    subtopicId: 'velocity-7',
+    images: { plain: 'skins/fire-truck.webp' },
+  },
   { id: 'bow', kind: 'launcher', name: 'חץ וקשת', subtopicId: null, comingWith: 'זריקה אופקית' },
 ]
