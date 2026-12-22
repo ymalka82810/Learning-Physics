@@ -65,7 +65,7 @@ nav {
   justify-content: center;
   background: var(--card);
   border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .me { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .me h1 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }

@@ -11,6 +11,12 @@ export function startSplash() {
   if (line) line.textContent = `${pick(loadingLines)}…`
 }
 
+let gone: () => void
+/** מתקיים כשמסך הפתיחה נסגר */
+export const splashGone = new Promise<void>((resolve) => {
+  gone = resolve
+})
+
 let closing = false
 export function hideSplash() {
   const el = splash()
@@ -18,7 +24,10 @@ export function hideSplash() {
   closing = true
   const close = () => {
     el.classList.add('done')
-    window.setTimeout(() => el.remove(), 350)
+    window.setTimeout(() => {
+      el.remove()
+      gone()
+    }, 350)
   }
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const timer = window.setTimeout(close, calm ? 0 : Math.max(0, SHOW_FOR - performance.now()))

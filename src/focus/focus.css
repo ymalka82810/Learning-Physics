@@ -1,0 +1,36 @@
+/* גובה הרצועה הוא גובה המצלמה, ובמכשיר בלי מצלמה במסך עדיין יש מקום לניוטון */
+:root { --strip: 0px; }
+:root[data-focus] { --strip: max(env(safe-area-inset-top), 34px); scroll-padding-top: var(--strip); }
+:root[data-focus] body { padding: var(--strip) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.focus-strip { position: fixed; inset: 0 0 auto; z-index: 5; height: var(--strip); }
+
+.chase { display: flex; align-items: flex-end; container-type: inline-size; height: 100%; overflow: hidden; background: var(--card); border-bottom: 2px solid var(--soft); }
+.chase svg { flex: none; height: min(100%, 48px); aspect-ratio: 5 / 2; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; animation: chase-run 13s linear infinite; }
+.chase .coat { fill: var(--main); }
+.chase .wig { fill: var(--line); }
+.chase .face { fill: #f3cfae; }
+.chase .apple { fill: #d23c22; stroke: none; }
+.chase .leg { transform-origin: 22px 27px; animation: chase-leg 0.22s ease-in-out infinite alternate; }
+.chase .leg.back { animation-direction: alternate-reverse; }
+.chase-body { animation: chase-bob 0.22s ease-in-out infinite alternate; }
+/* קפיצה אמיתית: למעלה איטי, ליד הרצפה מהיר */
+.chase-hop { animation: chase-hop 0.42s cubic-bezier(0.333, 0, 0.667, 0.333) infinite alternate; }
+@keyframes chase-run {
+  0% { transform: translateX(-100%); }
+  49.99% { transform: translateX(100cqw); }
+  50% { transform: translateX(100cqw) scaleX(-1); }
+  100% { transform: translateX(-100%) scaleX(-1); }
+}
+@keyframes chase-leg { from { transform: rotate(-38deg); } to { transform: rotate(38deg); } }
+@keyframes chase-bob { to { transform: translateY(-1.5px); } }
+@keyframes chase-hop { from { transform: translateY(-1px); } to { transform: translateY(19px); } }
+
+.focus-offer { width: min(100% - 32px, 400px); padding: 0; overflow: hidden; border: 0; border-radius: 24px; background: var(--card); color: var(--ink); text-align: center; }
+.focus-offer::backdrop { background: rgb(6 22 36 / 0.6); }
+.focus-offer .chase { height: 56px; background: var(--bg); }
+.focus-offer > div:last-child { padding: 20px 20px 14px; }
+.focus-offer .button { width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .chase * { animation: none; }
+  .chase svg { animation: none; margin-inline: 16px; }
+}
