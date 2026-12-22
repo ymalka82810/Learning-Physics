@@ -10,6 +10,7 @@ import { canFocus, enterFocus, leaveFocus, useFocused } from '../focus/focus'
 import { errorText } from '../shared/errors'
 import { auth } from '../shared/firebase'
 import { NOTATION, QUANTITIES } from '../questions/notation'
+import { Picker } from '../play/Picker'
 import { Formula } from '../questions/Formula'
 import { useNotation } from '../shared/notation'
 import { usePaper, useTheme, type Paper, type Theme } from '../shared/theme'
@@ -72,16 +73,12 @@ export function SettingsPage() {
         {QUANTITIES.map((q) => (
           <li key={q} className="row">
             <span>
-              <strong id={`notation-${q}`}>{NOTATION[q].name}</strong>
+              <strong>{NOTATION[q].name}</strong>
               <small dir="ltr" style={{ textAlign: 'right' }}>
                 <Formula math={NOTATION[q].sample} />
               </small>
             </span>
-            <select dir="ltr" aria-labelledby={`notation-${q}`} value={notation[q]} onChange={(e) => setNotation(q, e.target.value)}>
-              {NOTATION[q].options.map((sign) => (
-                <option key={sign}>{sign}</option>
-              ))}
-            </select>
+            <Picker bare dir="ltr" label={NOTATION[q].name} value={notation[q]} options={NOTATION[q].options.map((sign) => ({ value: sign, name: sign }))} onChange={(sign) => setNotation(q, sign)} />
           </li>
         ))}
       </ul>

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useSession } from '../account/session'
 import { formatNumber } from '../questions/engine'
 import { Loading } from '../nerdy/Loading'
+import { Picker } from '../play/Picker'
 import { errorText } from '../shared/errors'
 import type { Inquiry, InquiryStatus } from '../shared/types'
 import { markSeen, sendReply, setStatus, STATUS_NAMES, TYPE_NAMES, useReplies } from './inquiries'
@@ -46,21 +47,12 @@ function Conversation({ inquiry, admin }: { inquiry: Inquiry; admin?: boolean })
       </p>
       <h2>{admin && inquiry.from ? `שיחה עם ${inquiry.name}` : TYPE_NAMES[inquiry.type]}</h2>
       {inquiry.from ? null : admin ? (
-        <label className="inline">
-          מצב
-          <select
-            value={inquiry.status}
-            onChange={(e) =>
-              setStatus(inquiry.id, e.target.value as InquiryStatus).catch((err) => setError(errorText(err)))
-            }
-          >
-            {Object.entries(STATUS_NAMES).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Picker
+          label="מצב"
+          value={inquiry.status}
+          options={(Object.keys(STATUS_NAMES) as InquiryStatus[]).map((id) => ({ value: id, name: STATUS_NAMES[id] }))}
+          onChange={(status) => setStatus(inquiry.id, status).catch((err) => setError(errorText(err)))}
+        />
       ) : (
         <p>
           <span className="tag" data-status={inquiry.status}>
