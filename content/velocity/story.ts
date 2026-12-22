@@ -1,4 +1,5 @@
 import { mission } from '../../src/story/mission'
+import * as accel from './accel-sections'
 import * as steady from './steady-sections'
 
 /** עולם 1, החלק של מהירות קבועה: הציוד יוצא לדרך */
@@ -102,6 +103,7 @@ export const speedingMissions = [
   mission<{ v0: number; a: number; t: number }>({
     subtopicId: 'velocity-5',
     templateId: 'velocity-5-overtake',
+    sections: accel.overtake,
     title: 'עץ על הכביש',
     event: [
       'הציוד עובר חזרה למשאיות, והשיירה נכנסת ליער. הרוח חזקה, ועץ גדול מתחיל להישבר.',
@@ -121,6 +123,7 @@ export const speedingMissions = [
   mission<{ v: number; t1: number; t2: number }>({
     subtopicId: 'velocity-6',
     templateId: 'velocity-6-rise',
+    sections: accel.rise,
     title: 'כמה רחוק הגשר?',
     event: [
       'במפה מופיע גשר, אבל לא כתוב כמה הוא רחוק. שולחים אליו אופנוע.',
@@ -144,6 +147,7 @@ export const speedingMissions = [
   mission<{ v: number; a: number }>({
     subtopicId: 'velocity-7',
     templateId: 'velocity-7-brake',
+    sections: accel.brake,
     title: 'לבלום לפני המחסום',
     event: [
       'אחרי הגשר יש סיבוב, ומיד אחריו מחסום: מפולת סגרה את הכביש.',

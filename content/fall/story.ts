@@ -1,11 +1,13 @@
 import { G } from '../../src/physics/dynamics'
 import { mission } from '../../src/story/mission'
+import * as fall from './sections'
 
 /** ממשיכים אחרי התאוצה, באותו פרק: הגשר נשבר, ומה שעובר מעבר לנחל עובר באוויר */
 export const fallMissions = [
   mission<{ h: number }>({
     subtopicId: 'fall-1',
     templateId: 'fall-1-impact',
+    sections: fall.impact,
     title: 'הפטיש מהפיגום',
     event: [
       'הגשר הבא חצי שבור, ומעליו פיגום של עובדים. הרוח מפילה ממנו פטיש.',
@@ -29,6 +31,7 @@ export const fallMissions = [
   mission<{ v0: number; t: number }>({
     subtopicId: 'fall-2',
     templateId: 'fall-2-later',
+    sections: fall.later,
     title: 'זיקוק איתות',
     event: [
       'מעבר לנחל מחכה צוות מהכפר, והקשר מת. יורים זיקוק ישר למעלה.',
@@ -52,6 +55,7 @@ export const fallMissions = [
   mission<{ v0: number; h: number }>({
     subtopicId: 'fall-3',
     templateId: 'fall-3-range',
+    sections: fall.range,
     title: 'משלוח מעל הנחל',
     event: [
       'אין איך לעבור את הנחל, אבל התרופות הדחופות לא יכולות לחכות.',

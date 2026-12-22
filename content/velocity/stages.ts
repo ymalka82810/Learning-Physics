@@ -1,4 +1,5 @@
 import { mission } from '../../src/story/mission'
+import * as accel from './accel-sections'
 import * as steady from './steady-sections'
 import { reactionSections, type Reaction } from './sections'
 
@@ -79,6 +80,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-5',
     templateId: 'velocity-5-from-rest',
+    sections: accel.fromRest,
     title: 'ירוק!',
     event: ['העננים מתקרבים, והשיירה יוצאת שוב לכביש. ברמזור האחרון לפני היער בודקים כמה מהר היא מאיצה.'],
     win: 'יצאתם מהר, והסערה עוד מאחור.',
@@ -87,6 +89,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-5',
     templateId: 'velocity-5-two-stages',
+    sections: accel.twoStages,
     title: 'סיבוב חד',
     event: ['רכבת קלה עם מתנדבים מאיצה, ואז בולמת לפני סיבוב. שני שלבים, מהירות אחת בסוף.'],
     win: 'הרכבת עברה את הסיבוב בבטחה.',
@@ -95,6 +98,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-6',
     templateId: 'velocity-6-rectangle',
+    sections: accel.rectangle,
     title: 'השטח שמתחת לקו',
     event: ['המסך במשאית מראה רק גרף של מהירות. אפשר להוציא ממנו גם את הדרך, אם יודעים איפה להסתכל.'],
     win: 'מצאתם דרך בתוך גרף של מהירות.',
@@ -103,6 +107,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-6',
     templateId: 'velocity-6-station',
+    sections: accel.station,
     title: 'בין שתי תחנות',
     event: ['רכבת עם שמיכות יוצאת מתחנה אחת ונעצרת בבאה. שלושה שלבים בנסיעה, ושלושה שטחים בגרף.'],
     win: 'השמיכות הגיעו, ואתם שולטים בגרפים.',
@@ -111,6 +116,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-7',
     templateId: 'velocity-7-start',
+    sections: accel.start,
     title: 'שתי שניות ראשונות',
     event: ['הכביש אחרי הגשר רטוב. בודקים כמה דרך עוברים כבר ברגעים הראשונים של ההאצה.'],
     win: 'יודעים בדיוק כמה מקום צריך כדי לצאת.',
@@ -128,6 +134,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-7',
     templateId: 'velocity-7-ramp',
+    sections: accel.ramp,
     title: 'נתיב ההאצה',
     event: ['מכונית מצטרפת לשיירה מהכביש המהיר. אין שעון, יש רק מרחק ותאוצה. זה השלב הקשה של הפרק!'],
     win: 'השתלבות מושלמת. עברתם את השלב הקשה של הסערה!',

@@ -1,9 +1,11 @@
 import { mission } from '../../src/story/mission'
+import * as fall from './sections'
 
 export const fallStages = [
   mission({
     subtopicId: 'fall-1',
     templateId: 'fall-1-speed',
+    sections: fall.speed,
     title: 'אבן מהמצוק',
     event: ['אבן קטנה ניתקת מהמצוק מעל הדרך. כמה מהר היא כבר טסה?'],
     win: 'ידעתם להתרחק בזמן.',
@@ -12,6 +14,7 @@ export const fallStages = [
   mission({
     subtopicId: 'fall-1',
     templateId: 'fall-1-height',
+    sections: fall.height,
     title: 'הבאר הישנה',
     event: ['המים נגמרים, ויש כאן באר. לפני שמורידים חבל, מפילים אבן ומקשיבים.'],
     win: 'החבל באורך הנכון, והדלי חוזר מלא.',
@@ -20,6 +23,7 @@ export const fallStages = [
   mission({
     subtopicId: 'fall-2',
     templateId: 'fall-2-top',
+    sections: fall.top,
     title: 'מטבע לאוויר',
     event: ['יש ויכוח מי הולך ראשון. זורקים כדור למעלה, ומי שמנחש מתי יגיע לשיא פטור.'],
     win: 'ניחוש מדויק. אתם לא הולכים ראשונים.',
@@ -28,6 +32,7 @@ export const fallStages = [
   mission({
     subtopicId: 'fall-2',
     templateId: 'fall-2-height',
+    sections: fall.peak,
     title: 'מעל הענף',
     event: ['צריך להעביר חבל מעל ענף גבוה, וזורקים אותו עם משקולת.'],
     win: 'החבל עבר את הענף בזריקה הראשונה.',
@@ -36,6 +41,7 @@ export const fallStages = [
   mission({
     subtopicId: 'fall-3',
     templateId: 'fall-3-time',
+    sections: fall.rolled,
     title: 'הכדור מהגג',
     event: ['ילדה מהכפר שמעל הנחל מגלגלת כדור מהגג, כדי להראות כמה גבוה הם גרים.'],
     win: 'תזמנתם את התפיסה בדיוק.',
@@ -44,6 +50,7 @@ export const fallStages = [
   mission({
     subtopicId: 'fall-3',
     templateId: 'fall-3-aim',
+    sections: fall.aim,
     title: 'ישר על המזרן',
     event: ['הציוד השביר עובר בזריקה, ולמטה פרשו מזרן. צריך לכוון.'],
     win: 'נחיתה רכה באמצע המזרן.',
@@ -52,6 +59,7 @@ export const fallStages = [
   mission({
     subtopicId: 'fall-3',
     templateId: 'fall-3-impact',
+    sections: fall.drone,
     title: 'הרחפן',
     event: ['מגיע רחפן עם סוללות לקשר. הוא לא יכול לנחות, ומשחרר בטיסה. זה שלב קשה!'],
     win: 'ידעתם כמה חזקה תהיה הפגיעה, וריפדתם בהתאם.',

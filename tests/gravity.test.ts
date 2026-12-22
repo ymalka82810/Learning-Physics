@@ -49,6 +49,11 @@ describe('בחירת g', () => {
         const found = findings(mission, numbers, count)
         expect(found).toHaveLength(count)
         expect(JSON.stringify(found)).not.toMatch(/NaN|undefined|\d\.\d{7}/)
+        for (let i = 0; i < count; i++) {
+          const q = sectionQuestion(mission, 3, i)
+          expect(Number.isFinite(q.answer) && q.answer > 0, q.templateId).toBe(true)
+          expect([q.text, ...q.solution.map((s) => s.math)].join(' '), q.templateId).not.toMatch(/NaN|undefined|\d\.\d{7}/)
+        }
       }
     }
   })
