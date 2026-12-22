@@ -7,7 +7,32 @@
 .land[data-land='storm'] { --land: #6f8fc4; }
 .land[data-land='snow'] { --land: #9adcf0; }
 .land[data-land='village'] { --land: #f0a860; }
-.land h2 { position: absolute; bottom: 16px; left: 50%; width: max-content; max-width: 90%; margin: 0; padding: 5px 18px; border: 2px solid var(--ink); border-radius: 6px; background: var(--card); font-family: var(--hand); transform: translateX(-50%) rotate(-1.5deg); z-index: 1; }
+.chapter { position: absolute; bottom: 30px; left: 50%; display: grid; justify-items: center; gap: 8px; width: min(100% - 32px, 360px); transform: translateX(-50%); z-index: 1; }
+.land h2 { margin: 0; padding: 5px 18px; border: 2px solid var(--ink); border-radius: 6px; background: var(--card); font-family: var(--hand); rotate: -1.5deg; }
+.happened { margin: 0; padding: 8px 12px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); box-shadow: 3px 4px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
+.happened figcaption { font-family: var(--hand); font-size: 0.92rem; line-height: 1.5; text-align: center; }
+.happened svg { display: block; width: 100%; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.happened .hill { fill: color-mix(in srgb, #7fa06a 45%, var(--card)); }
+.happened .cap, .happened .wall { fill: var(--card); }
+.happened .roof { fill: #c4523a; }
+.happened .window, .happened .lamp, .happened .bolt { fill: #ffd84a; }
+.happened .cloud { fill: color-mix(in srgb, #6f8fc4 55%, var(--card)); }
+.happened .rain { stroke: var(--main); stroke-dasharray: 4 5; }
+.happened .rock { fill: #9a8a78; }
+.happened .truck { stroke: var(--main); stroke-width: 2.4; }
+.happened .trunk { fill: #a9793f; }
+.happened .leaves { fill: #4f9a5f; }
+.happened .wind, .happened .flakes, .happened .smoke { stroke: var(--soft); }
+.happened .box { fill: #b98d48; }
+.happened .ramp { fill: color-mix(in srgb, #b98d48 40%, var(--card)); }
+@media (prefers-reduced-motion: no-preference) {
+  .happened .rain { animation: rain 0.5s linear infinite; }
+  .happened .bolt { animation: bolt 2.4s steps(1) infinite; }
+  .happened .falling-tree { transform-origin: 137px 92px; animation: tree 3s ease-in infinite; }
+}
+@keyframes rain { to { stroke-dashoffset: -9; } }
+@keyframes bolt { 0%, 8%, 16% { opacity: 1; } 4%, 12%, 60% { opacity: 0.15; } }
+@keyframes tree { 0%, 25% { rotate: 0deg; } 70%, 100% { rotate: -38deg; } }
 .road { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
 .road path { stroke: var(--soft); stroke-width: 4; stroke-dasharray: 2 11; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .road .walked { stroke: var(--main); stroke-width: 6; stroke-dasharray: none; }

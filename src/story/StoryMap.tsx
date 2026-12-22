@@ -6,12 +6,14 @@ import { written } from '../shared/notation'
 import { SHOWN } from '../shared/router'
 import './map.css'
 import type { Chapter, Mission } from './mission'
+import { Happened } from './Happened'
 import { Stars } from './Stars'
 import { currentMission, isOpen, missions, starsOf } from './story'
 
 /** המרחקים במפה, בפיקסלים, מלמטה למעלה */
 const STEP = 112
-const BANNER = 120
+/** מקום בתחילת כל פרק לשמו, לציור ולמה שקרה */
+const BANNER = 330
 const TOP = 210
 
 /** מה מצויר בצד הדרך: פעם הנוף של הפרק, פעם פיזיקה, פעם נוסחה */
@@ -65,7 +67,11 @@ export function StoryMap() {
 
   useLayoutEffect(() => {
     // בסוף המפה אין שלב נוכחי, ונשארים למעלה
-    const show = () => here.current?.scrollIntoView({ block: 'center' })
+    const show = () => {
+      // מי שרק מתחיל רואה את תחתית המפה, עם הציור של מה שקרה
+      if (current === missions[0]) window.scrollTo(0, document.documentElement.scrollHeight)
+      else here.current?.scrollIntoView({ block: 'center' })
+    }
     show()
     // אחרי הצטרפות בקישור הכתובת מתחלפת כשהמפה כבר מוצגת, והדף קופץ למעלה. חוזרים לשלב, אלא אם עוברים למסך אחר
     const back = () => {
@@ -79,7 +85,10 @@ export function StoryMap() {
     <div className="map" style={{ height: layout.height }}>
       {layout.bands.map(({ chapter, from, to }, i) => (
         <section key={chapter.title} className="land" data-land={chapter.land} style={{ bottom: from, height: (i === layout.bands.length - 1 ? layout.height : to) - from }}>
-          <h2>{chapter.title}</h2>
+          <div className="chapter">
+            <h2>{chapter.title}</h2>
+            <Happened chapter={chapter} />
+          </div>
         </section>
       ))}
       <svg className="road" viewBox={`0 0 100 ${layout.height}`} preserveAspectRatio="none" aria-hidden="true">

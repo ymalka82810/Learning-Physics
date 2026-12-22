@@ -27,6 +27,8 @@ export interface Mission<N extends Numbers = Numbers> {
 
 export interface Chapter {
   title: string
+  /** מה קרה ולמה יוצאים, בשני משפטים. מוצג במפה מתחת לציור */
+  happened: string
   /** הנוף של הפרק במפה */
   land: 'road' | 'storm' | 'snow' | 'village'
   missions: Mission[]
