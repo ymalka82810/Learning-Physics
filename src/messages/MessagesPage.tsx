@@ -1,14 +1,40 @@
-import type { Inquiry } from '../shared/types'
+import { useEffect, useState } from 'react'
+import { useSession } from '../account/session'
+import { Loading } from '../nerdy/Loading'
+import type { Inquiry, News } from '../shared/types'
 import { InquiryForm } from './InquiryForm'
 import { STATUS_NAMES, TYPE_NAMES } from './inquiries'
-import { Loading } from '../nerdy/Loading'
+import { isUnread, markNewsSeen } from './news'
+import { when } from './when'
 
-export function MessagesPage({ inquiries }: { inquiries: Inquiry[] | null }) {
+/** ההודעות של תלמיד: מה שהגיע לכיתה, והשיחות שלו עם המנהלים. */
+export function MessagesPage({ inquiries, news }: { inquiries: Inquiry[] | null; news: News[] }) {
+  const { user, profile } = useSession()
+  // מה שהיה חדש בכניסה לעמוד נשאר מסומן כל עוד הוא פתוח
+  const [seenBefore] = useState(profile.newsSeen)
+  const unread = news.some((n) => isUnread(n, profile.newsSeen))
+  useEffect(() => {
+    if (unread) markNewsSeen(user.uid).catch(console.error)
+  }, [unread, user.uid])
+
   return (
     <>
+      {news.length > 0 && <h2>לכל הכיתה</h2>}
+      {news.map((n) => (
+        <div key={n.id} className="card">
+          <p className="row">
+            <small>
+              {n.name}, {when(n.at)}
+            </small>
+            {isUnread(n, seenBefore) && <span className="tag">חדשה</span>}
+          </p>
+          <p className="message">{n.text}</p>
+        </div>
+      ))}
+      <h2>השיחות שלי עם המנהלים</h2>
       {!inquiries && <Loading />}
       {inquiries?.length === 0 && <p>יש שאלה, רעיון או תקלה? כותבים למנהלים, והתשובה מגיעה לכאן.</p>}
-      <InquiryList inquiries={inquiries ?? []} base="me/messages" />
+      <InquiryList inquiries={inquiries ?? []} />
       <details>
         <summary className="button primary">הודעה חדשה למנהלים</summary>
         <InquiryForm types={['physics', 'bug', 'idea', 'mistake']} />
@@ -17,22 +43,31 @@ export function MessagesPage({ inquiries }: { inquiries: Inquiry[] | null }) {
   )
 }
 
-export function InquiryList({ inquiries, base, names }: { inquiries: Inquiry[]; base: string; names?: boolean }) {
+function tag(i: Inquiry, admin?: boolean) {
+  if (!admin && !i.ownerSeen) return i.from ? 'הודעה חדשה' : 'תשובה חדשה'
+  // בשיחה שמנהל פתח אין פנייה שצריך לענות עליה, עד שהתלמיד כותב
+  if (i.from && i.status === 'answered') return null
+  return STATUS_NAMES[i.status]
+}
+
+export function InquiryList({ inquiries, admin }: { inquiries: Inquiry[]; admin?: boolean }) {
   return (
     <ul className="list">
       {inquiries.map((i) => (
         <li key={i.id}>
-          <a className="row" href={`#/${base}/${i.id}`}>
+          <a className="row" href={`#/me/messages/${i.id}`}>
             <span>
               <strong>{i.text.length > 70 ? `${i.text.slice(0, 70)}…` : i.text}</strong>
               <small>
-                {names && `${i.name}, `}
-                {TYPE_NAMES[i.type]}
+                {admin && `${i.name}, `}
+                {!admin && i.from ? `מאת ${i.from.name}` : TYPE_NAMES[i.type]}
               </small>
             </span>
-            <span className="tag" data-status={i.status}>
-              {!names && !i.ownerSeen ? 'תשובה חדשה' : STATUS_NAMES[i.status]}
-            </span>
+            {tag(i, admin) && (
+              <span className="tag" data-status={i.status}>
+                {tag(i, admin)}
+              </span>
+            )}
           </a>
         </li>
       ))}

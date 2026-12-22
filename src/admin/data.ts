@@ -1,5 +1,6 @@
-import { collection, doc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore'
-import { db } from '../shared/firebase'
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore'
+import { auth, db } from '../shared/firebase'
+import { OWNER_UID } from '../shared/owner'
 import type { Profile, Role } from '../shared/types'
 
 export interface Student extends Profile {
@@ -19,7 +20,22 @@ export async function loadStudents(role: Role): Promise<Student[]> {
     .sort((a, b) => a.name.localeCompare(b.name, 'he'))
 }
 
-export async function loadClasses(): Promise<ClassInfo[]> {
+/** מי שמנהל יכול לכתוב לו: כל המשתמשים שלו, חוץ ממנהלים. */
+export async function loadPeople(role: Role): Promise<Student[]> {
+  const [people, roles] = await Promise.all([
+    loadStudents(role),
+    // רק מנהל ראשי רואה את רשימת התפקידים. אצל מנהל כיתה כללי האבטחה חוסמים את השליחה
+    role.role === 'head' ? getDocs(collection(db, 'roles')).then((s) => s.docs.map((d) => d.id)) : Promise.resolve([] as string[]),
+  ])
+  return people.filter((p) => p.uid !== OWNER_UID && p.uid !== auth.currentUser?.uid && !roles.includes(p.uid))
+}
+
+/** מנהל כיתה מקבל רק את הכיתה שלו, בלי הקודים. */
+export async function loadClasses(role: Role): Promise<ClassInfo[]> {
+  if (role.role === 'class') {
+    const own = await getDoc(doc(db, 'classes', role.classId))
+    return own.exists() ? [{ id: own.id, name: own.data().name as string, codes: [] }] : []
+  }
   const [classes, codes] = await Promise.all([
     getDocs(collection(db, 'classes')),
     getDocs(collection(db, 'classCodes')),

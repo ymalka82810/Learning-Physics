@@ -254,3 +254,65 @@ describe('פניות', () => {
     await assertFails(updateDoc(doc(as('teacher'), 'inquiries/dana1'), { text: 'שיניתי' }))
   })
 })
+
+describe('יציאה מכיתה', () => {
+  const me = () => doc(as('dana'), 'users/dana')
+  it('לא עוברים ישירות מכיתה לכיתה, רק אחרי יציאה', async () => {
+    await assertFails(updateDoc(me(), { classId: 'b', joinCode: 'CODEBBBB' }))
+    await assertFails(updateDoc(me(), { classId: null }))
+    await assertSucceeds(updateDoc(me(), { classId: null, joinCode: null }))
+    await assertSucceeds(updateDoc(me(), { classId: 'b', joinCode: 'CODEBBBB' }))
+  })
+})
+
+describe('מנהלים והודעות', () => {
+  const personal = (from: string, to: string, classId: string | null) => ({
+    ...inquiry(to, classId),
+    from: { uid: from, name: from },
+    type: 'personal',
+    status: 'answered',
+    ownerSeen: false,
+  })
+  const inquiries = (uid: string) => collection(as(uid), 'inquiries')
+  const news = (from: string, classId: string) => ({ classId, uid: from, name: from, text: 'שלום', at: serverTimestamp() })
+
+  it('מנהל לא שולח פנייה למנהלים', async () => {
+    await assertFails(addDoc(inquiries('teacher'), inquiry('teacher', 'a')))
+    await assertFails(addDoc(inquiries('head'), inquiry('head', null)))
+  })
+  it('מנהל כותב בפרטי רק לתלמידים שלו, ולא למנהל', async () => {
+    await assertSucceeds(addDoc(inquiries('teacher'), personal('teacher', 'dana', 'a')))
+    await assertSucceeds(addDoc(inquiries('head'), personal('head', 'noa', 'b')))
+    await assertSucceeds(addDoc(inquiries('head'), personal('head', 'new', null)))
+    await assertFails(addDoc(inquiries('teacher'), personal('teacher', 'noa', 'b')))
+    await assertFails(addDoc(inquiries('head'), personal('head', 'teacher', 'a')))
+    await assertFails(addDoc(inquiries('head'), personal('teacher', 'dana', 'a')))
+    await assertFails(addDoc(inquiries('omer'), personal('omer', 'dana', 'a')))
+  })
+  it('התלמיד קורא את ההודעה הפרטית ועונה בה', async () => {
+    await env.withSecurityRulesDisabled((c) =>
+      setDoc(doc(c.firestore(), 'inquiries/p'), { ...personal('teacher', 'dana', 'a'), createdAt: new Date(0), updatedAt: new Date(0) }),
+    )
+    await assertSucceeds(getDoc(doc(as('dana'), 'inquiries/p')))
+    await assertFails(getDoc(doc(as('omer'), 'inquiries/p')))
+    await assertSucceeds(updateDoc(doc(as('dana'), 'inquiries/p'), { ownerSeen: true }))
+    await assertSucceeds(
+      addDoc(collection(as('dana'), 'inquiries/p/replies'), { uid: 'dana', name: 'dana', fromAdmin: false, text: 'תודה', at: serverTimestamp() }),
+    )
+    await assertSucceeds(updateDoc(doc(as('dana'), 'inquiries/p'), { status: 'new' }))
+  })
+  it('רק מנהל שולח הודעה לכיתה, ורק הכיתה קוראת', async () => {
+    await assertSucceeds(setDoc(doc(as('teacher'), 'news/1'), news('teacher', 'a')))
+    await assertSucceeds(setDoc(doc(as('head'), 'news/2'), news('head', 'b')))
+    await assertFails(setDoc(doc(as('teacher'), 'news/3'), news('teacher', 'b')))
+    await assertFails(setDoc(doc(as('dana'), 'news/4'), news('dana', 'a')))
+    const of = (uid: string, classId: string) => getDocs(query(collection(as(uid), 'news'), where('classId', '==', classId)))
+    await assertSucceeds(of('dana', 'a'))
+    await assertSucceeds(of('teacher', 'a'))
+    await assertFails(of('noa', 'a'))
+    await assertSucceeds(getDocs(collection(as('head'), 'news')))
+    await assertFails(deleteDoc(doc(as('dana'), 'news/1')))
+    await assertSucceeds(deleteDoc(doc(as('teacher'), 'news/1')))
+    await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { newsSeen: serverTimestamp() }))
+  })
+})

@@ -1,3 +1,4 @@
+import { useSessionState } from '../account/session'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { SceneView } from '../engine/SceneView'
 import type { Skins } from '../engine/vehicles'
@@ -35,6 +36,9 @@ export function QuestionCard(props: {
   guest?: boolean
 }) {
   const { question, subtopic, skins, attempt, onAttempt, onFinish, after, guest, endOnLoss, miss } = props
+  const session = useSessionState()
+  // מנהלים לא שולחים פניות למנהלים
+  const canReport = !guest && !(session.status === 'in' && session.role)
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
   const [feedback, setFeedback] = useState<string | null>(null)
@@ -132,7 +136,7 @@ export function QuestionCard(props: {
 
       {done && <Solution question={question} />}
       {question.scene && <SceneView scene={question.scene} revealed={done} skins={skins} />}
-      {!guest && (
+      {canReport && (
         <button className="button quiet small" onClick={() => setReporting(!reporting)} aria-expanded={reporting}>
           יש טעות בשאלה?
         </button>

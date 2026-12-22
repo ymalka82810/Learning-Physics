@@ -16,6 +16,7 @@ service cloud.firestore {
         && get(rolePath()).data.role == 'class' && get(rolePath()).data.classId == classId;
     }
     function isAdminOf(classId) { return isHead() || managesClass(classId); }
+    function isAdmin() { return isOwner() || (signedIn() && exists(rolePath())); }
     function myClass() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.classId;
     }
@@ -73,15 +74,16 @@ service cloud.firestore {
 
     match /users/{uid} {
       function validProfile(data) {
-        return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'lastPractice', 'createdAt', 'lastActive'])
+        return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'newsSeen', 'lastPractice', 'createdAt', 'lastActive'])
           && shortText(data.name, 120)
           && data.email == request.auth.token.email
           && (data.photo == null || (data.photo is string && data.photo.size() <= 1000))
           && data.progress is map
           && (!('skins' in data) || (data.skins is map && data.skins.size() <= 20))
+          && (!('newsSeen' in data) || data.newsSeen is timestamp)
           && (data.lastPractice == null || data.lastPractice is map);
       }
-      // להצטרף לכיתה אפשר רק עם קוד שקיים ושייך לאותה כיתה
+      // להצטרף לכיתה אפשר רק עם קוד שקיים ושייך לאותה כיתה, ורק אחרי שיצאו מהקודמת
       function codeMatches(data) {
         return data.joinCode is string && data.classId is string
           && get(/databases/$(database)/documents/classCodes/$(data.joinCode)).data.classId == data.classId;
@@ -92,7 +94,8 @@ service cloud.firestore {
       allow update: if isMe(uid) && validProfile(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['classId', 'joinCode'])
-          || codeMatches(request.resource.data));
+          || (request.resource.data.classId == null && request.resource.data.joinCode == null)
+          || (resource.data.classId == null && codeMatches(request.resource.data)));
       allow delete: if isMe(uid);
 
       match /answers/{answerId} {
@@ -110,19 +113,54 @@ service cloud.firestore {
       }
     }
 
+    // הודעות של מנהל לכיתה שלמה
+    match /news/{newsId} {
+      allow read: if signedIn()
+        && (resource.data.uid == request.auth.uid || isAdminOf(resource.data.classId) || resource.data.classId == myClass());
+      allow create: if isMe(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['classId', 'uid', 'name', 'text', 'at'])
+        && request.resource.data.classId is string
+        && isAdminOf(request.resource.data.classId)
+        && shortText(request.resource.data.name, 120)
+        && shortText(request.resource.data.text, 2000)
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdminOf(resource.data.classId));
+    }
+
     match /inquiries/{inquiryId} {
       function changesOnly(keys) {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
       }
       allow read: if signedIn()
         && (resource.data.uid == request.auth.uid || isAdminOf(resource.data.classId));
-      allow create: if isMe(request.resource.data.uid)
+      // תלמיד פונה למנהלים. מנהל לא פונה למנהלים
+      allow create: if isMe(request.resource.data.uid) && !isAdmin()
         && request.resource.data.keys().hasOnly(['uid', 'name', 'classId', 'type', 'text', 'status', 'ownerSeen', 'question', 'device', 'createdAt', 'updatedAt'])
         && request.resource.data.classId == myClass()
         && request.resource.data.type in ['mistake', 'physics', 'bug', 'idea']
         && shortText(request.resource.data.text, 2000)
         && shortText(request.resource.data.name, 120)
         && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      // מנהל פותח שיחה עם תלמיד שלו, ולא עם מנהל אחר
+      function student() { return get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data; }
+      function studentIsAdmin() {
+        return request.resource.data.uid == 'dsNEizPqjicg4XM1rO87buVsMOH3'
+          || exists(/databases/$(database)/documents/roles/$(request.resource.data.uid));
+      }
+      allow create: if isAdmin() && isAdminOf(student().classId) && !studentIsAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'classId', 'from', 'type', 'text', 'status', 'ownerSeen', 'question', 'device', 'createdAt', 'updatedAt'])
+        && request.resource.data.type == 'personal'
+        && request.resource.data.classId == student().classId
+        && request.resource.data.name == student().name
+        && request.resource.data.from.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.from.uid == request.auth.uid
+        && shortText(request.resource.data.from.name, 120)
+        && shortText(request.resource.data.text, 2000)
+        && request.resource.data.status == 'answered'
+        && request.resource.data.ownerSeen == false
+        && request.resource.data.question == null
+        && request.resource.data.device == null
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && changesOnly(['status', 'ownerSeen', 'updatedAt'])
         && request.resource.data.status in ['new', 'working', 'answered']

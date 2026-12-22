@@ -1,9 +1,11 @@
-import { signOut } from 'firebase/auth'
 import { useState } from 'react'
+import { signOut } from 'firebase/auth'
 import { useClassName } from '../account/classes'
 import { deleteAccount } from '../account/deleteAccount'
 import { JoinClassForm } from '../account/JoinClassPage'
+import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
+import { Confirm } from '../shared/Confirm'
 import { canFocus, enterFocus, leaveFocus, useFocused } from '../focus/focus'
 import { errorText } from '../shared/errors'
 import { auth } from '../shared/firebase'
@@ -21,24 +23,10 @@ const THEMES: [Theme, string][] = [
 export function SettingsPage() {
   const [theme, setTheme] = useTheme()
   const focused = useFocused()
+  const [error, setError] = useState<string | null>(null)
   const [notation, setNotation] = useNotation()
   const { user, profile, role } = useSession()
   const className = useClassName(profile.classId)
-  const [confirming, setConfirming] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function remove() {
-    setBusy(true)
-    setError(null)
-    try {
-      await deleteAccount(user, profile.classId)
-    } catch (e) {
-      setError(errorText(e))
-      setBusy(false)
-    }
-  }
-
   return (
     <>
       <h2 id="theme">צבעי האתר</h2>
@@ -56,6 +44,7 @@ export function SettingsPage() {
           <button className="button" onClick={() => (focused ? leaveFocus() : enterFocus()).catch((e: unknown) => setError(errorText(e)))}>
             {focused ? 'יציאה ממסך מלא' : 'מעבר למסך מלא'}
           </button>
+          {error && <p className="feedback wrong">{error}</p>}
         </>
       )}
 
@@ -80,45 +69,34 @@ export function SettingsPage() {
       </ul>
 
       <h2>הכיתה שלי</h2>
-      {profile.classId ? <p>{className ?? 'טוען…'}</p> : <JoinClassForm />}
+      {profile.classId ? (
+        <div className="row">
+          <span>{className ?? 'טוען…'}</span>
+          <LeaveClass />
+        </div>
+      ) : (
+        <JoinClassForm />
+      )}
 
       <h2>החשבון</h2>
       <p className="muted">
         נכנסתם עם <span dir="ltr">{profile.email}</span>
       </p>
       <div className="actions">
-        <button className="button" onClick={() => signOut(auth)}>
-          יציאה מהחשבון
-        </button>
-        {!confirming && (
-          <button className="button quiet danger" onClick={() => setConfirming(true)}>
-            מחיקת החשבון
-          </button>
-        )}
+        <Confirm label="יציאה מהחשבון" title="לצאת מהחשבון?" action="כן, לצאת" onConfirm={() => signOut(auth)}>
+          <p>הכול נשמר. כדי להמשיך לשחק תצטרכו להיכנס שוב עם גוגל.</p>
+        </Confirm>
+        <Confirm
+          label="מחיקת החשבון"
+          className="button quiet danger"
+          title="למחוק את החשבון לתמיד?"
+          action="כן, למחוק הכול"
+          onConfirm={() => deleteAccount(user, profile.classId, role !== null)}
+        >
+          <p>הנקודות, הכוכבים, הסקינים, התשובות והשיחות שלך יימחקו, ואי אפשר לשחזר אותם.</p>
+          <p>ייתכן שגוגל תבקש להיכנס שוב לפני המחיקה.</p>
+        </Confirm>
       </div>
-      {confirming && (
-        <div className="card">
-          <p>
-            <strong>למחוק את החשבון?</strong> התשובות, ההתקדמות והפניות שלך יימחקו לתמיד. ייתכן שגוגל תבקש להיכנס שוב
-            לפני המחיקה.
-          </p>
-          <div className="actions">
-            <button className="button danger" disabled={busy} onClick={remove}>
-              {busy ? 'מוחק…' : 'כן, למחוק הכול'}
-            </button>
-            <button className="button" disabled={busy} onClick={() => setConfirming(false)}>
-              ביטול
-            </button>
-          </div>
-        </div>
-      )}
-      {error && <p className="feedback wrong">{error}</p>}
-
-      {role && (
-        <p className="muted">
-          מזהה משתמש, למנהלים: <code dir="ltr">{user.uid}</code>
-        </p>
-      )}
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { doc, getDoc, updateDoc } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, updateDoc } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { db } from '../shared/firebase'
 
@@ -12,6 +12,22 @@ export async function joinClass(uid: string, rawCode: string) {
   if (!found.exists()) return false
   await updateDoc(doc(db, 'users', uid), { classId: found.data().classId, joinCode: code })
   return true
+}
+
+/** מוחק את הכרטיס של המשתמש מרשימת הכיתה. */
+export async function deleteCard(classId: string, uid: string) {
+  try {
+    await deleteDoc(doc(db, 'classes', classId, 'players', uid))
+  } catch (e) {
+    // אין הרשאה רק כשכללי האבטחה עם הכרטיסים עוד לא פורסמו, ואז גם אין כרטיס
+    if ((e as { code?: string }).code !== 'permission-denied') throw e
+  }
+}
+
+export async function leaveClass(uid: string, classId: string) {
+  await updateDoc(doc(db, 'users', uid), { classId: null, joinCode: null })
+  // אחרי היציאה, כי כל עוד הוא בכיתה האתר יוצר את הכרטיס מחדש
+  await deleteCard(classId, uid)
 }
 
 export function useClassName(classId: string | null) {

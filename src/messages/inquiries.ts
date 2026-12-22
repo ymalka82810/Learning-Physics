@@ -20,6 +20,7 @@ export const TYPE_NAMES: Record<InquiryType, string> = {
   physics: 'שאלה בפיזיקה',
   bug: 'תקלה',
   idea: 'הצעה',
+  personal: 'הודעה בפרטי',
 }
 export const STATUS_NAMES: Record<InquiryStatus, string> = { new: 'חדשה', working: 'בטיפול', answered: 'נענתה' }
 
@@ -84,6 +85,24 @@ export async function sendInquiry(
     ownerSeen: true,
     question: input.question,
     device: input.type === 'bug' ? navigator.userAgent.slice(0, 300) : null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/** מנהל פותח שיחה עם תלמיד. היא נשמרת כמו פנייה של התלמיד, ולכן הוא יכול לענות בה. */
+export async function sendPersonal({ user, profile }: Session, to: { uid: string; name: string; classId: string | null }, text: string) {
+  await addDoc(all, {
+    uid: to.uid,
+    name: to.name,
+    classId: to.classId,
+    from: { uid: user.uid, name: profile.name },
+    type: 'personal',
+    text: text.trim(),
+    status: 'answered',
+    ownerSeen: false,
+    question: null,
+    device: null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
