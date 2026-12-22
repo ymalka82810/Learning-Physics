@@ -1,5 +1,7 @@
 import '@fontsource-variable/playpen-sans-hebrew'
 import '@fontsource-variable/rubik'
+import '@fontsource/comic-relief/greek-400.css'
+import '@fontsource/comic-relief/greek-700.css'
 import { createRoot } from 'react-dom/client'
 import { SessionProvider } from './account/session'
 import { App } from './App'
