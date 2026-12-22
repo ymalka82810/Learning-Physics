@@ -38,9 +38,38 @@ export interface Template<N extends Numbers = Numbers> {
   scene?: (n: N) => Scene
 }
 
+/** מספר שאפשר לשנות בדף ההסבר */
+export interface Input {
+  name: string
+  unit: string
+  min: number
+  max: number
+  step: number
+  start: number
+}
+
+/** משחק עם הנוסחה: מזיזים מספר ורואים איך התוצאה משתנה. */
+export interface Explorer<K extends string = string> {
+  inputs: Record<K, Input>
+  result: { name: string; unit: string; value: (n: Record<K, number>) => number }
+  math: (n: Record<K, number>) => string
+}
+
+/** ההסבר של תת נושא, בשפה פשוטה. */
+export interface Lesson {
+  /** הרעיון, עם דוגמה מהחיים */
+  idea: string[]
+  formulas: { math: string; text: string }[]
+  symbols: { sign: string; meaning: string; unit: string }[]
+  /** מה קורה כשמשנים משהו, ולמה */
+  changes: { change: string; result: string }[]
+  explore: Explorer
+}
+
 export interface Subtopic {
   id: string
   title: string
+  lesson: Lesson
   templates: Template[]
 }
 
@@ -63,6 +92,11 @@ export interface Question {
   solution: Step[]
   mistakes: Mistake[]
   scene?: Scene
+}
+
+/** עוזר לכתיבת משחק עם נוסחה, עם שמות מדויקים למספרים שלו. */
+export function explorer<K extends string>(definition: Explorer<K>): Explorer {
+  return definition as unknown as Explorer
 }
 
 /** עוזר לכתיבת תבנית עם טיפוסים מדויקים למספרים שלה. */

@@ -5,14 +5,17 @@ import { SceneView } from '../engine/SceneView'
 import { activeSkins, formatPoints, gameState, rewardBetween, type Reward } from '../game/rules'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, formatNumber, nextQuestion, parseAnswer } from '../questions/engine'
+import { Formula } from '../questions/Formula'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
 import { addResult } from './mastery'
+import { Formulas, Lesson } from './LessonPage'
 import { saveAnswer } from './save'
 
 export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wanted?: string }) {
   const found = findSubtopic(subtopicId)
   const levels = found ? DIFFICULTIES.filter((d) => found.subtopic.templates.some((t) => t.difficulty === d)) : []
+  const learning = wanted === 'learn'
   const difficulty = levels.find((d) => d === wanted) ?? levels[0]
   if (!found || !difficulty)
     return (
@@ -30,19 +33,26 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
         <a href="#/practice">תרגול חופשי</a> / {found.topic.title}
       </p>
       <h1>{found.subtopic.title}</h1>
-      <div className="levels" role="group" aria-label="רמת קושי">
+      <div className="levels" role="group" aria-label="הסבר או רמת קושי">
+        <a className="button small" aria-current={learning ? 'true' : undefined} href={`#/practice/${subtopicId}/learn`}>
+          הסבר
+        </a>
         {levels.map((d) => (
           <a
             key={d}
             className="button small"
-            aria-current={d === difficulty ? 'true' : undefined}
+            aria-current={!learning && d === difficulty ? 'true' : undefined}
             href={`#/practice/${subtopicId}/${d}`}
           >
             {DIFFICULTY_NAMES[d]}
           </a>
         ))}
       </div>
-      <Practice key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
+      {learning ? (
+        <Lesson subtopic={found.subtopic} />
+      ) : (
+        <Practice key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
+      )}
     </>
   )
 }
@@ -148,6 +158,10 @@ function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Di
       </div>
 
       {done && <Solution question={question} />}
+      <details>
+        <summary className="button quiet">הנוסחה של הנושא</summary>
+        <Formulas subtopic={subtopic} />
+      </details>
 
       <div className="actions">
         {done ? (
@@ -214,7 +228,7 @@ function Solution({ question }: { question: Question }) {
             {step.text}
             {step.math && (
               <p className="math" dir="ltr">
-                {step.math}
+                <Formula math={step.math} />
               </p>
             )}
           </li>

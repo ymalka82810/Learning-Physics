@@ -84,3 +84,81 @@ export function drawSled(c: CanvasRenderingContext2D, at: { x: number; ground: n
   c.fillStyle = '#b98d48'
   c.fillRect(x - 21, ground - 38, 42, 31)
 }
+
+function wheels(c: CanvasRenderingContext2D, xs: number[], ground: number, radius: number) {
+  for (const x of xs) {
+    c.fillStyle = INK
+    c.beginPath()
+    c.arc(x, ground - radius, radius, 0, Math.PI * 2)
+    c.fill()
+    c.fillStyle = '#9aa7b2'
+    c.beginPath()
+    c.arc(x, ground - radius, radius * 0.4, 0, Math.PI * 2)
+    c.fill()
+  }
+}
+
+export const CAR_LENGTH = 60
+export const TRUCK_LENGTH = 72
+
+/** נוסעת ימינה, והחזית שלה ב־x. */
+export function drawCar(c: CanvasRenderingContext2D, at: { x: number; ground: number; skins: Skins }) {
+  const { x, ground, skins } = at
+  const left = x - CAR_LENGTH
+  const image = skinImage(skins, 'car', 'plain')
+  if (image) return drawImage(c, image, { left, bottom: ground, length: CAR_LENGTH, flip: false })
+  c.fillStyle = RED
+  c.beginPath()
+  c.roundRect(left, ground - 20, CAR_LENGTH, 14, [6, 8, 4, 4])
+  c.roundRect(left + 12, ground - 32, 32, 14, [9, 12, 0, 0])
+  c.fill()
+  c.fillStyle = '#eaf7fb'
+  c.fillRect(left + 17, ground - 28, 10, 8)
+  c.fillRect(left + 30, ground - 28, 10, 8)
+  wheels(c, [left + 14, left + 46], ground, 6)
+}
+
+/** נוסעת ימינה, והחזית שלה ב־x. */
+export function drawTruck(c: CanvasRenderingContext2D, at: { x: number; ground: number; skins: Skins }) {
+  const { x, ground, skins } = at
+  const left = x - TRUCK_LENGTH
+  const image = skinImage(skins, 'truck', 'plain')
+  if (image) return drawImage(c, image, { left, bottom: ground, length: TRUCK_LENGTH, flip: false })
+  c.fillStyle = '#e9eef1'
+  c.fillRect(left, ground - 42, 48, 33)
+  c.strokeStyle = INK
+  c.lineWidth = 1.5
+  c.strokeRect(left, ground - 42, 48, 33)
+  c.fillStyle = BLUE
+  c.beginPath()
+  c.roundRect(left + 50, ground - 33, 22, 25, [4, 8, 3, 0])
+  c.fill()
+  c.fillStyle = '#eaf7fb'
+  c.fillRect(left + 58, ground - 29, 10, 9)
+  wheels(c, [left + 11, left + 25, left + 60], ground, 6.5)
+}
+
+/** x הוא מרכז הדמות. */
+export function drawPerson(c: CanvasRenderingContext2D, at: { x: number; ground: number; stride: number }) {
+  const { x, ground, stride } = at
+  const swing = Math.sin(stride) * 7
+  c.strokeStyle = INK
+  c.lineWidth = 4
+  c.lineCap = 'round'
+  c.beginPath()
+  c.moveTo(x - swing, ground - 2)
+  c.lineTo(x, ground - 16)
+  c.lineTo(x + swing, ground - 2)
+  c.stroke()
+  c.strokeStyle = RED
+  c.lineWidth = 10
+  c.beginPath()
+  c.moveTo(x, ground - 20)
+  c.lineTo(x, ground - 31)
+  c.stroke()
+  c.lineCap = 'butt'
+  c.fillStyle = '#a8713a'
+  c.beginPath()
+  c.arc(x, ground - 42, 6.5, 0, Math.PI * 2)
+  c.fill()
+}

@@ -74,15 +74,17 @@ export function AccountPage() {
       )}
       {error && <p className="feedback wrong">{error}</p>}
 
-      <p className="muted">
-        מזהה משתמש: <code dir="ltr">{user.uid}</code>{' '}
-        <button
-          className="button quiet small"
-          onClick={() => navigator.clipboard.writeText(user.uid).then(() => setCopied(true), console.error)}
-        >
-          {copied ? 'הועתק' : 'העתקה'}
-        </button>
-      </p>
+      {role && (
+        <p className="muted">
+          מזהה משתמש: <code dir="ltr">{user.uid}</code>{' '}
+          <button
+            className="button quiet small"
+            onClick={() => navigator.clipboard.writeText(user.uid).then(() => setCopied(true), console.error)}
+          >
+            {copied ? 'הועתק' : 'העתקה'}
+          </button>
+        </p>
+      )}
     </>
   )
 }

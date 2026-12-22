@@ -57,7 +57,8 @@ export function SceneView({ scene, revealed, skins }: { scene: Scene; revealed: 
     let frame = 0
     let last = performance.now()
     const tick = (now: number) => {
-      time.current = Math.min(end, time.current + ((now - last) / 1000) * rate)
+      // הזמן של הפריים הראשון יכול להיות מוקדם מ־last
+      time.current = Math.min(end, time.current + (Math.max(0, now - last) / 1000) * rate)
       last = now
       setShown(time.current)
       paint.current()
@@ -97,13 +98,13 @@ export function SceneView({ scene, revealed, skins }: { scene: Scene; revealed: 
           value={shown}
           onChange={(e) => seek(Number(e.target.value))}
         />
-        <output dir="ltr">{shown.toFixed(1)} s</output>
+        <output>{shown.toFixed(1)} שניות</output>
         <label className="check">
           <input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} />
           הילוך איטי
         </label>
       </figcaption>
-      {!revealed && <p className="muted">האנימציה נעצרת לפני הסוף. אחרי שעונים רואים את כולה.</p>}
+      {!revealed && scene.revealUntil < scene.duration && <p className="muted">האנימציה נעצרת לפני הסוף. אחרי שעונים רואים את כולה.</p>}
     </figure>
   )
 }

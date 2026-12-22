@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { topics } from '../content/topics'
+import { parseFormula } from '../src/questions/formulaParts'
 import { buildQuestion, checkAnswer, formatNumber, nextQuestion, parseAnswer } from '../src/questions/engine'
 
+const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = topics.flatMap((t) => t.subtopics).flatMap((s) => s.templates)
 
 describe('כל התבניות', () => {
@@ -18,7 +20,7 @@ describe('כל התבניות', () => {
       expect(Math.abs(q.answer * 10 - Math.round(q.answer * 10))).toBeLessThan(1e-6)
       expect(checkAnswer(q, q.answer).correct).toBe(true)
       const allText = [q.text, q.hint, ...q.solution.flatMap((s) => [s.text, s.math ?? ''])].join(' ')
-      expect(allText).not.toMatch(/NaN|undefined|Infinity/)
+      expect(allText).not.toMatch(/NaN|undefined|Infinity|(^|[ ־])1 שניות/)
       // השורה האחרונה בפתרון חייבת להגיע לאותה תשובה שהמנוע מצפה לה
       expect(q.solution.at(-1)?.math).toContain(`= ${formatNumber(q.answer)} `)
       for (const m of q.mistakes) expect(checkAnswer(q, m.value)).toEqual({ correct: false, explain: m.explain })
@@ -53,5 +55,46 @@ describe('שאלה הבאה', () => {
   })
   it('מחזירה כלום כשאין תבנית ברמה הזאת', () => {
     expect(nextQuestion(meeting, 'challenge')).toBeNull()
+  })
+})
+
+describe('דפי ההסבר', () => {
+  it.each(subtopics.map((s) => [s.id, s.lesson] as const))('%s: מלא, והנוסחה החיה תקינה בכל הטווח', (_id, lesson) => {
+    for (const list of [lesson.idea, lesson.formulas, lesson.symbols, lesson.changes]) expect(list.length).toBeGreaterThan(0)
+    const inputs = Object.entries(lesson.explore.inputs)
+    for (const [, i] of inputs) {
+      expect(i.start).toBeGreaterThanOrEqual(i.min)
+      expect(i.start).toBeLessThanOrEqual(i.max)
+    }
+    // כל צירוף של קצה תחתון, התחלה וקצה עליון
+    for (let k = 0; k < 3 ** inputs.length; k++) {
+      const n = Object.fromEntries(
+        inputs.map(([key, i], at) => [key, [i.min, i.start, i.max][Math.floor(k / 3 ** at) % 3]!]),
+      )
+      const value = lesson.explore.result.value(n)
+      expect(Number.isFinite(value) && value >= 0, JSON.stringify(n)).toBe(true)
+      const shown = lesson.explore.math(n)
+      expect(shown).toContain(`= ${formatNumber(value)} `)
+    }
+  })
+})
+
+describe('הצגת נוסחה', () => {
+  it('הופכת חלוקה לשבר, עם סוגריים רק במקום שצריך', () => {
+    expect(parseFormula('t = 300 / (20 + 10)')).toEqual([
+      { kind: 'text', text: 't' },
+      { kind: 'text', text: '=' },
+      {
+        kind: 'fraction',
+        top: [{ kind: 'text', text: '300' }],
+        bottom: ['20', '+', '10'].map((text) => ({ kind: 'text', text })),
+      },
+    ])
+  })
+  it('שורש, ויחידות שיש בהן קו נטוי', () => {
+    expect(parseFormula('√(9 + 16) = 5 m/s')).toEqual([
+      { kind: 'root', inside: ['9', '+', '16'].map((text) => ({ kind: 'text', text })) },
+      ...['=', '5', 'm/s'].map((text) => ({ kind: 'text', text })),
+    ])
   })
 })
