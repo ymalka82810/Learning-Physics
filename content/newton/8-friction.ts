@@ -111,7 +111,7 @@ export const friction: Subtopic = {
         { text: 'החיכוך מאט את המכונית, והמסה מצטמצמת.', math: `a = μ · g = ${n.mu} · 10 = ${f(n.mu * G)} m/s²` },
         {
           text: 'מציבים בנוסחת מרחק הבלימה.',
-          math: `s = ${n.v}² / (2 · ${f(n.mu * G)}) = ${f(slideDistance(n))} m`,
+          math: `Δx = ${n.v}² / (2 · ${f(n.mu * G)}) = ${f(slideDistance(n))} m`,
         },
       ],
       mistakes: (n) => [

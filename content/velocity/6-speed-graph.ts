@@ -21,11 +21,11 @@ export const speedGraph: Subtopic = {
       'הטריק: השטח שמתחת לקו הוא הדרך שעברתם. במהירות קבועה זה מלבן, ובהאצה ממנוחה זה משולש.',
     ],
     formulas: [
-      { math: 's = v · t', text: 'שטח מלבן: נסיעה במהירות קבועה' },
-      { math: 's = (v · t) / 2', text: 'שטח משולש: האצה ממנוחה, או בלימה עד עצירה' },
+      { math: 'Δx = v · t', text: 'שטח מלבן: נסיעה במהירות קבועה' },
+      { math: 'Δx = (v · t) / 2', text: 'שטח משולש: האצה ממנוחה, או בלימה עד עצירה' },
     ],
     symbols: [
-      { sign: 's', meaning: 'הדרך, שהיא השטח מתחת לגרף', unit: 'מטרים' },
+      { sign: 'Δx', meaning: 'ההעתק, שהוא השטח מתחת לגרף', unit: 'מטרים' },
       { sign: 'v', meaning: 'המהירות, שהיא הגובה בגרף', unit: 'מטר לשנייה' },
       { sign: 't', meaning: 'הזמן, שהוא הרוחב בגרף', unit: 'שניות' },
     ],
@@ -41,7 +41,7 @@ export const speedGraph: Subtopic = {
         t2: { name: 'זמן במהירות קבועה', unit: 'שניות', min: 0, max: 20, step: 1, start: 6 },
       },
       result: { name: 'הדרך', unit: 'מטר', value: (n) => areaUnder(risePoints(n)) },
-      math: (n) => `s = (${n.v} · ${n.t1}) / 2 + ${n.v} · ${n.t2} = ${f(areaUnder(risePoints(n)))} m`,
+      math: (n) => `Δx = (${n.v} · ${n.t1}) / 2 + ${n.v} · ${n.t2} = ${f(areaUnder(risePoints(n)))} m`,
     }),
   },
   templates: [
@@ -54,7 +54,7 @@ export const speedGraph: Subtopic = {
       unit: 'מטר',
       answer: (n) => areaUnder([[0, n.v], [n.t, n.v]]),
       hint: () => 'השטח הצבוע הוא מלבן. מה הגובה שלו ומה הרוחב?',
-      solution: (n) => [{ text: 'הדרך היא שטח המלבן: גובה כפול רוחב.', math: `s = ${n.v} · ${n.t} = ${n.v * n.t} m` }],
+      solution: (n) => [{ text: 'הדרך היא שטח המלבן: גובה כפול רוחב.', math: `Δx = ${n.v} · ${n.t} = ${n.v * n.t} m` }],
       mistakes: (n) => [
         { value: n.v / n.t, explain: 'חילקת במקום לכפול. הדרך היא השטח מתחת לגרף.' },
         { value: (n.v * n.t) / 2, explain: 'חצי שטח מתאים למשולש. כאן המהירות קבועה, והצורה היא מלבן.' },
@@ -73,7 +73,7 @@ export const speedGraph: Subtopic = {
       solution: (n) => [
         { text: 'שטח המשולש, בזמן ההאצה.', math: `(${n.v} · ${n.t1}) / 2 = ${(n.v * n.t1) / 2} m` },
         { text: 'שטח המלבן, במהירות קבועה.', math: `${n.v} · ${n.t2} = ${n.v * n.t2} m` },
-        { text: 'מחברים.', math: `s = ${(n.v * n.t1) / 2} + ${n.v * n.t2} = ${areaUnder(risePoints(n))} m` },
+        { text: 'מחברים.', math: `Δx = ${(n.v * n.t1) / 2} + ${n.v * n.t2} = ${areaUnder(risePoints(n))} m` },
       ],
       mistakes: (n) => [
         { value: n.v * (n.t1 + n.t2), explain: 'חישבת כאילו הוא נסע מהר מהרגע הראשון. בזמן ההאצה השטח הוא משולש, חצי מלבן.' },
@@ -96,7 +96,7 @@ export const speedGraph: Subtopic = {
           { text: 'ההאצה: משולש.', math: `(${n.v} · ${n.t1}) / 2 = ${a} m` },
           { text: 'הנסיעה הקבועה: מלבן.', math: `${n.v} · ${n.t2} = ${b} m` },
           { text: 'הבלימה: עוד משולש.', math: `(${n.v} · ${n.t3}) / 2 = ${c} m` },
-          { text: 'מחברים את שלושתם.', math: `s = ${a} + ${b} + ${c} = ${areaUnder(fullPoints(n))} m` },
+          { text: 'מחברים את שלושתם.', math: `Δx = ${a} + ${b} + ${c} = ${areaUnder(fullPoints(n))} m` },
         ]
       },
       mistakes: (n) => [

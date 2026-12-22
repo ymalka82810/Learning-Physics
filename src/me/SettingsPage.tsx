@@ -6,6 +6,9 @@ import { JoinClassForm } from '../account/JoinClassPage'
 import { useSession } from '../account/session'
 import { errorText } from '../shared/errors'
 import { auth } from '../shared/firebase'
+import { NOTATION, QUANTITIES } from '../questions/notation'
+import { Formula } from '../questions/Formula'
+import { useNotation } from '../shared/notation'
 import { useTheme, type Theme } from '../shared/theme'
 
 const THEMES: [Theme, string][] = [
@@ -16,6 +19,7 @@ const THEMES: [Theme, string][] = [
 
 export function SettingsPage() {
   const [theme, setTheme] = useTheme()
+  const [notation, setNotation] = useNotation()
   const { user, profile, role } = useSession()
   const className = useClassName(profile.classId)
   const [confirming, setConfirming] = useState(false)
@@ -43,6 +47,26 @@ export function SettingsPage() {
           </button>
         ))}
       </div>
+
+      <h2>סימונים בנוסחאות</h2>
+      <p className="muted">ברירת המחדל היא הסימון הנפוץ. אם במקום שבו אתם לומדים מסמנים אחרת, בחרו כאן.</p>
+      <ul className="list">
+        {QUANTITIES.map((q) => (
+          <li key={q} className="row">
+            <span>
+              <strong id={`notation-${q}`}>{NOTATION[q].name}</strong>
+              <small dir="ltr" style={{ textAlign: 'right' }}>
+                <Formula math={NOTATION[q].sample} />
+              </small>
+            </span>
+            <select dir="ltr" aria-labelledby={`notation-${q}`} value={notation[q]} onChange={(e) => setNotation(q, e.target.value)}>
+              {NOTATION[q].options.map((sign) => (
+                <option key={sign}>{sign}</option>
+              ))}
+            </select>
+          </li>
+        ))}
+      </ul>
 
       <h2>הכיתה שלי</h2>
       {profile.classId ? <p>{className ?? 'טוען…'}</p> : <JoinClassForm />}

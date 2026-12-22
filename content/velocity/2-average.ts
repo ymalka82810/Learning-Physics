@@ -28,13 +28,13 @@ export const average: Subtopic = {
       'בנסיעה אמיתית מאיטים ומאיצים. מהירות ממוצעת היא המהירות הקבועה שהייתה מביאה אתכם באותו זמן בדיוק.',
     ],
     formulas: [
-      { math: 'v = s / t', text: 'מהירות היא הדרך חלקי הזמן' },
-      { math: 'v̄ = (s₁ + s₂) / (t₁ + t₂)', text: 'מהירות ממוצעת: כל הדרך חלקי כל הזמן' },
+      { math: 'v = Δx / t', text: 'מהירות היא הדרך חלקי הזמן' },
+      { math: 'v̄ = (Δx₁ + Δx₂) / (t₁ + t₂)', text: 'מהירות ממוצעת: כל הדרך חלקי כל הזמן' },
     ],
     symbols: [
       { sign: 'v', meaning: 'מהירות', unit: 'מטר לשנייה (m/s)' },
       { sign: 'v̄', meaning: 'מהירות ממוצעת', unit: 'מטר לשנייה' },
-      { sign: 's', meaning: 'הדרך', unit: 'מטרים' },
+      { sign: 'Δx', meaning: 'ההעתק. כשנוסעים רק קדימה הוא שווה לדרך', unit: 'מטרים' },
       { sign: 't', meaning: 'הזמן', unit: 'שניות' },
     ],
     changes: [
@@ -95,8 +95,8 @@ export const average: Subtopic = {
       solution: (n) => {
         const [s1, s2] = [n.v1 * n.t1, n.v2 * n.t2]
         return [
-          { text: 'הדרך בכביש הפתוח.', math: `s₁ = ${n.v1} · ${n.t1} = ${s1} m` },
-          { text: 'הדרך בעיר.', math: `s₂ = ${n.v2} · ${n.t2} = ${s2} m` },
+          { text: 'הדרך בכביש הפתוח.', math: `Δx₁ = ${n.v1} · ${n.t1} = ${s1} m` },
+          { text: 'הדרך בעיר.', math: `Δx₂ = ${n.v2} · ${n.t2} = ${s2} m` },
           { text: 'כל הדרך חלקי כל הזמן.', math: `v̄ = (${s1} + ${s2}) / (${n.t1} + ${n.t2}) = ${f(partsAverage(n))} m/s` },
         ]
       },
