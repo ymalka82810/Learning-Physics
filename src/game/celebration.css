@@ -19,6 +19,8 @@
 .party-skin > div::before { content: ''; position: absolute; width: 480px; height: 480px; background: repeating-conic-gradient(rgb(255 255 255 / 0.45) 0 12deg, transparent 12deg 24deg); animation: party-turn 14s linear infinite; }
 .party-skin img { position: relative; max-width: 80%; max-height: 100px; }
 .party .actions { justify-content: center; margin-bottom: 0; }
+/* כל כפתור בשורה משלו, ברוחב מלא */
+.party .actions > * { flex: 1 1 100%; justify-content: center; }
 
 @keyframes party-fade { from { opacity: 0; } }
 @keyframes party-pop { from { opacity: 0; transform: scale(0.5); } }

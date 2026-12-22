@@ -169,10 +169,10 @@ function Solution({ question }: { question: Question }) {
   return (
     <section className="solution">
       <h2>הפתרון, שלב אחר שלב</h2>
-      <ol>
+      <ol className="steps">
         {question.solution.map((step, i) => (
           <li key={i}>
-            {step.text}
+            <span>{step.text}</span>
             {step.math && (
               <p className="math" dir="ltr">
                 <Formula math={step.math} />

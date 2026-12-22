@@ -182,7 +182,7 @@ function Play({ mission }: { mission: Mission }) {
         miss={mission.miss}
         after={
           ending?.won ? (
-            <>
+            <section className="card result">
               <p className="ask">{mission.win}</p>
               <p>
                 <Apples count={ending.stars} />
@@ -191,7 +191,7 @@ function Play({ mission }: { mission: Mission }) {
               <div className="actions">
                 {onward}
               </div>
-            </>
+            </section>
           ) : (
             <>
               <p className="ask">{mission.fail}</p>
@@ -219,7 +219,11 @@ function Play({ mission }: { mission: Mission }) {
           text={mission.win}
           actions={onward}
           closeLabel="לראות את הפתרון"
-          onClose={() => setCelebrating(false)}
+          onClose={() => {
+            setCelebrating(false)
+            // אחרי שהחלון נסגר, מביאים את הפתרון לראש המסך
+            requestAnimationFrame(() => document.querySelector('.solution')?.scrollIntoView({ block: 'start' }))
+          }}
         />
       )}
     </>
