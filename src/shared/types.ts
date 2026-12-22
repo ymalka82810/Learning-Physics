@@ -12,9 +12,11 @@ export interface SubtopicProgress {
   correct: number
   /** עשר התשובות האחרונות, למשל "1101". האחרונה מימין. */
   recent: string
-  /** ניצחונות מלאים, וניצחונות בחצי נקודות (אחרי רמז או בניסיון השני), לפי קושי. חסר אצל מי שתרגל לפני שהיו נקודות */
+  /** ניצחונות מלאים, וניצחונות בעזרה (אחרי רמז או בניסיון השני), לפי קושי. חסר אצל מי שתרגל לפני שהיו נקודות */
   wins?: Partial<Record<Difficulty, number>>
   hintedWins?: Partial<Record<Difficulty, number>>
+  /** מה שנצבר בתרגול בלבד, לפי קושי, בחצאים: תשובה מלאה 2, אחרי רמז או טעות 1. חסר אצל מי שלא ענה מאז שהתרגול נספר לבד */
+  practice?: Partial<Record<Difficulty, number>>
   /** רצף הניצחונות הנוכחי, והארוך ביותר עד היום */
   streak?: number
   bestStreak?: number

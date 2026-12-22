@@ -2,17 +2,21 @@ import { items, type Item } from '../../content/items'
 import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
 import type { Profile, SubtopicProgress } from '../shared/types'
+import { MAX_STARS, missions, missionTemplate, starsOf } from '../story/story'
 
 /*
  * כל חוקי המשחק במקום אחד: נקודות, רמות, ניצחונות וסקינים. אין כאן שמירה ואין עיצוב.
- * במסד נשמר כמה פעמים ניצחו, ולא כמה נקודות קיבלו. לכן שינוי במספרים כאן חל מיד גם על מה שכבר הושג.
+ * במסד נשמרים תפוחים ותשובות נכונות, ולא כמה נקודות קיבלו. לכן שינוי במספרים כאן חל מיד גם על מה שכבר הושג.
  */
 
-/** נקודות על ניצחון, כלומר תשובה נכונה באחד משני הניסיונות */
+/** כמה שווה שלב במפה עם כל התפוחים. הנקודות לפי התפוחים, ולכן חזרה על שלב מוסיפה רק את ההפרש */
 export const WIN_POINTS: Record<Difficulty, number> = { easy: 1000, medium: 2500, hard: 5000, challenge: 10000 }
 
-/** החלק מהנקודות שמקבלים כשמנצחים אחרי רמז או בניסיון השני */
-export const HALF_FACTOR = 0.5
+/** תשובה נכונה בתרגול שווה חמישית משלב באותו קושי */
+export const PRACTICE_FACTOR = 0.2
+
+/** כמה תשובות נכונות נותנות נקודות בתרגול, בכל תת נושא ובכל קושי. אחריהן מתרגלים בלי נקודות */
+export const PAID_PRACTICE = 5
 
 /** כמה ניצחונות בתת נושא נותנים את הסקין שלו */
 export const WINS_FOR_ITEM = 5
@@ -29,21 +33,46 @@ export function levelOf(points: number) {
   return level
 }
 
-export function winPoints(difficulty: Difficulty, half: boolean) {
-  return Math.round(WIN_POINTS[difficulty] * (half ? HALF_FACTOR : 1))
-}
+/** הנקודות על שלב, לפי התפוחים שיש בו */
+export const stagePoints = (difficulty: Difficulty, stars: number) => Math.round((WIN_POINTS[difficulty] * stars) / MAX_STARS)
 
-function subtopicPoints(progress: SubtopicProgress) {
-  let points = 0
+/** הנקודות על התרגול בקושי אחד. תשובה מלאה היא שני חצאים, ותשובה אחרי רמז או טעות היא חצי אחד */
+export const practicePoints = (difficulty: Difficulty, halves: number) =>
+  Math.round((WIN_POINTS[difficulty] * PRACTICE_FACTOR * Math.min(halves, PAID_PRACTICE * 2)) / 2)
+
+const STAGES = missions.map((mission) => ({ mission, difficulty: missionTemplate(mission).difficulty }))
+
+/**
+ * כמה חצאים נצברו בתרגול, לפי קושי. מי ששיחק לפני שהתרגול נספר לבד שמר רק ניצחונות
+ * של הסיפור והתרגול יחד, ולכן מורידים מהם ניצחון אחד על כל שלב שיש בו תפוחים.
+ */
+export function practiceHalves(progress: SubtopicProgress): Partial<Record<Difficulty, number>> {
+  if (progress.practice) return progress.practice
+  const halves: Partial<Record<Difficulty, number>> = {}
   let counted = 0
   for (const difficulty of DIFFICULTIES) {
     const clean = progress.wins?.[difficulty] ?? 0
     const hinted = progress.hintedWins?.[difficulty] ?? 0
-    points += clean * winPoints(difficulty, false) + hinted * winPoints(difficulty, true)
+    halves[difficulty] = clean * 2 + hinted
     counted += clean + hinted
   }
   // תשובות נכונות מלפני שהיו נקודות נשמרו בלי רמת קושי, ונחשבות קלות
-  return points + (progress.correct - counted) * WIN_POINTS.easy
+  halves.easy! += (progress.correct - counted) * 2
+  for (const { mission, difficulty } of STAGES) {
+    const stars = progress.stages?.[mission.templateId] ?? 0
+    if (stars > 0) halves[difficulty] = Math.max(0, halves[difficulty]! - (stars === MAX_STARS ? 2 : 1))
+  }
+  return halves
+}
+
+function allPoints(progress: Record<string, SubtopicProgress>) {
+  let points = 0
+  for (const { mission, difficulty } of STAGES) points += stagePoints(difficulty, starsOf(progress, mission))
+  for (const subtopic of Object.values(progress)) {
+    const halves = practiceHalves(subtopic)
+    for (const difficulty of DIFFICULTIES) points += practicePoints(difficulty, halves[difficulty] ?? 0)
+  }
+  return points
 }
 
 /** 12500 מוצג כ־12,500 */
@@ -71,7 +100,7 @@ export function gameState(progress: Record<string, SubtopicProgress>): GameState
   const answered = all.reduce((sum, p) => sum + p.answered, 0)
   const wins = all.reduce((sum, p) => sum + p.correct, 0)
   const owned = items.filter((i) => i.subtopicId && (progress[i.subtopicId]?.correct ?? 0) >= WINS_FOR_ITEM)
-  const points = all.reduce((sum, p) => sum + subtopicPoints(p), 0) + owned.length * ITEM_POINTS
+  const points = allPoints(progress) + owned.length * ITEM_POINTS
   const level = levelOf(points)
   return {
     points,
