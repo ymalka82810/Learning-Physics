@@ -14,6 +14,9 @@ describe('המפה', () => {
     expect(missions.map((m) => m.templateId)).toEqual(templates)
     for (const s of subtopics) expect(missions.filter((m) => m.subtopicId === s.id).length).toBeGreaterThanOrEqual(3)
   })
+  it('לכל פרק צבע ונוף משלו', () => {
+    expect(new Set(chapters.map((c) => c.land)).size).toBe(chapters.length)
+  })
   it('לכל שלב שם משלו', () => {
     expect(new Set(missions.map((m) => m.title)).size).toBe(missions.length)
   })

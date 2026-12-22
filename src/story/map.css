@@ -1,12 +1,13 @@
 .map { position: relative; isolation: isolate; margin: 0 -16px; overflow: hidden; }
 .map ol { list-style: none; margin: 0; padding: 0; }
-.map li { position: absolute; display: grid; justify-items: center; width: 80px; margin-left: -40px; transform: translateY(50%); z-index: 1; }
+.map li { position: absolute; display: grid; justify-items: center; width: 100px; margin-left: -50px; transform: translateY(50%); z-index: 1; }
 .map li:has(.map-here) { z-index: 2; }
-.land { position: absolute; inset-inline: 0; background: linear-gradient(to top, color-mix(in srgb, var(--land) 30%, transparent), color-mix(in srgb, var(--land) 12%, transparent)); }
-.land[data-land='road'] { --land: #8fcf6f; }
-.land[data-land='storm'] { --land: #6f8fc4; }
-.land[data-land='snow'] { --land: #9adcf0; }
-.land[data-land='village'] { --land: #f0a860; }
+/* לכל פרק צבע משלו, רחוק מהצבעים של שכניו. --land לרקע, ו־--stage לשלבים ולדרך */
+.map [data-land='road'] { --land: #6cc24a; --stage: #23803a; }
+.map [data-land='storm'] { --land: #9468ea; --stage: #6a3aa8; }
+.map [data-land='snow'] { --land: #45b2f5; --stage: #0b6cb0; }
+.map [data-land='village'] { --land: #f58a3c; --stage: #b84c0a; }
+.land { position: absolute; inset-inline: 0; background: linear-gradient(to top, color-mix(in srgb, var(--land) 66%, transparent), color-mix(in srgb, var(--land) 46%, transparent)); }
 .chapter { position: absolute; bottom: 30px; left: 50%; display: grid; justify-items: center; gap: 8px; width: min(100% - 32px, 360px); transform: translateX(-50%); z-index: 1; }
 .land h2 { margin: 0; padding: 5px 18px; border: 2px solid var(--ink); border-radius: 6px; background: var(--card); font-family: var(--hand); rotate: -1.5deg; }
 .happened { margin: 0; padding: 8px 12px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); box-shadow: 3px 4px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
@@ -35,16 +36,58 @@
 @keyframes tree { 0%, 25% { rotate: 0deg; } 70%, 100% { rotate: -38deg; } }
 .road { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
 .road path { stroke: var(--soft); stroke-width: 4; stroke-dasharray: 2 11; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.road .walked { stroke: var(--main); stroke-width: 6; stroke-dasharray: none; }
-.map .node { position: relative; width: 58px; height: 58px; border-width: 3px; font-family: var(--hand); font-size: 1.3rem; text-decoration: none; }
-.map .node[data-state='done'] { background: var(--right); border-color: var(--card); color: var(--card); box-shadow: 0 4px 0 color-mix(in srgb, var(--right) 60%, var(--ink)); }
-.map .node[data-state='current'] { width: 74px; height: 74px; border-color: var(--card); font-size: 1.7rem; }
-.map .node[data-state='locked'] { border-style: dashed; border-color: var(--soft); color: var(--soft); }
-.map .stars { position: absolute; top: 100%; margin-top: 2px; }
-.map .stars svg { width: 68px; }
-.map-here { position: absolute; bottom: calc(100% + 12px); width: max-content; max-width: 170px; padding: 5px 14px; border-radius: 12px; background: var(--ink); color: var(--bg); font-family: var(--hand); font-weight: 600; text-align: center; line-height: 1.35; z-index: 1; }
-.map-here::after { content: ''; position: absolute; top: 100%; left: 50%; border: 7px solid transparent; border-top-color: var(--ink); transform: translateX(-50%); }
-.map-margin { position: absolute; max-width: 36%; opacity: 0.8; }
+.road .walked { stroke: var(--stage); stroke-width: 6; stroke-dasharray: none; }
+:root[data-theme='dark'] .road .walked { stroke: color-mix(in srgb, var(--stage) 60%, #fff); }
+.map .node { position: relative; width: 80px; height: 80px; border: 3px solid #fff; background: var(--stage); color: #fff; font-family: var(--hand); font-size: 1.6rem; line-height: 1; text-decoration: none; box-shadow: 0 5px 0 color-mix(in srgb, var(--stage) 60%, #000); }
+.map .node .number { z-index: 1; }
+/* המספר עולה, כדי שסרט הכוכבים ייכנס מתחתיו בתוך השלב */
+.map .node[data-state='done'] .number { translate: 0 -17px; }
+.map .node[data-state='current'] { width: 88px; height: 88px; font-size: 2.1rem; }
+.map .node .stars { position: absolute; bottom: -8px; left: 50%; translate: -50% 0; }
+.map .node .stars svg { width: 76px; }
+.map .node .ribbon, .map .node .tail { stroke: #fff; stroke-width: 1.2; }
+.map .node .star-empty .light { fill: rgb(255 255 255 / 0.22); stroke: #fff; }
+.map .node > .extra, .map .node > .lock { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); overflow: visible; stroke: #23200f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.extra .orbit { fill: none; stroke: var(--stage); stroke-width: 2.5; stroke-dasharray: 5 6; }
+.extra .smoke { stroke: var(--soft); }
+/* שלב נעול: מנעול צירופים אפור */
+.map .node[data-state='locked'] { width: 64px; height: 64px; border: 0; background: none; box-shadow: none; color: #29333c; font-size: 1.35rem; }
+.map .node[data-state='locked'] .number { translate: 0 -5px; }
+.map .node > .lock { inset: 0; width: 100%; height: 100%; }
+.lock .shackle-edge { fill: none; stroke: #3d474f; stroke-width: 15; stroke-linecap: butt; }
+.lock .shackle { fill: none; stroke: #a7b1b9; stroke-width: 9; stroke-linecap: butt; }
+.lock .body { fill: #c6cdd3; stroke: #3d474f; stroke-width: 4; }
+.lock .ticks { stroke: #5b6770; stroke-width: 1.6; }
+.lock .keyhole { fill: #29333c; stroke: none; }
+.lock .tag path { fill: #fff6c9; stroke: #3d474f; }
+.lock .tag circle { fill: #3d474f; stroke: none; }
+.lock .tag text { fill: #29333c; stroke: none; font: 600 16px var(--hand); text-anchor: middle; direction: ltr; }
+.lock .spider { stroke: #29333c; }
+.lock .spider path { fill: none; }
+.lock .spider circle { fill: #29333c; }
+@media (prefers-reduced-motion: no-preference) {
+  .extra .propeller { transform-origin: 0 -75px; animation: extra-propeller 0.35s ease-in-out infinite alternate; }
+  .extra .spin { animation: extra-spin 6s linear infinite; }
+  .extra .hop { animation: extra-hop 0.7s cubic-bezier(0.333, 0.667, 0.667, 1) infinite alternate; }
+  .extra .nod { transform-origin: 0 -46px; animation: extra-swing 1.6s ease-in-out infinite alternate; }
+  .extra .swing, .lock .spider { animation: extra-swing 1.1s ease-in-out infinite alternate; }
+  .lock .spider { transform-origin: 34px 34px; }
+  .extra .flash { animation: bolt 2.8s steps(1) infinite; }
+  .extra .smoke { animation: extra-smoke 2.2s ease-out infinite; }
+}
+@keyframes extra-propeller { to { transform: scaleX(-1); } }
+@keyframes extra-spin { to { rotate: 360deg; } }
+@keyframes extra-hop { to { transform: translateY(-7px); } }
+@keyframes extra-swing { from { rotate: -7deg; } to { rotate: 7deg; } }
+@keyframes extra-smoke { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-9px); } }
+/* השם נמצא בצד הפנוי, כדי שלא יסתיר את השלב הבא */
+.map-here { position: absolute; top: 50%; width: max-content; max-width: min(150px, 50vw - 76px); padding: 5px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-family: var(--hand); font-weight: 600; text-align: center; line-height: 1.35; translate: 0 -50%; z-index: 1; }
+.map-here[data-side='left'] { right: calc(50% + 60px); --away: -6px; }
+.map-here[data-side='right'] { left: calc(50% + 60px); --away: 6px; }
+.map-here::after { content: ''; position: absolute; top: 50%; border: 7px solid transparent; translate: 0 -50%; }
+.map-here[data-side='left']::after { left: 100%; border-left-color: var(--ink); }
+.map-here[data-side='right']::after { right: 100%; border-right-color: var(--ink); }
+.map-margin { position: absolute; max-width: 36%; }
 .map-margin b { color: var(--soft); font-family: var(--hand); font-weight: 500; font-size: 1.05rem; white-space: nowrap; }
 .map-margin .doodle { width: 104px; }
 .map-soon { position: absolute; top: 90px; inset-inline: 24px; margin: 0; font-family: var(--hand); text-align: center; }
@@ -53,5 +96,5 @@
 @media (prefers-reduced-motion: no-preference) {
   .map-here { animation: here 1.3s ease-in-out infinite alternate; }
 }
-@keyframes here { to { transform: translateY(-6px); } }
+@keyframes here { to { transform: translateX(var(--away)); } }
 .map-top .stars { color: var(--sand); font-size: 1.3rem; }
