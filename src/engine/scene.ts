@@ -1,0 +1,118 @@
+/** ציור של אירוע לפי זמן. draw מצייר את המצב ברגע t, ולא זוכר דבר בין ציור לציור. */
+export interface Scene {
+  /** משך האירוע בשניות של הסיפור */
+  duration: number
+  /** עד איזה רגע מותר לראות לפני שעונים, כדי שהאנימציה לא תגלה את התשובה */
+  revealUntil: number
+  /** תיאור לקוראי מסך */
+  label: string
+  draw: (c: CanvasRenderingContext2D, view: { w: number; h: number; t: number }) => void
+}
+
+export const INK = '#0d2438'
+export const RED = '#c4321a'
+export const BLUE = '#0a5cbd'
+const FONT = '"Rubik Variable", Rubik, Arial, sans-serif'
+
+export function drawLandscape(c: CanvasRenderingContext2D, w: number, h: number, ground: number) {
+  const sky = c.createLinearGradient(0, 0, 0, ground)
+  sky.addColorStop(0, '#8fd0f5')
+  sky.addColorStop(1, '#eaf7fb')
+  c.fillStyle = sky
+  c.fillRect(0, 0, w, ground)
+  c.fillStyle = '#fff6cf'
+  c.beginPath()
+  c.arc(w * 0.88, h * 0.16, Math.min(22, h * 0.09), 0, Math.PI * 2)
+  c.fill()
+  for (const [base, color, phase] of [
+    [0.34, '#a9cfd6', 1.3],
+    [0.18, '#7fb3a8', 4],
+  ] as const) {
+    c.fillStyle = color
+    c.beginPath()
+    c.moveTo(0, ground)
+    for (let i = 0; i <= 40; i++) {
+      const wave = 0.07 * Math.sin(i / 6 + phase) + 0.03 * Math.sin(i / 2.7 + phase * 2)
+      c.lineTo((w * i) / 40, ground - ground * (base + wave))
+    }
+    c.lineTo(w, ground)
+    c.fill()
+  }
+  c.fillStyle = '#d9b36c'
+  c.fillRect(0, ground, w, h - ground)
+  c.fillStyle = '#b98d48'
+  c.fillRect(0, ground, w, 3)
+}
+
+export function label(
+  c: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  color = INK,
+  align: CanvasTextAlign = 'center',
+) {
+  c.save()
+  c.direction = 'ltr'
+  c.font = `600 14px ${FONT}`
+  c.textAlign = align
+  c.lineJoin = 'round'
+  c.lineWidth = 4
+  c.strokeStyle = '#fff'
+  c.strokeText(text, x, y)
+  c.fillStyle = color
+  c.fillText(text, x, y)
+  c.restore()
+}
+
+export function arrow(c: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, color: string) {
+  const length = Math.hypot(x2 - x1, y2 - y1)
+  if (length < 4) return
+  const angle = Math.atan2(y2 - y1, x2 - x1)
+  const head = Math.min(12, length * 0.6)
+  const bx = x2 - head * Math.cos(angle)
+  const by = y2 - head * Math.sin(angle)
+  c.save()
+  c.lineJoin = 'round'
+  for (const [stroke, width] of [
+    ['#fff', 8],
+    [color, 4],
+  ] as const) {
+    c.strokeStyle = c.fillStyle = stroke
+    c.lineWidth = width
+    c.beginPath()
+    c.moveTo(x1, y1)
+    c.lineTo(bx, by)
+    c.stroke()
+    c.beginPath()
+    c.moveTo(x2, y2)
+    c.lineTo(bx - head * 0.6 * Math.sin(angle), by + head * 0.6 * Math.cos(angle))
+    c.lineTo(bx + head * 0.6 * Math.sin(angle), by - head * 0.6 * Math.cos(angle))
+    c.closePath()
+    if (stroke === '#fff') {
+      c.lineWidth = 4
+      c.stroke()
+    }
+    c.fill()
+  }
+  c.restore()
+}
+
+/** סרגל מרחק לאורך הקרקע. מחזיר את המרווח שנבחר, במטרים. */
+export function ruler(
+  c: CanvasRenderingContext2D,
+  opts: { x0: number; pxPerMeter: number; meters: number; y: number },
+) {
+  const { x0, pxPerMeter, meters, y } = opts
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((s) => s * pxPerMeter >= 54) ?? 5000
+  c.save()
+  c.direction = 'ltr'
+  c.fillStyle = INK
+  c.font = `500 13px ${FONT}`
+  c.textAlign = 'center'
+  for (let m = 0; m <= meters + 1e-6; m += step) {
+    c.fillRect(x0 + m * pxPerMeter - 1, y, 2, 7)
+    c.fillText(`${m} m`, x0 + m * pxPerMeter, y + 22)
+  }
+  c.restore()
+}

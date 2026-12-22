@@ -1,0 +1,48 @@
+import { useState } from 'react'
+import { errorText } from '../shared/errors'
+import { LOCAL } from '../shared/firebase'
+import { signIn } from './session'
+
+export function WelcomePage() {
+  const [error, setError] = useState<string | null>(null)
+  const [localName, setLocalName] = useState('תלמיד לדוגמה')
+
+  async function enter() {
+    setError(null)
+    try {
+      await signIn(localName)
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
+
+  return (
+    <div className="welcome">
+      <svg viewBox="0 0 320 150" aria-hidden="true">
+        <path className="ground" d="M0 128h320v22H0z" />
+        <path className="cliff" d="M0 52h74v76H0z" />
+        <path className="arc" d="M74 44c70 0 130 30 164 78" />
+        <circle className="ball" cx="238" cy="119" r="9" />
+      </svg>
+      <h1>לומדים פיזיקה</h1>
+      <p>תרגול עם אנימציות, מספרים שמתחלפים ופתרון מלא לכל שאלה.</p>
+      {LOCAL && (
+        <label>
+          מצב מקומי: שם לכניסה
+          <input value={localName} onChange={(e) => setLocalName(e.target.value)} />
+        </label>
+      )}
+      <button className="button primary big" onClick={enter}>
+        כניסה עם גוגל
+      </button>
+      {error && (
+        <p className="feedback wrong" role="alert">
+          {error}
+        </p>
+      )}
+      <p className="muted">
+        נשמרים השם, כתובת הדואר, התמונה, הכיתה, התשובות והפניות שלך. אפשר למחוק הכול במסך החשבון.
+      </p>
+    </div>
+  )
+}

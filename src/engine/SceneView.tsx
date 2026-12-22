@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Scene } from './scene'
+
+/** מציג אירוע עם הפעלה, עצירה, הילוך איטי וגרירה בזמן. לפני שעונים, האירוע נעצר ב־revealUntil. */
+export function SceneView({ scene, revealed }: { scene: Scene; revealed: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const time = useRef(0)
+  const [shown, setShown] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [slow, setSlow] = useState(false)
+  const end = revealed ? scene.duration : scene.revealUntil
+
+  // אירוע ארוך מוצג מהר יותר, כך שהוא תמיד נמשך כשש שניות
+  const rate = Math.max(1, scene.duration / 6) * (slow ? 0.25 : 1)
+
+  const paint = useRef(() => {})
+  paint.current = () => {
+    const el = canvas.current
+    const c = el?.getContext('2d')
+    if (!el || !c) return
+    const ratio = window.devicePixelRatio || 1
+    const w = el.clientWidth
+    const h = el.clientHeight
+    if (el.width !== Math.round(w * ratio) || el.height !== Math.round(h * ratio)) {
+      el.width = Math.round(w * ratio)
+      el.height = Math.round(h * ratio)
+    }
+    c.setTransform(ratio, 0, 0, ratio, 0, 0)
+    c.clearRect(0, 0, w, h)
+    scene.draw(c, { w, h, t: time.current })
+  }
+
+  useEffect(() => {
+    time.current = 0
+    setShown(0)
+    paint.current()
+    // בשאלה חדשה האנימציה מתחילה לבד, אלא אם המשתמש ביקש מהמכשיר להפחית תנועה
+    setPlaying(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }, [scene])
+
+  useEffect(() => {
+    const el = canvas.current
+    if (!el) return
+    const observer = new ResizeObserver(() => paint.current())
+    observer.observe(el)
+    document.fonts.ready.then(() => paint.current())
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!playing) return
+    let frame = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      time.current = Math.min(end, time.current + ((now - last) / 1000) * rate)
+      last = now
+      setShown(time.current)
+      paint.current()
+      if (time.current >= end) setPlaying(false)
+      else frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [playing, end, rate])
+
+  function seek(value: number) {
+    setPlaying(false)
+    time.current = value
+    setShown(value)
+    paint.current()
+  }
+
+  function toggle() {
+    if (!playing && time.current >= end) seek(0)
+    setPlaying(!playing)
+  }
+
+  return (
+    <figure className="scene">
+      <canvas ref={canvas} role="img" aria-label={scene.label} />
+      <figcaption>
+        <button className="button small" onClick={toggle}>
+          {playing ? 'עצירה' : 'הפעלה'}
+        </button>
+        <input
+          type="range"
+          dir="ltr"
+          aria-label="זמן באנימציה"
+          min={0}
+          max={end}
+          step={end / 200}
+          value={shown}
+          onChange={(e) => seek(Number(e.target.value))}
+        />
+        <output dir="ltr">{shown.toFixed(1)} s</output>
+        <label className="check">
+          <input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} />
+          הילוך איטי
+        </label>
+      </figcaption>
+      {!revealed && <p className="muted">האנימציה נעצרת לפני הסוף. אחרי שעונים רואים את כולה.</p>}
+    </figure>
+  )
+}
