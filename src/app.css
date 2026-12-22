@@ -16,7 +16,8 @@
   --sand: #d9b36c;
   --grid: #e3edf3;
   /* כתב יד, לכותרות, לנוסחאות ולהערות */
-  --hand: 'Playpen Sans Hebrew Variable', 'Rubik Variable', cursive;
+  /* באותיות יווניות (Σ, Δ, μ, θ) אין ציור בשני הגופנים, ו־Comic Relief משלים אותן. לא cursive: באנדרואיד הוא מצייר Σ כמו C */
+  --hand: 'Playpen Sans Hebrew Variable', 'Rubik Variable', 'Comic Relief', sans-serif;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
