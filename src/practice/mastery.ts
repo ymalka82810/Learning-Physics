@@ -1,3 +1,4 @@
+import { practiceHalves } from '../game/rules'
 import type { Difficulty } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
 
@@ -6,23 +7,28 @@ export const EMPTY: SubtopicProgress = { answered: 0, correct: 0, recent: '' }
 export interface Result {
   correct: boolean
   difficulty: Difficulty
-  /** חצי מהנקודות: אחרי רמז או בניסיון השני */
+  /** אחרי רמז או בניסיון השני */
   half: boolean
+  /** שלב בסיפור. הנקודות שלו לפי התפוחים, ולכן הוא לא נספר כתרגול */
+  story?: boolean
 }
 
-export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, half }: Result): SubtopicProgress {
+export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, half, story }: Result): SubtopicProgress {
   const streak = correct ? (progress.streak ?? 0) + 1 : 0
+  const practice = practiceHalves(progress)
   const next: SubtopicProgress = {
     ...progress,
     answered: progress.answered + 1,
     correct: progress.correct + (correct ? 1 : 0),
     recent: (progress.recent + (correct ? '1' : '0')).slice(-10),
+    practice,
     streak,
     bestStreak: Math.max(progress.bestStreak ?? 0, streak),
   }
   if (correct) {
     const kind = half ? 'hintedWins' : 'wins'
     next[kind] = { ...progress[kind], [difficulty]: (progress[kind]?.[difficulty] ?? 0) + 1 }
+    if (!story) next.practice = { ...practice, [difficulty]: (practice[difficulty] ?? 0) + (half ? 1 : 2) }
   }
   return next
 }

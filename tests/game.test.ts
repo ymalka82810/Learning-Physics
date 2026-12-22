@@ -2,27 +2,73 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { items } from '../content/items'
 import { findSubtopic } from '../content/topics'
-import { activeSkins, gameState, levelOf, levelStart, rewardBetween } from '../src/game/rules'
+import { activeSkins, gameState, levelOf, levelStart, rewardBetween, WIN_POINTS } from '../src/game/rules'
 import { addResult, type Result } from '../src/practice/mastery'
 import type { SubtopicProgress } from '../src/shared/types'
+import { missions, missionTemplate } from '../src/story/story'
 
 const win = (difficulty: Result['difficulty'], half = false): Result => ({ correct: true, difficulty, half })
 const loss: Result = { correct: false, difficulty: 'easy', half: false }
 const play = (...results: Result[]) =>
   results.reduce<SubtopicProgress | undefined>((p, r) => addResult(p, r), undefined) as SubtopicProgress
 
-describe('נקודות', () => {
-  it('לפי קושי, וחצי אחרי רמז', () => {
-    expect(gameState({ a: play(win('easy'), win('medium'), win('hard'), win('challenge')) }).points).toBe(18500)
-    expect(gameState({ a: play(win('medium', true)) }).points).toBe(1250)
+describe('נקודות על תרגול', () => {
+  it('חמישית משלב, וחצי מזה אחרי רמז או טעות', () => {
+    expect(gameState({ a: play(win('easy'), win('medium'), win('hard'), win('challenge')) }).points).toBe(3700)
+    expect(gameState({ a: play(win('medium', true)) }).points).toBe(250)
+  })
+  it('נגמרות אחרי חמש תשובות מלאות, בכל קושי לבד', () => {
+    expect(gameState({ a: play(...Array(5).fill(win('hard'))) }).points).toBe(5000)
+    expect(gameState({ a: play(...Array(50).fill(win('hard'))) }).points).toBe(5000)
+    expect(gameState({ a: play(...Array(50).fill(win('hard')), win('easy')) }).points).toBe(5200)
+    expect(gameState({ a: play(...Array(50).fill(win('hard', true))) }).points).toBe(5000)
   })
   it('הפסד לא מוריד נקודות', () => {
-    expect(gameState({ a: play(win('medium'), loss, loss) }).points).toBe(2500)
+    expect(gameState({ a: play(win('medium'), loss, loss) }).points).toBe(500)
   })
-  it('תשובות נכונות מלפני שהיו נקודות נחשבות קלות', () => {
+})
+
+describe('נקודות על שלב במפה', () => {
+  const stage = missions.find((m) => missionTemplate(m).difficulty === 'hard' && !items.some((i) => i.subtopicId === m.subtopicId))!
+  const id = stage.subtopicId
+  const pass = (p: SubtopicProgress | undefined, stars: number) => ({
+    ...addResult(p, { ...win('hard', stars < 3), story: true }),
+    stages: { [stage.templateId]: stars },
+  })
+  const points = (p: SubtopicProgress) => gameState({ [id]: p }).points
+  it('לפי התפוחים', () => {
+    expect([1, 2, 3].map((stars) => points(pass(undefined, stars)))).toEqual([1667, 3333, 5000])
+  })
+  it('חזרה מוסיפה רק את ההפרש, ואחרי שלושה תפוחים כלום', () => {
+    let p = pass(undefined, 1)
+    p = pass(p, 3)
+    expect(points(p)).toBe(5000)
+    for (let i = 0; i < 20; i++) p = pass(p, 3)
+    expect(points(p)).toBe(5000)
+    expect(p.correct).toBe(22)
+  })
+  it('שלב לא מבזבז את הנקודות של התרגול', () => {
+    expect(points(addResult(pass(undefined, 3), win('hard')))).toBe(6000)
+  })
+  it('מי ששיחק לפני השינוי: החזרות נחתכות, ותשובה חדשה בסיפור לא משנה כלום', () => {
+    const old = { answered: 40, correct: 40, recent: '1', wins: { hard: 40 }, stages: { [stage.templateId]: 3 } }
+    expect(points(old)).toBe(10000)
+    const once = { ...old, answered: 1, correct: 1, wins: { hard: 1 } }
+    expect(points(once)).toBe(5000)
+    expect(points(pass(once, 3))).toBe(5000)
+    expect(points(addResult(once, loss))).toBe(5000)
+  })
+  it('תשובות נכונות מלפני שהיו נקודות נחשבות תרגול קל', () => {
     const old = { answered: 4, correct: 3, recent: '1101' }
-    expect(gameState({ a: old }).points).toBe(3000)
-    expect(gameState({ a: addResult(old, win('hard')) }).points).toBe(8000)
+    expect(points(old)).toBe(600)
+    expect(points(addResult(old, win('hard')))).toBe(1600)
+  })
+  it('כל המפה עם שלושה תפוחים שווה את סכום השלבים', () => {
+    const all: Record<string, SubtopicProgress> = {}
+    for (const m of missions)
+      all[m.subtopicId] = { answered: 0, correct: 0, recent: '', stages: { ...all[m.subtopicId]?.stages, [m.templateId]: 3 } }
+    const sum = missions.reduce((total, m) => total + WIN_POINTS[missionTemplate(m).difficulty], 0)
+    expect(gameState(all).points).toBe(sum)
   })
 })
 
@@ -49,8 +95,8 @@ describe('סקינים', () => {
     const five = addResult(four, win('medium'))
     const states = [four, five, addResult(five, win('medium'))].map((p) => gameState({ 'velocity-4': p }))
     expect(states[0]!.items).toEqual([])
-    expect(rewardBetween(states[0]!, states[1]!)).toMatchObject({ points: 12500, level: 3, items: [{ id: 'steam-train' }] })
-    expect(rewardBetween(states[1]!, states[2]!)).toEqual({ points: 2500, level: null, items: [] })
+    expect(rewardBetween(states[0]!, states[1]!)).toMatchObject({ points: 10500, level: 2, items: [{ id: 'steam-train' }] })
+    expect(rewardBetween(states[1]!, states[2]!)).toEqual({ points: 0, level: null, items: [] })
   })
   it('לכל סקין מזהה משלו, נושא, וקבצי תמונה שקיימים', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length)

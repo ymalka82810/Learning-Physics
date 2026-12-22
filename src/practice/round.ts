@@ -12,7 +12,7 @@ export interface Attempt {
 }
 export const NEW_ATTEMPT: Attempt = { wrong: [], hint: false }
 
-/** בכל שאלה שני ניסיונות. השני, או תשובה אחרי רמז, שווה חצי */
+/** בכל שאלה שני ניסיונות. השני, או תשובה אחרי רמז, שווה פחות */
 export const TRIES = 2
 export const isHalf = ({ wrong, hint }: Attempt) => hint || wrong.length > 0
 

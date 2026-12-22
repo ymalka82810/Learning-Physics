@@ -3,15 +3,15 @@ import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/LevelCard'
 import { Celebration } from '../game/Celebration'
-import { activeSkins, formatPoints, gameState, rewardBetween, type GameState, type Reward } from '../game/rules'
+import { activeSkins, formatPoints, gameState, practiceHalves, practicePoints, rewardBetween, type GameState, type Reward } from '../game/rules'
 import { buildQuestion, nextQuestion } from '../questions/engine'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
 import { Tabs } from '../shared/Tabs'
 import { Lesson } from './LessonPage'
-import { addResult } from './mastery'
+import { addResult, EMPTY } from './mastery'
 import { QuestionCard, type Finish } from './QuestionCard'
-import { afterRound, clearRound, loadRound, NEW_ATTEMPT, ROUND_LENGTH, roundKey, saveRound, type Attempt, type Outcome } from './round'
+import { afterRound, clearRound, loadRound, NEW_ATTEMPT, isHalf, ROUND_LENGTH, roundKey, saveRound, type Attempt, type Outcome } from './round'
 import { RewardNote } from './RewardNote'
 import { saveAnswer } from './save'
 import { BackToStory } from '../story/BackToStory'
@@ -82,6 +82,11 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
     saveRound(key, { outcomes, open: finished ? null : { templateId, seed, wrong, hint } })
   }, [key, summary, outcomes, question, attempt, finished])
 
+  function worth(attempt: Attempt) {
+    const have = practiceHalves(session.profile.progress[subtopic.id] ?? EMPTY)[difficulty] ?? 0
+    return practicePoints(difficulty, have + (isHalf(attempt) ? 1 : 2)) - practicePoints(difficulty, have)
+  }
+
   function finish({ value, correct, half }: Finish) {
     const before = session.profile.progress
     const progress = addResult(before[subtopic.id], { correct, difficulty, half })
@@ -144,6 +149,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
         attempt={attempt}
         onAttempt={setAttempt}
         onFinish={finish}
+        worth={worth}
         after={
           <>
             {reward && <RewardNote reward={reward} />}
@@ -181,7 +187,7 @@ function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: 
     <section>
       <h2>סיימתם סבב!</h2>
       <p className="ask">
-        {wins} מתוך {ROUND_LENGTH} נכונות, ו־{formatPoints(points)} נקודות חדשות.
+        {wins} מתוך {ROUND_LENGTH} נכונות{points > 0 ? `, ו־${formatPoints(points)} נקודות חדשות` : ''}.
       </p>
       <LevelCard game={gameState(profile.progress)} />
       <div className="actions">
