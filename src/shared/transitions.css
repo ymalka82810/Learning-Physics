@@ -1,0 +1,18 @@
+/* הסרגל התחתון והרצועה של המיקוד נשארים במקום, ורק המסך עצמו מחליק */
+nav { view-transition-name: nav; }
+.focus-strip { view-transition-name: strip; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation: 0.3s cubic-bezier(0.3, 0.7, 0.2, 1) both; mix-blend-mode: normal; }
+::view-transition-old(root) { animation-name: slide-out-right; }
+::view-transition-new(root) { animation-name: slide-in-left; }
+:root[data-nav='back']::view-transition-old(root) { animation-name: slide-out-left; }
+:root[data-nav='back']::view-transition-new(root) { animation-name: slide-in-right; }
+
+@keyframes slide-in-left { from { transform: translateX(-100%); } }
+@keyframes slide-out-right { to { transform: translateX(100%); } }
+@keyframes slide-in-right { from { transform: translateX(100%); } }
+@keyframes slide-out-left { to { transform: translateX(-100%); } }
+
+/* לחיצה בזמן ההחלקה לא נבלעת */
+::view-transition { pointer-events: none; }

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { items, KIND_NAMES, type Item } from '../../content/items'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
-import { formatPoints, gameState, ITEM_POINTS, WINS_FOR_ITEM } from '../game/rules'
+import { formatPoints, gameState, ITEM_POINTS } from '../game/rules'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
 
@@ -28,7 +28,9 @@ export function SkinsPage() {
 
   return (
     <>
-      <p className="muted">סקין משנה איך הכלי נראה בשאלות, ומוסיף {formatPoints(ITEM_POINTS)} נקודות.</p>
+      <p className="muted">
+        סקין משנה איך הכלי נראה בשאלות, ומוסיף {formatPoints(ITEM_POINTS)} נקודות. את חלקם עוד תגלו תוך כדי משחק.
+      </p>
       {error && <p className="feedback wrong">{error}</p>}
       <ul className="list">
         {items.map((item) => {
@@ -39,18 +41,10 @@ export function SkinsPage() {
           return (
             <li key={item.id} className="row">
               <span className="skin" data-owned={has}>
-                {image && <img src={image} alt="" />}
+                {image && <img src={image} alt="" width={72} height={44} />}
                 <span>
                   <strong>{item.name}</strong>
-                  {has ? (
-                    <small>{KIND_NAMES[item.kind]}</small>
-                  ) : (
-                    <a href={`#/practice/${subtopic.id}`}>
-                      <small>
-                        {profile.progress[subtopic.id]?.correct ?? 0} מתוך {WINS_FOR_ITEM} ניצחונות ב״{subtopic.title}״
-                      </small>
-                    </a>
-                  )}
+                  <small>{has ? KIND_NAMES[item.kind] : 'עוד לא שלכם'}</small>
                 </span>
               </span>
               {has && (
