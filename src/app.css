@@ -38,11 +38,29 @@
   --grid: #12283a;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
+/* נייר צהוב, כמו בלוק כתיבה */
+:root[data-theme='yellow'] {
+  --bg: #fdf1a9;
+  --card: #fffbdd;
+  --ink: #23200f;
+  --soft: #5c5430;
+  --line: #e0cf78;
+  --main: #0a4f9e;
+  --grid: #e9d977;
+}
+/* מרקם הרקע, לפי הבחירה בהגדרות */
+:root { --paper: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px; }
+:root[data-paper='lines'] { --paper: linear-gradient(90deg, transparent calc(100% - 30px), color-mix(in srgb, var(--wrong) 40%, transparent) 0 calc(100% - 28px), transparent 0), repeating-linear-gradient(var(--grid) 0 1px, transparent 0 28px); }
+:root[data-paper='dots'] { --paper: radial-gradient(color-mix(in srgb, var(--soft) 30%, transparent) 1.2px, transparent 1.6px) 0 0 / 22px 22px; }
+:root[data-paper='plain'] { --paper: none; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* במקום ההבהוב הכחול של הדפדפן: מה שלוחצים עליו שוקע, ומסומן בקו מקווקו כמו בעיפרון */
+button, a, summary, label.check { touch-action: manipulation; }
+:where(button, a, summary, .node) { transition: scale 0.12s, outline-color 0.2s; outline: 2px dashed transparent; outline-offset: 2px; }
+:where(button, a, summary, .node):active:not(:disabled) { scale: 0.95; outline-color: var(--wrong); }
 body {
   margin: 0;
-  /* נייר משובץ */
-  background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg);
+  background: var(--paper), var(--bg);
   color: var(--ink);
   font: 400 17px/1.6 'Rubik Variable', Rubik, Arial, sans-serif;
 }
@@ -166,11 +184,18 @@ summary.row { cursor: pointer; list-style: none; }
 details > p.row { margin: 0; }
 a.row:hover { background: color-mix(in srgb, var(--main) 7%, transparent); }
 .row .grow { flex: 1; min-width: 0; }
-.rank { flex: none; min-width: 1.6em; color: var(--soft); font-weight: 600; text-align: center; }
+.rank { flex: none; min-width: 30px; color: var(--soft); font-weight: 600; text-align: center; }
+/* שלושת הראשונים מקבלים מדליה */
+.rank:is([data-place='1'], [data-place='2'], [data-place='3']) { height: 30px; border-radius: 50%; color: #23200f; line-height: 30px; }
+.rank[data-place='1'] { background: #ffd84a; }
+.rank[data-place='2'] { background: #d3dbe2; }
+.rank[data-place='3'] { background: #e6a86b; }
 .row[data-me='true'] { background: var(--hint-bg); }
 .skin { display: flex; align-items: center; gap: 12px; }
 .skin img { flex: none; width: 72px; height: 44px; object-fit: contain; }
-.skin[data-owned='false'] img { opacity: 0.4; }
+/* סקין שעוד לא הושג הוא צללית */
+.skin[data-owned='false'] img { filter: brightness(0); opacity: 0.25; }
+:root[data-theme='dark'] .skin[data-owned='false'] img { filter: brightness(0) invert(1); }
 .tag { flex: none; display: inline-block; padding: 2px 10px; border-radius: 20px; background: var(--hint-bg); color: var(--hint); font-size: 0.82rem; font-weight: 500; }
 .tag[data-status='answered'] { background: var(--right-bg); color: var(--right); }
 .photo { width: 52px; height: 52px; border-radius: 50%; }

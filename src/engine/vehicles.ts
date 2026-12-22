@@ -6,6 +6,11 @@ export type Skins = Partial<Record<VehicleKind, string>>
 
 const loaded = new Map<string, HTMLImageElement>()
 
+/** מוריד ברקע את כל תמונות הסקינים, כדי שעמוד הסקינים והשאלות לא יחכו להן. */
+export function preloadSkins() {
+  for (const path of items.flatMap((i) => Object.values(i.images ?? {}))) new Image().src = path
+}
+
 /** טוען מראש את התמונות של הסקינים שנבחרו. תמונה שלא נטענה מוחלפת בציור הרגיל. */
 export async function loadSkins(skins: Skins) {
   const paths = Object.values(skins).flatMap((id) => Object.values(items.find((i) => i.id === id)?.images ?? {}))
