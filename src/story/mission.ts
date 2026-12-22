@@ -1,4 +1,4 @@
-import type { Numbers } from '../questions/types'
+import type { Numbers, Template } from '../questions/types'
 
 /** ניחוש לפני החישוב. טעות בו לא עולה כלום. */
 export interface Guess {
@@ -7,6 +7,13 @@ export interface Guess {
   /** המקום של התשובה הנכונה ב־options, מ־0 */
   right: number
   why: string
+}
+
+/** סעיף אחד בשלב. נכתב כמו תבנית, אבל כולם חולקים את המספרים של התבנית של השלב */
+export type Part<N extends Numbers = Numbers> = Pick<Template<N>, 'unit' | 'answer' | 'hint' | 'solution' | 'mistakes'> & {
+  ask: (n: N) => string
+  /** כמה הסעיף קשה, מ־1 (הצבה אחת) עד 4. לא מוצג: לפיו מתחלקות נקודות השלב בין הסעיפים */
+  weight: number
 }
 
 /** שלב אחד במפה. החישוב, הרמז והפתרון באים מתבנית התרגול, וכאן כותבים רק את העלילה. */
@@ -19,6 +26,8 @@ export interface Mission<N extends Numbers = Numbers> {
   guess?: Guess
   /** השאלה בתוך הסיפור, עם כל הנתונים של התבנית. בלעדיה מוצגת השאלה של התבנית */
   text?: (n: N) => string
+  /** שלב עם כמה סעיפים, כמו שאלת בגרות: פתיח עם הנתונים, ואחריו שלושה סעיפים ומעלה. האחרון מוצג עם האנימציה */
+  sections?: { intro: (n: N) => string; parts: Part<N>[] }
   /** מה קורה בשטח כשהתשובה קטנה מדי או גדולה מדי */
   miss?: { low: string; high: string }
   win: string

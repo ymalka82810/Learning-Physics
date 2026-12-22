@@ -15,6 +15,7 @@ import { errorText } from '../shared/errors'
 import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
+import { Sections } from './Sections'
 import { finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
 
 export function MissionPage({ stageId }: { stageId: string }) {
@@ -76,6 +77,8 @@ function Play({ mission }: { mission: Mission }) {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
+    // שלב עם סעיפים שומר בעצמו את המקום בו
+    if (mission.sections) return
     if (!started || ending) return clearRound(key)
     saveRound(key, { outcomes: [], open: { templateId: source.id, seed: question.seed, wrong: attempt.wrong, hint: attempt.hint } })
   }, [key, started, ending, source, question, attempt])
@@ -156,6 +159,8 @@ function Play({ mission }: { mission: Mission }) {
         </div>
       </>
     )
+
+  if (mission.sections) return <Sections key={question.seed} mission={mission} seed={question.seed} onAgain={again} />
 
   const next = missions[missions.indexOf(mission) + 1]
   const onward = ending?.won && (

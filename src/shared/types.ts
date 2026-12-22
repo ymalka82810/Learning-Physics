@@ -22,6 +22,8 @@ export interface SubtopicProgress {
   bestStreak?: number
   /** כמה תפוחים יש בכל שלב במפה, לפי מזהה התבנית שלו. בקוד הם נקראים stars, כי כך הם כבר שמורים אצל התלמידים */
   stages?: Record<string, number>
+  /** בשלבים עם סעיפים: החלק מנקודות השלב, בין 0 ל־1, שהושג בניסיון הטוב ביותר, לפי מזהה התבנית */
+  sections?: Record<string, number>
   /** מהגרסה הראשונה, כשהיה שלב אחד לתת נושא. לא נכתב יותר */
   stars?: number
 }

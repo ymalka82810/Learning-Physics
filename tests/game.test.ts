@@ -72,6 +72,22 @@ describe('נקודות על שלב במפה', () => {
   })
 })
 
+describe('נקודות על שלב עם סעיפים', () => {
+  const stage = missions.find((m) => m.templateId === 'velocity-7-reaction')!
+  const game = (saved: Partial<SubtopicProgress>) =>
+    gameState({ [stage.subtopicId]: { answered: 0, correct: 0, recent: '', ...saved } }).points
+  it('הנקודות לפי החלק שהושג', () => {
+    expect([0.2, 0.5, 1].map((share) => game({ sections: { [stage.templateId]: share } }))).toEqual([1000, 2500, 5000])
+  })
+  it('מי שכבר היו לו 3 תפוחים בשלב לא מפסיד, ולא מקבל פעמיים', () => {
+    expect(game({ stages: { [stage.templateId]: 3 } })).toBe(5000)
+    expect(game({ stages: { [stage.templateId]: 3 }, sections: { [stage.templateId]: 1 } })).toBe(5000)
+  })
+  it('תפוחים שהושגו בסעיפים לא מוסיפים נקודות מעבר לחלק שהושג', () => {
+    expect(game({ stages: { [stage.templateId]: 2 }, sections: { [stage.templateId]: 0.6 } })).toBe(3000)
+  })
+})
+
 describe('רמות', () => {
   it('מתחילות ב־0, 5,000, 15,000, 30,000 ו־50,000', () => {
     expect([1, 2, 3, 4, 5].map(levelStart)).toEqual([0, 5000, 15000, 30000, 50000])
