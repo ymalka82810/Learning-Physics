@@ -1,3 +1,4 @@
+import { BLUE } from '../../src/engine/scene'
 import { forcesScene } from '../../src/engine/scenes'
 import { acceleration } from '../../src/physics/dynamics'
 import { formatNumber as f } from '../../src/questions/engine'
@@ -66,6 +67,14 @@ export const thirdLaw: Subtopic = {
           explain: 'המסה לא משנה את הכוח. היא משנה רק את התאוצה שכל אחת מקבלת.',
         },
       ],
+      scene: (n) =>
+        forcesScene({
+          label: 'משאית דוחפת מכונית, והמכונית דוחפת בחזרה',
+          bodies: [
+            { text: 'משאית', forces: [{ to: 'left', size: 1, text: '?', late: true }] },
+            { text: 'מכונית', forces: [{ to: 'right', size: 1, text: `${f(n.force)} N`, color: BLUE }] },
+          ],
+        }),
     }),
     template<Skaters>({
       id: 'newton-6-skaters',
@@ -112,6 +121,14 @@ export const thirdLaw: Subtopic = {
         { value: n.a1, explain: 'הכוחות שווים, אבל המסות שונות, ולכן התאוצות שונות.' },
         { value: (n.m2 * n.a1) / n.m1, explain: 'היחס התהפך. הסירה הקלה יותר מקבלת תאוצה גדולה יותר.' },
       ],
+      scene: (n) =>
+        forcesScene({
+          label: 'שתי סירות נהדפות זו מזו',
+          bodies: [
+            { text: `${n.m1} kg`, forces: [{ to: 'left', size: 1, text: `a = ${n.a1}`, color: BLUE }] },
+            { text: `${n.m2} kg`, forces: [{ to: 'right', size: 1, text: 'a = ?' }] },
+          ],
+        }),
     }),
   ],
 }

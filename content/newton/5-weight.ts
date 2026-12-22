@@ -70,6 +70,19 @@ export const weightAndNormal: Subtopic = {
         { value: n.mass, explain: 'זו המסה, בקילוגרם. משקל הוא כוח, ונמדד בניוטון.' },
         { value: n.mass / G, explain: 'חילקת במקום לכפול.' },
       ],
+      scene: () =>
+        forcesScene({
+          label: 'שק על הרצפה והכוחות שפועלים עליו',
+          bodies: [
+            {
+              text: 'שק',
+              forces: [
+                { to: 'down', size: 1, text: 'W' },
+                { to: 'up', size: 1, text: 'N', late: true },
+              ],
+            },
+          ],
+        }),
     }),
     template<Ride>({
       id: 'newton-5-up',
@@ -116,6 +129,19 @@ export const weightAndNormal: Subtopic = {
         },
         { value: normalInElevator(n.mass, n.a) - weight(n.mass), explain: 'זה הכוח שמאיץ. נשאר לחלק אותו במסה.' },
       ],
+      scene: (n) =>
+        forcesScene({
+          label: 'אדם על מאזניים במעלית',
+          bodies: [
+            {
+              text: 'אדם',
+              forces: [
+                { to: 'down', size: n.mass * 10, text: 'mg' },
+                { to: 'up', size: normalInElevator(n.mass, n.a), text: `N = ${f(normalInElevator(n.mass, n.a))}` },
+              ],
+            },
+          ],
+        }),
     }),
   ],
 }

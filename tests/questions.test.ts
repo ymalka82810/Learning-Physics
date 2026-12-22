@@ -6,6 +6,13 @@ import { buildQuestion, checkAnswer, formatNumber, nextQuestion, parseAnswer } f
 const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = topics.flatMap((t) => t.subtopics).flatMap((s) => s.templates)
 
+describe('הדגמה גרפית', () => {
+  it('לכל שאלה, בכל רמה, יש אירוע לראות', () => {
+    const missing = topics.flatMap((t) => t.subtopics).flatMap((s) => s.templates).filter((t) => !buildQuestion(t, 1).scene)
+    expect(missing.map((t) => t.id)).toEqual([])
+  })
+})
+
 describe('כל התבניות', () => {
   it('לכל תבנית ולכל תת נושא מזהה ייחודי', () => {
     const ids = [...templates.map((t) => t.id), ...topics.flatMap((t) => t.subtopics.map((s) => s.id))]

@@ -1,4 +1,4 @@
-import { forcesScene, moveScene } from '../../src/engine/scenes'
+import { forcesScene, moveScene, spaceScene } from '../../src/engine/scenes'
 import { int } from '../../src/questions/random'
 import { explorer, template, type Subtopic } from '../../src/questions/types'
 
@@ -125,6 +125,7 @@ export const firstLaw: Subtopic = {
         { value: (n.a * (n.t1 + n.t2) ** 2) / 2, explain: 'חישבת כאילו היא מאיצה כל הזמן. אחרי שהמנוע נכבה המהירות קבועה.' },
         { value: n.a * n.t1 * n.t2, explain: 'זו רק הדרך אחרי שהמנוע נכבה. צריך להוסיף את הדרך בזמן ההאצה.' },
       ],
+      scene: (n) => spaceScene({ label: 'חללית מאיצה ואז ממשיכה עם מנוע כבוי', a: n.a, thrust: n.t1, coast: n.t2 }),
     }),
   ],
 }

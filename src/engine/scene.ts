@@ -6,6 +6,8 @@ export interface Scene {
   duration: number
   /** עד איזה רגע מותר לראות לפני שעונים, כדי שהאנימציה לא תגלה את התשובה */
   revealUntil: number
+  /** כשהזמן בסיפור אינו בשניות. האירוע מוקרן אז בכשש שניות */
+  timeUnit?: string
   /** תיאור לקוראי מסך */
   label: string
   draw: (c: CanvasRenderingContext2D, view: { w: number; h: number; t: number; skins: Skins }) => void
@@ -103,9 +105,9 @@ export function arrow(c: CanvasRenderingContext2D, x1: number, y1: number, x2: n
 /** סרגל מרחק לאורך הקרקע. מחזיר את המרווח שנבחר, במטרים. */
 export function ruler(
   c: CanvasRenderingContext2D,
-  opts: { x0: number; pxPerMeter: number; meters: number; y: number },
+  opts: { x0: number; pxPerMeter: number; meters: number; y: number; unit?: string },
 ) {
-  const { x0, pxPerMeter, meters, y } = opts
+  const { x0, pxPerMeter, meters, y, unit = 'm' } = opts
   const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((s) => s * pxPerMeter >= 54) ?? 5000
   c.save()
   c.direction = 'ltr'
@@ -114,7 +116,7 @@ export function ruler(
   c.textAlign = 'center'
   for (let m = 0; m <= meters + 1e-6; m += step) {
     c.fillRect(x0 + m * pxPerMeter - 1, y, 2, 7)
-    c.fillText(`${m} m`, x0 + m * pxPerMeter, y + 22)
+    c.fillText(`${m} ${unit}`, x0 + m * pxPerMeter, y + 22)
   }
   c.restore()
 }

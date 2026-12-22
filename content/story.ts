@@ -18,10 +18,10 @@ function stages(big: Mission[]): Mission[] {
 
 /** הסיפור כולו, לפי הסדר. */
 export const chapters: Chapter[] = [
-  { title: 'פרק 1: יוצאים לדרך', land: 'road', missions: stages(steadyMissions) },
-  { title: 'פרק 2: מרוץ נגד הסערה', land: 'storm', missions: stages(speedingMissions) },
-  { title: 'פרק 3: בהר, בלי כביש', land: 'snow', missions: stages(lawMissions) },
-  { title: 'פרק 4: הכפר', land: 'village', missions: stages(slopeMissions) },
+  { title: 'פרק 1: יוצאים לדרך', land: 'road', happened: 'בלילה סערה חסמה את הכביש, וכפר ההר נשאר מנותק. אין בו מספיק אוכל ותרופות, ולכן יוצאים אליו עם ציוד.', missions: stages(steadyMissions) },
+  { title: 'פרק 2: מרוץ נגד הסערה', land: 'storm', happened: 'הסערה מתחזקת: עצים נופלים, ומפולת סגרה את הכביש. צריך להגיע להר לפניה.', missions: stages(speedingMissions) },
+  { title: 'פרק 3: בהר, בלי כביש', land: 'snow', happened: 'המפולת הכריחה אתכם לעלות בדרך עפר. למעלה יש חול, קרח ושלג, ואת הציוד מעבירים בכל דרך שאפשר.', missions: stages(lawMissions) },
+  { title: 'פרק 4: הכפר', land: 'village', happened: 'הגעתם לכפר. עכשיו צריך לפרוק את האוכל ולהוריד את התרופות בלי שדבר ייפול.', missions: stages(slopeMissions) },
 ]
 
 /** מה שיבוא אחרי הפרק האחרון */
