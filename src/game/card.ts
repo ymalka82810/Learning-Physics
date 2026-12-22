@@ -19,6 +19,8 @@ export const STAT_KEYS: readonly StatKey[] = ['record', 'rate', 'streak', 'items
 /** מה שהכיתה רואה. סטטיסטיקה מוסתרת לא נשמרת כאן בכלל, ולכן אף תלמיד אחר לא יכול לקרוא אותה. */
 export interface PlayerCard {
   name: string
+  /** התמונה מחשבון גוגל. חסרה אצל מי שאין לו */
+  photo?: string
   points: number
   stats: Partial<Stats>
 }
@@ -36,6 +38,7 @@ export function buildCard(profile: Profile, shown: readonly StatKey[]): PlayerCa
   }
   return {
     name: profile.name,
+    ...(profile.photo && { photo: profile.photo }),
     points: game.points,
     stats: Object.fromEntries(shown.map((key) => [key, all[key]])),
   }
@@ -43,9 +46,10 @@ export function buildCard(profile: Profile, shown: readonly StatKey[]): PlayerCa
 
 /** השוואה שלא תלויה בסדר השדות, כי Firestore מחזיר אותם בסדר אחר */
 export function sameCard(a: PlayerCard, b: PlayerCard) {
-  const print = ({ name, points, stats }: PlayerCard) =>
+  const print = ({ name, photo, points, stats }: PlayerCard) =>
     JSON.stringify([
       name,
+      photo ?? null,
       points,
       stats.record ? [stats.record.wins, stats.record.losses] : null,
       stats.rate ?? null,
@@ -54,6 +58,9 @@ export function sameCard(a: PlayerCard, b: PlayerCard) {
     ])
   return print(a) === print(b)
 }
+
+/** true כשכללי האבטחה שמרשים תמונה בכרטיס עוד לא פורסמו, ואז שומרים בלי תמונה */
+let noPhotos = false
 
 const cardRef = (classId: string, uid: string) => doc(db, 'classes', classId, 'players', uid)
 
@@ -91,14 +98,21 @@ export function useMyCard({ user, profile }: Session): MyCard {
 
   function publish(next: PlayerCard) {
     if (!classId) return
-    setCard(next)
+    const { photo, ...plain } = next
+    const card = noPhotos ? plain : next
+    setCard(card)
     // אחרי כישלון לא מנסים שוב לבד, כדי לא להיכנס ללולאה
-    setDoc(cardRef(classId, uid), next).catch((e) => setError(errorText(e)))
+    setDoc(cardRef(classId, uid), card).catch((e) => {
+      if (!photo || noPhotos || (e as { code?: string }).code !== 'permission-denied') return setError(errorText(e))
+      noPhotos = true
+      publish(plain)
+    })
   }
 
   useEffect(() => {
     if (!classId || card === undefined || error) return
     const wanted = buildCard(profile, shown)
+    if (noPhotos) delete wanted.photo
     if (!card || !sameCard(card, wanted)) publish(wanted)
   }, [classId, card, error, profile])
 

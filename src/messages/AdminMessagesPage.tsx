@@ -4,6 +4,7 @@ import { useLoaded } from '../admin/useLoaded'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
 import { Confirm } from '../shared/Confirm'
+import { Picker } from '../play/Picker'
 import { errorText } from '../shared/errors'
 import type { Inquiry, News } from '../shared/types'
 import { sendPersonal } from './inquiries'
@@ -84,30 +85,15 @@ function Compose({ people, classes }: { people: Student[]; classes: ClassInfo[] 
 
   return (
     <form className="card" onSubmit={submit}>
-      <label>
-        אל
-        <select value={to} onChange={(e) => setTo(e.target.value)}>
-          <option value="">בחירה…</option>
-          {classes.length > 0 && (
-            <optgroup label="כיתה שלמה">
-              {classes.map((c) => (
-                <option key={c.id} value={`class:${c.id}`}>
-                  כל הכיתה: {c.name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {groups.map((g) => (
-            <optgroup key={g.name} label={`בפרטי, ${g.name}`}>
-              {g.people.map((p) => (
-                <option key={p.uid} value={`person:${p.uid}`}>
-                  {p.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+      <Picker
+        label="אל"
+        value={to}
+        options={[
+          ...classes.map((c) => ({ value: `class:${c.id}`, name: `כל הכיתה: ${c.name}`, group: 'כיתה שלמה' })),
+          ...groups.flatMap((g) => g.people.map((p) => ({ value: `person:${p.uid}`, name: p.name, group: `בפרטי, ${g.name}` }))),
+        ]}
+        onChange={setTo}
+      />
       <label>
         ההודעה
         <textarea rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
