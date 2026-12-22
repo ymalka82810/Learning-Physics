@@ -38,15 +38,14 @@
 .road path { stroke: var(--soft); stroke-width: 4; stroke-dasharray: 2 11; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .road .walked { stroke: var(--stage); stroke-width: 6; stroke-dasharray: none; }
 :root[data-theme='dark'] .road .walked { stroke: color-mix(in srgb, var(--stage) 60%, #fff); }
-.map .node { position: relative; width: 80px; height: 80px; border: 3px solid #fff; background: var(--stage); color: #fff; font-family: var(--hand); font-size: 1.6rem; line-height: 1; text-decoration: none; box-shadow: 0 5px 0 color-mix(in srgb, var(--stage) 60%, #000); }
+.map .node { position: relative; display: grid; place-items: center; border-radius: 50%; font-weight: 600; width: 80px; height: 80px; border: 3px solid #fff; background: var(--stage); color: #fff; font-family: var(--hand); font-size: 1.6rem; line-height: 1; text-decoration: none; box-shadow: 0 5px 0 color-mix(in srgb, var(--stage) 60%, #000); }
 .map .node .number { z-index: 1; }
-/* המספר עולה, כדי שסרט הכוכבים ייכנס מתחתיו בתוך השלב */
+/* המספר עולה, כדי שסרט התפוחים ייכנס מתחתיו בתוך השלב */
 .map .node[data-state='done'] .number { translate: 0 -17px; }
 .map .node[data-state='current'] { width: 88px; height: 88px; font-size: 2.1rem; }
-.map .node .stars { position: absolute; bottom: -8px; left: 50%; translate: -50% 0; }
-.map .node .stars svg { width: 76px; }
+.map .node .apples { position: absolute; bottom: -8px; left: 50%; translate: -50% 0; }
+.map .node .apples svg { width: 76px; }
 .map .node .ribbon, .map .node .tail { stroke: #fff; stroke-width: 1.2; }
-.map .node .star-empty .light { fill: rgb(255 255 255 / 0.22); stroke: #fff; }
 .map .node > .extra, .map .node > .lock { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); overflow: visible; stroke: #23200f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .extra .orbit { fill: none; stroke: var(--stage); stroke-width: 2.5; stroke-dasharray: 5 6; }
 .extra .smoke { stroke: var(--soft); }
@@ -94,7 +93,8 @@
 .map-top { position: sticky; top: var(--strip); z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -22px -16px 0; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .map-play { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; z-index: 3; width: min(calc(100% - 32px), 420px); transform: translateX(-50%); box-shadow: 0 6px 20px rgb(6 22 36 / 0.3); }
 @media (prefers-reduced-motion: no-preference) {
+  .map .node[data-state='current'] { animation: pulse 1.8s ease-out infinite; }
   .map-here { animation: here 1.3s ease-in-out infinite alternate; }
 }
+@keyframes pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stage) 65%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
 @keyframes here { to { transform: translateX(var(--away)); } }
-.map-top .stars { color: var(--sand); font-size: 1.3rem; }

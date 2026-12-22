@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Item } from '../../content/items'
+import { AppleShape } from '../story/Apples'
 import './celebration.css'
 import { confetti } from './confetti'
 import { formatPoints, rewardBetween, type GameState } from './rules'
 
-const STAR_PATH = 'M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z'
-/** מתי הכוכב הראשון נוחת, וכמה זמן בין כוכב לכוכב, במילישניות */
-const FIRST_STAR = 450
-const STAR_GAP = 500
+/** מתי התפוח הראשון נוחת, וכמה זמן בין תפוח לתפוח, במילישניות */
+const FIRST_APPLE = 450
+const APPLE_GAP = 500
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** חגיגה על מסך מלא: כוכבים שנוחתים, נקודות שרצות, עליית רמה וסקין חדש. */
+/** חגיגה על מסך מלא: תפוחים שנוחתים, נקודות שרצות, עליית רמה וסקין חדש. */
 export function Celebration(props: {
   title: string
   before: GameState
@@ -28,10 +28,10 @@ export function Celebration(props: {
   const { title, before, after, stars, text, grand, actions, closeLabel, onClose } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const starRow = useRef<HTMLDivElement>(null)
+  const appleRow = useRef<HTMLDivElement>(null)
   const reward = rewardBetween(before, after)
   const fresh = stars ? stars.after - stars.before : 0
-  const pointsAt = FIRST_STAR + fresh * STAR_GAP
+  const pointsAt = FIRST_APPLE + fresh * APPLE_GAP
   const bigAt = pointsAt + 1000
   const big = grand || reward.level !== null || reward.items.length > 0
 
@@ -42,8 +42,8 @@ export function Celebration(props: {
     const timers: number[] = []
     const later = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms))
     for (let i = 0; i < fresh; i++)
-      later(FIRST_STAR + i * STAR_GAP + 180, () => {
-        const box = starRow.current?.children[stars!.before + i]?.getBoundingClientRect()
+      later(FIRST_APPLE + i * APPLE_GAP + 180, () => {
+        const box = appleRow.current?.children[stars!.before + i]?.getBoundingClientRect()
         if (box) party.burst(box.x + box.width / 2, box.y + box.height / 2, 35)
         navigator.vibrate?.(35)
       })
@@ -69,16 +69,17 @@ export function Celebration(props: {
         <h2 className="party-title">{title}</h2>
         {stars && (
           <>
-            <div className="party-stars" ref={starRow} aria-hidden="true">
+            <div className="party-apples" ref={appleRow} aria-hidden="true">
               {Array.from({ length: stars.max }, (_, i) => (
-                <svg key={i} viewBox="0 0 24 24" data-full={i < stars.after} style={i >= stars.before && i < stars.after ? delay(FIRST_STAR + (i - stars.before) * STAR_GAP) : undefined}>
-                  <path className="hole" d={STAR_PATH} />
-                  {i < stars.after && <path className={i < stars.before ? 'star' : 'star new'} d={STAR_PATH} />}
+                <svg key={i} viewBox="-12 -14 24 25" style={i >= stars.before && i < stars.after ? delay(FIRST_APPLE + (i - stars.before) * APPLE_GAP) : undefined}>
+                  {/* התבנית השקועה נשארת מתחת, והתפוח נופל לתוכה */}
+                  {i >= stars.before && <AppleShape place={i} full={false} />}
+                  {i < stars.after && <AppleShape place={i} full className={i < stars.before ? undefined : 'new'} />}
                 </svg>
               ))}
             </div>
             <p className="sr">
-              {stars.after} מתוך {stars.max} כוכבים
+              {stars.after} מתוך {stars.max} תפוחים
             </p>
           </>
         )}

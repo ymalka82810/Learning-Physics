@@ -6,7 +6,7 @@ import { gameState } from '../game/rules'
 import { mastery } from '../practice/mastery'
 import { MAX_STARS, starsOf } from '../story/story'
 
-/** איפה עומדים: רמה, כוכבים בכל פרק, ומה כדאי לחזק. */
+/** איפה עומדים: רמה, תפוחים בכל פרק, ומה כדאי לחזק. */
 export function ProgressPage() {
   const { progress } = useSession().profile
   const weak = topics
@@ -18,7 +18,7 @@ export function ProgressPage() {
   return (
     <>
       <LevelCard game={gameState(progress)} />
-      <h2>כוכבים במפה</h2>
+      <h2>תפוחים במפה</h2>
       <ul className="list">
         {chapters.map((c) => {
             const stars = c.missions.reduce((sum, m) => sum + starsOf(progress, m), 0)

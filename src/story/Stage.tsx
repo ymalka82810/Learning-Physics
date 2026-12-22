@@ -4,7 +4,7 @@ import type { Chapter } from './mission'
 
 /*
  * הציורים שעל השלבים במפה. המרכז של השלב הוא 0,0 והרדיוס שלו 50, ולכן מה שמעל y=-50 בולט מעליו.
- * באזור של המספר ובאזור של סרט הכוכבים לא מציירים.
+ * באזור של המספר ובאזור של סרט התפוחים לא מציירים.
  */
 
 const extras = {
@@ -16,11 +16,13 @@ const extras = {
       <path className="propeller" fill="#4da3e8" d="M0-75q-12-9-25-3 11 9 25 3 12 9 25 3-11-9-25-3z" />
     </>
   ),
-  apple: (
-    <g className="hop">
-      <path fill="#d8352a" d="M0-74c-11-7-20 0-18 11 1 10 9 17 18 13 9 4 17-3 18-13 2-11-7-18-18-11z" />
-      <path fill="#5fae4b" d="M1-77q4-11 16-9-3 11-16 9z" />
-      <path fill="none" d="M0-74q0-6-3-10M-11-65q0-4 4-5" />
+  flask: (
+    <g className="nod">
+      <path fill="#fff" d="M-5-88v15l-15 23q-2 5 3 5h34q5 0 3-5L5-73v-15z" />
+      <path fill="#4da3e8" stroke="none" d="M-11-62l-7 12q-2 3 2 3h32q4 0 2-3l-7-12z" />
+      <path fill="none" strokeWidth="3.5" d="M-9-88H9" />
+      <circle className="hop" cx="-3" cy="-54" r="2.5" fill="#fff" />
+      <circle className="hop" cx="6" cy="-51" r="2" fill="#fff" />
     </g>
   ),
   glasses: (
@@ -109,7 +111,7 @@ const extras = {
 
 /** לכל פרק עיטורים משלו */
 const EXTRAS: Record<Chapter['land'], (keyof typeof extras)[]> = {
-  road: ['propeller', 'apple', 'glasses', 'graduate'],
+  road: ['propeller', 'flask', 'glasses', 'graduate'],
   storm: ['cloud', 'umbrella', 'spring'],
   snow: ['snow', 'woolly', 'electron'],
   village: ['chimney', 'bulb', 'balloon'],

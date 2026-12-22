@@ -12,9 +12,9 @@ import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../
 import { saveAnswer } from '../practice/save'
 import { buildQuestion } from '../questions/engine'
 import { errorText } from '../shared/errors'
+import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
-import { Stars } from './Stars'
 import { finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
 
 export function MissionPage({ stageId }: { stageId: string }) {
@@ -158,7 +158,7 @@ function Play({ mission }: { mission: Mission }) {
       </a>
       {ending.stars < MAX_STARS && (
         <button className="button" onClick={again}>
-          שוב, ל־3 כוכבים
+          שוב, ל־3 תפוחים
         </button>
       )}
     </>
@@ -185,7 +185,7 @@ function Play({ mission }: { mission: Mission }) {
             <>
               <p className="ask">{mission.win}</p>
               <p>
-                <Stars count={ending.stars} />
+                <Apples count={ending.stars} />
               </p>
               <p>קיבלתם {formatPoints(ending.after.points - ending.before.points)} נקודות.</p>
               <div className="actions">
