@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useSession } from '../account/session'
+import { Picker } from '../play/Picker'
 import { errorText } from '../shared/errors'
 import type { AttachedQuestion, InquiryType } from '../shared/types'
 import { sendInquiry, TYPE_NAMES } from './inquiries'
@@ -38,16 +39,7 @@ export function InquiryForm({ types, question = null }: { types: InquiryType[]; 
 
   return (
     <form className="card" onSubmit={submit}>
-      <label>
-        סוג הפנייה
-        <select value={type} onChange={(e) => setType(e.target.value as InquiryType)}>
-          {types.map((t) => (
-            <option key={t} value={t}>
-              {TYPE_NAMES[t]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Picker label="סוג הפנייה" value={type} options={types.map((t) => ({ value: t, name: TYPE_NAMES[t] }))} onChange={setType} />
       <label>
         מה תרצו לכתוב?
         <textarea rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
