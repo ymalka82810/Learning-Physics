@@ -61,12 +61,17 @@ export function StoryMap() {
   const here = useRef<HTMLLIElement>(null)
   const reached = current ? missions.indexOf(current) : missions.length - 1
 
-  // גם כשרק הכתובת משתנה, כמו אחרי הצטרפות בקישור, הדף חוזר למעלה וצריך לגלול שוב לשלב
-  const { hash } = window.location
   useLayoutEffect(() => {
     // בסוף המפה אין שלב נוכחי, ונשארים למעלה
-    here.current?.scrollIntoView({ block: 'center' })
-  }, [current, hash])
+    const show = () => here.current?.scrollIntoView({ block: 'center' })
+    show()
+    // אחרי הצטרפות בקישור הכתובת מתחלפת כשהמפה כבר מוצגת, והדף קופץ למעלה. חוזרים לשלב, אלא אם עוברים למסך אחר
+    const back = () => {
+      if (/^#?\/?$/.test(window.location.hash)) show()
+    }
+    window.addEventListener('hashchange', back)
+    return () => window.removeEventListener('hashchange', back)
+  }, [current])
 
   return (
     <div className="map" style={{ height: layout.height }}>
