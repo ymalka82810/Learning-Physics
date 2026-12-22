@@ -221,8 +221,15 @@ textarea { width: 100%; resize: vertical; }
 @keyframes pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--main) 55%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
 @keyframes pop { from { opacity: 0; transform: scale(0.8); } }
 .node[data-state='done'] { background: var(--right-bg); border-color: var(--right); color: var(--right); }
-.stars { color: var(--sand); font-size: 1.3rem; letter-spacing: 2px; }
-.stars i { font-style: normal; color: var(--line); }
+.stars { display: inline-block; vertical-align: middle; }
+.stars svg { display: block; width: 120px; overflow: visible; stroke-linejoin: round; }
+.stars .star-full .light { fill: #ffd84a; stroke: #8a5a00; stroke-width: 0.5; }
+.stars .star-full .dark { fill: #e59a0b; }
+/* כוכב שעוד לא הושג הוא שרטוט במחברת */
+.stars .star-empty .light { fill: var(--card); stroke: var(--soft); stroke-width: 1.2; stroke-dasharray: 2.5 2; }
+.stars .ribbon { fill: #c4321a; stroke: #6d1a0c; stroke-width: 0.8; }
+.stars .tail { fill: #8f2412; }
+.stars .ticks { fill: none; stroke: #fff; stroke-width: 0.7; }
 .guess { display: grid; gap: 8px; margin-bottom: 12px; }
 .guess .button { justify-content: flex-start; text-align: start; }
 .guess .button[data-answer] { opacity: 1; }

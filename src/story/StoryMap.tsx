@@ -3,13 +3,14 @@ import { chapters, comingSoon } from '../../content/story'
 import { useSession } from '../account/session'
 import { Doodle, DOODLES, type DoodleName } from '../nerdy/Doodle'
 import { written } from '../shared/notation'
+import { SHOWN } from '../shared/router'
 import './map.css'
 import type { Chapter, Mission } from './mission'
 import { Stars } from './Stars'
 import { currentMission, isOpen, missions, starsOf } from './story'
 
 /** המרחקים במפה, בפיקסלים, מלמטה למעלה */
-const STEP = 96
+const STEP = 112
 const BANNER = 120
 const TOP = 210
 
@@ -70,8 +71,8 @@ export function StoryMap() {
     const back = () => {
       if (/^#?\/?$/.test(window.location.hash)) show()
     }
-    window.addEventListener('hashchange', back)
-    return () => window.removeEventListener('hashchange', back)
+    window.addEventListener(SHOWN, back)
+    return () => window.removeEventListener(SHOWN, back)
   }, [current])
 
   return (
