@@ -30,11 +30,21 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
       if ((e as { code?: string }).code !== 'permission-denied') throw e
     }
   }
+  // נטען לפני מחיקת התפקיד, כי אחריה אין הרשאה לראות את רשימת הכיתות
+  const classIds = new Set(classId ? [classId] : [])
+  if (admin) {
+    try {
+      for (const found of (await getDocs(collection(db, 'classes'))).docs) classIds.add(found.id)
+    } catch (e) {
+      // מנהל של כיתה אחת לא רואה את הרשימה, ואין לו כרטיסים בכיתות אחרות
+      if ((e as { code?: string }).code !== 'permission-denied') throw e
+    }
+  }
   const answers = await getDocs(collection(db, 'users', user.uid, 'answers'))
   await deleteAll(answers.docs.map((a) => a.ref))
   await deleteDoc(doc(db, 'roles', user.uid))
   await deleteDoc(doc(db, 'users', user.uid))
   // אחרי הפרופיל, כי כל עוד הוא קיים האתר יוצר את הכרטיס מחדש
-  if (classId) await deleteCard(classId, user.uid)
+  for (const id of classIds) await deleteCard(id, user.uid)
   await deleteUser(user)
 }

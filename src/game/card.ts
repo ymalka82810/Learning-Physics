@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { errorText } from '../shared/errors'
@@ -73,8 +73,9 @@ export interface MyCard {
 }
 
 /** שומר שהכרטיס בכיתה יהיה תמיד מעודכן לפי ההתקדמות. מופעל פעם אחת, כל עוד מחוברים. */
-export function useMyCard({ user, profile }: Session): MyCard {
+export function useMyCard({ user, profile, role }: Session): MyCard {
   const { uid } = user
+  useHeadCards(uid, profile, role?.role === 'head')
   const { classId } = profile
   const [card, setCard] = useState<PlayerCard | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
@@ -122,6 +123,39 @@ export function useMyCard({ user, profile }: Session): MyCard {
     error,
     setShown: (key, on) => publish(buildCard(profile, STAT_KEYS.filter((k) => (k === key ? on : shown.includes(k))))),
   }
+}
+
+/**
+ * מנהל ראשי שלא הצטרף לכיתה מופיע בלוח של כל כיתה, בלי צעדים נוספים.
+ * מי שהצטרף לכיתה מופיע רק בה, והכרטיסים שלו בכיתות האחרות נמחקים.
+ */
+function useHeadCards(uid: string, profile: Profile, head: boolean) {
+  useEffect(() => {
+    if (!head) return
+    // כישלון כאן (למשל כללי אבטחה שעוד לא פורסמו) לא עוצר שום דבר אחר באתר
+    const skip = (e: unknown) => console.warn('card', e)
+    return onSnapshot(
+      collection(db, 'classes'),
+      (classes) => {
+        for (const { id } of classes.docs) {
+          if (id === profile.classId) continue
+          const ref = cardRef(id, uid)
+          if (profile.classId) {
+            deleteDoc(ref).catch(skip)
+            continue
+          }
+          getDoc(ref)
+            .then((s) => {
+              const old = s.data() as PlayerCard | undefined
+              const wanted = buildCard(profile, STAT_KEYS.filter((key) => old?.stats[key] !== undefined))
+              if (!old || !sameCard(old, wanted)) return setDoc(ref, wanted)
+            })
+            .catch(skip)
+        }
+      },
+      skip,
+    )
+  }, [uid, head, profile])
 }
 
 /** כל חברי הכיתה, מהגבוה לנמוך בנקודות. */
