@@ -29,3 +29,4 @@
   .map-here { animation: here 1.3s ease-in-out infinite alternate; }
 }
 @keyframes here { to { transform: translateY(-6px); } }
+.map-top .stars { color: var(--sand); font-size: 1.3rem; }
