@@ -1,0 +1,124 @@
+rules_version = '2';
+
+// ההרשאות נאכפות כאן, ולא במסך. כל שינוי בקובץ הזה חייב לעבור את npm run test:rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function rolePath() { return /databases/$(database)/documents/roles/$(request.auth.uid); }
+    function isHead() {
+      return signedIn() && exists(rolePath()) && get(rolePath()).data.role == 'head';
+    }
+    function managesClass(classId) {
+      return signedIn() && classId != null && exists(rolePath())
+        && get(rolePath()).data.role == 'class' && get(rolePath()).data.classId == classId;
+    }
+    function isAdminOf(classId) { return isHead() || managesClass(classId); }
+    function myClass() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.classId;
+    }
+    function shortText(value, max) { return value is string && value.size() > 0 && value.size() <= max; }
+
+    // תפקידים. את המנהל הראשי הראשון מוסיפים ידנית במסך של Firebase.
+    match /roles/{uid} {
+      allow read: if isMe(uid) || isHead();
+      allow create, update: if isHead() && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['role', 'classId'])
+        && (request.resource.data.role == 'head'
+          || (request.resource.data.role == 'class' && request.resource.data.classId is string));
+      allow delete: if isMe(uid) || isHead();
+    }
+
+    match /classes/{classId} {
+      allow get: if isAdminOf(classId) || (signedIn() && myClass() == classId);
+      allow list: if isHead();
+      allow create, update: if isHead()
+        && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+        && shortText(request.resource.data.name, 60);
+    }
+
+    // אפשר לבדוק קוד מסוים, אבל רק מנהל יכול לראות את רשימת הקודים.
+    match /classCodes/{code} {
+      allow get: if signedIn();
+      allow list: if isAdminOf(resource.data.classId);
+      allow create: if isHead()
+        && code.size() >= 6
+        && request.resource.data.keys().hasOnly(['classId', 'className'])
+        && existsAfter(/databases/$(database)/documents/classes/$(request.resource.data.classId));
+      allow delete: if isHead();
+    }
+
+    match /users/{uid} {
+      function validProfile(data) {
+        return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'lastPractice', 'createdAt', 'lastActive'])
+          && shortText(data.name, 120)
+          && data.email == request.auth.token.email
+          && (data.photo == null || (data.photo is string && data.photo.size() <= 1000))
+          && data.progress is map
+          && (data.lastPractice == null || data.lastPractice is map);
+      }
+      // להצטרף לכיתה אפשר רק עם קוד שקיים ושייך לאותה כיתה
+      function codeMatches(data) {
+        return data.joinCode is string && data.classId is string
+          && get(/databases/$(database)/documents/classCodes/$(data.joinCode)).data.classId == data.classId;
+      }
+      allow read: if isMe(uid) || isAdminOf(resource.data.classId);
+      allow create: if isMe(uid) && validProfile(request.resource.data)
+        && request.resource.data.classId == null && request.resource.data.joinCode == null;
+      allow update: if isMe(uid) && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['classId', 'joinCode'])
+          || codeMatches(request.resource.data));
+      allow delete: if isMe(uid);
+
+      match /answers/{answerId} {
+        allow read: if isMe(uid)
+          || isAdminOf(get(/databases/$(database)/documents/users/$(uid)).data.classId);
+        allow create: if isMe(uid)
+          && request.resource.data.keys().hasOnly(['templateId', 'subtopicId', 'difficulty', 'seed', 'numbers', 'value', 'expected', 'correct', 'hintUsed', 'at'])
+          && shortText(request.resource.data.templateId, 80)
+          && shortText(request.resource.data.subtopicId, 80)
+          && request.resource.data.numbers is map
+          && request.resource.data.correct is bool
+          && request.resource.data.hintUsed is bool
+          && request.resource.data.at == request.time;
+        allow delete: if isMe(uid);
+      }
+    }
+
+    match /inquiries/{inquiryId} {
+      function changesOnly(keys) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+      }
+      allow read: if signedIn()
+        && (resource.data.uid == request.auth.uid || isAdminOf(resource.data.classId));
+      allow create: if isMe(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'classId', 'type', 'text', 'status', 'ownerSeen', 'question', 'device', 'createdAt', 'updatedAt'])
+        && request.resource.data.classId == myClass()
+        && request.resource.data.type in ['mistake', 'physics', 'bug', 'idea']
+        && shortText(request.resource.data.text, 2000)
+        && shortText(request.resource.data.name, 120)
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && changesOnly(['status', 'ownerSeen', 'updatedAt'])
+        && request.resource.data.status in ['new', 'working', 'answered']
+        && (isAdminOf(resource.data.classId)
+          || (resource.data.uid == request.auth.uid
+            && (request.resource.data.status == resource.data.status || request.resource.data.status == 'new')));
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      match /replies/{replyId} {
+        function inquiry() { return get(/databases/$(database)/documents/inquiries/$(inquiryId)).data; }
+        allow read: if signedIn() && (inquiry().uid == request.auth.uid || isAdminOf(inquiry().classId));
+        allow create: if isMe(request.resource.data.uid)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'text', 'at'])
+          && shortText(request.resource.data.text, 2000)
+          && shortText(request.resource.data.name, 120)
+          && request.resource.data.at == request.time
+          && ((request.resource.data.fromAdmin == true && isAdminOf(inquiry().classId))
+            || (request.resource.data.fromAdmin == false && inquiry().uid == request.auth.uid));
+        allow delete: if signedIn() && inquiry().uid == request.auth.uid;
+      }
+    }
+  }
+}
