@@ -14,9 +14,12 @@ function Parts({ parts }: { parts: Part[] }) {
     if (part.kind === 'text') return <span key={i}>{part.text}</span>
     if (part.kind === 'root')
       return (
-        <span key={i} className="formula" style={{ gap: 0 }}>
-          √
-          <span className="formula root">
+        <span key={i} className="root">
+          {/* הסימן נמתח לגובה התוכן, והקצה שלו נוגע בקו שמעל */}
+          <svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 12.5 2.4 11 5.4 20 10 0" />
+          </svg>
+          <span className="formula">
             <Parts parts={part.inside} />
           </span>
         </span>
