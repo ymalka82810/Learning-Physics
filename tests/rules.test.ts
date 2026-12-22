@@ -172,6 +172,12 @@ describe('כרטיס בכיתה', () => {
     await assertFails(deleteDoc(at('omer', 'classes/a/players/dana')))
     await assertSucceeds(deleteDoc(at('dana', 'classes/a/players/dana')))
   })
+  it('בכרטיס מותרת רק התמונה של החשבון עצמו', async () => {
+    const photo = 'https://example.com/dana.png'
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'users/dana'), { photo }))
+    await assertSucceeds(setDoc(at('dana', 'classes/a/players/dana'), { ...card('dana'), photo }))
+    await assertFails(setDoc(at('dana', 'classes/a/players/dana'), { ...card('dana'), photo: 'https://example.com/other.png' }))
+  })
   it('מקבלים רק סטטיסטיקות מוכרות ונקודות הגיוניות', async () => {
     const mine = at('dana', 'classes/a/players/dana')
     const stats = { record: { wins: 3, losses: 1 }, rate: 75, streak: 2, items: ['steam-train'] }

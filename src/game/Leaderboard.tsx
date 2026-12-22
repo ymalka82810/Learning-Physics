@@ -1,0 +1,128 @@
+import { items } from '../../content/items'
+import { useSession } from '../account/session'
+import { Loading } from '../nerdy/Loading'
+import { usePlayers, type Player } from './card'
+import './leaderboard.css'
+import { formatPoints, levelOf } from './rules'
+
+const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
+
+/**
+ * לוח המובילים: שלושת הראשונים על דוכן, והשאר ברשימה. התמונה של כל אחד בתוך כדור בדולח,
+ * ואלקטרונים מקיפים אותו. מה שמוצג מעבר לשם ולניקוד נבחר בעמוד הסטטיסטיקות של כל אחד.
+ */
+export function Leaderboard({ classId }: { classId: string }) {
+  const { user } = useSession()
+  const { players, error } = usePlayers(classId)
+  if (error) return <p className="feedback wrong">{error}</p>
+  if (!players) return <Loading />
+  if (players.length === 0) return <p className="muted">עוד אין כאן תלמידים. מי שמצטרף מופיע אחרי הכניסה הראשונה.</p>
+  const rest = players.slice(3)
+  const mine = players.findIndex((p) => p.uid === user.uid)
+  return (
+    <div className="board">
+      <ol className="podium">
+        {players.slice(0, 3).map((p, i) => (
+          <li key={p.uid} data-place={i + 1} data-me={p.uid === user.uid}>
+            {i === 0 && <Apple />}
+            <Orb player={p} />
+            <span className="rank">{i + 1}</span>
+            <div className="block">
+              <strong>
+                {p.name}
+                {p.uid === user.uid && ' (אני)'}
+              </strong>
+              <b>{formatPoints(p.points)}</b>
+              <small>נקודות, רמה {levelOf(p.points)}</small>
+              <SharedStats player={p} />
+              <i aria-hidden="true" dir="ltr">
+                {['E=mc²', 'F=m·a', 'v=Δx/t'][i]}
+              </i>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {rest.length > 0 && (
+        <ol className="ranks" start={4}>
+          {rest.map((p, i) => (
+            <Row key={p.uid} player={p} place={i + 4} me={p.uid === user.uid} />
+          ))}
+        </ol>
+      )}
+      {/* מי שרחוק למטה רואה את המקום שלו בלי לגלול */}
+      {mine >= 7 && (
+        <ol className="ranks pinned" aria-hidden="true">
+          <Row player={players[mine]!} place={mine + 1} me />
+        </ol>
+      )}
+    </div>
+  )
+}
+
+function Row({ player, place, me }: { player: Player; place: number; me: boolean }) {
+  return (
+    <li data-me={me}>
+      <span className="rank">{place}</span>
+      <Orb player={player} />
+      <span className="who">
+        <strong>
+          {player.name}
+          {me && ' (אני)'}
+        </strong>
+        <SharedStats player={player} />
+      </span>
+      <span className="score">
+        <strong>{formatPoints(player.points)}</strong>
+        <small>רמה {levelOf(player.points)}</small>
+      </span>
+    </li>
+  )
+}
+
+/** כדור בדולח עם התמונה. מי שאין לו תמונה מקבל את האות הראשונה של השם. */
+function Orb({ player }: { player: Player }) {
+  return (
+    <span className="orb" aria-hidden="true">
+      <span className="glass">
+        {player.name.slice(0, 1)}
+        {player.photo && <img src={player.photo} alt="" referrerPolicy="no-referrer" />}
+      </span>
+      <svg viewBox="0 0 100 100">
+        {[0, 60, 120].map((angle, i) => (
+          <g key={angle} transform={`rotate(${angle} 50 50)`}>
+            <ellipse cx="50" cy="50" rx="48" ry="17" />
+            <circle r="3.6">
+              <animateMotion dur={`${2.6 + i * 0.7}s`} repeatCount="indefinite" path="M2 50a48 17 0 1 0 96 0a48 17 0 1 0 -96 0" />
+            </circle>
+          </g>
+        ))}
+      </svg>
+    </span>
+  )
+}
+
+/** במקום כתר: התפוח של ניוטון */
+function Apple() {
+  return (
+    <svg className="crown" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 7C8 4 2 6 3 13c1 6 5 11 9 8 4 3 8-2 9-8 1-7-5-9-9-6z" />
+      <path className="stem" d="M12 7c0-3 1-4 4-5M12 4C10 2 8 2 7 3c1 2 3 2 5 1" />
+    </svg>
+  )
+}
+
+function SharedStats({ player }: { player: Player }) {
+  const { record, rate, streak, items: owned } = player.stats
+  return (
+    <>
+      {record && (
+        <small>
+          ניצחונות: {record.wins}, הפסדים: {record.losses}
+        </small>
+      )}
+      {rate !== undefined && <small>אחוז ניצחונות: {rate}%</small>}
+      {streak !== undefined && <small>רצף: {streak}</small>}
+      {owned && owned.length > 0 && <small>סקינים: {owned.map(itemName).join(', ')}</small>}
+    </>
+  )
+}
