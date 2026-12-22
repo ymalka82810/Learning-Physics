@@ -45,7 +45,7 @@ export const friction: Subtopic = {
         m: { name: 'המסה', unit: 'ק״ג', min: 1, max: 20, step: 1, start: 5 },
       },
       result: { name: 'כוח החיכוך', unit: 'ניוטון', value: (n) => frictionForce(n.mu, n.m) },
-      math: (n) => `f = ${f(n.mu)} · ${n.m} · 10 = ${f(frictionForce(n.mu, n.m))} N`,
+      math: (n) => `f = ${f(n.mu)} · ${n.m} · ${G} = ${f(frictionForce(n.mu, n.m))} N`,
     }),
   },
   templates: [
@@ -54,12 +54,12 @@ export const friction: Subtopic = {
       difficulty: 'easy',
       numbers: (rng) => ({ mass: int(rng, 5, 60, 5), mu: int(rng, 1, 6) / 10 }),
       text: (n) =>
-        `מזיזים ארון של ${n.mass} ק״ג על רצפה ישרה. מקדם החיכוך בין הארון לרצפה הוא ${n.mu}. מה כוח החיכוך בזמן שהארון מחליק? (g = 10)`,
+        `מזיזים ארון של ${n.mass} ק״ג על רצפה ישרה. מקדם החיכוך בין הארון לרצפה הוא ${n.mu}. מה כוח החיכוך בזמן שהארון מחליק? (g = ${G})`,
       unit: 'ניוטון',
       answer: (n) => frictionForce(n.mu, n.mass),
       hint: () => 'קודם מוצאים את הנורמל. על רצפה ישרה הוא שווה למשקל.',
       solution: (n) => [
-        { text: 'הנורמל שווה למשקל.', math: `N = ${n.mass} · 10 = ${weight(n.mass)} N` },
+        { text: 'הנורמל שווה למשקל.', math: `N = ${n.mass} · ${G} = ${weight(n.mass)} N` },
         { text: 'כופלים במקדם החיכוך.', math: `f = ${n.mu} · ${weight(n.mass)} = ${f(frictionForce(n.mu, n.mass))} N` },
       ],
       mistakes: (n) => [
@@ -85,12 +85,12 @@ export const friction: Subtopic = {
       difficulty: 'medium',
       numbers: (rng) => ({ mass: int(rng, 5, 30, 5), mu: int(rng, 1, 5) / 10, a: int(rng, 1, 5) }),
       text: (n) =>
-        `גוררים ארגז של ${n.mass} ק״ג על רצפת מחסן בכוח אופקי של ${f(pull(n))} ניוטון. הארגז כבר בתנועה, ומקדם החיכוך הוא ${n.mu}. מה התאוצה שלו? (g = 10)`,
+        `גוררים ארגז של ${n.mass} ק״ג על רצפת מחסן בכוח אופקי של ${f(pull(n))} ניוטון. הארגז כבר בתנועה, ומקדם החיכוך הוא ${n.mu}. מה התאוצה שלו? (g = ${G})`,
       unit: 'מטר לשנייה בריבוע',
       answer: (n) => acceleration(pull(n) - frictionForce(n.mu, n.mass), n.mass),
       hint: () => 'חלק מהכוח הולך על החיכוך. רק מה שנשאר מאיץ.',
       solution: (n) => [
-        { text: 'כוח החיכוך.', math: `f = ${n.mu} · ${n.mass} · 10 = ${f(frictionForce(n.mu, n.mass))} N` },
+        { text: 'כוח החיכוך.', math: `f = ${n.mu} · ${n.mass} · ${G} = ${f(frictionForce(n.mu, n.mass))} N` },
         { text: 'מה שנשאר מהכוח.', math: `ΣF = ${f(pull(n))} − ${f(frictionForce(n.mu, n.mass))} = ${n.mass * n.a} N` },
         { text: 'מחלקים במסה.', math: `a = ${n.mass * n.a} / ${n.mass} = ${n.a} m/s²` },
       ],
@@ -117,12 +117,12 @@ export const friction: Subtopic = {
       difficulty: 'hard',
       numbers: (rng) => ({ v: int(rng, 10, 30, 10), mu: pick(rng, [0.2, 0.25, 0.4, 0.5]) }),
       text: (n) =>
-        `מכונית נוסעת במהירות ${n.v} מטר לשנייה. הנהג בולם בפתאומיות, הגלגלים ננעלים והמכונית מחליקה עד שהיא נעצרת. מקדם החיכוך עם הכביש הוא ${n.mu}. מה מרחק ההחלקה? (g = 10)`,
+        `מכונית נוסעת במהירות ${n.v} מטר לשנייה. הנהג בולם בפתאומיות, הגלגלים ננעלים והמכונית מחליקה עד שהיא נעצרת. מקדם החיכוך עם הכביש הוא ${n.mu}. מה מרחק ההחלקה? (g = ${G})`,
       unit: 'מטר',
       answer: slideDistance,
       hint: () => 'רק החיכוך עוצר את המכונית. מצאו את התאוצה שהוא נותן, ותראו שהמסה מצטמצמת.',
       solution: (n) => [
-        { text: 'החיכוך מאט את המכונית, והמסה מצטמצמת.', math: `a = μ · g = ${n.mu} · 10 = ${f(n.mu * G)} m/s²` },
+        { text: 'החיכוך מאט את המכונית, והמסה מצטמצמת.', math: `a = μ · g = ${n.mu} · ${G} = ${f(n.mu * G)} m/s²` },
         {
           text: 'מציבים בנוסחת מרחק הבלימה.',
           math: `Δx = ${n.v}² / (2 · ${f(n.mu * G)}) = ${f(slideDistance(n))} m`,

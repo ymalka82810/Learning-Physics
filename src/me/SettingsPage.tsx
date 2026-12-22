@@ -12,6 +12,8 @@ import { auth } from '../shared/firebase'
 import { NOTATION, QUANTITIES } from '../questions/notation'
 import { Picker } from '../play/Picker'
 import { Formula } from '../questions/Formula'
+import { useGravity } from '../shared/gravity'
+import { G_OPTIONS } from '../physics/dynamics'
 import { useNotation } from '../shared/notation'
 import { usePaper, useTheme, type Paper, type Theme } from '../shared/theme'
 
@@ -35,6 +37,7 @@ export function SettingsPage() {
   const [error, setError] = useState<string | null>(null)
   const [paper, setPaper] = usePaper()
   const [notation, setNotation] = useNotation()
+  const [gravity, setGravity] = useGravity()
   const { user, profile, role } = useSession()
   const className = useClassName(profile.classId)
   return (
@@ -66,6 +69,16 @@ export function SettingsPage() {
           {error && <p className="feedback wrong">{error}</p>}
         </>
       )}
+
+      <h2 id="gravity">תאוצת הכובד, g</h2>
+      <p className="muted">השאלות, הפתרונות והאנימציות מחושבים לפי הערך שתבחרו. במטר לשנייה בריבוע.</p>
+      <div className="tabs" role="group" aria-labelledby="gravity">
+        {G_OPTIONS.map((g) => (
+          <button key={g} aria-pressed={gravity === g} onClick={() => setGravity(g)}>
+            {g}
+          </button>
+        ))}
+      </div>
 
       <h2>סימונים בנוסחאות</h2>
       <p className="muted">ברירת המחדל היא הסימון הנפוץ. אם במקום שבו אתם לומדים מסמנים אחרת, בחרו כאן.</p>

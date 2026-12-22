@@ -1,8 +1,8 @@
 import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
-import { buildQuestion } from '../questions/engine'
+import { buildQuestion, groupDigits } from '../questions/engine'
 import { newSeed } from '../questions/random'
-import type { Difficulty, Question, Template } from '../questions/types'
+import type { Difficulty, Numbers, Question, Template } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
 import type { Chapter, Mission } from './mission'
 
@@ -59,7 +59,7 @@ export function missionTemplate(mission: Mission): Template {
 export function sectionQuestion(mission: Mission, seed: number, index: number): Question {
   const source = missionTemplate(mission)
   const { parts } = mission.sections!
-  const { ask, weight: _, ...part } = parts[index]!
+  const { ask, weight: _, found: __, ...part } = parts[index]!
   return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene: index === parts.length - 1 ? source.scene : undefined }, seed)
 }
 
@@ -83,6 +83,14 @@ export function sectionShare(mission: Mission, credits: readonly number[]) {
 
 export const sectionStars = (difficulty: Difficulty, share: number) =>
   APPLE_THRESHOLDS[difficulty].filter((needed) => share >= needed - 1e-9).length
+
+/** מה שנמצא בסעיפים שכבר עברו */
+export function findings(mission: Mission, numbers: Numbers, count: number) {
+  return mission.sections!.parts.slice(0, count).map((p) => {
+    const { text, math } = p.found(numbers)
+    return { text, math: math && groupDigits(math) }
+  })
+}
 
 /** החלק מנקודות השלב שכבר הושג. מי שעבר את השלב לפני שהיו בו סעיפים מקבל שליש על כל תפוח */
 export const savedShare = (progress: Progress, mission: Mission) =>

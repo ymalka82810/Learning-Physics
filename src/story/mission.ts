@@ -1,4 +1,4 @@
-import type { Numbers, Template } from '../questions/types'
+import type { Numbers, Step, Template } from '../questions/types'
 
 /** ניחוש לפני החישוב. טעות בו לא עולה כלום. */
 export interface Guess {
@@ -12,6 +12,8 @@ export interface Guess {
 /** סעיף אחד בשלב. נכתב כמו תבנית, אבל כולם חולקים את המספרים של התבנית של השלב */
 export type Part<N extends Numbers = Numbers> = Pick<Template<N>, 'unit' | 'answer' | 'hint' | 'solution' | 'mistakes'> & {
   ask: (n: N) => string
+  /** מה גילינו בסעיף, במשפט ובשורת חישוב. מוצג בסעיפים הבאים */
+  found: (n: N) => Step
   /** כמה הסעיף קשה, מ־1 (הצבה אחת) עד 4. לא מוצג: לפיו מתחלקות נקודות השלב בין הסעיפים */
   weight: number
 }

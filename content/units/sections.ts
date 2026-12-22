@@ -10,6 +10,7 @@ export const signSections: NonNullable<Parameters<typeof mission<Sign>>[0]['sect
   parts: [
     {
       ask: () => 'כמה מטרים אלה?',
+      found: (n) => ({ text: 'המרחק מהשלט לכפר:', math: `${f(meters(n))} m` }),
       weight: 1,
       unit: 'מטר',
       answer: meters,
@@ -22,6 +23,7 @@ export const signSections: NonNullable<Parameters<typeof mission<Sign>>[0]['sect
     },
     {
       ask: () => 'שאלה הפוכה: מאז השלט נסעתם עוד 600 מטר. כמה קילומטרים נשארו?',
+      found: (n) => ({ text: 'אחרי עוד 600 מטר נשארו:', math: `${f((meters(n) - 600) / 1000)} km` }),
       weight: 2,
       unit: 'ק״מ',
       answer: (n) => (meters(n) - 600) / 1000,
@@ -34,6 +36,7 @@ export const signSections: NonNullable<Parameters<typeof mission<Sign>>[0]['sect
     },
     {
       ask: () => 'ושאלה מהצד: מהשלט והלאה המשאית נוסעת 10 מטר בכל שנייה. כמה שניות ייקח להגיע מהשלט לכפר?',
+      found: (n) => ({ text: 'הזמן מהשלט לכפר:', math: `t = ${f(meters(n) / 10)} s` }),
       weight: 2,
       unit: 'שניות',
       answer: (n) => meters(n) / 10,

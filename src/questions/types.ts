@@ -92,6 +92,8 @@ export interface Question {
   solution: Step[]
   mistakes: Mistake[]
   scene?: Scene
+  /** מה הייתה התשובה לו g היה אחר מזה שנבחר. לזיהוי מי שחישב עם ערך אחר */
+  otherG: { g: number; value: number }[]
 }
 
 /** עוזר לכתיבת משחק עם נוסחה, עם שמות מדויקים למספרים שלו. */

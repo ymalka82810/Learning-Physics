@@ -37,7 +37,7 @@ export const weightAndNormal: Subtopic = {
       { sign: 'W', meaning: 'המשקל', unit: 'ניוטון' },
       { sign: 'N', meaning: 'הנורמל, הדחיפה של הרצפה', unit: 'ניוטון' },
       { sign: 'm', meaning: 'המסה', unit: 'קילוגרם' },
-      { sign: 'g', meaning: 'תאוצת הכובד, 10 בשאלות כאן', unit: 'מטר לשנייה בריבוע' },
+      { sign: 'g', meaning: 'תאוצת הכובד. בוחרים את הערך בהגדרות', unit: 'מטר לשנייה בריבוע' },
       { sign: 'a', meaning: 'תאוצת המעלית', unit: 'מטר לשנייה בריבוע' },
     ],
     changes: [
@@ -53,7 +53,7 @@ export const weightAndNormal: Subtopic = {
       },
       result: { name: 'מה שיראו המאזניים', unit: 'ניוטון', value: (n) => normalInElevator(n.m, n.a) },
       math: (n) =>
-        `N = ${n.m} · (10 ${n.a < 0 ? '−' : '+'} ${Math.abs(n.a)}) = ${f(normalInElevator(n.m, n.a))} N`,
+        `N = ${n.m} · (${G} ${n.a < 0 ? '−' : '+'} ${Math.abs(n.a)}) = ${f(normalInElevator(n.m, n.a))} N`,
     }),
   },
   templates: [
@@ -61,11 +61,11 @@ export const weightAndNormal: Subtopic = {
       id: 'newton-5-weight',
       difficulty: 'easy',
       numbers: (rng) => ({ mass: int(rng, 3, 60) }),
-      text: (n) => `שק תפוחי אדמה של ${n.mass} ק״ג מונח על הרצפה. מה המשקל שלו? (g = 10)`,
+      text: (n) => `שק תפוחי אדמה של ${n.mass} ק״ג מונח על הרצפה. מה המשקל שלו? (g = ${G})`,
       unit: 'ניוטון',
       answer: (n) => weight(n.mass),
       hint: () => 'מסה נמדדת בקילוגרם, ומשקל הוא כוח. במה כופלים כדי לעבור ביניהם?',
-      solution: (n) => [{ text: 'כופלים את המסה בתאוצת הכובד.', math: `W = ${n.mass} · 10 = ${weight(n.mass)} N` }],
+      solution: (n) => [{ text: 'כופלים את המסה בתאוצת הכובד.', math: `W = ${n.mass} · ${G} = ${weight(n.mass)} N` }],
       mistakes: (n) => [
         { value: n.mass, explain: 'זו המסה, בקילוגרם. משקל הוא כוח, ונמדד בניוטון.' },
         { value: n.mass / G, explain: 'חילקת במקום לכפול.' },
@@ -89,12 +89,12 @@ export const weightAndNormal: Subtopic = {
       difficulty: 'medium',
       numbers: (rng) => ({ mass: int(rng, 5, 80, 5), a: int(rng, 1, 4) }),
       text: (n) =>
-        `ארגז של ${n.mass} ק״ג עומד במעלית משא. המעלית מתחילה לעלות בתאוצה של ${n.a} מטר לשנייה בריבוע. באיזה כוח הרצפה דוחפת את הארגז? (g = 10)`,
+        `ארגז של ${n.mass} ק״ג עומד במעלית משא. המעלית מתחילה לעלות בתאוצה של ${n.a} מטר לשנייה בריבוע. באיזה כוח הרצפה דוחפת את הארגז? (g = ${G})`,
       unit: 'ניוטון',
       answer: (n) => normalInElevator(n.mass, n.a),
       hint: () => 'הרצפה צריכה גם להחזיק את הארגז וגם להאיץ אותו למעלה.',
       solution: (n) => [
-        { text: 'כדי להחזיק את הארגז צריך כוח ששווה למשקל.', math: `W = ${n.mass} · 10 = ${weight(n.mass)} N` },
+        { text: 'כדי להחזיק את הארגז צריך כוח ששווה למשקל.', math: `W = ${n.mass} · ${G} = ${weight(n.mass)} N` },
         { text: 'כדי להאיץ אותו צריך עוד כוח.', math: `m · a = ${n.mass} · ${n.a} = ${n.mass * n.a} N` },
         { text: 'מחברים.', math: `N = ${weight(n.mass)} + ${n.mass * n.a} = ${normalInElevator(n.mass, n.a)} N` },
       ],
@@ -110,14 +110,14 @@ export const weightAndNormal: Subtopic = {
       difficulty: 'hard',
       numbers: (rng) => ({ mass: int(rng, 40, 90, 5), a: int(rng, 1, 8) / 2 }),
       text: (n) =>
-        `אדם שמסתו ${n.mass} ק״ג עומד על מאזניים בתוך מעלית. כשהמעלית מתחילה לעלות, המאזניים מראים ${f(normalInElevator(n.mass, n.a))} ניוטון. מה תאוצת המעלית? (g = 10)`,
+        `אדם שמסתו ${n.mass} ק״ג עומד על מאזניים בתוך מעלית. כשהמעלית מתחילה לעלות, המאזניים מראים ${f(normalInElevator(n.mass, n.a))} ניוטון. מה תאוצת המעלית? (g = ${G})`,
       unit: 'מטר לשנייה בריבוע',
       answer: (n) => normalInElevator(n.mass, n.a) / n.mass - G,
       hint: () => 'כמה היו המאזניים מראים בעמידה? ההפרש הוא הכוח שמאיץ.',
       solution: (n) => {
         const extra = normalInElevator(n.mass, n.a) - weight(n.mass)
         return [
-          { text: 'המשקל הרגיל.', math: `W = ${n.mass} · 10 = ${weight(n.mass)} N` },
+          { text: 'המשקל הרגיל.', math: `W = ${n.mass} · ${G} = ${weight(n.mass)} N` },
           { text: 'הכוח שנשאר ומאיץ.', math: `ΣF = ${f(normalInElevator(n.mass, n.a))} − ${weight(n.mass)} = ${f(extra)} N` },
           { text: 'לפי החוק השני, מחלקים במסה.', math: `a = ${f(extra)} / ${n.mass} = ${f(n.a)} m/s²` },
         ]

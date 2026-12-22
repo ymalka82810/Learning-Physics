@@ -10,9 +10,10 @@ import { clearRound, isHalf, loadRound, NEW_ATTEMPT, saveRound, type Attempt, ty
 import { saveAnswer } from '../practice/save'
 import { buildQuestion } from '../questions/engine'
 import { errorText } from '../shared/errors'
+import { Formula } from '../questions/Formula'
 import { Apples } from './Apples'
 import type { Mission } from './mission'
-import { finishedChapter, MAX_STARS, missions, missionTemplate, savedShare, sectionQuestion, sectionShare, sectionStars, starsOf } from './story'
+import { findings, finishedChapter, MAX_STARS, missions, missionTemplate, savedShare, sectionQuestion, sectionShare, sectionStars, starsOf } from './story'
 
 const LETTERS = 'אבגדהוזחטי'
 
@@ -107,7 +108,7 @@ export function Sections({ mission, seed, onAgain }: { mission: Mission; seed: n
       <a className="button primary" href="#/">
         {nextMission ? 'להמשיך במפה' : 'לסוף המפה'}
       </a>
-      {share < 1 && (
+      {ending.stars < MAX_STARS && (
         <button className="button" onClick={onAgain}>
           שוב, לשלושה תפוחים
         </button>
@@ -134,6 +135,23 @@ export function Sections({ mission, seed, onAgain }: { mission: Mission; seed: n
           <i style={{ width: `${(outcomes.length / parts.length) * 100}%` }} />
         </span>
       </div>
+      {index > 0 && (
+        <section className="card">
+          <strong>מה כבר מצאנו</strong>
+          <ul>
+            {findings(mission, question.numbers, index).map((step, i) => (
+              <li key={i}>
+                {LETTERS[i]}. {step.text}{' '}
+                {step.math && (
+                  <span className="math" dir="ltr">
+                    <Formula math={step.math} />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <QuestionCard
         key={`${seed}/${index}`}
         question={question}
