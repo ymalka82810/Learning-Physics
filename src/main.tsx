@@ -6,10 +6,10 @@ import { App } from './App'
 import './app.css'
 import { startFocus } from './focus/focus'
 import { startSplash } from './nerdy/splash'
-import { startAtTop } from './shared/router'
+import { startRouter } from './shared/router'
 import { startTheme } from './shared/theme'
 
-startAtTop()
+startRouter()
 startTheme()
 startFocus()
 startSplash()
