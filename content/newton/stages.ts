@@ -1,10 +1,12 @@
 import { mission } from '../../src/story/mission'
+import * as laws from './sections'
 
 /** השלבים שמסביב למשימות הגדולות. השאלה עצמה באה מהתבנית, וכאן רק מה קורה בסיפור. */
 export const newtonStages = [
   mission({
     subtopicId: 'newton-1',
     templateId: 'newton-1-opposite',
+    sections: laws.opposite,
     title: 'הספה שבאמצע הדרך',
     event: ['בדרך עפר לידכם, ספה חוסמת את המעבר ושני שכנים מושכים אותה לכיוונים הפוכים. מי ינצח?'],
     win: 'הספה זזה, והשביל פתוח.',
@@ -13,6 +15,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-1',
     templateId: 'newton-1-corner',
+    sections: laws.corner,
     title: 'שתי סירות',
     event: ['ליד הדרך יש נחל שעלה על גדותיו. שתי סירות גוררות אסדה עם ציוד, כל אחת לכיוון אחר.'],
     win: 'האסדה יוצאת באלכסון, בדיוק כמו החץ שציירתם.',
@@ -21,6 +24,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-2',
     templateId: 'newton-2-count',
+    sections: laws.count,
     title: 'סופרים חצים',
     event: ['לפני שמעמיסים שוב את הציוד, עושים מה שכל פיזיקאי עושה קודם: מציירים חץ לכל כוח.'],
     win: 'אף כוח לא ברח לכם מהתרשים.',
@@ -29,6 +33,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-2',
     templateId: 'newton-2-push-and-lift',
+    sections: laws.pushLift,
     title: 'אחד נשען, אחת מושכת',
     event: ['על הארגז הבא שני אנשים עובדים בכיוונים הפוכים, והרצפה הסדוקה מרגישה את שניהם.'],
     win: 'הרצפה עמדה גם בזה.',
@@ -37,6 +42,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-3',
     templateId: 'newton-3-balance',
+    sections: laws.balance,
     title: 'משאית במהירות קבועה',
     event: ['משאית אחת עוקפת את האגם בכביש. המנוע עובד, אבל המהירות לא משתנה. לאן נעלם הכוח?'],
     win: 'הכוחות מתאזנים, והמשאית מתקדמת בקצב קבוע.',
@@ -45,6 +51,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-3',
     templateId: 'newton-3-launch',
+    sections: laws.launch,
     title: 'לילה, וחללית',
     event: ['בלילה הצוות מסתכל בכוכבים ומדמיין: ומה אם היינו נוסעים בחלל, בלי שום דבר שיעצור אותנו?'],
     win: 'ניוטון היה גאה בכם. חוזרים לכדור הארץ.',
@@ -53,6 +60,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-4',
     templateId: 'newton-4-acceleration',
+    sections: laws.accelerate,
     title: 'משיכה ראשונה',
     event: ['על שפת האגם הקרח עדיין חלק. מתרגלים משיכה אחת של המזחלת לפני שמתחיל השלג העמוק.'],
     win: 'המזחלת מאיצה בדיוק כמו שחישבתם.',
@@ -61,6 +69,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-4',
     templateId: 'newton-4-pull',
+    sections: laws.startPull,
     title: 'כמה חזק למשוך?',
     event: ['החושך יורד, וצריך להגיע מהר. הפעם יודעים איזו מהירות רוצים, ומחפשים את הכוח.'],
     win: 'משכתם בדיוק בכוח הנכון, והרכבל כבר קרוב.',
@@ -69,6 +78,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-5',
     templateId: 'newton-5-weight',
+    sections: laws.sack,
     title: 'שק תפוחי אדמה',
     event: ['לפני המעלית שוקלים הכול. קילוגרמים זה מסה, והרצפה מתעניינת בכוח.'],
     win: 'אתם כבר לא מבלבלים בין מסה למשקל.',
@@ -77,6 +87,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-5',
     templateId: 'newton-5-scale',
+    sections: laws.scale,
     title: 'מאזניים במעלית',
     event: ['מישהו השאיר מאזניים במעלית. עולים עליהם, והמספר לא הגיוני. או שדווקא כן?'],
     win: 'גיליתם את תאוצת המעלית בעזרת מאזניים. חנונים אמיתיים.',
@@ -85,6 +96,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-6',
     templateId: 'newton-6-crash',
+    sections: laws.crash,
     title: 'משאית נגד מכונית',
     event: ['בחניה של הרכבל משאית נגעה במכונית קטנה. כולם בטוחים שהם יודעים מי הפעילה כוח גדול יותר.'],
     win: 'פעולה ותגובה. הוויכוח בחניה נגמר.',
@@ -93,6 +105,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-6',
     templateId: 'newton-6-ratio',
+    sections: laws.boats,
     title: 'סירות נהדפות',
     event: ['ליד הרכבל יש אגם קטן שלא קפא, ובו שתי סירות. דחיפה אחת, ושתיהן זזות.'],
     win: 'כוח אחד, שתי תאוצות. הבנתם את הרעיון.',
@@ -101,6 +114,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-8',
     templateId: 'newton-8-force',
+    sections: laws.cupboard,
     title: 'הארון חוסם את הדלת',
     event: ['הגעתם לכפר! דלת המחסן חסומה בארון כבד. מזיזים אותו, והרצפה מתנגדת.'],
     win: 'הארון זז, והדלת נפתחת.',
@@ -109,6 +123,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-8',
     templateId: 'newton-8-skid',
+    sections: laws.skid,
     title: 'סימני בלימה',
     event: ['על הכביש לכפר נשארו סימני החלקה. עכשיו אתם בלשים של פיזיקה: כמה ארוכים הם יהיו?'],
     win: 'התיק נפתר, בעזרת חיכוך ונוסחה אחת.',
@@ -117,6 +132,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-9',
     templateId: 'newton-9-smooth',
+    sections: laws.sled,
     title: 'הילדה והמזחלת',
     event: ['הדרך נפתחה, וילדי הכפר כבר מחליקים בשלג. הזדמנות טובה להתחמם לפני הרמפה.'],
     win: 'החלקה מושלמת, וצחוק בכל ההר.',
@@ -125,6 +141,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-9',
     templateId: 'newton-9-rough',
+    sections: laws.rough,
     title: 'הארגז שברח',
     event: ['ארגז משתחרר ומחליק במורד. כוחות, חיכוך ומדרון נכנסים לשאלה אחת.'],
     win: 'תפסתם את הארגז. עוד משימה אחת והכפר ניצל.',
@@ -133,6 +150,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-7',
     templateId: 'newton-7-together',
+    sections: laws.carts,
     title: 'עגלות מהמכולת',
     event: ['את הארוחה החמה מחלקים בשתי עגלות קשורות. הן זזות יחד, כמו גוף אחד.'],
     win: 'העגלות מגיעות יחד, ואף עגבנייה לא נמעכה.',
@@ -141,6 +159,7 @@ export const newtonStages = [
   mission({
     subtopicId: 'newton-7',
     templateId: 'newton-7-rope-limit',
+    sections: laws.cable,
     title: 'על סף קריעה',
     event: ['משאית גרר מגיעה לקחת את הרכב התקוע האחרון. הכבל שלה חזק, אבל לא אין־סופי. עד כמה מותר למשוך?'],
     win: 'מתחתם עד הקצה, והכבל החזיק. גם הרכב האחרון בפנים. הכפר ניצל!',

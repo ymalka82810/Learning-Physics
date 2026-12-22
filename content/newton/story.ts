@@ -1,11 +1,13 @@
 import { G } from '../../src/physics/dynamics'
 import { mission } from '../../src/story/mission'
+import * as laws from './sections'
 
 /** עולם 2, חוקי ניוטון: ממשיכים בהר בלי כביש */
 export const lawMissions = [
   mission<{ a: number; b: number; left: number }>({
     subtopicId: 'newton-1',
     templateId: 'newton-1-three',
+    sections: laws.three,
     title: 'הרכב בחול',
     event: [
       'עוקפים את המפולת בדרך עפר. הסערה כיסתה אותה בחול, ורכב הפיקוד שוקע.',
@@ -25,6 +27,7 @@ export const lawMissions = [
   mission<{ mass: number; up: number }>({
     subtopicId: 'newton-2',
     templateId: 'newton-2-lift',
+    sections: laws.lift,
     title: 'הרצפה הסדוקה',
     event: [
       'המזוודה עם הציוד הרפואי עומדת על רצפת המשאית, והרצפה נסדקה בדרך.',
@@ -48,6 +51,7 @@ export const lawMissions = [
   mission<{ speed: number; time: number }>({
     subtopicId: 'newton-3',
     templateId: 'newton-3-glide',
+    sections: laws.glide,
     title: 'האגם הקפוא',
     event: [
       'למעלה כבר קר מאוד, והדרך נגמרת באגם קפוא. הקרח דק מדי בשביל משאית.',
@@ -71,6 +75,7 @@ export const lawMissions = [
   mission<{ mass: number; force: number; resistance: number }>({
     subtopicId: 'newton-4',
     templateId: 'newton-4-net-force',
+    sections: laws.netPull,
     title: 'גוררים בשלג',
     event: [
       'אחרי האגם מתחיל שלג עמוק, והמזחלת כבר לא מחליקה לבד. קושרים אותה לחבל ומושכים.',
@@ -94,6 +99,7 @@ export const lawMissions = [
   mission<{ mass: number; a: number }>({
     subtopicId: 'newton-5',
     templateId: 'newton-5-up',
+    sections: laws.up,
     title: 'המעלית לרכבל',
     event: [
       'תחנת הרכבל נמצאת בראש מצוק, ועולים אליה במעלית משא ישנה.',
@@ -117,6 +123,7 @@ export const lawMissions = [
   mission<{ m1: number; m2: number; force: number }>({
     subtopicId: 'newton-6',
     templateId: 'newton-6-skaters',
+    sections: laws.skaters,
     title: 'דחיפה על הקרח',
     event: [
       'הרחבה לפני הרכבל קפואה לגמרי. שני מחליקים מהצוות עומדים באמצע, ואין להם במה להיאחז.',
@@ -140,6 +147,7 @@ export const slopeMissions = [
   mission<{ mass: number; mu: number; a: number }>({
     subtopicId: 'newton-8',
     templateId: 'newton-8-acceleration',
+    sections: laws.crate,
     title: 'המחסן של הכפר',
     event: [
       'המחסן פתוח. עכשיו צריך להעביר את ארגזי האוכל לקצה שלו, מהר.',
@@ -160,9 +168,10 @@ export const slopeMissions = [
     win: 'האוכל במקום, ובכפר מתחילים לחלק ארוחה חמה.',
     fail: 'הארגז נתקע באמצע המחסן, וחוסם את המעבר.',
   }),
-  mission<{ mass: number; angle: number; sin: number }>({
+  mission<{ mass: number; angle: number; sin: number; cos: number }>({
     subtopicId: 'newton-9',
     templateId: 'newton-9-hold',
+    sections: laws.fridge,
     title: 'המקרר על הרמפה',
     event: [
       'עכשיו הדבר הכי חשוב: מקרר עם תרופות. אסור שהוא ייפול.',
@@ -186,6 +195,7 @@ export const slopeMissions = [
   mission<{ front: number; back: number; a: number }>({
     subtopicId: 'newton-7',
     templateId: 'newton-7-tension',
+    sections: laws.train,
     title: 'החבל שבין הקרונות',
     event: [
       'המקרר ירד בשלום. נשארו עוד ארגזי תרופות בקצה הכפר, ושם עוברת מסילה צרה עם שני קרונות קטנים.',

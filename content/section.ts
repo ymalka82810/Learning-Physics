@@ -26,7 +26,12 @@ export function part<N extends Numbers>(o: {
     unit: o.unit,
     answer: o.answer,
     hint: () => o.hint,
-    solution: (n) => [{ text: o.how, math: `${o.math(n)} = ${f(o.answer(n))} ${o.sign}` }],
+    solution: (n) => {
+      const math = o.math(n)
+      const value = f(o.answer(n))
+      // כשהנוסחה כבר נגמרת בתשובה, לא כותבים אותה פעמיים
+      return [{ text: o.how, math: math.endsWith(`= ${value}`) ? `${math} ${o.sign}` : `${math} = ${value} ${o.sign}` }]
+    },
     found: (n) => ({ text: o.got, math: result(n) }),
     mistakes: o.mistakes,
   }
