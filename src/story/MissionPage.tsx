@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
+import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
 import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
+import { splashShown } from '../nerdy/splash'
 import { addResult } from '../practice/mastery'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
 import { saveAnswer } from '../practice/save'
 import { buildQuestion } from '../questions/engine'
 import { errorText } from '../shared/errors'
+import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
 import { Stars } from './Stars'
 import { finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
@@ -62,6 +65,10 @@ function Play({ mission }: { mission: Mission }) {
   const [open] = useState(() => loadRound(key).open)
   // מי שרענן באמצע החישוב חוזר ישר לשאלה שלו
   const [started, setStarted] = useState(open !== null)
+  // מי שפתח את האתר ישר בשלב כבר ראה את מסך הפתיחה, ומי שביקש פחות תנועה נכנס מיד
+  const [entering, setEntering] = useState(
+    () => !open && !splashShown() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
   const [question, setQuestion] = useState(() => (open ? buildQuestion(source, open.seed) : missionQuestion(source)))
   const [attempt, setAttempt] = useState<Attempt>(open ?? NEW_ATTEMPT)
   const [ending, setEnding] = useState<Ending | null>(null)
@@ -114,6 +121,15 @@ function Play({ mission }: { mission: Mission }) {
   if (!started)
     return (
       <>
+        {entering && (
+          <Entrance
+            number={missions.indexOf(mission) + 1}
+            title={mission.title}
+            chapter={chapters.find((c) => c.missions.includes(mission))!.title}
+            subtopicId={subtopicId}
+            onEnd={() => setEntering(false)}
+          />
+        )}
         {mission.event.map((text) => (
           <p className="ask" key={text}>
             {text}
