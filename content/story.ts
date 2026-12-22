@@ -1,11 +1,15 @@
 import type { Chapter, Mission } from '../src/story/mission'
+import { fallStages } from './fall/stages'
+import { fallMissions } from './fall/story'
 import { newtonStages } from './newton/stages'
 import { lawMissions, slopeMissions } from './newton/story'
 import { findSubtopic } from './topics'
+import { unitStages } from './units/stages'
+import { unitMissions } from './units/story'
 import { velocityStages } from './velocity/stages'
 import { speedingMissions, steadyMissions } from './velocity/story'
 
-const sideStages = [...velocityStages, ...newtonStages]
+const sideStages = [...unitStages, ...velocityStages, ...fallStages, ...newtonStages]
 
 /** לכל תת נושא כמה שלבים, לפי סדר התבניות שלו: מהקלה לקשה. המשימה הגדולה נמצאת ביניהם. */
 function stages(big: Mission[]): Mission[] {
@@ -18,11 +22,11 @@ function stages(big: Mission[]): Mission[] {
 
 /** הסיפור כולו, לפי הסדר. */
 export const chapters: Chapter[] = [
-  { title: 'פרק 1: יוצאים לדרך', land: 'road', happened: 'בלילה סערה חסמה את הכביש, וכפר ההר נשאר מנותק. אין בו מספיק אוכל ותרופות, ולכן יוצאים אליו עם ציוד.', missions: stages(steadyMissions) },
-  { title: 'פרק 2: מרוץ נגד הסערה', land: 'storm', happened: 'הסערה מתחזקת: עצים נופלים, ומפולת סגרה את הכביש. צריך להגיע להר לפניה.', missions: stages(speedingMissions) },
+  { title: 'פרק 1: יוצאים לדרך', land: 'road', happened: 'בלילה סערה חסמה את הכביש, וכפר ההר נשאר מנותק. אין בו מספיק אוכל ותרופות, ולכן יוצאים אליו עם ציוד.', missions: stages([...unitMissions, ...steadyMissions]) },
+  { title: 'פרק 2: מרוץ נגד הסערה', land: 'storm', happened: 'הסערה מתחזקת: עצים נופלים, ומפולת סגרה את הכביש. צריך להגיע להר לפניה.', missions: stages([...speedingMissions, ...fallMissions]) },
   { title: 'פרק 3: בהר, בלי כביש', land: 'snow', happened: 'המפולת הכריחה אתכם לעלות בדרך עפר. למעלה יש חול, קרח ושלג, ואת הציוד מעבירים בכל דרך שאפשר.', missions: stages(lawMissions) },
   { title: 'פרק 4: הכפר', land: 'village', happened: 'הגעתם לכפר. עכשיו צריך לפרוק את האוכל ולהוריד את התרופות בלי שדבר ייפול.', missions: stages(slopeMissions) },
 ]
 
 /** מה שיבוא אחרי הפרק האחרון */
-export const comingSoon = ['נפילה חופשית', 'זריקה אופקית', 'אנרגיה', 'תנע', 'תנועה מעגלית', 'לוויינים']
+export const comingSoon = ['אנרגיה', 'תנע', 'תנועה מעגלית', 'לוויינים']

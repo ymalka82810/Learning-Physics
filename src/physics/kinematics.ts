@@ -54,3 +54,6 @@ export function areaUnder(points: [number, number][]) {
   }
   return area
 }
+
+/** מקילומטר לשעה למטר לשנייה */
+export const toMetersPerSecond = (kmPerHour: number) => (kmPerHour * 1000) / 3600

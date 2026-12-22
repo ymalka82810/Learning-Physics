@@ -20,6 +20,79 @@ const Cow = ({ x }: { x: number }) => (
 
 /** סצנה לכל תת נושא. כל תנועה מחושבת מהנוסחה שלה ולא מצוירת לפי העין. */
 export const scenes: Record<string, Scene> = {
+  // קטר שעובר שלטים: אותה מהירות, בשתי יחידות
+  'units-1': {
+    formula: '36 km/h = 10 m/s',
+    draw: (t) => {
+      const x = 30 + 84 * t
+      return (
+        <>
+          <Floor />
+          {[60, 140, 220, 300].map((post, i) => (
+            <g key={post}>
+              <path d={`M${post} ${FLOOR}v-12`} />
+              {x > post && <Label x={post} y={FLOOR + 30}>{`${(i + 1) * 10} m`}</Label>}
+            </g>
+          ))}
+          <Truck x={x} />
+          <Newton x={x - 46} y={FLOOR - 50} size={1.1} />
+        </>
+      )
+    },
+  },
+  // ניוטון והתפוח נופלים מאותו גובה, ומגיעים יחד
+  'fall-1': {
+    formula: 'h = (g · t²) / 2',
+    draw: (t) => {
+      const drop = Math.min(112, moved(0, 50, t))
+      return (
+        <>
+          <Floor />
+          <path d="M20 48h200" />
+          <Newton x={90} y={48 + drop} hair={-20 * part(t, 0.2, 1)} arm={-70} />
+          <Apple x={180} y={40 + drop} />
+          <Arrow x={220} y={60} dy={Math.min(2.1, t) * 34} color="blue" label="g" />
+        </>
+      )
+    },
+  },
+  // תפוח נזרק ישר למעלה, עוצר בשיא וחוזר ליד
+  'fall-2': {
+    formula: 'v = v₀ − g · t',
+    draw: (t) => {
+      const s = Math.min(t, 2.6)
+      const y = 138 - moved(130, -100, s)
+      const speed = 130 - 100 * s
+      return (
+        <>
+          <Floor />
+          <Newton x={90} arm={-50} />
+          <path className="dashed" d="M60 53h200" />
+          <Apple x={160} y={y} />
+          <Arrow x={190} y={y} dy={-speed * 0.3} color="blue" label="v" />
+        </>
+      )
+    },
+  },
+  // ניוטון מגלגל תפוח מהצוק, ואחד נשמט לצידו. שניהם באותו גובה בכל רגע
+  'fall-3': {
+    formula: 'Δx = v₀ · t',
+    draw: (t) => {
+      const s = Math.min(t, 2)
+      const y = 46 + moved(0, 53, s)
+      return (
+        <>
+          <Floor />
+          <path className="tint" d={`M6 56h74v${FLOOR - 56}H6z`} />
+          <Newton x={48} y={56} size={1.1} arm={-20} />
+          <Apple x={96 + 90 * s} y={y} />
+          <Apple x={96} y={y} />
+          <path className="dashed" d={`M96 ${y}H${96 + 90 * s}`} />
+          <Arrow x={96 + 90 * s} y={y - 16} dx={40} color="blue" label="v₀" />
+        </>
+      )
+    },
+  },
   // הולכים קדימה a וחוזרים b, והחץ מראה כמה באמת התרחקו
   'velocity-1': {
     formula: 'Δx = a − b',

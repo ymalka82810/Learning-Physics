@@ -1,3 +1,4 @@
+import { G } from '../physics/dynamics'
 import { formatNumber as f } from '../questions/engine'
 import { written } from '../shared/notation'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene } from './scene'
@@ -293,6 +294,78 @@ export function spaceScene(input: { label: string; a: number; thrust: number; co
         label(c, 'המנוע פועל', w / 2, h - 18, INK, 'left')
         label(c, `a = ${f(a)} m/s²`, w / 2 - 14, h - 18, INK, 'right')
       } else label(c, 'המנוע כבוי', w / 2, h - 18)
+    },
+  }
+}
+
+/** קו מידה עם חצים בשני הקצוות */
+function measure(c: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number) {
+  const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2]
+  arrow(c, mx, my, x1, y1, INK)
+  arrow(c, mx, my, x2, y2, INK)
+}
+
+/** גוף באוויר: נפילה, זריקה ישר למעלה או זריקה אופקית. הסימנים מאחוריו מצוירים כל פרק זמן שווה. */
+export function flightScene(input: {
+  label: string
+  duration: number
+  /** גובה המצוק שממנו יוצאים. 0 פירושו זריקה מהקרקע */
+  from?: number
+  /** המהירות ההתחלתית כלפי מעלה */
+  up?: number
+  /** המהירות האופקית */
+  across?: number
+  /** מה כתוב ליד הגובה וליד המרחק. מה ששואלים עליו נכתב כסימן שאלה */
+  height?: string
+  range?: string
+  reveal?: number
+}): Scene {
+  const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4 } = input
+  const highest = from + (up * up) / (2 * G)
+  return {
+    duration,
+    revealUntil: duration * reveal,
+    label: input.label,
+    draw(c, { w, h, t }) {
+      const ground = h - 46
+      drawLandscape(c, w, h, ground)
+      const edge = from ? 92 : w / 2
+      const px = (time: number) => (across ? edge + ((w - edge - 34) * time) / duration : edge + (from ? 24 : 0))
+      const py = (time: number) => ground - ((ground - 58) * (from + up * time - (G * time * time) / 2)) / highest
+      if (from) {
+        c.fillStyle = '#8a6a45'
+        c.fillRect(0, py(0), edge, ground - py(0))
+        c.fillStyle = '#6fa35c'
+        c.fillRect(0, py(0), edge, 6)
+        drawPerson(c, { x: edge - 16, ground: py(0), stride: 0 })
+      } else drawPerson(c, { x: edge - 22, ground, stride: 0 })
+      if (height) {
+        const x = from ? 26 : edge + 44
+        measure(c, x, from ? py(0) + 8 : 58, x, ground)
+        label(c, written(height), x + 9, (py(from ? 0 : up / G) + ground) / 2 + 5, INK, 'left')
+      }
+      if (range) {
+        measure(c, edge, ground + 14, px(duration), ground + 14)
+        label(c, written(range), (edge + px(duration)) / 2, ground + 36)
+      }
+      c.fillStyle = BLUE
+      for (let i = 0; (i * duration) / 8 <= t; i++) {
+        c.beginPath()
+        c.arc(px((i * duration) / 8), py((i * duration) / 8), 3, 0, Math.PI * 2)
+        c.fill()
+      }
+      const [x, y] = [px(t), py(t)]
+      c.fillStyle = '#e2452b'
+      c.strokeStyle = '#6e1f12'
+      c.lineWidth = 2
+      c.fillRect(x - 8, y - 14, 16, 14)
+      c.strokeRect(x - 8, y - 14, 16, 14)
+      if (across) arrow(c, x + 10, y - 7, x + 44, y - 7, BLUE)
+      const speed = up - G * t
+      const fastest = Math.max(up, G * duration - up)
+      const size = (Math.abs(speed) / fastest) * 38
+      if (speed > 0) arrow(c, x, y - 16, x, y - 16 - size, BLUE)
+      else arrow(c, x, y, x, y + size, BLUE)
     },
   }
 }
