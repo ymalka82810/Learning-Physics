@@ -4,6 +4,7 @@ import { loadingLines, pick } from '../../content/nerdy'
 const SHOW_FOR = 2200
 
 const splash = () => document.getElementById('splash')
+export const splashShown = () => splash() !== null
 
 /** מסך הפתיחה עצמו כתוב ב־index.html, כדי שיופיע עוד לפני שהקוד ירד. נגיעה סוגרת אותו. */
 export function startSplash() {
