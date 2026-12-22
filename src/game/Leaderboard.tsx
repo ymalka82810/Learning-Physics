@@ -7,41 +7,53 @@ import { formatPoints, levelOf } from './rules'
 
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
 
+/** הנוסחה שעל כל מקום בדוכן, מהראשון לשלישי */
+const FORMULAS = ['E=mc²', 'F=m·a', 'v=Δx/t']
+
 /**
  * לוח המובילים: שלושת הראשונים על דוכן, והשאר ברשימה. התמונה של כל אחד בתוך כדור בדולח,
- * ואלקטרונים מקיפים אותו. מה שמוצג מעבר לשם ולניקוד נבחר בעמוד הסטטיסטיקות של כל אחד.
+ * ואלקטרונים מקיפים אותו. הדוכן תמיד מלא: מקום שאין בו עדיין תלמיד נראה אותו דבר, רק בלי אדם.
+ * מה שמוצג מעבר לשם ולניקוד נבחר בעמוד הסטטיסטיקות של כל אחד.
  */
 export function Leaderboard({ classId }: { classId: string }) {
   const { user } = useSession()
   const { players, error } = usePlayers(classId)
   if (error) return <p className="feedback wrong">{error}</p>
   if (!players) return <Loading />
-  if (players.length === 0) return <p className="muted">עוד אין כאן תלמידים. מי שמצטרף מופיע אחרי הכניסה הראשונה.</p>
   const rest = players.slice(3)
   const mine = players.findIndex((p) => p.uid === user.uid)
   return (
     <div className="board">
       <ol className="podium">
-        {players.slice(0, 3).map((p, i) => (
-          <li key={p.uid} data-place={i + 1} data-me={p.uid === user.uid}>
-            {i === 0 && <Apple />}
-            <Orb player={p} />
-            <span className="rank">{i + 1}</span>
-            <div className="block">
-              <strong>
-                {p.name}
-                {p.uid === user.uid && ' (אני)'}
-              </strong>
-              <b>{formatPoints(p.points)}</b>
-              <small>נקודות, רמה {levelOf(p.points)}</small>
-              <SharedStats player={p} />
-              <i aria-hidden="true" dir="ltr">
-                {['E=mc²', 'F=m·a', 'v=Δx/t'][i]}
-              </i>
-            </div>
-          </li>
-        ))}
+        {FORMULAS.map((formula, i) => {
+          const p = players[i]
+          const me = p?.uid === user.uid
+          return (
+            <li key={p?.uid ?? formula} data-place={i + 1} data-me={me} aria-label={p ? undefined : `מקום ${i + 1} פנוי`}>
+              {i === 0 && <Apple />}
+              <Orb player={p} />
+              <span className="rank">{i + 1}</span>
+              <div className="block">
+                {p && (
+                  <>
+                    <strong>
+                      {p.name}
+                      {me && ' (אני)'}
+                    </strong>
+                    <b>{formatPoints(p.points)}</b>
+                    <small>נקודות, רמה {levelOf(p.points)}</small>
+                    <SharedStats player={p} />
+                  </>
+                )}
+                <i aria-hidden="true" dir="ltr">
+                  {formula}
+                </i>
+              </div>
+            </li>
+          )
+        })}
       </ol>
+      {players.length === 0 && <p className="muted">עוד אין כאן תלמידים. מי שמצטרף מופיע אחרי הכניסה הראשונה.</p>}
       {rest.length > 0 && (
         <ol className="ranks" start={4}>
           {rest.map((p, i) => (
@@ -79,13 +91,13 @@ function Row({ player, place, me }: { player: Player; place: number; me: boolean
   )
 }
 
-/** כדור בדולח עם התמונה. מי שאין לו תמונה מקבל את האות הראשונה של השם. */
-function Orb({ player }: { player: Player }) {
+/** כדור בדולח עם התמונה. מי שאין לו תמונה מקבל את האות הראשונה של השם, ובמקום פנוי הכדור ריק. */
+function Orb({ player }: { player?: Player }) {
   return (
     <span className="orb" aria-hidden="true">
       <span className="glass">
-        {player.name.slice(0, 1)}
-        {player.photo && <img src={player.photo} alt="" referrerPolicy="no-referrer" />}
+        {player?.name.slice(0, 1)}
+        {player?.photo && <img src={player.photo} alt="" referrerPolicy="no-referrer" />}
       </span>
       <svg viewBox="0 0 100 100">
         {[0, 60, 120].map((angle, i) => (
