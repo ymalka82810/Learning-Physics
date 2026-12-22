@@ -2,7 +2,7 @@ import { findSubtopic, topics } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/ClassPage'
 import { gameState } from '../game/rules'
-import { mastery } from '../practice/mastery'
+import { nextSubtopic } from '../practice/round'
 import { DIFFICULTY_NAMES, type Difficulty } from '../questions/types'
 
 export function HomePage({ unseen, waiting }: { unseen: number; waiting: number }) {
@@ -10,6 +10,7 @@ export function HomePage({ unseen, waiting }: { unseen: number; waiting: number 
   const last = profile.lastPractice
   const found = last && findSubtopic(last.subtopicId)
   const firstOpen = topics.flatMap((t) => t.subtopics).find((s) => s.templates.length > 0)
+  const next = found && nextSubtopic(profile.progress, found.subtopic.id)
   const target = found ? `practice/${found.subtopic.id}/${last.difficulty}` : `practice/${firstOpen?.id ?? ''}`
 
   return (
@@ -41,42 +42,22 @@ export function HomePage({ unseen, waiting }: { unseen: number; waiting: number 
       <h2>הנקודות שלי</h2>
       <LevelCard game={gameState(profile.progress)} />
       <a className="button" href="#/class">
-        הכיתה, הסטטיסטיקות והסקינים
+        הסקינים והכיתה
       </a>
-      <h2>ההתקדמות שלי</h2>
-      <ProgressList />
-    </>
-  )
-}
-
-/** שליטה בכל תת נושא שכבר יש בו שאלות. */
-export function ProgressList() {
-  const { profile } = useSession()
-  return (
-    <ul className="list">
-      {topics.flatMap((topic) =>
-        topic.subtopics
-          .filter((s) => s.templates.length > 0)
-          .map((s) => {
-            const m = mastery(profile.progress[s.id])
-            return (
-              <li key={s.id}>
-                <a className="row" href={`#/practice/${s.id}`}>
-                  <span>
-                    <strong>{s.title}</strong>
-                    <small>{topic.title}</small>
-                  </span>
-                  <span className="mastery">
-                    <small>{m.label}</small>
-                    <span className="meter" data-level={m.level}>
-                      <i style={{ width: `${m.ratio * 100}%` }} />
-                    </span>
-                  </span>
-                </a>
-              </li>
-            )
-          }),
+      {next && (
+        <>
+          <h2>הנושא הבא</h2>
+          <div className="list">
+            <a className="row" href={`#/practice/${next.id}`}>
+              <strong>{next.title}</strong>
+              <small>להתחיל מההסבר</small>
+            </a>
+          </div>
+        </>
       )}
-    </ul>
+      <p className="muted">
+        בקרוב: <a href="#/story">סטורי מוד</a>, מסע דרך כל הנושאים.
+      </p>
+    </>
   )
 }

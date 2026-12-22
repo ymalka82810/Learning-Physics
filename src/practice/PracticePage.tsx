@@ -8,26 +8,41 @@ export function PracticePage() {
   return (
     <>
       <h1>תרגול חופשי</h1>
-      <p className="muted">מתחילים מההסבר, או קופצים ישר לשאלות. אחרי כל שאלה רואים איך פותרים אותה.</p>
+      <p className="muted">לוחצים על נושא, ובוחרים הסבר או רמת קושי.</p>
       {topics.map((topic) => (
         <section key={topic.id}>
           <h2>{topic.title}</h2>
           <ul className="list">
             {topic.subtopics.map((s, i) => {
-              const open = s.templates.length > 0
+              const name = `${i + 1}. ${s.title}`
+              if (s.templates.length === 0)
+                return (
+                  <li key={s.id} className="topic closed">
+                    <div className="row">
+                      <strong>{name}</strong>
+                      <small className="tag">בקרוב</small>
+                    </div>
+                  </li>
+                )
               const levels = DIFFICULTIES.filter((d) => s.templates.some((t) => t.difficulty === d))
               const m = mastery(profile.progress[s.id])
               return (
-                <li key={s.id} className={open ? 'topic' : 'topic closed'}>
-                  <div className="row">
-                    <strong>
-                      {i + 1}. {s.title}
-                    </strong>
-                    {open ? <small>{m.label}</small> : <small className="tag">בקרוב</small>}
-                  </div>
-                  {open && (
+                <li key={s.id}>
+                  {/* name משותף: פתיחת נושא סוגרת את הקודם */}
+                  <details name="subtopic" open={s.id === profile.lastPractice?.subtopicId}>
+                    <summary className="row">
+                      <strong>{name}</strong>
+                      {m.level !== 'none' && (
+                        <span className="mastery">
+                          <small>{m.label}</small>
+                          <span className="meter" data-level={m.level}>
+                            <i style={{ width: `${m.ratio * 100}%` }} />
+                          </span>
+                        </span>
+                      )}
+                    </summary>
                     <div className="levels">
-                      <a className="button small quiet" href={`#/practice/${s.id}/learn`}>
+                      <a className="button small" href={`#/practice/${s.id}/learn`}>
                         הסבר
                       </a>
                       {levels.map((d) => (
@@ -36,7 +51,7 @@ export function PracticePage() {
                         </a>
                       ))}
                     </div>
-                  )}
+                  </details>
                 </li>
               )
             })}

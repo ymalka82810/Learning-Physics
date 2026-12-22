@@ -6,8 +6,8 @@ import { activeSkins, gameState, levelOf, levelStart, rewardBetween } from '../s
 import { addResult, type Result } from '../src/practice/mastery'
 import type { SubtopicProgress } from '../src/shared/types'
 
-const win = (difficulty: Result['difficulty'], hintUsed = false): Result => ({ correct: true, difficulty, hintUsed })
-const loss: Result = { correct: false, difficulty: 'easy', hintUsed: false }
+const win = (difficulty: Result['difficulty'], half = false): Result => ({ correct: true, difficulty, half })
+const loss: Result = { correct: false, difficulty: 'easy', half: false }
 const play = (...results: Result[]) =>
   results.reduce<SubtopicProgress | undefined>((p, r) => addResult(p, r), undefined) as SubtopicProgress
 

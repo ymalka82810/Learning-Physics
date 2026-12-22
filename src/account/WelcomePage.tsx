@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { errorText } from '../shared/errors'
 import { LOCAL } from '../shared/firebase'
+import { useRoute } from '../shared/router'
 import { signIn } from './session'
 
 export function WelcomePage() {
+  const [area, invite] = useRoute()
   const [error, setError] = useState<string | null>(null)
   const [localName, setLocalName] = useState('תלמיד לדוגמה')
 
@@ -35,6 +37,9 @@ export function WelcomePage() {
       <button className="button primary big" onClick={enter}>
         כניסה עם גוגל
       </button>
+      <a className="button big" href={`#/try${area === 'join' && invite ? `/${invite}` : ''}`}>
+        לנסות שאלה אחת
+      </a>
       {error && (
         <p className="feedback wrong" role="alert">
           {error}

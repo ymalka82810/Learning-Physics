@@ -25,9 +25,9 @@ export function ClassPage({ card }: { card: MyCard }) {
     <>
       <h1>הנקודות והכיתה</h1>
       <LevelCard game={game} />
+      <MyItems game={game} />
       <Classmates />
       <MyStats game={game} card={card} />
-      <MyItems game={game} />
     </>
   )
 }
@@ -114,7 +114,7 @@ function MyStats({ game, card }: { game: GameState; card: MyCard }) {
     <section>
       <h2>הסטטיסטיקות שלי</h2>
       <p className="muted">
-        ניצחון הוא תשובה נכונה בניסיון הראשון. השם והנקודות תמיד גלויים לכיתה, וכאן בוחרים מה עוד להראות. מנהל הכיתה רואה
+        ניצחון הוא תשובה נכונה בניסיון הראשון או השני. השם והנקודות תמיד גלויים לכיתה, וכאן בוחרים מה עוד להראות. מנהל הכיתה רואה
         את כל התשובות.
       </p>
       {card.error && <p className="feedback wrong">{card.error}</p>}

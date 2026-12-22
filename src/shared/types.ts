@@ -12,7 +12,7 @@ export interface SubtopicProgress {
   correct: number
   /** עשר התשובות האחרונות, למשל "1101". האחרונה מימין. */
   recent: string
-  /** ניצחונות בלי רמז ועם רמז, לפי קושי. חסר אצל מי שתרגל לפני שהיו נקודות */
+  /** ניצחונות מלאים, וניצחונות בחצי נקודות (אחרי רמז או בניסיון השני), לפי קושי. חסר אצל מי שתרגל לפני שהיו נקודות */
   wins?: Partial<Record<Difficulty, number>>
   hintedWins?: Partial<Record<Difficulty, number>>
   /** רצף הניצחונות הנוכחי, והארוך ביותר עד היום */

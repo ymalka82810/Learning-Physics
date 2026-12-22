@@ -8,11 +8,11 @@ import type { Profile, SubtopicProgress } from '../shared/types'
  * במסד נשמר כמה פעמים ניצחו, ולא כמה נקודות קיבלו. לכן שינוי במספרים כאן חל מיד גם על מה שכבר הושג.
  */
 
-/** נקודות על ניצחון, כלומר תשובה נכונה בניסיון הראשון */
+/** נקודות על ניצחון, כלומר תשובה נכונה באחד משני הניסיונות */
 export const WIN_POINTS: Record<Difficulty, number> = { easy: 1000, medium: 2500, hard: 5000, challenge: 10000 }
 
-/** החלק מהנקודות שמקבלים כשמנצחים אחרי רמז */
-export const HINT_FACTOR = 0.5
+/** החלק מהנקודות שמקבלים כשמנצחים אחרי רמז או בניסיון השני */
+export const HALF_FACTOR = 0.5
 
 /** כמה ניצחונות בתת נושא נותנים את הסקין שלו */
 export const WINS_FOR_ITEM = 5
@@ -29,8 +29,8 @@ export function levelOf(points: number) {
   return level
 }
 
-export function winPoints(difficulty: Difficulty, hinted: boolean) {
-  return Math.round(WIN_POINTS[difficulty] * (hinted ? HINT_FACTOR : 1))
+export function winPoints(difficulty: Difficulty, half: boolean) {
+  return Math.round(WIN_POINTS[difficulty] * (half ? HALF_FACTOR : 1))
 }
 
 function subtopicPoints(progress: SubtopicProgress) {
