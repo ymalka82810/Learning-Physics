@@ -4,11 +4,11 @@ import { useSession } from '../account/session'
 import { Doodle, DOODLES, type DoodleName } from '../nerdy/Doodle'
 import { Formula } from '../questions/Formula'
 import { SHOWN } from '../shared/router'
+import { Apples } from './Apples'
 import './map.css'
 import type { Chapter, Mission } from './mission'
 import { Happened } from './Happened'
 import { Extra, extraFor, Lock } from './Stage'
-import { Stars } from './Stars'
 import { currentMission, isOpen, missions, starsOf } from './story'
 
 /** המרחקים במפה, בפיקסלים, מלמטה למעלה */
@@ -156,7 +156,7 @@ function Stop({ mission, number, place, extra, side, stars, current, open }: Sto
       <a className="node" data-state={current ? 'current' : 'done'} href={`#/story/${mission.templateId}`}>
         {extra && <Extra name={extra} />}
         {label}
-        {stars > 0 && <Stars count={stars} />}
+        {stars > 0 && <Apples count={stars} />}
       </a>
     </>
   )

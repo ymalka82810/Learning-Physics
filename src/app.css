@@ -238,24 +238,16 @@ form > label[for='answer'] { margin-bottom: 6px; }
 .bubble p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 textarea { width: 100%; resize: vertical; }
 
-.node { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font-weight: 600; }
-.node[data-state='current'] { background: var(--main); border-color: var(--main); color: var(--on-main); }
 @media (prefers-reduced-motion: no-preference) {
-  .node[data-state='current'] { animation: pulse 1.8s ease-out infinite; }
   .question .notice, .question .feedback.right { animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
 }
-@keyframes pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--main) 55%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
 @keyframes pop { from { opacity: 0; transform: scale(0.8); } }
-.node[data-state='done'] { background: var(--right-bg); border-color: var(--right); color: var(--right); }
-.stars { display: inline-block; vertical-align: middle; }
-.stars svg { display: block; width: 120px; overflow: visible; stroke-linejoin: round; }
-.stars .star-full .light { fill: #ffd84a; stroke: #8a5a00; stroke-width: 0.5; }
-.stars .star-full .dark { fill: #e59a0b; }
-/* כוכב שעוד לא הושג הוא שרטוט במחברת */
-.stars .star-empty .light { fill: var(--card); stroke: var(--soft); stroke-width: 1.2; stroke-dasharray: 2.5 2; }
-.stars .ribbon { fill: #c4321a; stroke: #6d1a0c; stroke-width: 0.8; }
-.stars .tail { fill: #8f2412; }
-.stars .ticks { fill: none; stroke: #fff; stroke-width: 0.7; }
+.apple-one { width: 1.35em; vertical-align: -0.25em; overflow: visible; }
+.apples { display: inline-block; vertical-align: middle; }
+.apples svg { display: block; width: 120px; overflow: visible; stroke-linejoin: round; }
+.apples .ribbon { fill: #c4321a; stroke: #6d1a0c; stroke-width: 0.8; }
+.apples .tail { fill: #8f2412; }
+.apples .ticks { fill: none; stroke: #fff; stroke-width: 0.7; }
 .guess { display: grid; gap: 8px; margin-bottom: 12px; }
 .guess .button { justify-content: flex-start; text-align: start; }
 .guess .button[data-answer] { opacity: 1; }

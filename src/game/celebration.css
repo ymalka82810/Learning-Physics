@@ -4,12 +4,10 @@
 .party canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .party-card { place-self: center; width: min(100%, 420px); padding: 26px 20px 18px; border-radius: 24px; background: var(--card); text-align: center; animation: party-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
 .party-title { margin: 0 0 10px; font-size: 1.9rem; }
-.party-stars { display: flex; justify-content: center; align-items: end; gap: 6px; margin: 8px 0 14px; }
-.party-stars svg { width: 82px; height: 82px; overflow: visible; }
-.party-stars svg:nth-child(2) { width: 100px; height: 100px; margin-bottom: 14px; }
-.party-stars .hole { fill: var(--line); }
-.party-stars .star { fill: #f2b632; stroke: #d08e0c; stroke-width: 0.8; stroke-linejoin: round; }
-.party-stars .new { transform-origin: 12px 12px; animation: party-star 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) var(--delay) backwards; }
+.party-apples { display: flex; direction: ltr; justify-content: center; align-items: end; gap: 6px; margin: 8px 0 14px; }
+.party-apples svg { width: 82px; height: 82px; overflow: visible; }
+.party-apples svg:nth-child(2) { width: 100px; height: 100px; margin-bottom: 14px; }
+.party-apples .new { animation: party-apple 0.6s linear var(--delay) backwards; }
 .party-points { margin: 4px 0; font-size: 1.15rem; }
 .party-points b { display: inline-block; font-size: 2rem; color: var(--main); font-variant-numeric: tabular-nums; }
 .party .party-meter { height: 12px; margin: 8px 0 14px; border-radius: 6px; }
@@ -24,7 +22,8 @@
 
 @keyframes party-fade { from { opacity: 0; } }
 @keyframes party-pop { from { opacity: 0; transform: scale(0.5); } }
-@keyframes party-star { from { opacity: 0; transform: scale(3.2) rotate(-140deg); } 60% { opacity: 1; } }
+/* נפילה חופשית לתוך התבנית, ואז קפיצה קטנה */
+@keyframes party-apple { from { opacity: 0; transform: translateY(-46px); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); } 15% { opacity: 1; } 60% { transform: none; animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); } 80% { transform: translateY(-5px); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); } }
 @keyframes party-fill { from { width: var(--from); } }
 @keyframes party-turn { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) {

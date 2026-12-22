@@ -47,13 +47,13 @@ describe('התקדמות במפה', () => {
     return progress
   }
 
-  it('תרגול לבדו לא מקדם במפה, וכוכב פותח את השלב הבא', () => {
+  it('תרגול לבדו לא מקדם במפה, ותפוח פותח את השלב הבא', () => {
     expect(currentMission({ [first.subtopicId]: practiced })).toBe(first)
     const progress = passed([first])
     expect(currentMission(progress)).toBe(second)
     expect([first, second, third].map((m) => isOpen(progress, m))).toEqual([true, true, false])
   })
-  it('כשיש כוכב בכל שלב המפה גמורה', () => {
+  it('כשיש תפוח בכל שלב המפה גמורה', () => {
     expect(currentMission(passed(missions))).toBeNull()
   })
   it('מי שהתקדם כשהיה שלב אחד לתת נושא לא חוזר אחורה', () => {
@@ -62,14 +62,14 @@ describe('התקדמות במפה', () => {
     expect(starsOf(old, first)).toBe(2)
     expect(starsOf({ 'velocity-1': { ...practiced, stars: 2, stages: { [first.templateId]: 3 } } }, first)).toBe(3)
   })
-  it('פרק מסתיים פעם אחת, בכוכב הראשון של השלב האחרון שלו', () => {
+  it('פרק מסתיים פעם אחת, בתפוח הראשון של השלב האחרון שלו', () => {
     const { missions: list, title } = chapters[0]!
     const almost = passed(list.slice(0, -1))
     expect(finishedChapter({}, almost)).toBeNull()
     expect(finishedChapter(almost, passed(list))?.title).toBe(title)
     expect(finishedChapter(passed(list), passed(list, 3))).toBeNull()
   })
-  it('שלושה כוכבים בלי עזרה, וכל עזרה מורידה אחד. הם לא יורדים', () => {
+  it('שלושה תפוחים בלי עזרה, וכל עזרה מורידה אחד. הם לא יורדים', () => {
     const clean = { correct: true, hint: false, missed: false }
     expect(starsAfter(0, clean)).toBe(3)
     expect(starsAfter(0, { ...clean, hint: true })).toBe(2)
@@ -78,7 +78,7 @@ describe('התקדמות במפה', () => {
     expect(starsAfter(3, { ...clean, hint: true })).toBe(3)
     expect(starsAfter(1, { ...clean, correct: false })).toBe(1)
   })
-  it('תרגול שומר על הכוכבים', () => {
+  it('תרגול שומר על התפוחים', () => {
     const before = passed([first], 2)[first.subtopicId]
     expect(addResult(before, { correct: false, difficulty: 'easy', half: false }).stages).toEqual({ [first.templateId]: 2 })
   })

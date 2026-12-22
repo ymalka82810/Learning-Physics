@@ -1,5 +1,6 @@
 import { useSession } from '../account/session'
 import { formatPoints, gameState } from '../game/rules'
+import { Apple } from '../story/Apples'
 import { StoryMap } from '../story/StoryMap'
 import { currentMission, MAX_STARS, missions, starsOf } from '../story/story'
 
@@ -16,11 +17,9 @@ export function HomePage() {
         <strong>רמה {game.level}</strong>
         <span>{formatPoints(game.points)} נקודות</span>
         <span>
-          <span className="stars" aria-hidden="true">
-            ★
-          </span>{' '}
+          <Apple />{' '}
           {stars} מתוך {missions.length * MAX_STARS}
-          <span className="sr"> כוכבים</span>
+          <span className="sr"> תפוחים</span>
         </span>
       </a>
       <StoryMap />
