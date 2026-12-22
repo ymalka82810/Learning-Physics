@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { SceneView } from '../engine/SceneView'
 import type { Skins } from '../engine/vehicles'
 import { formatPoints, winPoints } from '../game/rules'
-import { Keypad } from '../play/Keypad'
+import { NumberField } from '../play/NumberField'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, formatNumber, parseAnswer } from '../questions/engine'
 import { Formula } from '../questions/Formula'
@@ -43,8 +43,6 @@ export function QuestionCard(props: {
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
   const [feedback, setFeedback] = useState<string | null>(null)
-  /** המקלדת נפתחת כשנוגעים בשדה התשובה */
-  const [typing, setTyping] = useState(false)
   const [formula, setFormula] = useState(false)
   const [reporting, setReporting] = useState(false)
   const done = phase !== 'asking'
@@ -91,21 +89,10 @@ export function QuestionCard(props: {
         <form onSubmit={submit}>
           <label htmlFor="answer">התשובה שלך</label>
           <div className="answer">
-            <input
-              id="answer"
-              dir="ltr"
-              // המקלדת של הטלפון לא נפתחת, כי יש מקלדת של האתר מתחת
-              inputMode="none"
-              autoComplete="off"
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              onFocus={() => setTyping(true)}
-              onClick={() => setTyping(true)}
-            />
+            <NumberField id="answer" value={raw} onChange={setRaw} />
             <span>{question.unit}</span>
-            {!typing && <button className="button primary">בדיקה</button>}
+            <button className="button primary">בדיקה</button>
           </div>
-          {typing && <Keypad value={raw} onChange={setRaw} />}
         </form>
       )}
       <div aria-live="polite">

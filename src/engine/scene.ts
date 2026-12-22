@@ -1,3 +1,4 @@
+import { groupDigits } from '../questions/engine'
 import { splitUnits } from '../questions/formulaParts'
 import type { Skins } from './vehicles'
 
@@ -151,7 +152,7 @@ export function ruler(
   c.textAlign = 'center'
   for (let m = 0; m <= meters + 1e-6; m += step) {
     c.fillRect(x0 + m * pxPerMeter - 1, y, 2, 7)
-    c.fillText(`${m} ${unit}`, x0 + m * pxPerMeter, y + 22)
+    c.fillText(`${groupDigits(String(m))} ${unit}`, x0 + m * pxPerMeter, y + 22)
   }
   c.restore()
 }
