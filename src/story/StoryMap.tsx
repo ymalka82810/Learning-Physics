@@ -7,13 +7,14 @@ import { SHOWN } from '../shared/router'
 import './map.css'
 import type { Chapter, Mission } from './mission'
 import { Happened } from './Happened'
+import { Extra, extraFor, Lock } from './Stage'
 import { Stars } from './Stars'
 import { currentMission, isOpen, missions, starsOf } from './story'
 
 /** המרחקים במפה, בפיקסלים, מלמטה למעלה */
-const STEP = 112
+const STEP = 128
 /** מקום בתחילת כל פרק לשמו, לציור ולמה שקרה */
-const BANNER = 330
+const BANNER = 356
 const TOP = 210
 
 /** מה מצויר בצד הדרך: פעם הנוף של הפרק, פעם פיזיקה, פעם נוסחה */
@@ -32,8 +33,8 @@ const layout = (() => {
   const bands = chapters.map((chapter) => {
     const from = y
     y += BANNER
-    const stops = chapter.missions.map((mission) => {
-      const stop = { mission, index, x: 50 + 29 * Math.sin(index * 0.95), y }
+    const stops = chapter.missions.map((mission, place) => {
+      const stop = { mission, index, place, land: chapter.land, x: 50 + 29 * Math.sin(index * 0.95), y }
       index++
       y += STEP
       return stop
@@ -42,6 +43,8 @@ const layout = (() => {
   })
   return { bands, stops: bands.flatMap((b) => b.stops), height: y + TOP }
 })()
+
+const freeSide = (x: number) => (x > 50 ? 'left' : 'right')
 
 /** קו חלק שעובר בין כל השלבים שברשימה */
 function road(stops: { x: number; y: number }[]) {
@@ -93,15 +96,18 @@ export function StoryMap() {
       ))}
       <svg className="road" viewBox={`0 0 100 ${layout.height}`} preserveAspectRatio="none" aria-hidden="true">
         <path d={road(layout.stops)} />
-        <path className="walked" d={road(layout.stops.slice(0, reached + 1))} />
+        {/* הדרך שעברתם, בכל פרק בצבע שלו. היא מתחילה בשלב האחרון של הפרק הקודם */}
+        {layout.bands.map(({ chapter, stops }) => {
+          const walked = layout.stops.filter((s) => s.index >= stops[0]!.index - 1 && s.index <= stops.at(-1)!.index && s.index <= reached)
+          return <path key={chapter.title} className="walked" data-land={chapter.land} d={road(walked)} />
+        })}
       </svg>
-      {layout.stops.map(({ index, x, y, mission }) => (
-        <Margin key={mission.templateId} index={index} x={x} y={y} />
-      ))}
+      {/* ליד השלב הנוכחי כתוב השם שלו, ואין מקום לציור */}
+      {layout.stops.map(({ index, x, y, mission }) => mission !== current && <Margin key={mission.templateId} index={index} x={x} y={y} />)}
       <ol>
-        {layout.stops.map(({ mission, index, x, y }) => (
-          <li key={mission.templateId} ref={mission === current ? here : undefined} style={{ left: `${x}%`, bottom: y }}>
-            <Stop mission={mission} number={index + 1} stars={starsOf(progress, mission)} current={mission === current} open={isOpen(progress, mission)} />
+        {layout.stops.map(({ mission, index, place, land, x, y }) => (
+          <li key={mission.templateId} data-land={land} ref={mission === current ? here : undefined} style={{ left: `${x}%`, bottom: y }}>
+            <Stop mission={mission} extra={extraFor(land, place)} place={place} side={freeSide(x)} number={index + 1} stars={starsOf(progress, mission)} current={mission === current} open={isOpen(progress, mission)} />
           </li>
         ))}
       </ol>
@@ -112,31 +118,46 @@ export function StoryMap() {
   )
 }
 
-function Stop({ mission, number, stars, current, open }: { mission: Mission; number: number; stars: number; current: boolean; open: boolean }) {
-  const state = current ? 'current' : stars > 0 ? 'done' : 'locked'
-  const inside = (
+interface StopProps {
+  mission: Mission
+  number: number
+  /** המקום בתוך הפרק */
+  place: number
+  extra: ReturnType<typeof extraFor>
+  /** הצד הפנוי, שבו כתוב שם השלב הנוכחי */
+  side: 'left' | 'right'
+  stars: number
+  current: boolean
+  open: boolean
+}
+
+function Stop({ mission, number, place, extra, side, stars, current, open }: StopProps) {
+  const label = (
     <>
       <span className="sr">שלב </span>
-      {number}
+      <span className="number">{number}</span>
       <span className="sr">
         : {mission.title}
         {!open && ', עוד נעול'}
       </span>
     </>
   )
+  if (!open) {
+    return (
+      <span className="node" data-state="locked">
+        <Lock place={place} />
+        {label}
+      </span>
+    )
+  }
   return (
     <>
-      {current && <span className="map-here">{mission.title}</span>}
-      {open ? (
-        <a className="node" data-state={state} href={`#/story/${mission.templateId}`}>
-          {inside}
-        </a>
-      ) : (
-        <span className="node" data-state={state}>
-          {inside}
-        </span>
-      )}
-      {stars > 0 && <Stars count={stars} />}
+      {current && <span className="map-here" data-side={side}>{mission.title}</span>}
+      <a className="node" data-state={current ? 'current' : 'done'} href={`#/story/${mission.templateId}`}>
+        {extra && <Extra name={extra} />}
+        {label}
+        {stars > 0 && <Stars count={stars} />}
+      </a>
     </>
   )
 }
@@ -148,7 +169,7 @@ function Margin({ index, x, y }: { index: number; x: number; y: number }) {
   const { land } = layout.bands.find((b) => b.stops.some((s) => s.index === index))!.chapter
   const views = LANDS[land]
   return (
-    <span className="map-margin" aria-hidden="true" style={{ [x > 50 ? 'left' : 'right']: '5%', bottom: y - 18 }}>
+    <span className="map-margin" aria-hidden="true" style={{ [freeSide(x)]: '5%', bottom: y - 18 }}>
       {index % 3 === 0 && <Doodle name={views[(index / 3) % views.length]!} />}
       {index % 3 === 1 && <Doodle name={DOODLES[((index - 1) / 3) % DOODLES.length]!} />}
       {index % 3 === 2 && <b><Formula math={FORMULAS[((index - 2) / 3) % FORMULAS.length]!} /></b>}
