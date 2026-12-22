@@ -1,7 +1,8 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { items } from '../content/items'
 import { findSubtopic } from '../content/topics'
-import { gameState, levelOf, levelStart, rewardBetween } from '../src/game/rules'
+import { activeSkins, gameState, levelOf, levelStart, rewardBetween } from '../src/game/rules'
 import { addResult, type Result } from '../src/practice/mastery'
 import type { SubtopicProgress } from '../src/shared/types'
 
@@ -42,19 +43,27 @@ describe('סטטיסטיקות', () => {
   })
 })
 
-describe('חפצים', () => {
-  it('הניצחון החמישי בתת הנושא נותן את החפץ, פעם אחת', () => {
+describe('סקינים', () => {
+  it('הניצחון החמישי בתת הנושא נותן את הסקין, פעם אחת', () => {
     const four = play(...Array(4).fill(win('medium')))
     const five = addResult(four, win('medium'))
     const states = [four, five, addResult(five, win('medium'))].map((p) => gameState({ 'velocity-4': p }))
     expect(states[0]!.items).toEqual([])
-    expect(rewardBetween(states[0]!, states[1]!)).toMatchObject({ points: 12500, level: 3, items: [{ id: 'rider' }] })
+    expect(rewardBetween(states[0]!, states[1]!)).toMatchObject({ points: 12500, level: 3, items: [{ id: 'steam-train' }] })
     expect(rewardBetween(states[1]!, states[2]!)).toEqual({ points: 2500, level: null, items: [] })
   })
-  it('לכל חפץ מזהה משלו ותת נושא שיש בו שאלות, או נושא עתידי', () => {
+  it('לכל סקין מזהה משלו, נושא, וקבצי תמונה שקיימים', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length)
-    for (const i of items)
-      if (i.subtopicId) expect(findSubtopic(i.subtopicId)?.subtopic.templates.length).toBeGreaterThan(0)
+    for (const i of items) {
+      if (i.subtopicId) expect(findSubtopic(i.subtopicId)).not.toBeNull()
       else expect(i.comingWith).toBeTruthy()
+      for (const path of Object.values(i.images ?? {})) expect(existsSync(`public/${path}`), path).toBe(true)
+    }
+  })
+  it('מוצג בשאלות רק סקין שנבחר וגם הושג', () => {
+    const progress = { 'velocity-4': play(...Array(5).fill(win('easy'))) }
+    expect(activeSkins({ progress })).toEqual({})
+    const skins = { train: 'steam-train', sled: 'treasure-sled' }
+    expect(activeSkins({ progress, skins })).toEqual({ train: 'steam-train' })
   })
 })

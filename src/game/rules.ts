@@ -1,9 +1,10 @@
 import { items, type Item } from '../../content/items'
+import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
-import type { SubtopicProgress } from '../shared/types'
+import type { Profile, SubtopicProgress } from '../shared/types'
 
 /*
- * כל חוקי המשחק במקום אחד: נקודות, רמות, ניצחונות וחפצים. אין כאן שמירה ואין עיצוב.
+ * כל חוקי המשחק במקום אחד: נקודות, רמות, ניצחונות וסקינים. אין כאן שמירה ואין עיצוב.
  * במסד נשמר כמה פעמים ניצחו, ולא כמה נקודות קיבלו. לכן שינוי במספרים כאן חל מיד גם על מה שכבר הושג.
  */
 
@@ -13,10 +14,10 @@ export const WIN_POINTS: Record<Difficulty, number> = { easy: 1000, medium: 2500
 /** החלק מהנקודות שמקבלים כשמנצחים אחרי רמז */
 export const HINT_FACTOR = 0.5
 
-/** כמה ניצחונות בתת נושא נותנים את החפץ שלו */
+/** כמה ניצחונות בתת נושא נותנים את הסקין שלו */
 export const WINS_FOR_ITEM = 5
 
-/** נקודות שכל חפץ מוסיף, בנוסף לנקודות על הניצחונות */
+/** נקודות שכל סקין מוסיף, בנוסף לנקודות על הניצחונות */
 export const ITEM_POINTS = 10000
 
 /** מכמה נקודות מתחילה רמה: 0, 5,000, 15,000, 30,000, 50,000 וכן הלאה. כל רמה דורשת 5,000 נקודות יותר מקודמתה. */
@@ -83,6 +84,12 @@ export function gameState(progress: Record<string, SubtopicProgress>): GameState
     streak: Math.max(0, ...all.map((p) => p.bestStreak ?? 0)),
     items: owned,
   }
+}
+
+/** הסקינים שמוצגים בשאלות: רק כאלה שנבחרו וגם הושגו. */
+export function activeSkins(profile: Pick<Profile, 'progress' | 'skins'>): Skins {
+  const chosen = gameState(profile.progress).items.filter((i) => profile.skins?.[i.kind] === i.id)
+  return Object.fromEntries(chosen.map((i) => [i.kind, i.id]))
 }
 
 export interface Reward {

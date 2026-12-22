@@ -144,6 +144,14 @@ describe('הצטרפות לכיתה', () => {
   })
 })
 
+describe('סקינים', () => {
+  it('כל אחד בוחר רק לעצמו', async () => {
+    await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { 'skins.train': 'steam-train' }))
+    await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { 'skins.train': 'steam-train' }))
+    await assertFails(updateDoc(doc(as('dana'), 'users/dana'), { skins: 'steam-train' }))
+  })
+})
+
 describe('כרטיס בכיתה', () => {
   const card = (name: string) => ({ name, points: 120, stats: {} })
   const at = (uid: string, path: string) => doc(as(uid), path)
@@ -166,7 +174,7 @@ describe('כרטיס בכיתה', () => {
   })
   it('מקבלים רק סטטיסטיקות מוכרות ונקודות הגיוניות', async () => {
     const mine = at('dana', 'classes/a/players/dana')
-    const stats = { record: { wins: 3, losses: 1 }, rate: 75, streak: 2, items: ['rider'] }
+    const stats = { record: { wins: 3, losses: 1 }, rate: 75, streak: 2, items: ['steam-train'] }
     await assertSucceeds(setDoc(mine, { ...card('dana'), stats }))
     await assertSucceeds(setDoc(mine, { ...card('dana'), stats: { rate: 75 } }))
     await assertFails(setDoc(mine, { ...card('dana'), stats: { email: 'x' } }))

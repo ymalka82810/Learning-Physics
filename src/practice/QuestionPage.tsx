@@ -1,8 +1,8 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { SceneView } from '../engine/SceneView'
-import { formatPoints, gameState, rewardBetween, type Reward } from '../game/rules'
+import { activeSkins, formatPoints, gameState, rewardBetween, type Reward } from '../game/rules'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, formatNumber, nextQuestion, parseAnswer } from '../questions/engine'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
@@ -51,6 +51,7 @@ type Phase = 'asking' | 'solved' | 'shown'
 
 function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Difficulty }) {
   const session = useSession()
+  const skins = useMemo(() => activeSkins(session.profile), [session.profile])
   const [question, setQuestion] = useState(() => nextQuestion(subtopic, difficulty)!)
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<Phase>('asking')
@@ -110,7 +111,7 @@ function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Di
   return (
     <article className="question">
       <p className="ask">{question.text}</p>
-      {question.scene && <SceneView scene={question.scene} revealed={done} />}
+      {question.scene && <SceneView scene={question.scene} revealed={done} skins={skins} />}
 
       {!done && (
         <form onSubmit={submit}>
@@ -198,7 +199,7 @@ function RewardNote({ reward }: { reward: Reward }) {
     <a className="notice" href="#/class">
       ניצחון! קיבלת {formatPoints(reward.points)} נקודות.
       {reward.level && ` עלית לרמה ${reward.level}.`}
-      {reward.items.map((i) => ` קיבלת חפץ חדש: ${i.name}.`)}
+      {reward.items.map((i) => ` קיבלת סקין חדש: ${i.name}.`)}
     </a>
   )
 }

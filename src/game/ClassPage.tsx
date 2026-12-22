@@ -1,7 +1,11 @@
+import { deleteField, doc, updateDoc } from 'firebase/firestore'
+import { useState } from 'react'
 import { findSubtopic } from '../../content/topics'
-import { items } from '../../content/items'
+import { items, KIND_NAMES, type Item } from '../../content/items'
 import { useClassName } from '../account/classes'
 import { useSession } from '../account/session'
+import { errorText } from '../shared/errors'
+import { db } from '../shared/firebase'
 import { STAT_KEYS, usePlayers, type MyCard, type Player, type StatKey } from './card'
 import { formatPoints, gameState, ITEM_POINTS, levelOf, WINS_FOR_ITEM, type GameState } from './rules'
 
@@ -9,7 +13,7 @@ const STAT_NAMES: Record<StatKey, string> = {
   record: 'ניצחונות והפסדים',
   rate: 'אחוז ניצחונות',
   streak: 'הרצף הארוך ביותר',
-  items: 'חפצים',
+  items: 'סקינים',
 }
 
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
@@ -93,7 +97,7 @@ function SharedStats({ player }: { player: Player }) {
       )}
       {rate !== undefined && <small>אחוז ניצחונות: {rate}%</small>}
       {streak !== undefined && <small>רצף: {streak}</small>}
-      {owned && owned.length > 0 && <small>חפצים: {owned.map(itemName).join(', ')}</small>}
+      {owned && owned.length > 0 && <small>סקינים: {owned.map(itemName).join(', ')}</small>}
     </>
   )
 }
@@ -140,38 +144,58 @@ function MyStats({ game, card }: { game: GameState; card: MyCard }) {
 }
 
 function MyItems({ game }: { game: GameState }) {
-  const { profile } = useSession()
+  const { user, profile } = useSession()
+  const [error, setError] = useState<string | null>(null)
+
+  function choose(item: Item, on: boolean) {
+    setError(null)
+    updateDoc(doc(db, 'users', user.uid), { [`skins.${item.kind}`]: on ? item.id : deleteField() }).catch((e) =>
+      setError(errorText(e)),
+    )
+  }
+
   return (
     <section>
-      <h2>החפצים שלי</h2>
+      <h2>הסקינים שלי</h2>
+      <p className="muted">
+        סקין משנה איך הכלי נראה בשאלות. כל סקין מוסיף גם {formatPoints(ITEM_POINTS)} נקודות.
+      </p>
+      {error && <p className="feedback wrong">{error}</p>}
       <ul className="list">
-        {items.map((item) => {
-          const owned = game.items.includes(item)
-          const wins = item.subtopicId ? (profile.progress[item.subtopicId]?.correct ?? 0) : 0
-          return (
-            <li key={item.id} className="row">
-              <span>
-                <strong>{item.name}</strong>
-                <small>{item.power}</small>
-                <small>מוסיף {formatPoints(ITEM_POINTS)} נקודות</small>
-              </span>
-              {owned ? (
-                <span className="tag" data-status="answered">
-                  אצלך
-                </span>
-              ) : item.subtopicId ? (
-                <a href={`#/practice/${item.subtopicId}`}>
-                  <small>
-                    {wins} מתוך {WINS_FOR_ITEM} ניצחונות ב״{findSubtopic(item.subtopicId)?.subtopic.title}״
-                  </small>
-                </a>
-              ) : (
-                <small>בקרוב, עם הנושא {item.comingWith}</small>
-              )}
-            </li>
-          )
-        })}
+        {items.map((item) => (
+          <li key={item.id} className="row">
+            <span>
+              <strong>{item.name}</strong>
+              <small>{KIND_NAMES[item.kind]}</small>
+            </span>
+            {game.items.includes(item) ? (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={profile.skins?.[item.kind] === item.id}
+                  onChange={(e) => choose(item, e.target.checked)}
+                />
+                להציג בשאלות<span className="sr">: {item.name}</span>
+              </label>
+            ) : (
+              <HowToGet item={item} />
+            )}
+          </li>
+        ))}
       </ul>
     </section>
+  )
+}
+
+function HowToGet({ item }: { item: Item }) {
+  const { profile } = useSession()
+  const subtopic = item.subtopicId ? findSubtopic(item.subtopicId)?.subtopic : undefined
+  if (!subtopic?.templates.length) return <small>בקרוב, עם הנושא {subtopic?.title ?? item.comingWith}</small>
+  return (
+    <a href={`#/practice/${subtopic.id}`}>
+      <small>
+        {profile.progress[subtopic.id]?.correct ?? 0} מתוך {WINS_FOR_ITEM} ניצחונות ב״{subtopic.title}״
+      </small>
+    </a>
   )
 }

@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
+import type { Skins } from '../engine/vehicles'
 import type { Difficulty } from '../questions/types'
 
 /** null בתאריך פירושו שהשמירה עוד לא הגיעה לשרת */
@@ -26,6 +27,8 @@ export interface Profile {
   classId: string | null
   joinCode: string | null
   progress: Record<string, SubtopicProgress>
+  /** הסקין שנבחר לכל סוג כלי. חסר אצל מי שעוד לא בחר */
+  skins?: Skins
   lastPractice: { subtopicId: string; difficulty: string } | null
   createdAt: Time
   lastActive: Time

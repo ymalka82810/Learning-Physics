@@ -41,7 +41,7 @@ export function HomePage({ unseen, waiting }: { unseen: number; waiting: number 
       <h2>הנקודות שלי</h2>
       <LevelCard game={gameState(profile.progress)} />
       <a className="button" href="#/class">
-        הכיתה, הסטטיסטיקות והחפצים
+        הכיתה, הסטטיסטיקות והסקינים
       </a>
       <h2>ההתקדמות שלי</h2>
       <ProgressList />
