@@ -4,6 +4,8 @@ import { JoinClassPage } from './account/JoinClassPage'
 import { useSession, useSessionState } from './account/session'
 import { WelcomePage } from './account/WelcomePage'
 import { AdminPage } from './admin/AdminPage'
+import { useMyCard } from './game/card'
+import { ClassPage } from './game/ClassPage'
 import { HomePage } from './home/HomePage'
 import { InquiryPage } from './messages/InquiryPage'
 import { useInbox, useMyInquiries } from './messages/inquiries'
@@ -34,6 +36,7 @@ function SignedIn() {
   const route = useRoute()
   const mine = useMyInquiries(session.user.uid)
   const inbox = useInbox(session)
+  const card = useMyCard(session)
   const [area = '', first, second] = route
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. החשבון נשאר נגיש, כדי שאפשר יהיה לצאת או למחוק.
@@ -44,6 +47,7 @@ function SignedIn() {
   let page: ReactNode
   if (area === 'account') page = <AccountPage />
   else if (needsClass) page = <JoinClassPage invite={area === 'join' ? first : undefined} />
+  else if (area === 'class') page = <ClassPage card={card} />
   else if (area === 'story') page = <StoryPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />

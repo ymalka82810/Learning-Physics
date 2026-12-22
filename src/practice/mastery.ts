@@ -1,13 +1,29 @@
+import type { Difficulty } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
 
 export const EMPTY: SubtopicProgress = { answered: 0, correct: 0, recent: '' }
 
-export function addResult(progress: SubtopicProgress = EMPTY, correct: boolean): SubtopicProgress {
-  return {
+export interface Result {
+  correct: boolean
+  difficulty: Difficulty
+  hintUsed: boolean
+}
+
+export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, hintUsed }: Result): SubtopicProgress {
+  const streak = correct ? (progress.streak ?? 0) + 1 : 0
+  const next: SubtopicProgress = {
+    ...progress,
     answered: progress.answered + 1,
     correct: progress.correct + (correct ? 1 : 0),
     recent: (progress.recent + (correct ? '1' : '0')).slice(-10),
+    streak,
+    bestStreak: Math.max(progress.bestStreak ?? 0, streak),
   }
+  if (correct) {
+    const kind = hintUsed ? 'hintedWins' : 'wins'
+    next[kind] = { ...progress[kind], [difficulty]: (progress[kind]?.[difficulty] ?? 0) + 1 }
+  }
+  return next
 }
 
 export interface Mastery {

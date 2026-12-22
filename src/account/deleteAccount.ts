@@ -10,8 +10,17 @@ async function deleteAll(refs: DocumentReference[]) {
   }
 }
 
+async function deleteCard(classId: string, uid: string) {
+  try {
+    await deleteDoc(doc(db, 'classes', classId, 'players', uid))
+  } catch (e) {
+    // אין הרשאה רק כשכללי האבטחה עם הכרטיסים עוד לא פורסמו, ואז גם אין כרטיס
+    if ((e as { code?: string }).code !== 'permission-denied') throw e
+  }
+}
+
 /** מוחק את כל הנתונים ואז את החשבון. גוגל דורשת כניסה מחדש לפני מחיקה, ולכן היא באה ראשונה. */
-export async function deleteAccount(user: User) {
+export async function deleteAccount(user: User, classId: string | null) {
   if (!LOCAL) await reauthenticateWithPopup(user, new GoogleAuthProvider())
   const inquiries = await getDocs(query(collection(db, 'inquiries'), where('uid', '==', user.uid)))
   for (const inquiry of inquiries.docs) {
@@ -24,5 +33,7 @@ export async function deleteAccount(user: User) {
   await deleteAll(answers.docs.map((a) => a.ref))
   await deleteDoc(doc(db, 'roles', user.uid))
   await deleteDoc(doc(db, 'users', user.uid))
+  // אחרי הפרופיל, כי כל עוד הוא קיים האתר יוצר את הכרטיס מחדש
+  if (classId) await deleteCard(classId, user.uid)
   await deleteUser(user)
 }

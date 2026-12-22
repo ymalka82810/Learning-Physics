@@ -1,3 +1,5 @@
+import type { Skins } from './vehicles'
+
 /** ציור של אירוע לפי זמן. draw מצייר את המצב ברגע t, ולא זוכר דבר בין ציור לציור. */
 export interface Scene {
   /** משך האירוע בשניות של הסיפור */
@@ -6,7 +8,7 @@ export interface Scene {
   revealUntil: number
   /** תיאור לקוראי מסך */
   label: string
-  draw: (c: CanvasRenderingContext2D, view: { w: number; h: number; t: number }) => void
+  draw: (c: CanvasRenderingContext2D, view: { w: number; h: number; t: number; skins: Skins }) => void
 }
 
 export const INK = '#0d2438'

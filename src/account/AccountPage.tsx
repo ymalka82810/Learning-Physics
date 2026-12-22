@@ -20,7 +20,7 @@ export function AccountPage() {
     setBusy(true)
     setError(null)
     try {
-      await deleteAccount(user)
+      await deleteAccount(user, profile.classId)
     } catch (e) {
       setError(errorText(e))
       setBusy(false)

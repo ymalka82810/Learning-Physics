@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Scene } from './scene'
+import { loadSkins, type Skins } from './vehicles'
 
 /** מציג אירוע עם הפעלה, עצירה, הילוך איטי וגרירה בזמן. לפני שעונים, האירוע נעצר ב־revealUntil. */
-export function SceneView({ scene, revealed }: { scene: Scene; revealed: boolean }) {
+export function SceneView({ scene, revealed, skins }: { scene: Scene; revealed: boolean; skins: Skins }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const time = useRef(0)
   const [shown, setShown] = useState(0)
@@ -27,7 +28,7 @@ export function SceneView({ scene, revealed }: { scene: Scene; revealed: boolean
     }
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
     c.clearRect(0, 0, w, h)
-    scene.draw(c, { w, h, t: time.current })
+    scene.draw(c, { w, h, t: time.current, skins })
   }
 
   useEffect(() => {
@@ -46,6 +47,10 @@ export function SceneView({ scene, revealed }: { scene: Scene; revealed: boolean
     document.fonts.ready.then(() => paint.current())
     return () => observer.disconnect()
   }, [])
+
+  useEffect(() => {
+    void loadSkins(skins).then(() => paint.current())
+  }, [skins])
 
   useEffect(() => {
     if (!playing) return

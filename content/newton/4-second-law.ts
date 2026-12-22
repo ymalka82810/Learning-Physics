@@ -1,4 +1,5 @@
-import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene } from '../../src/engine/scene'
+import { arrow, BLUE, drawLandscape, label, RED, ruler, type Scene } from '../../src/engine/scene'
+import { drawSled } from '../../src/engine/vehicles'
 import { acceleration, pullForStart } from '../../src/physics/dynamics'
 import { formatNumber as f } from '../../src/questions/engine'
 import { int, type Rng } from '../../src/questions/random'
@@ -34,7 +35,7 @@ function sledScene(input: { mass: number; pull: number; resistance?: number; pul
     duration,
     revealUntil: duration * 0.4,
     label: 'מזחלת מטען נמשכת על קרח ומאיצה',
-    draw(c, { w, h, t }) {
+    draw(c, { w, h, t, skins }) {
       const ground = h - 46
       const start = 74
       const scale = (w - start - 110) / meters
@@ -42,15 +43,7 @@ function sledScene(input: { mass: number; pull: number; resistance?: number; pul
       c.fillStyle = '#e8f6fb'
       c.fillRect(0, ground - 3, w, 9)
       const x = start + ((a * t * t) / 2) * scale
-      c.strokeStyle = INK
-      c.lineWidth = 3
-      c.beginPath()
-      c.moveTo(x - 25, ground - 4)
-      c.lineTo(x + 24, ground - 4)
-      c.quadraticCurveTo(x + 32, ground - 5, x + 32, ground - 13)
-      c.stroke()
-      c.fillStyle = '#b98d48'
-      c.fillRect(x - 21, ground - 38, 42, 31)
+      drawSled(c, { x, ground, skins })
       label(c, `${mass} kg`, x, ground - 46)
       // כשהכוח לא ידוע, גם אורך החץ לא מגלה אותו
       const longest = pullUnknown ? pull : Math.max(pull, resistance)

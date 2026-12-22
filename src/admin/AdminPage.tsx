@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { findSubtopic } from '../../content/topics'
+import { formatPoints, gameState } from '../game/rules'
 import { InquiryPage } from '../messages/InquiryPage'
 import { InquiryList } from '../messages/MessagesPage'
 import { mastery } from '../practice/mastery'
@@ -101,8 +102,8 @@ function ClassProgress({ role }: { role: Role }) {
 
 function StudentRow({ student }: { student: Student }) {
   const entries = Object.entries(student.progress)
-  const answered = entries.reduce((sum, [, p]) => sum + p.answered, 0)
-  const correct = entries.reduce((sum, [, p]) => sum + p.correct, 0)
+  const game = gameState(student.progress)
+  const answered = game.wins + game.losses
   return (
     <li>
       <details>
@@ -111,7 +112,7 @@ function StudentRow({ student }: { student: Student }) {
             <strong>{student.name}</strong>
             <small>פעילות אחרונה: {student.lastActive?.toDate().toLocaleDateString('he-IL') ?? 'אין'}</small>
           </span>
-          <small>{answered ? `${correct} נכונות מתוך ${answered}` : 'אין תרגול עדיין'}</small>
+          <small>{answered ? `רמה ${game.level}, ${formatPoints(game.points)} נקודות. ${game.wins} נכונות מתוך ${answered}` : 'אין תרגול עדיין'}</small>
         </summary>
         {entries.map(([id, p]) => (
           <p key={id} className="row">

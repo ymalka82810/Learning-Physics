@@ -1,4 +1,5 @@
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene } from '../../src/engine/scene'
+import { drawTrain, TRAIN_LENGTH } from '../../src/engine/vehicles'
 import { meeting as solve } from '../../src/physics/kinematics'
 import { formatNumber as f } from '../../src/questions/engine'
 import { int, type Rng } from '../../src/questions/random'
@@ -31,42 +32,24 @@ function trainScene(input: { distance: number; speedA: number; speedB: number; d
     duration: time,
     revealUntil: delayB + (time - delayB) * 0.35,
     label: 'שתי רכבות נוסעות זו לקראת זו על מסילה ישרה',
-    draw(c, { w, h, t }) {
+    draw(c, { w, h, t, skins }) {
       const ground = h - 46
-      const margin = 34
+      const margin = TRAIN_LENGTH + 6
       const scale = (w - margin * 2) / distance
       drawLandscape(c, w, h, ground)
       c.fillStyle = INK
       c.fillRect(0, ground - 4, w, 3)
       const xA = margin + speedA * t * scale
       const xB = margin + (distance - speedB * Math.max(0, t - delayB)) * scale
-      drawTrain(c, xA, ground - 5, -1, RED)
-      drawTrain(c, xB, ground - 5, 1, BLUE)
-      arrow(c, xA - 14, ground - 42, xA - 14 + speedA * 1.8, ground - 42, RED)
-      label(c, `${speedA} m/s`, xA - 14, ground - 54, RED)
+      drawTrain(c, { x: xA, rail: ground - 5, facing: 'right', variant: 'red', skins })
+      drawTrain(c, { x: xB, rail: ground - 5, facing: 'left', variant: 'blue', skins })
+      arrow(c, xA - 30, ground - 52, xA - 30 + speedA * 1.8, ground - 52, RED)
+      label(c, `${speedA} m/s`, xA - 28, ground - 64, RED)
       // הכחולה מסומנת גבוה יותר, כדי שהכיתובים לא יעלו זה על זה במפגש
-      if (t >= delayB) arrow(c, xB + 14, ground - 80, xB + 14 - speedB * 1.8, ground - 80, BLUE)
-      label(c, t >= delayB ? `${speedB} m/s` : '0 m/s', xB + 10, ground - 92, BLUE)
+      if (t >= delayB) arrow(c, xB + 30, ground - 92, xB + 30 - speedB * 1.8, ground - 92, BLUE)
+      label(c, t >= delayB ? `${speedB} m/s` : '0 m/s', xB + 28, ground - 104, BLUE)
       ruler(c, { x0: margin, pxPerMeter: scale, meters: distance, y: ground + 6 })
     },
-  }
-}
-
-/** החזית של הרכבת נמצאת בדיוק ב־x, כי ממנה נמדד המרחק. */
-function drawTrain(c: CanvasRenderingContext2D, x: number, rail: number, side: 1 | -1, color: string) {
-  const length = 30
-  const left = side === 1 ? x : x - length
-  c.fillStyle = color
-  c.beginPath()
-  c.roundRect(left, rail - 24, length, 19, side === 1 ? [9, 2, 2, 4] : [2, 9, 4, 2])
-  c.fill()
-  c.fillStyle = '#eaf7fb'
-  for (const offset of [5, 13, 21]) c.fillRect(left + offset, rail - 19, 5, 6)
-  c.fillStyle = INK
-  for (const offset of [7, 23]) {
-    c.beginPath()
-    c.arc(left + offset, rail - 3, 3.5, 0, Math.PI * 2)
-    c.fill()
   }
 }
 

@@ -144,6 +144,46 @@ describe('הצטרפות לכיתה', () => {
   })
 })
 
+describe('סקינים', () => {
+  it('כל אחד בוחר רק לעצמו', async () => {
+    await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { 'skins.train': 'steam-train' }))
+    await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { 'skins.train': 'steam-train' }))
+    await assertFails(updateDoc(doc(as('dana'), 'users/dana'), { skins: 'steam-train' }))
+  })
+})
+
+describe('כרטיס בכיתה', () => {
+  const card = (name: string) => ({ name, points: 120, stats: {} })
+  const at = (uid: string, path: string) => doc(as(uid), path)
+  beforeEach(() =>
+    env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'classes/a/players/dana'), card('dana'))),
+  )
+  it('רק הכיתה והמנהלים שלה רואים', async () => {
+    for (const uid of ['omer', 'teacher', 'head', OWNER_UID])
+      await assertSucceeds(getDocs(collection(as(uid), 'classes/a/players')))
+    for (const uid of ['noa', 'new']) await assertFails(getDocs(collection(as(uid), 'classes/a/players')))
+    await assertFails(getDoc(doc(anonymous(), 'classes/a/players/dana')))
+  })
+  it('כל אחד כותב ומוחק רק את הכרטיס שלו, בכיתה שלו ובשם שלו', async () => {
+    await assertSucceeds(setDoc(at('omer', 'classes/a/players/omer'), card('omer')))
+    await assertFails(setDoc(at('omer', 'classes/a/players/dana'), card('dana')))
+    await assertFails(setDoc(at('omer', 'classes/b/players/omer'), card('omer')))
+    await assertFails(setDoc(at('omer', 'classes/a/players/omer'), card('dana')))
+    await assertFails(deleteDoc(at('omer', 'classes/a/players/dana')))
+    await assertSucceeds(deleteDoc(at('dana', 'classes/a/players/dana')))
+  })
+  it('מקבלים רק סטטיסטיקות מוכרות ונקודות הגיוניות', async () => {
+    const mine = at('dana', 'classes/a/players/dana')
+    const stats = { record: { wins: 3, losses: 1 }, rate: 75, streak: 2, items: ['steam-train'] }
+    await assertSucceeds(setDoc(mine, { ...card('dana'), stats }))
+    await assertSucceeds(setDoc(mine, { ...card('dana'), stats: { rate: 75 } }))
+    await assertFails(setDoc(mine, { ...card('dana'), stats: { email: 'x' } }))
+    await assertFails(setDoc(mine, { ...card('dana'), stats: { rate: 101 } }))
+    await assertFails(setDoc(mine, { ...card('dana'), points: -1 }))
+    await assertFails(setDoc(mine, { ...card('dana'), email: 'dana@example.com' }))
+  })
+})
+
 describe('תפקידים וכיתות', () => {
   it('אף אחד לא יכול למנות את עצמו', async () => {
     await assertFails(setDoc(doc(as('dana'), 'roles/dana'), { role: 'head' }))

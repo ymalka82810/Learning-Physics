@@ -1,5 +1,7 @@
 import { findSubtopic, topics } from '../../content/topics'
 import { useSession } from '../account/session'
+import { LevelCard } from '../game/ClassPage'
+import { gameState } from '../game/rules'
 import { mastery } from '../practice/mastery'
 import { DIFFICULTY_NAMES, type Difficulty } from '../questions/types'
 
@@ -36,6 +38,11 @@ export function HomePage({ unseen, waiting }: { unseen: number; waiting: number 
           הכיתות שלי: פתיחת כיתה והזמנת תלמידים
         </a>
       )}
+      <h2>הנקודות שלי</h2>
+      <LevelCard game={gameState(profile.progress)} />
+      <a className="button" href="#/class">
+        הכיתה, הסטטיסטיקות והסקינים
+      </a>
       <h2>ההתקדמות שלי</h2>
       <ProgressList />
     </>
