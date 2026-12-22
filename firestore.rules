@@ -51,7 +51,9 @@ service cloud.firestore {
             && (!('items' in stats) || (stats.items is list && stats.items.size() <= 100));
         }
         allow read: if isMe(uid) || isAdminOf(classId) || (signedIn() && myClass() == classId);
-        allow create, update: if isMe(uid) && myClass() == classId
+        // מנהל ראשי מופיע בלוח של כל כיתה גם בלי להצטרף אליה
+        allow create, update: if isMe(uid)
+          && (myClass() == classId || (isHead() && exists(/databases/$(database)/documents/classes/$(classId))))
           && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats'])
           && request.resource.data.name == get(/databases/$(database)/documents/users/$(uid)).data.name
           && (!('photo' in request.resource.data)
