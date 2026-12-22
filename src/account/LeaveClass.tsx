@@ -1,0 +1,39 @@
+import { Confirm } from '../shared/Confirm'
+import { leaveClass, useClassName } from './classes'
+import { useSession } from './session'
+
+export function LeaveClass() {
+  const { user, profile } = useSession()
+  const name = useClassName(profile.classId)
+  const { classId } = profile
+  if (!classId) return null
+  return (
+    <Confirm
+      label="יציאה מהכיתה"
+      title={`לצאת מהכיתה${name ? ` ${name}` : ''}?`}
+      action="כן, לצאת"
+      onConfirm={() => leaveClass(user.uid, classId)}
+    >
+      <p>לא תראו יותר את הכיתה ואת ההודעות שלה, והיא לא תראה אתכם. הנקודות, הכוכבים והסקינים נשארים אצלכם.</p>
+      <p>כדי לחזור צריך שוב את קוד הכיתה.</p>
+    </Confirm>
+  )
+}
+
+/** מי שפתח קישור הזמנה כשהוא כבר בכיתה. אחרי היציאה ההצטרפות לכיתה החדשה קורית לבד. */
+export function OtherClassPage() {
+  const { profile } = useSession()
+  const name = useClassName(profile.classId)
+  return (
+    <>
+      <h1>אתם כבר בכיתה{name && ` ${name}`}</h1>
+      <p>אפשר להיות בכיתה אחת בכל פעם. כדי להצטרף לכיתה שבקישור, יוצאים קודם מהכיתה הנוכחית.</p>
+      <div className="actions">
+        <a className="button primary" href="#/">
+          להישאר בכיתה
+        </a>
+        <LeaveClass />
+      </div>
+    </>
+  )
+}

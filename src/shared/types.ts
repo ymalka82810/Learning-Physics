@@ -33,12 +33,15 @@ export interface Profile {
   progress: Record<string, SubtopicProgress>
   /** הסקין שנבחר לכל סוג כלי. חסר אצל מי שעוד לא בחר */
   skins?: Skins
+  /** מתי ההודעות לכיתה נקראו לאחרונה. חסר אצל מי שעוד לא קיבל */
+  newsSeen?: Time
   lastPractice: { subtopicId: string; difficulty: string } | null
   createdAt: Time
   lastActive: Time
 }
 
-export type InquiryType = 'mistake' | 'physics' | 'bug' | 'idea'
+/** personal היא שיחה שמנהל פתח, והשאר פניות של תלמידים */
+export type InquiryType = 'mistake' | 'physics' | 'bug' | 'idea' | 'personal'
 export type InquiryStatus = 'new' | 'working' | 'answered'
 
 export interface AttachedQuestion {
@@ -52,8 +55,11 @@ export interface AttachedQuestion {
 
 export interface Inquiry {
   id: string
+  /** התלמיד שהשיחה שלו, גם כשמנהל פתח אותה */
   uid: string
   name: string
+  /** המנהל שפתח את השיחה. חסר בפנייה של תלמיד */
+  from?: { uid: string; name: string }
   classId: string | null
   type: InquiryType
   text: string
@@ -63,6 +69,16 @@ export interface Inquiry {
   device: string | null
   createdAt: Time
   updatedAt: Time
+}
+
+/** הודעה של מנהל לכל הכיתה */
+export interface News {
+  id: string
+  classId: string
+  uid: string
+  name: string
+  text: string
+  at: Time
 }
 
 export interface Reply {

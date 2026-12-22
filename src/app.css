@@ -202,6 +202,11 @@ form > label[for='answer'] { margin-bottom: 6px; }
 .solution li { margin-bottom: 10px; }
 .math { margin: 4px 0; padding: 8px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 1.08rem; font-variant-numeric: tabular-nums; text-align: left; overflow-x: auto; }
 
+.message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.warning { width: min(100% - 32px, 400px); padding: 20px; border: 0; border-top: 5px solid var(--wrong); border-radius: 18px; background: var(--card); color: var(--ink); }
+.warning::backdrop { background: rgb(6 22 36 / 0.6); }
+.warning h2 { margin-top: 0; }
+.warning .actions { margin-bottom: 0; }
 .bubble { background: var(--card); border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; padding: 10px 14px; margin: 10px 0; width: fit-content; max-width: 88%; }
 .bubble.admin { margin-inline-start: auto; border-radius: 16px 4px 16px 16px; background: var(--right-bg); }
 .bubble p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

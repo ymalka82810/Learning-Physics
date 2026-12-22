@@ -1,6 +1,7 @@
 import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup, type User } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDocs, query, where, writeBatch, type DocumentReference } from 'firebase/firestore'
 import { db, LOCAL } from '../shared/firebase'
+import { deleteCard } from './classes'
 
 async function deleteAll(refs: DocumentReference[]) {
   for (let i = 0; i < refs.length; i += 400) {
@@ -10,17 +11,8 @@ async function deleteAll(refs: DocumentReference[]) {
   }
 }
 
-async function deleteCard(classId: string, uid: string) {
-  try {
-    await deleteDoc(doc(db, 'classes', classId, 'players', uid))
-  } catch (e) {
-    // אין הרשאה רק כשכללי האבטחה עם הכרטיסים עוד לא פורסמו, ואז גם אין כרטיס
-    if ((e as { code?: string }).code !== 'permission-denied') throw e
-  }
-}
-
 /** מוחק את כל הנתונים ואז את החשבון. גוגל דורשת כניסה מחדש לפני מחיקה, ולכן היא באה ראשונה. */
-export async function deleteAccount(user: User, classId: string | null) {
+export async function deleteAccount(user: User, classId: string | null, admin: boolean) {
   if (!LOCAL) await reauthenticateWithPopup(user, new GoogleAuthProvider())
   const inquiries = await getDocs(query(collection(db, 'inquiries'), where('uid', '==', user.uid)))
   for (const inquiry of inquiries.docs) {
@@ -28,6 +20,15 @@ export async function deleteAccount(user: User, classId: string | null) {
     const replies = await getDocs(collection(inquiry.ref, 'replies'))
     await deleteAll(replies.docs.map((r) => r.ref))
     await deleteDoc(inquiry.ref)
+  }
+  if (admin) {
+    try {
+      const news = await getDocs(query(collection(db, 'news'), where('uid', '==', user.uid)))
+      await deleteAll(news.docs.map((n) => n.ref))
+    } catch (e) {
+      // אין הרשאה רק כשכללי האבטחה עם ההודעות לכיתה עוד לא פורסמו, ואז גם אין הודעות
+      if ((e as { code?: string }).code !== 'permission-denied') throw e
+    }
   }
   const answers = await getDocs(collection(db, 'users', user.uid, 'answers'))
   await deleteAll(answers.docs.map((a) => a.ref))

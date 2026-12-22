@@ -3,10 +3,9 @@ import { useSession } from '../account/session'
 import { formatNumber } from '../questions/engine'
 import { Loading } from '../nerdy/Loading'
 import { errorText } from '../shared/errors'
-import type { Inquiry, InquiryStatus, Time } from '../shared/types'
+import type { Inquiry, InquiryStatus } from '../shared/types'
 import { markSeen, sendReply, setStatus, STATUS_NAMES, TYPE_NAMES, useReplies } from './inquiries'
-
-const when = (t: Time) => t?.toDate().toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) ?? 'עכשיו'
+import { when } from './when'
 
 /** אותו מסך לתלמיד ולמנהל. למנהל יש גם שינוי מצב, והתשובה שלו מסומנת כתשובת מנהל. */
 export function InquiryPage({ inquiry, loading, admin }: { inquiry?: Inquiry; loading: boolean; admin?: boolean }) {
@@ -43,10 +42,10 @@ function Conversation({ inquiry, admin }: { inquiry: Inquiry; admin?: boolean })
   return (
     <>
       <p className="crumb">
-        <a href={admin ? '#/admin' : '#/me/messages'}>{admin ? 'כל הפניות' : 'כל ההודעות'}</a>
+        <a href="#/me/messages">כל ההודעות</a>
       </p>
-      <h2>{TYPE_NAMES[inquiry.type]}</h2>
-      {admin ? (
+      <h2>{admin && inquiry.from ? `שיחה עם ${inquiry.name}` : TYPE_NAMES[inquiry.type]}</h2>
+      {inquiry.from ? null : admin ? (
         <label className="inline">
           מצב
           <select

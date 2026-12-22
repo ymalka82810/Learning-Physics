@@ -1,21 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { formatPoints, gameState } from '../game/rules'
-import { InquiryPage } from '../messages/InquiryPage'
-import { InquiryList } from '../messages/MessagesPage'
 import { mastery } from '../practice/mastery'
-import { errorText } from '../shared/errors'
+import { Confirm } from '../shared/Confirm'
 import { Tabs } from '../shared/Tabs'
-import type { Inquiry, Role } from '../shared/types'
+import type { Role } from '../shared/types'
 import { createClass, loadClasses, loadStudents, replaceCode, type ClassInfo, type Student } from './data'
+import { useLoaded } from './useLoaded'
 import { Loading } from '../nerdy/Loading'
 
-export function AdminPage(props: { role: Role; inbox: Inquiry[] | null; tab?: string; item?: string }) {
-  const { role, inbox, tab = 'inbox', item } = props
-  if (tab === 'inbox' && item)
-    return <InquiryPage key={item} admin inquiry={inbox?.find((i) => i.id === item)} loading={!inbox} />
+export function AdminPage({ role, tab = 'progress' }: { role: Role; tab?: string }) {
   const tabs = [
-    ['inbox', 'פניות'],
     ['progress', 'התקדמות הכיתה'],
     ...(role.role === 'head' ? [['classes', 'כיתות']] : []),
   ] as [string, string][]
@@ -26,61 +21,15 @@ export function AdminPage(props: { role: Role; inbox: Inquiry[] | null; tab?: st
       </p>
       <h1>ניהול</h1>
       <Tabs label="אזורי ניהול" tabs={tabs.map(([id, name]) => ({ path: `admin/${id}`, name, current: tab === id }))} />
-      {tab === 'inbox' && <Inbox inbox={inbox} />}
       {tab === 'progress' && <ClassProgress role={role} />}
       {tab === 'classes' && role.role === 'head' && <Classes />}
     </>
   )
 }
 
-/** טוען נתונים פעם אחת, עם אפשרות לרענן אחרי שינוי. */
-function useLoaded<T>(load: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const refresh = useCallback(async () => {
-    try {
-      setData(await load())
-      setError(null)
-    } catch (e) {
-      setError(errorText(e))
-    }
-    // load קבוע לכל אורך חיי המסך
-  }, [])
-  useEffect(() => void refresh(), [refresh])
-  /** מריץ פעולה, מציג שגיאה אם נכשלה, ומרענן */
-  async function run(action: () => Promise<void>) {
-    try {
-      await action()
-      await refresh()
-    } catch (e) {
-      setError(errorText(e))
-    }
-  }
-  return { data, error, run }
-}
-
-function Inbox({ inbox }: { inbox: Inquiry[] | null }) {
-  if (!inbox) return <Loading />
-  if (inbox.length === 0) return <p className="muted">אין פניות.</p>
-  const open = inbox.filter((i) => i.status !== 'answered')
-  const closed = inbox.filter((i) => i.status === 'answered')
-  return (
-    <>
-      <h2>מחכות למענה</h2>
-      {open.length === 0 && <p className="muted">הכול נענה.</p>}
-      <InquiryList inquiries={open} base="admin/inbox" names />
-      {closed.length > 0 && <h2>נענו</h2>}
-      <InquiryList inquiries={closed} base="admin/inbox" names />
-    </>
-  )
-}
-
 function ClassProgress({ role }: { role: Role }) {
   const { data, error } = useLoaded(async () => {
-    const [students, classes] = await Promise.all([
-      loadStudents(role),
-      role.role === 'head' ? loadClasses() : Promise.resolve([] as ClassInfo[]),
-    ])
+    const [students, classes] = await Promise.all([loadStudents(role), loadClasses(role)])
     return { students: students.filter((s) => s.classId), classes }
   })
   if (error) return <p className="feedback wrong">{error}</p>
@@ -127,7 +76,7 @@ function StudentRow({ student }: { student: Student }) {
 }
 
 function Classes() {
-  const { data, error, run } = useLoaded(loadClasses)
+  const { data, error, run, refresh } = useLoaded(() => loadClasses({ role: 'head' }))
   const [name, setName] = useState('')
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -142,7 +91,7 @@ function Classes() {
       {error && <p className="feedback wrong">{error}</p>}
       {data?.length === 0 && <p>כותבים שם לכיתה, ומקבלים קישור הזמנה לשליחה לתלמידים.</p>}
       {data?.map((c) => (
-        <ClassCard key={c.id} info={c} onReplace={() => run(() => replaceCode(c))} />
+        <ClassCard key={c.id} info={c} onReplace={() => replaceCode(c).then(refresh)} />
       ))}
       <form className="card" onSubmit={submit}>
         <label>
@@ -157,7 +106,7 @@ function Classes() {
   )
 }
 
-function ClassCard({ info, onReplace }: { info: ClassInfo; onReplace: () => void }) {
+function ClassCard({ info, onReplace }: { info: ClassInfo; onReplace: () => Promise<void> }) {
   const [copied, setCopied] = useState(false)
   const code = info.codes[0]
   const link = `${window.location.href.split('#')[0]}#/join/${code}`
@@ -186,9 +135,9 @@ function ClassCard({ info, onReplace }: { info: ClassInfo; onReplace: () => void
             {copied ? 'הקישור הועתק' : 'שליחת קישור הזמנה'}
           </button>
         )}
-        <button className="button quiet" onClick={onReplace}>
-          ביטול הקישור ויצירת חדש
-        </button>
+        <Confirm label="ביטול הקישור ויצירת חדש" className="button quiet" title="לבטל את הקישור?" action="כן, לבטל" onConfirm={onReplace}>
+          <p>מי שקיבל את הקישור הישן ועוד לא הצטרף, יצטרך קישור חדש. מי שכבר בכיתה נשאר בה.</p>
+        </Confirm>
       </div>
     </div>
   )
