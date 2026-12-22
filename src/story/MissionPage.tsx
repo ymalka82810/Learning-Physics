@@ -15,10 +15,10 @@ import { Stars } from './Stars'
 import { finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
 
 export function MissionPage({ stageId }: { stageId: string }) {
-  const { profile, role } = useSession()
+  const { profile } = useSession()
   const mission = missions.find((m) => m.templateId === stageId)
-  // מנהל יכול לפתוח כל שלב, כדי לבדוק אותו או להקרין אותו בכיתה
-  const open = mission && (role !== null || isOpen(profile.progress, mission))
+  // הסדר חל על כולם, גם על מנהלים
+  const open = mission && isOpen(profile.progress, mission)
   if (!open)
     return (
       <>
