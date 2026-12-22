@@ -3,6 +3,10 @@ import { MAX_STARS } from './story'
 
 const BODY = 'M0-6.5C-5.5-10-11-6.5-10.5 0C-10 6.5-5.5 11 0 9C5.5 11 10 6.5 10.5 0C11-6.5 5.5-10 0-6.5Z'
 const LEAF = 'M1-8.5Q2.5-13.5 9-12.5Q7.5-7 1-8.5Z'
+/** קו המתאר של התפוח והעלה יחד, בצורה אחת, כדי שלא יהיו בתבנית חיבורים ופסים */
+const HOLLOW = 'M0-6.5C-5.5-10-11-6.5-10.5 0C-10 6.5-5.5 11 0 9C5.5 11 10 6.5 10.5 0C10.8-3.6 9.2-6.2 6.9-7.3Q8.6-9.4 9-12.5Q2.5-13.5 1-8.5Q0.8-7.4 0-6.5Z'
+/** מלבן שמכסה את כל הציור */
+const AREA = 'M-20-30h120v90h-120z'
 
 /** לפי המקום בקשת: צהוב, אדום באמצע וירוק. בכל אחד: אור, צבע, צל וקו מתאר */
 const COLORS = [
@@ -19,31 +23,47 @@ export const FILL_ORDER = [0, 2, 1] as const
 /** כמה תפוחים צריך כדי שהמקום הזה יתמלא, פחות אחד */
 export const rankOf = (place: number) => (FILL_ORDER as readonly number[]).indexOf(place)
 
+/**
+ * תבנית שקועה. כמה תפוחים שנוגעים זה בזה הם שקע אחד: העומק של כל אחד מתחבר לשל שכנו, ולא חותך אותו.
+ * לכן כל שכבה מצוירת לכל הצורות יחד. places הם המיקומים של התפוחים שבשקע.
+ */
+function Mould({ places }: { places: string[] }) {
+  const id = useId()
+  const shapes = places.map((place) => <path key={place} d={HOLLOW} transform={place} />)
+  return (
+    <>
+      <clipPath id={id}>{shapes}</clipPath>
+      {/* השפה התחתונה של השקע תופסת אור */}
+      <g transform="translate(0.5 1.1)" fill="none" stroke="#fff" strokeWidth="1.2" opacity="0.8">
+        {shapes}
+      </g>
+      <g fill="none" stroke="#000" strokeWidth="1.4" opacity="0.55">
+        {shapes}
+      </g>
+      {/* תחתית אטומה בצבע שמתחת. היא מכסה את הקווים שבתוך השקע, ונשאר קו מתאר רק מסביבו */}
+      <g className="mould-base">{shapes}</g>
+      <g clipPath={`url(#${id})`}>
+        <path d={AREA} fillOpacity="0.3" />
+        {/* הדופן העליונה מטילה פנימה צל רך: מה שבשקע, פחות אותו שקע כשהוא מוזז למטה. בלי מדרגות, שחותכות זו את זו */}
+        <filter id={`${id}-blur`} filterUnits="userSpaceOnUse" x="-20" y="-30" width="120" height="90">
+          <feGaussianBlur stdDeviation="1" />
+        </filter>
+        <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" x="-20" y="-30" width="120" height="90">
+          <path d={AREA} fill="#fff" />
+          <g transform="translate(1.6 2.8)" filter={`url(#${id}-blur)`}>
+            {shapes}
+          </g>
+        </mask>
+        <path d={AREA} fillOpacity="0.6" mask={`url(#${id}-mask)`} />
+      </g>
+    </>
+  )
+}
+
 /** תפוח תלת־ממדי, או תבנית שקועה בצורת תפוח כשעוד לא זכו בו. המרכז שלו ב־0,0 והרוחב 21. */
 export function AppleShape({ place, full, className }: { place: number; full: boolean; className?: string }) {
   const id = useId()
-  if (!full) {
-    return (
-      <g className={className}>
-        <clipPath id={id}>
-          <path d={BODY} />
-          <path d={LEAF} />
-        </clipPath>
-        {/* השפה התחתונה של השקע תופסת אור */}
-        <path d={BODY + LEAF} transform="translate(0.5 1.1)" fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="1.2" />
-        {/* תחתית אטומה בצבע שמתחת, כדי שהשפה הלבנה של השלב לא תחתוך את השקע */}
-        <path className="mould-base" d={BODY + LEAF} />
-        {/* השקע חצי שקוף, ולכן הוא נראה חצוב בצבע שמתחתיו. הדופן העליונה מטילה פנימה צל בשלוש מדרגות */}
-        <g clipPath={`url(#${id})`}>
-          <path d="M-15-15h30v30h-30z" fillOpacity="0.3" />
-          {[1, 2.2, 3.6].map((depth) => (
-            <path key={depth} d={`M-20-20h40v40h-40z${BODY}`} transform={`translate(${depth * 0.6} ${depth})`} fillRule="evenodd" fillOpacity="0.28" />
-          ))}
-        </g>
-        <path d={BODY + LEAF} fill="none" stroke="#000" strokeOpacity="0.55" strokeWidth="0.7" />
-      </g>
-    )
-  }
+  if (!full) return <Mould places={['']} />
   const { light, main, dark, line } = COLORS[place]!
   return (
     <g className={className} stroke={line} strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round">
@@ -71,18 +91,22 @@ export function Apple({ place = 1, full = true }: { place?: number; full?: boole
 }
 
 /** המקום של כל תפוח בקשת. האמצעי גדול, ומצויר אחרון כדי שיהיה מקדימה */
-const PLACES = ['translate(12.5 23) rotate(-10)', 'translate(40 19) scale(1.3)', 'translate(67.5 23) rotate(10)']
+const PLACES = ['translate(18 23) rotate(-10)', 'translate(40 19) scale(1.3)', 'translate(62 23) rotate(10)']
 
 /** שלושה תפוחים מעל סרט שהוא סרגל מדידה. */
 export function Apples({ count }: { count: number }) {
   return (
     <span className="apples">
       <svg viewBox="0 0 80 48" aria-hidden="true">
-        {[0, 2, 1].map((i) => (
-          <g key={i} transform={PLACES[i]}>
-            <AppleShape place={i} full={rankOf(i) < count} />
-          </g>
-        ))}
+        {/* קודם השקעים, ומעליהם התפוחים, כדי ששקע לעולם לא יחתוך תפוח */}
+        {count < MAX_STARS && <Mould places={PLACES.slice(count)} />}
+        {[0, 2, 1]
+          .filter((i) => i < count)
+          .map((i) => (
+            <g key={i} transform={PLACES[i]}>
+              <AppleShape place={i} full />
+            </g>
+          ))}
         <path className="tail" d="M10 34L1 35l4 6-4 6 12-2zM70 34l9 1-4 6 4 6-12-2z" />
         <path className="ribbon" d="M8 33q32-8 64 0v11q-32-8-64 0z" />
         {/* שנתות, ארוכה כל חמש */}
