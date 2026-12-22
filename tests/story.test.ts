@@ -3,7 +3,7 @@ import { chapters } from '../content/story'
 import { topics } from '../content/topics'
 import { addResult } from '../src/practice/mastery'
 import { buildQuestion } from '../src/questions/engine'
-import { currentMission, finishedChapter, isOpen, missions, missionTemplate, starsAfter, starsOf } from '../src/story/story'
+import { currentMission, finishedChapter, isOpen, missions, missionTemplate, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = subtopics.flatMap((s) => s.templates.map((t) => t.id))
@@ -32,6 +32,49 @@ describe('המפה', () => {
       expect(numbersIn(told.text)).toEqual(numbersIn(buildQuestion(original, seed).text))
       expect(told.text).not.toMatch(/NaN|undefined|(^|[ ־])1 שניות/)
     }
+  })
+})
+
+describe('שלבים עם סעיפים', () => {
+  const sectioned = missions.filter((m) => m.sections)
+
+  it.each(sectioned.map((m) => [m.templateId, m] as const))('%s: שלושה סעיפים ומעלה, ולכל אחד תשובה תקינה', (_, mission) => {
+    const count = mission.sections!.parts.length
+    expect(count).toBeGreaterThanOrEqual(3)
+    for (let seed = 0; seed < 300; seed++)
+      for (let i = 0; i < count; i++) {
+        const q = sectionQuestion(mission, seed, i)
+        expect(Number.isFinite(q.answer) && q.answer > 0).toBe(true)
+        // תשובה שאפשר להקליד: עד שתי ספרות אחרי הנקודה
+        expect(Math.abs(q.answer * 100 - Math.round(q.answer * 100))).toBeLessThan(1e-6)
+        expect([q.text, q.hint, ...q.solution.map((s) => s.text + s.math)].join()).not.toMatch(/NaN|undefined/)
+      }
+  })
+
+  it('תשובות ידועות', () => {
+    const at = (id: string) => missions.find((m) => m.templateId === id)!
+    const answers = (id: string) => {
+      const mission = at(id)
+      const n = buildQuestion(missionTemplate(mission), 1).numbers
+      return { n, got: mission.sections!.parts.map((p) => p.answer(n)) }
+    }
+    const sign = answers('units-1-distance')
+    const km = sign.n.km!
+    expect(sign.got).toEqual([Math.round(km * 1000), (Math.round(km * 1000) - 600) / 1000, Math.round(km * 1000) / 10])
+    const fixed = { v: 20, a: 5, reaction: 1.5 }
+    expect(at('velocity-7-reaction').sections!.parts.map((p) => p.answer(fixed))).toEqual([30, 4, 40, 40, 70])
+  })
+
+  it('צהוב, ירוק ואדום לפי החלק מהנקודות, והאדום רק על הכול', () => {
+    expect([0, 0.2, 0.25, 0.5, 0.99, 1].map((share) => sectionStars('hard', share))).toEqual([0, 0, 1, 2, 2, 3])
+    expect([0.25, 0.3, 0.6].map((share) => sectionStars('easy', share))).toEqual([0, 1, 2])
+  })
+  it('החלק שהושג לפי משקלי הסעיפים, וחצי אחרי עזרה', () => {
+    const stage = missions.find((m) => m.templateId === 'velocity-7-reaction')!
+    expect(sectionShare(stage, [1, 1])).toBeCloseTo(2 / 9)
+    expect(sectionShare(stage, [0, 0, 0, 1, 0])).toBeCloseTo(3 / 9)
+    expect(sectionShare(stage, [0.5, 1, 1, 1, 1])).toBeCloseTo(8.5 / 9)
+    expect(sectionShare(stage, [1, 1, 1, 1, 1])).toBe(1)
   })
 })
 

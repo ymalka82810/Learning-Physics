@@ -35,10 +35,12 @@ export function QuestionCard(props: {
   miss?: { low: string; high: string }
   /** כמה נקודות תוסיף תשובה נכונה, לפי העזרה שהייתה. חסר כשאין חשבון */
   worth?: (attempt: Attempt) => number
+  /** משפט משלו על הנקודות, במקום זה שנבנה מ־worth */
+  note?: string
   /** בלי נקודות ובלי דיווח, כשאין חשבון */
   guest?: boolean
 }) {
-  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, guest, endOnLoss, miss } = props
+  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss } = props
   const session = useSessionState()
   // מנהלים לא שולחים פניות למנהלים
   const canReport = !guest && !(session.status === 'in' && session.role)
@@ -100,6 +102,7 @@ export function QuestionCard(props: {
         )}
         {attempt.hint && !done && <p className="feedback hint">רמז: {question.hint}</p>}
         {!done && worth && <p className="muted">{worthText(worth, attempt)}</p>}
+        {!done && note && <p className="muted">{note}</p>}
       </div>
 
       {done ? (

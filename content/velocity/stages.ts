@@ -1,4 +1,5 @@
 import { mission } from '../../src/story/mission'
+import { reactionSections, type Reaction } from './sections'
 
 /** השלבים שמסביב למשימות הגדולות. השאלה עצמה באה מהתבנית, וכאן רק מה קורה בסיפור. */
 export const velocityStages = [
@@ -106,9 +107,10 @@ export const velocityStages = [
     win: 'יודעים בדיוק כמה מקום צריך כדי לצאת.',
     fail: 'צריך יותר זהירות על כביש רטוב. בודקים שוב.',
   }),
-  mission({
+  mission<Reaction>({
     subtopicId: 'velocity-7',
     templateId: 'velocity-7-reaction',
+    sections: reactionSections,
     title: 'זמן תגובה',
     event: ['בכפר קטן בדרך, כדור מתגלגל לכביש. עד שהרגל מגיעה לבלם, המשאית ממשיכה לנסוע.'],
     win: 'שמרתם מרחק, והכול נגמר בחיוך.',

@@ -2,7 +2,7 @@ import { items, type Item } from '../../content/items'
 import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
 import type { Profile, SubtopicProgress } from '../shared/types'
-import { MAX_STARS, missions, missionTemplate, starsOf } from '../story/story'
+import { MAX_STARS, missions, missionTemplate, savedShare } from '../story/story'
 
 /*
  * כל חוקי המשחק במקום אחד: נקודות, רמות, ניצחונות וסקינים. אין כאן שמירה ואין עיצוב.
@@ -40,6 +40,9 @@ export const stagePoints = (difficulty: Difficulty, stars: number) => Math.round
 export const practicePoints = (difficulty: Difficulty, halves: number) =>
   Math.round((WIN_POINTS[difficulty] * PRACTICE_FACTOR * Math.min(halves, PAID_PRACTICE * 2)) / 2)
 
+/** הנקודות על שלב עם סעיפים: החלק שהושג מהשלב, לפי משקלי הסעיפים */
+export const sectionPoints = (difficulty: Difficulty, share: number) => Math.round(WIN_POINTS[difficulty] * Math.min(share, 1))
+
 const STAGES = missions.map((mission) => ({ mission, difficulty: missionTemplate(mission).difficulty }))
 
 /**
@@ -67,7 +70,7 @@ export function practiceHalves(progress: SubtopicProgress): Partial<Record<Diffi
 
 function allPoints(progress: Record<string, SubtopicProgress>) {
   let points = 0
-  for (const { mission, difficulty } of STAGES) points += stagePoints(difficulty, starsOf(progress, mission))
+  for (const { mission, difficulty } of STAGES) points += sectionPoints(difficulty, savedShare(progress, mission))
   for (const subtopic of Object.values(progress)) {
     const halves = practiceHalves(subtopic)
     for (const difficulty of DIFFICULTIES) points += practicePoints(difficulty, halves[difficulty] ?? 0)

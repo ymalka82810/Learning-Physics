@@ -1,9 +1,11 @@
 import { mission } from '../../src/story/mission'
+import { signSections, type Sign } from './sections'
 
 export const unitStages = [
-  mission({
+  mission<Sign>({
     subtopicId: 'units-1',
     templateId: 'units-1-distance',
+    sections: signSections,
     title: 'השלט בצד הדרך',
     event: ['השלט הראשון מראה קילומטרים, אבל בקשר מדברים רק במטרים.'],
     win: 'דיווחתם במטרים, והמוקד מרוצה.',

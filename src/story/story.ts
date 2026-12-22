@@ -2,7 +2,7 @@ import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion } from '../questions/engine'
 import { newSeed } from '../questions/random'
-import type { Question, Template } from '../questions/types'
+import type { Difficulty, Question, Template } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
 import type { Chapter, Mission } from './mission'
 
@@ -54,6 +54,39 @@ export function missionTemplate(mission: Mission): Template {
   const source = findSubtopic(mission.subtopicId)!.subtopic.templates.find((t) => t.id === mission.templateId)!
   return mission.text ? { ...source, text: mission.text } : source
 }
+
+/** סעיף של שלב, כשאלה מוכנה. האנימציה מוצגת רק בסעיף האחרון, כדי שלא תגלה תשובות מוקדם */
+export function sectionQuestion(mission: Mission, seed: number, index: number): Question {
+  const source = missionTemplate(mission)
+  const { parts } = mission.sections!
+  const { ask, weight: _, ...part } = parts[index]!
+  return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene: index === parts.length - 1 ? source.scene : undefined }, seed)
+}
+
+/**
+ * כמה מנקודות השלב צריך כדי לקבל כל תפוח: צהוב, ירוק ואדום. האדום תמיד דורש הכול,
+ * ובשלב קשה יותר הצהוב והירוק ניתנים על חלק קטן יותר.
+ */
+export const APPLE_THRESHOLDS: Record<Difficulty, readonly [number, number, number]> = {
+  easy: [0.3, 0.6, 1],
+  medium: [0.25, 0.55, 1],
+  hard: [0.25, 0.5, 1],
+  challenge: [0.2, 0.45, 1],
+}
+
+/** החלק מנקודות השלב שהושג, בין 0 ל־1. credits: לכל סעיף 1 כשנפתר לבד, חצי אחרי רמז או טעות, ו־0 כשלא נפתר */
+export function sectionShare(mission: Mission, credits: readonly number[]) {
+  const { parts } = mission.sections!
+  const total = parts.reduce((sum, p) => sum + p.weight, 0)
+  return parts.reduce((sum, p, i) => sum + p.weight * (credits[i] ?? 0), 0) / total
+}
+
+export const sectionStars = (difficulty: Difficulty, share: number) =>
+  APPLE_THRESHOLDS[difficulty].filter((needed) => share >= needed - 1e-9).length
+
+/** החלק מנקודות השלב שכבר הושג. מי שעבר את השלב לפני שהיו בו סעיפים מקבל שליש על כל תפוח */
+export const savedShare = (progress: Progress, mission: Mission) =>
+  progress[mission.subtopicId]?.sections?.[mission.templateId] ?? starsOf(progress, mission) / MAX_STARS
 
 /** שאלה לשלב. previous מונע חזרה על אותם מספרים. */
 export function missionQuestion(source: Template, previous?: Question): Question {
