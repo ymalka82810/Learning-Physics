@@ -5,13 +5,13 @@ import { STATUS_NAMES, TYPE_NAMES } from './inquiries'
 export function MessagesPage({ inquiries }: { inquiries: Inquiry[] | null }) {
   return (
     <>
-      <h1>הודעות</h1>
-      <h2>הפניות שלי</h2>
       {!inquiries && <p className="muted">טוען…</p>}
-      {inquiries?.length === 0 && <p className="muted">עוד לא שלחת פניות.</p>}
-      <InquiryList inquiries={inquiries ?? []} base="messages" />
-      <h2>פנייה חדשה למנהלים</h2>
-      <InquiryForm types={['physics', 'bug', 'idea', 'mistake']} />
+      {inquiries?.length === 0 && <p>יש שאלה, רעיון או תקלה? כותבים למנהלים, והתשובה מגיעה לכאן.</p>}
+      <InquiryList inquiries={inquiries ?? []} base="me/messages" />
+      <details>
+        <summary className="button primary">הודעה חדשה למנהלים</summary>
+        <InquiryForm types={['physics', 'bug', 'idea', 'mistake']} />
+      </details>
     </>
   )
 }

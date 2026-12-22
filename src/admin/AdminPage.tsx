@@ -5,6 +5,7 @@ import { InquiryPage } from '../messages/InquiryPage'
 import { InquiryList } from '../messages/MessagesPage'
 import { mastery } from '../practice/mastery'
 import { errorText } from '../shared/errors'
+import { Tabs } from '../shared/Tabs'
 import type { Inquiry, Role } from '../shared/types'
 import { createClass, loadClasses, loadStudents, replaceCode, type ClassInfo, type Student } from './data'
 
@@ -13,20 +14,17 @@ export function AdminPage(props: { role: Role; inbox: Inquiry[] | null; tab?: st
   if (tab === 'inbox' && item)
     return <InquiryPage key={item} admin inquiry={inbox?.find((i) => i.id === item)} loading={!inbox} />
   const tabs = [
-    ['inbox', 'תיבת פניות'],
+    ['inbox', 'פניות'],
     ['progress', 'התקדמות הכיתה'],
     ...(role.role === 'head' ? [['classes', 'כיתות']] : []),
   ] as [string, string][]
   return (
     <>
+      <p className="crumb">
+        <a href="#/me">האזור שלי</a>
+      </p>
       <h1>ניהול</h1>
-      <div className="levels" role="group" aria-label="אזורי ניהול">
-        {tabs.map(([id, name]) => (
-          <a key={id} className="button small" href={`#/admin/${id}`} aria-current={tab === id ? 'true' : undefined}>
-            {name}
-          </a>
-        ))}
-      </div>
+      <Tabs label="אזורי ניהול" tabs={tabs.map(([id, name]) => ({ path: `admin/${id}`, name, current: tab === id }))} />
       {tab === 'inbox' && <Inbox inbox={inbox} />}
       {tab === 'progress' && <ClassProgress role={role} />}
       {tab === 'classes' && role.role === 'head' && <Classes />}

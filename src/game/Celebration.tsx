@@ -116,7 +116,7 @@ function NewSkin({ item, style }: { item: Item; style: CSSProperties }) {
     <div className="party-skin" style={style}>
       <div>{image && <img src={image} alt="" />}</div>
       <strong>סקין חדש: {item.name}</strong>
-      <small>בוחרים אותו במסך הכיתה, והוא מופיע בשאלות.</small>
+      <small>בוחרים אותו באזור שלי, והוא מופיע בשאלות.</small>
     </div>
   )
 }

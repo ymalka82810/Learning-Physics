@@ -6,6 +6,12 @@
     <meta name="theme-color" content="#8fd0f5" />
     <meta name="description" content="לומדים פיזיקה דרך אירועים, אנימציות ותרגול" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <script>
+      // לפני הציור הראשון, כדי שלא יהבהב מסך לבן. שאר ההיגיון ב־src/shared/theme.ts
+      const saved = localStorage.getItem('theme')
+      const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    </script>
     <title>לומדים פיזיקה</title>
   </head>
   <body>

@@ -16,7 +16,7 @@ export function JoinClassPage({ invite }: { invite?: string }) {
         <a href={`#/try${invite ? `/${invite}` : ''}`}>לנסות את המשימה הראשונה לפני שמצטרפים</a>
       </p>
       <p>
-        <a href="#/account">לחשבון שלי</a>
+        <a href="#/me/settings">להגדרות ולחשבון</a>
       </p>
     </>
   )
