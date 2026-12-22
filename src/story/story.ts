@@ -4,7 +4,7 @@ import { buildQuestion } from '../questions/engine'
 import { newSeed } from '../questions/random'
 import type { Question, Template } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
-import type { Mission } from './mission'
+import type { Chapter, Mission } from './mission'
 
 export const MAX_STARS = 3
 
@@ -14,6 +14,13 @@ export const missions: Mission[] = chapters.flatMap((c) => c.missions)
 type Progress = Record<string, SubtopicProgress>
 
 export const starsOf = (progress: Progress, subtopicId: string) => progress[subtopicId]?.stars ?? 0
+
+/** הפרק שהסתיים עכשיו: בכל המשימות שלו יש כוכב, ולפני רגע עוד לא היה */
+export function finishedChapter(before: Progress, after: Progress) {
+  const done = (progress: Progress, chapter: Chapter) =>
+    chapter.missions.length > 0 && chapter.missions.every((m) => starsOf(progress, m.subtopicId) > 0)
+  return chapters.find((c) => done(after, c) && !done(before, c)) ?? null
+}
 
 /** המשימה הראשונה שעוד אין בה כוכב, או null כשסיימו את הסיפור */
 export const currentMission = (progress: Progress) => missions.find((m) => starsOf(progress, m.subtopicId) === 0) ?? null

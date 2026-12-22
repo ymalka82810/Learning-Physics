@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { topics } from '../content/topics'
 import { buildQuestion } from '../src/questions/engine'
 import { addResult } from '../src/practice/mastery'
-import { currentMission, isOpen, missions, missionTemplate, starsAfter } from '../src/story/story'
+import { currentMission, finishedChapter, isOpen, missions, missionTemplate, starsAfter } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 const numbersIn = (text: string) => [...new Set(text.match(/\d+(\.\d+)?/g) ?? [])].sort()
@@ -37,6 +37,13 @@ describe('התקדמות בסיפור', () => {
   })
   it('כשיש כוכב בכל משימה הסיפור גמור', () => {
     expect(currentMission(Object.fromEntries(missions.map((m) => [m.subtopicId, { ...practiced, stars: 1 }])))).toBeNull()
+  })
+  it('פרק מסתיים פעם אחת, בכוכב הראשון של המשימה האחרונה שלו', () => {
+    const three = Object.fromEntries(missions.slice(0, 3).map((m) => [m.subtopicId, { ...practiced, stars: 1 }]))
+    const four = { ...three, 'velocity-4': { ...practiced, stars: 1 } }
+    expect(finishedChapter({}, three)).toBeNull()
+    expect(finishedChapter(three, four)?.title).toContain('פרק 1')
+    expect(finishedChapter(four, { ...four, 'velocity-4': { ...practiced, stars: 3 } })).toBeNull()
   })
   it('כוכבים: סיום, ניסיון ראשון בלי רמז, ואתגר. הם לא יורדים', () => {
     const story = { challenge: false, correct: true, half: false }

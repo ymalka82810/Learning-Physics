@@ -207,6 +207,12 @@ textarea { width: 100%; resize: vertical; }
 .path .stars { margin-inline-start: auto; }
 .node { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font-weight: 600; }
 .node[data-state='current'] { background: var(--main); border-color: var(--main); color: var(--on-main); }
+@media (prefers-reduced-motion: no-preference) {
+  .node[data-state='current'] { animation: pulse 1.8s ease-out infinite; }
+  .question .notice, .question .feedback.right { animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
+}
+@keyframes pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--main) 55%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.8); } }
 .node[data-state='done'] { background: var(--right-bg); border-color: var(--right); color: var(--right); }
 .stars { color: var(--sand); font-size: 1.3rem; letter-spacing: 2px; }
 .stars i { font-style: normal; color: var(--line); }

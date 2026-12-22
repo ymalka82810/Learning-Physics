@@ -1,0 +1,32 @@
+.party { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 20px 16px; border: 0; background: none; color: var(--ink); overflow-y: auto; }
+.party[open] { display: grid; }
+.party::backdrop { background: rgb(6 22 36 / 0.72); animation: party-fade 0.25s; }
+.party canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.party-card { place-self: center; width: min(100%, 420px); padding: 26px 20px 18px; border-radius: 24px; background: var(--card); text-align: center; animation: party-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+.party-title { margin: 0 0 10px; font-size: 1.9rem; }
+.party-stars { display: flex; justify-content: center; align-items: end; gap: 6px; margin: 8px 0 14px; }
+.party-stars svg { width: 82px; height: 82px; overflow: visible; }
+.party-stars svg:nth-child(2) { width: 100px; height: 100px; margin-bottom: 14px; }
+.party-stars .hole { fill: var(--line); }
+.party-stars .star { fill: #f2b632; stroke: #d08e0c; stroke-width: 0.8; stroke-linejoin: round; }
+.party-stars .new { transform-origin: 12px 12px; animation: party-star 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) var(--delay) backwards; }
+.party-points { margin: 4px 0; font-size: 1.15rem; }
+.party-points b { display: inline-block; font-size: 2rem; color: var(--main); font-variant-numeric: tabular-nums; }
+.party .party-meter { height: 12px; margin: 8px 0 14px; border-radius: 6px; }
+.party .party-meter i { border-radius: 6px; background: #f2b632; animation: party-fill 0.9s ease-out var(--delay) backwards; }
+.party-level { margin: 14px 0; padding: 10px; border-radius: 16px; background: var(--main); color: var(--on-main); font-size: 1.35rem; font-weight: 600; animation: party-pop 0.6s cubic-bezier(0.2, 1.7, 0.4, 1) var(--delay) backwards; }
+.party-level b { font-size: 2rem; }
+.party-skin { display: grid; justify-items: center; gap: 2px; margin: 14px 0; animation: party-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) var(--delay) backwards; }
+.party-skin > div { position: relative; display: grid; place-items: center; width: 100%; height: 130px; overflow: hidden; border-radius: 16px; background: var(--sky); }
+.party-skin > div::before { content: ''; position: absolute; width: 480px; height: 480px; background: repeating-conic-gradient(rgb(255 255 255 / 0.45) 0 12deg, transparent 12deg 24deg); animation: party-turn 14s linear infinite; }
+.party-skin img { position: relative; max-width: 80%; max-height: 100px; }
+.party .actions { justify-content: center; margin-bottom: 0; }
+
+@keyframes party-fade { from { opacity: 0; } }
+@keyframes party-pop { from { opacity: 0; transform: scale(0.5); } }
+@keyframes party-star { from { opacity: 0; transform: scale(3.2) rotate(-140deg); } 60% { opacity: 1; } }
+@keyframes party-fill { from { width: var(--from); } }
+@keyframes party-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .party, .party *, .party *::before, .party::backdrop { animation: none !important; }
+}

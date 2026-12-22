@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/ClassPage'
-import { activeSkins, formatPoints, gameState, rewardBetween, type Reward } from '../game/rules'
+import { Celebration } from '../game/Celebration'
+import { activeSkins, formatPoints, gameState, rewardBetween, type GameState, type Reward } from '../game/rules'
 import { buildQuestion, nextQuestion } from '../questions/engine'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
@@ -77,6 +78,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
   /** השאלה הנוכחית כבר נספרה */
   const [finished, setFinished] = useState(false)
   const [summary, setSummary] = useState(saved.outcomes.length >= ROUND_LENGTH)
+  const [party, setParty] = useState<{ before: GameState; after: GameState } | null>(null)
   const [reward, setReward] = useState<Reward | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -90,7 +92,10 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
   function finish({ value, correct, half }: Finish) {
     const before = session.profile.progress
     const progress = addResult(before[subtopic.id], { correct, difficulty, half })
-    const gained = rewardBetween(gameState(before), gameState({ ...before, [subtopic.id]: progress }))
+    const change = { before: gameState(before), after: gameState({ ...before, [subtopic.id]: progress }) }
+    const gained = rewardBetween(change.before, change.after)
+    // על כל תשובה יש הודעה קטנה. חגיגה שמורה לעליית רמה ולסקין
+    if (gained.level !== null || gained.items.length > 0) setParty(change)
     setFinished(true)
     setSaveError(null)
     if (correct) setReward(gained)
@@ -164,6 +169,9 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
           </>
         }
       />
+      {party && (
+        <Celebration title="כל הכבוד!" {...party} closeLabel="להמשיך" onClose={() => setParty(null)} />
+      )}
     </>
   )
 }

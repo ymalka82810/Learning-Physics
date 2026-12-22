@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
-import { activeSkins, gameState, rewardBetween, type Reward } from '../game/rules'
+import { Celebration } from '../game/Celebration'
+import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
 import { addResult } from '../practice/mastery'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
-import { RewardNote } from '../practice/RewardNote'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
 import { saveAnswer } from '../practice/save'
 import { buildQuestion } from '../questions/engine'
 import { errorText } from '../shared/errors'
 import type { Guess, Mission } from './mission'
 import { Stars } from './Stars'
-import { isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
+import { finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
 
 export function MissionPage({ subtopicId, challenge }: { subtopicId: string; challenge: boolean }) {
   const { profile, role } = useSession()
@@ -41,9 +41,15 @@ export function MissionPage({ subtopicId, challenge }: { subtopicId: string; cha
 
 interface Ending {
   won: boolean
+  starsBefore: number
   stars: number
-  reward: Reward | null
+  before: GameState
+  after: GameState
+  title: string
+  chapterDone: boolean
 }
+
+const TITLES = ['', 'הצלחתם!', 'מעולה!', 'מושלם!']
 
 function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) {
   const session = useSession()
@@ -58,6 +64,7 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
   const [question, setQuestion] = useState(() => (open ? buildQuestion(source, open.seed) : missionQuestion(source)))
   const [attempt, setAttempt] = useState<Attempt>(open ?? NEW_ATTEMPT)
   const [ending, setEnding] = useState<Ending | null>(null)
+  const [celebrating, setCelebrating] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -70,8 +77,18 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
     const stars = starsAfter(starsOf(before, subtopicId), { challenge, correct, half })
     const progress = addResult(before[subtopicId], { correct, difficulty: question.difficulty, half })
     if (stars > 0) progress.stars = stars
-    const reward = correct ? rewardBetween(gameState(before), gameState({ ...before, [subtopicId]: progress })) : null
-    setEnding({ won: correct, stars, reward })
+    const all = { ...before, [subtopicId]: progress }
+    const chapter = finishedChapter(before, all)
+    setEnding({
+      won: correct,
+      starsBefore: starsOf(before, subtopicId),
+      stars,
+      before: gameState(before),
+      after: gameState(all),
+      title: chapter ? `סיימתם את ${chapter.title.split(':')[0]}!` : TITLES[stars]!,
+      chapterDone: chapter !== null,
+    })
+    setCelebrating(correct)
     setSaveError(null)
     saveAnswer({
       uid: session.user.uid,
@@ -88,6 +105,7 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
     setQuestion(missionQuestion(source, question))
     setAttempt(NEW_ATTEMPT)
     setEnding(null)
+    setCelebrating(false)
     window.scrollTo(0, 0)
   }
 
@@ -115,6 +133,30 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
     )
 
   const next = missions[missions.indexOf(mission) + 1]
+  const winText = challenge ? 'פתרתם את השאלה הקשה של המשימה הזאת.' : mission.win
+  const onward = ending?.won && (
+    <>
+      {next ? (
+        <a className="button primary" href={`#/story/${next.subtopicId}`}>
+          למשימה הבאה: {next.title}
+        </a>
+      ) : (
+        <a className="button primary" href="#/">
+          לסיום הסיפור
+        </a>
+      )}
+      {ending.stars === MAX_STARS - 1 && (
+        <a className="button" href={`#/story/${subtopicId}/challenge`}>
+          אתגר לכוכב שלישי
+        </a>
+      )}
+      {ending.stars === 1 && (
+        <button className="button" onClick={again}>
+          שוב, לכוכב שני
+        </button>
+      )}
+    </>
+  )
   return (
     <>
       {saveError && (
@@ -135,31 +177,13 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
         after={
           ending?.won ? (
             <>
-              <p className="ask">{challenge ? 'פתרתם את השאלה הקשה של המשימה הזאת.' : mission.win}</p>
+              <p className="ask">{winText}</p>
               <p>
                 <Stars count={ending.stars} />
               </p>
-              {ending.reward && <RewardNote reward={ending.reward} />}
+              <p>קיבלתם {formatPoints(ending.after.points - ending.before.points)} נקודות.</p>
               <div className="actions">
-                {next ? (
-                  <a className="button primary" href={`#/story/${next.subtopicId}`}>
-                    למשימה הבאה: {next.title}
-                  </a>
-                ) : (
-                  <a className="button primary" href="#/">
-                    לסיום הסיפור
-                  </a>
-                )}
-                {ending.stars === MAX_STARS - 1 && (
-                  <a className="button" href={`#/story/${subtopicId}/challenge`}>
-                    אתגר לכוכב שלישי
-                  </a>
-                )}
-                {ending.stars === 1 && (
-                  <button className="button" onClick={again}>
-                    שוב, לכוכב שני
-                  </button>
-                )}
+                {onward}
               </div>
             </>
           ) : (
@@ -178,6 +202,19 @@ function Play({ mission, challenge }: { mission: Mission; challenge: boolean }) 
           )
         }
       />
+      {ending && celebrating && (
+        <Celebration
+          title={ending.title}
+          grand={ending.chapterDone}
+          before={ending.before}
+          after={ending.after}
+          stars={{ before: ending.starsBefore, after: ending.stars, max: MAX_STARS }}
+          text={winText}
+          actions={onward}
+          closeLabel="לראות את הפתרון"
+          onClose={() => setCelebrating(false)}
+        />
+      )}
     </>
   )
 }
