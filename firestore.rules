@@ -6,8 +6,10 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
     function rolePath() { return /databases/$(database)/documents/roles/$(request.auth.uid); }
+    // המנהל הראשי של האתר. אותו מזהה מופיע ב־src/shared/owner.ts
+    function isOwner() { return signedIn() && request.auth.uid == 'dsNEizPqjicg4XM1rO87buVsMOH3'; }
     function isHead() {
-      return signedIn() && exists(rolePath()) && get(rolePath()).data.role == 'head';
+      return isOwner() || (signedIn() && exists(rolePath()) && get(rolePath()).data.role == 'head');
     }
     function managesClass(classId) {
       return signedIn() && classId != null && exists(rolePath())
@@ -19,7 +21,7 @@ service cloud.firestore {
     }
     function shortText(value, max) { return value is string && value.size() > 0 && value.size() <= max; }
 
-    // תפקידים. את המנהל הראשי הראשון מוסיפים ידנית במסך של Firebase.
+    // תפקידים נוספים, מלבד המנהל הראשי של האתר
     match /roles/{uid} {
       allow read: if isMe(uid) || isHead();
       allow create, update: if isHead() && uid != request.auth.uid
