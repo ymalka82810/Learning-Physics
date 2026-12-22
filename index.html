@@ -28,7 +28,7 @@
       #splash .t { stroke: #2f8f4e; } #splash .g { stroke: #2f8f4e; }
       #splash .c { stroke: var(--blue); stroke-dasharray: 3 7; stroke-width: 1.6; }
       #splash .d { fill: var(--blue); stroke: none; opacity: 0.55; }
-      #splash .f text { animation: splash-in 0.5s var(--d) backwards; }
+      #splash .f > * { animation: splash-in 0.5s var(--d) backwards; }
       #splash .p { stroke: var(--blue); stroke-dasharray: 1; animation: splash-draw 1.4s var(--d) backwards; }
       /* זריקה אמיתית: אופקית במהירות קבועה, אנכית בתאוצה קבועה, וחץ המהירות משתנה בקצב קבוע */
       #splash .x { animation: splash-x 2.6s linear infinite; }
@@ -50,7 +50,8 @@
       <svg viewBox="0 0 360 330" direction="ltr" aria-hidden="true">
         <g class="f">
           <text x="14" y="36" style="--d:0s">F = m·a</text>
-          <text x="188" y="30" style="--d:.5s">Δx = v₀t + ½at²</text>
+          <text x="296" y="30" text-anchor="end" style="--d:.5s">Δx = v₀t +</text>
+          <text x="318" y="19" text-anchor="middle" style="--d:.5s">at²</text><path d="M302 25h32" style="--d:.5s"/><text x="318" y="43" text-anchor="middle" style="--d:.5s">2</text>
           <text x="12" y="84" style="--d:.9s">E = m·c²</text>
           <text x="262" y="76" style="--d:1.3s">W = m·g</text>
         </g>

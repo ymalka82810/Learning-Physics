@@ -3,6 +3,25 @@ export type Part =
   | { kind: 'text'; text: string }
   | { kind: 'fraction'; top: Part[]; bottom: Part[] }
   | { kind: 'root'; inside: Part[] }
+  | Unit
+
+/** יחידה עם חלוקה, כמו מטר לשנייה. גם היא מוצגת כשבר, קטן יותר */
+export interface Unit {
+  kind: 'unit'
+  top: string
+  bottom: string
+}
+
+/** מפריד בין טקסט ליחידות שיש בהן חלוקה: "5 m/s" הוא "5 " ואחריו שבר של m ו־s. */
+export function splitUnits(text: string): (string | Unit)[] {
+  return text
+    .split(/(\bk?m\/(?:s²?|h))/)
+    .filter(Boolean)
+    .map((piece) => {
+      const [, top, bottom] = /^(k?m)\/(s²?|h)$/.exec(piece) ?? []
+      return top && bottom ? { kind: 'unit', top, bottom } : piece
+    })
+}
 
 /** מפרק לפי רווחים, אבל שומר ביטוי בסוגריים כיחידה אחת. */
 function words(math: string) {
@@ -32,7 +51,7 @@ export function parseFormula(math: string): Part[] {
       parts.push({ kind: 'fraction', top: parseFormula(inner(word)), bottom: parseFormula(inner(list[i + 2]!)) })
       i += 2
     } else if (word.startsWith('√(') && word.endsWith(')')) parts.push({ kind: 'root', inside: parseFormula(word.slice(2, -1)) })
-    else parts.push({ kind: 'text', text: word })
+    else parts.push(...splitUnits(word).map((piece): Part => (typeof piece === 'string' ? { kind: 'text', text: piece } : piece)))
   }
   return parts
 }

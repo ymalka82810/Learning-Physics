@@ -1,6 +1,7 @@
 import { items } from '../../content/items'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
+import { Formula } from '../questions/Formula'
 import { usePlayers, type Player } from './card'
 import './leaderboard.css'
 import { formatPoints, levelOf } from './rules'
@@ -8,7 +9,7 @@ import { formatPoints, levelOf } from './rules'
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
 
 /** הנוסחה שעל כל מקום בדוכן, מהראשון לשלישי */
-const FORMULAS = ['E=mc²', 'F=m·a', 'v=Δx/t']
+const FORMULAS = ['E=mc²', 'F=m·a', 'v = Δx / t']
 
 /**
  * לוח המובילים: שלושת הראשונים על דוכן, והשאר ברשימה. התמונה של כל אחד בתוך כדור בדולח,
@@ -46,7 +47,7 @@ export function Leaderboard({ classId }: { classId: string }) {
                   </>
                 )}
                 <i aria-hidden="true" dir="ltr">
-                  {formula}
+                  <Formula math={formula} />
                 </i>
               </div>
             </li>

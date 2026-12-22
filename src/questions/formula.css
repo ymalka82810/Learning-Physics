@@ -1,6 +1,8 @@
-.formula { direction: ltr; unicode-bidi: isolate; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 0.28em; }
+.formula { vertical-align: middle; direction: ltr; unicode-bidi: isolate; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 0.28em; }
 .formula .fraction { display: inline-grid; justify-items: center; line-height: 1.35; }
 .formula .fraction > :first-child { border-bottom: 1.5px solid currentColor; padding: 0 0.3em; justify-self: stretch; text-align: center; }
+.formula .unit { font-size: 0.74em; line-height: 1.2; }
+.formula .unit > :last-child { padding-top: 0.16em; }
 .formula .root { display: inline-flex; align-items: stretch; }
 .formula .root > svg { flex: none; width: 0.62em; margin: 0.8px 0; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6px; stroke-linejoin: round; }
 .formula .root path { vector-effect: non-scaling-stroke; }
