@@ -43,7 +43,7 @@ function SignedIn() {
 
   let page: ReactNode
   if (area === 'account') page = <AccountPage />
-  else if (needsClass) page = <JoinClassPage />
+  else if (needsClass) page = <JoinClassPage invite={area === 'join' ? first : undefined} />
   else if (area === 'story') page = <StoryPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
