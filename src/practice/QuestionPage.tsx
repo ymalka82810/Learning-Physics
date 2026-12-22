@@ -2,10 +2,12 @@ import { useRef, useState, type FormEvent } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { SceneView } from '../engine/SceneView'
+import { gameState, rewardBetween, type Reward } from '../game/rules'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, formatNumber, nextQuestion, parseAnswer } from '../questions/engine'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
+import { addResult } from './mastery'
 import { saveAnswer } from './save'
 
 export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wanted?: string }) {
@@ -56,6 +58,7 @@ function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Di
   const [hint, setHint] = useState(false)
   const [reporting, setReporting] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [reward, setReward] = useState<Reward | null>(null)
   // רק הניסיון הראשון נשמר ונספר לשליטה
   const recorded = useRef(false)
 
@@ -63,9 +66,12 @@ function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Di
     if (recorded.current) return
     recorded.current = true
     setSaveError(null)
+    const before = session.profile.progress
+    const progress = addResult(before[subtopic.id], { correct, difficulty: question.difficulty, hintUsed: hint })
+    if (correct) setReward(rewardBetween(gameState(before), gameState({ ...before, [subtopic.id]: progress })))
     saveAnswer({
       uid: session.user.uid,
-      profile: session.profile,
+      progress,
       subtopicId: subtopic.id,
       question,
       value,
@@ -95,6 +101,7 @@ function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Di
     setFeedback(null)
     setHint(false)
     setReporting(false)
+    setReward(null)
     recorded.current = false
     window.scrollTo(0, 0)
   }
@@ -129,6 +136,12 @@ function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Di
             נכון! התשובה היא {formatNumber(question.answer)} {question.unit}.
           </p>
         )}
+        {phase === 'solved' &&
+          (reward ? (
+            <RewardNote reward={reward} />
+          ) : (
+            <p className="muted">נקודות מקבלים על תשובה נכונה בניסיון הראשון.</p>
+          ))}
         {hint && !done && <p className="feedback hint">רמז: {question.hint}</p>}
         {saveError && <p className="feedback wrong">{saveError}</p>}
       </div>
@@ -177,6 +190,16 @@ function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Di
         />
       )}
     </article>
+  )
+}
+
+function RewardNote({ reward }: { reward: Reward }) {
+  return (
+    <a className="notice" href="#/class">
+      ניצחון! קיבלת {reward.points} נקודות.
+      {reward.level && ` עלית לרמה ${reward.level}.`}
+      {reward.items.map((i) => ` קיבלת חפץ חדש: ${i.name}.`)}
+    </a>
   )
 }
 

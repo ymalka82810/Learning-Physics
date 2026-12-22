@@ -37,6 +37,27 @@ service cloud.firestore {
       allow create, update: if isHead()
         && request.resource.data.keys().hasOnly(['name', 'createdAt'])
         && shortText(request.resource.data.name, 60);
+
+      // מה שהכיתה רואה על כל תלמיד: שם ונקודות תמיד, וסטטיסטיקות רק אם בחר להראות אותן
+      match /players/{uid} {
+        function validStats(stats) {
+          return stats is map
+            && stats.keys().hasOnly(['record', 'rate', 'streak', 'items'])
+            && (!('record' in stats) || (stats.record.keys().hasOnly(['wins', 'losses'])
+              && stats.record.wins is int && stats.record.losses is int))
+            && (!('rate' in stats) || (stats.rate is int && stats.rate >= 0 && stats.rate <= 100))
+            && (!('streak' in stats) || (stats.streak is int && stats.streak >= 0))
+            && (!('items' in stats) || (stats.items is list && stats.items.size() <= 100));
+        }
+        allow read: if isMe(uid) || isAdminOf(classId) || (signedIn() && myClass() == classId);
+        allow create, update: if isMe(uid) && myClass() == classId
+          && request.resource.data.keys().hasOnly(['name', 'points', 'stats'])
+          && request.resource.data.name == get(/databases/$(database)/documents/users/$(uid)).data.name
+          && request.resource.data.points is int
+          && request.resource.data.points >= 0 && request.resource.data.points <= 1000000
+          && validStats(request.resource.data.stats);
+        allow delete: if isMe(uid);
+      }
     }
 
     // אפשר לבדוק קוד מסוים, אבל רק מנהל יכול לראות את רשימת הקודים.

@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
+import type { Difficulty } from '../questions/types'
 
 /** null בתאריך פירושו שהשמירה עוד לא הגיעה לשרת */
 export type Time = Timestamp | null
@@ -10,6 +11,12 @@ export interface SubtopicProgress {
   correct: number
   /** עשר התשובות האחרונות, למשל "1101". האחרונה מימין. */
   recent: string
+  /** ניצחונות בלי רמז ועם רמז, לפי קושי. חסר אצל מי שתרגל לפני שהיו נקודות */
+  wins?: Partial<Record<Difficulty, number>>
+  hintedWins?: Partial<Record<Difficulty, number>>
+  /** רצף הניצחונות הנוכחי, והארוך ביותר עד היום */
+  streak?: number
+  bestStreak?: number
 }
 
 export interface Profile {
