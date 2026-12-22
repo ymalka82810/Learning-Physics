@@ -56,7 +56,7 @@ function road(stops: { x: number; y: number }[]) {
 
 /** מפת העולם: מתחילים למטה ומטפסים. מה שעברתם צבוע, ומה שלפניכם מחכה. */
 export function StoryMap() {
-  const { profile, role } = useSession()
+  const { profile } = useSession()
   const { progress } = profile
   const current = currentMission(progress)
   const here = useRef<HTMLLIElement>(null)
@@ -91,7 +91,7 @@ export function StoryMap() {
       <ol>
         {layout.stops.map(({ mission, index, x, y }) => (
           <li key={mission.templateId} ref={mission === current ? here : undefined} style={{ left: `${x}%`, bottom: y }}>
-            <Stop mission={mission} number={index + 1} stars={starsOf(progress, mission)} current={mission === current} open={role !== null || isOpen(progress, mission)} />
+            <Stop mission={mission} number={index + 1} stars={starsOf(progress, mission)} current={mission === current} open={isOpen(progress, mission)} />
           </li>
         ))}
       </ol>
