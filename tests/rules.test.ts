@@ -15,6 +15,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { OWNER_UID } from '../src/shared/owner'
 
 let env: RulesTestEnvironment
 const email = (uid: string) => `${uid}@example.com`
@@ -162,6 +163,19 @@ describe('תפקידים וכיתות', () => {
   it('אחרים לא פותחים כיתה', async () => {
     for (const uid of ['dana', 'teacher'])
       await assertFails(setDoc(doc(as(uid), 'classes/c'), { name: 'כיתה ג', createdAt: serverTimestamp() }))
+  })
+})
+
+describe('המנהל הראשי של האתר', () => {
+  it('מנהל גם בלי מסמך תפקיד: רואה תלמידים, פותח כיתה ורואה פניות', async () => {
+    const db = as(OWNER_UID)
+    await assertSucceeds(setDoc(doc(db, `users/${OWNER_UID}`), profile(OWNER_UID)))
+    await assertSucceeds(getDocs(collection(db, 'users')))
+    await assertSucceeds(getDocs(collection(db, 'inquiries')))
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'classes/c'), { name: 'כיתה ג', createdAt: serverTimestamp() })
+    batch.set(doc(db, 'classCodes/CODECCCC'), { classId: 'c', className: 'כיתה ג' })
+    await assertSucceeds(batch.commit())
   })
 })
 

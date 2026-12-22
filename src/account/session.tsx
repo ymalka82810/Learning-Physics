@@ -9,6 +9,7 @@ import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'fir
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { auth, db, LOCAL } from '../shared/firebase'
 import { errorText } from '../shared/errors'
+import { OWNER_UID } from '../shared/owner'
 import type { Profile, Role } from '../shared/types'
 
 export interface Session {
@@ -18,6 +19,8 @@ export interface Session {
 }
 
 type State = { status: 'loading' } | { status: 'out' } | { status: 'error'; message: string } | ({ status: 'in' } & Session)
+
+const OWNER_ROLE: Role = { role: 'head' }
 
 const SessionContext = createContext<State>({ status: 'loading' })
 
@@ -107,7 +110,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   let state: State = { status: 'loading' }
   if (error) state = { status: 'error', message: error }
   else if (user === null) state = { status: 'out' }
-  else if (user && profile && role !== undefined) state = { status: 'in', user, profile, role }
+  else if (user && profile && role !== undefined) state = { status: 'in', user, profile, role: user.uid === OWNER_UID ? OWNER_ROLE : role }
 
   return <SessionContext value={state}>{children}</SessionContext>
 }
