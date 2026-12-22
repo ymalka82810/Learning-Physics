@@ -1,11 +1,11 @@
 import { formatNumber as f } from '../questions/engine'
 import { written } from '../shared/notation'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene } from './scene'
-import { CAR_LENGTH, drawCar, drawPerson, drawSled, drawTruck, TRUCK_LENGTH } from './vehicles'
+import { CAR_LENGTH, drawCar, drawPerson, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH } from './vehicles'
 
 /** תנועה לאורך קו ישר. כמה מהתנועה רואים לפני שעונים נקבע ב־reveal. */
 export function moveScene(input: {
-  who: 'car' | 'truck' | 'person' | 'sled'
+  who: 'car' | 'truck' | 'person' | 'sled' | 'train'
   label: string
   duration: number
   meters: number
@@ -13,14 +13,17 @@ export function moveScene(input: {
   /** בלי speed לא מוצגת מהירות, למשל כשהיא התשובה */
   speed?: (t: number) => number
   reveal?: number
+  /** היחידות בסרגל, בתווית המהירות ובשעון, כשאינן מטרים ושניות */
+  units?: { distance: string; speed: string; time: string }
 }): Scene {
-  const { who, duration, meters, position, speed, reveal = 0.4 } = input
-  const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, person: 16, sled: 34 }[who]
+  const { who, duration, meters, position, speed, units, reveal = 0.4 } = input
+  const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, person: 16, sled: 34, train: TRAIN_LENGTH }[who]
   const fastest = speed ? Math.max(speed(0), speed(duration / 2), speed(duration)) : 0
   return {
     duration,
     revealUntil: duration * reveal,
     label: input.label,
+    timeUnit: units?.time,
     draw(c, { w, h, t, skins }) {
       const ground = h - 46
       const margin = length + 8
@@ -30,14 +33,15 @@ export function moveScene(input: {
       if (who === 'car') drawCar(c, { x, ground, skins })
       if (who === 'truck') drawTruck(c, { x, ground, skins })
       if (who === 'sled') drawSled(c, { x, ground, skins })
+      if (who === 'train') drawTrain(c, { x, rail: ground, facing: 'right', variant: 'red', skins })
       if (who === 'person') drawPerson(c, { x, ground, stride: position(t) === position(t + 0.01) ? 0 : (t / duration) * 60 })
       if (speed) {
         const now = Math.max(0, speed(t))
         const from = Math.min(x - length / 2, w - 90)
         arrow(c, from, ground - 58, from + (54 * now) / fastest, ground - 58, BLUE)
-        label(c, `${f(now, 1)} m/s`, from + 20, ground - 70, BLUE)
+        label(c, `${f(now, 1)} ${units?.speed ?? 'm/s'}`, from + 20, ground - 70, BLUE)
       }
-      ruler(c, { x0: margin, pxPerMeter: scale, meters, y: ground + 6 })
+      ruler(c, { x0: margin, pxPerMeter: scale, meters, y: ground + 6, unit: units?.distance })
     },
   }
 }
@@ -207,3 +211,84 @@ export function forcesScene(input: {
   }
 }
 
+
+/** מבט מלמעלה על שני קטעים או שני כוחות בניצב. האלכסון, שהוא התשובה, מופיע רק אחרי שעונים. */
+export function planScene(input: {
+  label: string
+  /** מסלול: הקטעים בזה אחר זה. כוחות: שניהם יוצאים מאותה נקודה */
+  kind: 'path' | 'forces'
+  east: number
+  north: number
+  unit: string
+  result: number
+}): Scene {
+  const { kind, east, north, unit, result } = input
+  return {
+    duration: 3,
+    revealUntil: 2,
+    label: input.label,
+    draw(c, { w, h, t }) {
+      c.fillStyle = kind === 'path' ? '#dcefd2' : '#bfe3f5'
+      c.fillRect(0, 0, w, h)
+      const scale = Math.min((w - 130) / east, (h - 80) / north)
+      const x0 = (w - east * scale) / 2
+      const y0 = h - 40
+      const [x1, y1] = [x0 + east * scale, y0 - north * scale]
+      const first = Math.min(1, t)
+      const second = Math.min(1, Math.max(0, t - 1))
+      arrow(c, x0, y0, x0 + (x1 - x0) * first, y0, BLUE)
+      const from = kind === 'path' ? x1 : x0
+      arrow(c, from, y0, from, y0 - (y0 - y1) * second, BLUE)
+      if (first === 1) label(c, `${f(east)} ${unit}`, (x0 + x1) / 2, y0 + 22, BLUE)
+      if (second === 1) label(c, `${f(north)} ${unit}`, from + (kind === 'path' ? 8 : -8), (y0 + y1) / 2, BLUE, kind === 'path' ? 'left' : 'right')
+      if (t > 2) {
+        const grown = Math.min(1, t - 2)
+        arrow(c, x0, y0, x0 + (x1 - x0) * grown, y0 - (y0 - y1) * grown, RED)
+        if (grown === 1) label(c, `${f(result)} ${unit}`, (x0 + x1) / 2 - 8, (y0 + y1) / 2 - 10, RED, 'right')
+      }
+      c.fillStyle = INK
+      c.beginPath()
+      c.arc(x0, y0, 6, 0, Math.PI * 2)
+      c.fill()
+    },
+  }
+}
+
+/** חללית בחלל הריק: המנוע פועל ואז נכבה. בלי סרגל, כי המרחק הוא התשובה. */
+export function spaceScene(input: { label: string; a: number; thrust: number; coast: number }): Scene {
+  const { a, thrust, coast } = input
+  const duration = thrust + coast
+  const position = (t: number) => (t <= thrust ? (a * t * t) / 2 : (a * thrust * thrust) / 2 + a * thrust * (t - thrust))
+  return {
+    duration,
+    revealUntil: thrust + coast * 0.3,
+    label: input.label,
+    draw(c, { w, h, t }) {
+      c.fillStyle = '#10233d'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#fff'
+      for (let i = 0; i < 40; i++) c.fillRect((i * 97) % w, (i * 53) % h, i % 5 ? 1.5 : 2.5, i % 5 ? 1.5 : 2.5)
+      const x = 60 + (position(t) / position(duration)) * (w - 90)
+      const y = h / 2
+      const on = t < thrust
+      if (on) {
+        c.fillStyle = '#ff9a2e'
+        c.beginPath()
+        c.moveTo(x - 44, y - 8)
+        c.lineTo(x - 62 - (Math.floor(t * 20) % 2) * 8, y)
+        c.lineTo(x - 44, y + 8)
+        c.fill()
+      }
+      c.fillStyle = '#e9eef1'
+      c.beginPath()
+      c.moveTo(x, y)
+      c.quadraticCurveTo(x - 14, y - 14, x - 44, y - 11)
+      c.lineTo(x - 44, y + 11)
+      c.quadraticCurveTo(x - 14, y + 14, x, y)
+      c.fill()
+      c.fillStyle = RED
+      c.fillRect(x - 46, y - 18, 10, 36)
+      label(c, on ? `המנוע פועל: ${f(a)} m/s²` : 'המנוע כבוי', w / 2, h - 18)
+    },
+  }
+}

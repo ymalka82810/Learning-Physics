@@ -13,7 +13,7 @@ export function SceneView({ scene, revealed, skins }: { scene: Scene; revealed: 
   const end = revealed ? scene.duration : scene.revealUntil
 
   // עד עשר שניות השעון אמיתי. אירוע ארוך יותר מואץ לכשש שניות, וכתוב פי כמה
-  const rate = (scene.duration <= 10 ? 1 : scene.duration / 6) * (slow ? 0.25 : 1)
+  const rate = (scene.timeUnit === undefined && scene.duration <= 10 ? 1 : scene.duration / 6) * (slow ? 0.25 : 1)
 
   const paint = useRef(() => {})
   paint.current = () => {
@@ -101,12 +101,12 @@ export function SceneView({ scene, revealed, skins }: { scene: Scene; revealed: 
           value={shown}
           onChange={(e) => seek(Number(e.target.value))}
         />
-        <output>{shown.toFixed(1)} שנ׳</output>
+        <output>{shown.toFixed(1)} {scene.timeUnit ?? 'שנ׳'}</output>
         <button className="button small" aria-pressed={slow} onClick={() => setSlow(!slow)}>
           לאט
         </button>
       </figcaption>
-      {rate > 1 && <p className="muted">הסרטון מואץ פי {formatNumber(rate, 1)}, כדי שלא תחכו.</p>}
+      {rate > 1 && !scene.timeUnit && <p className="muted">הסרטון מואץ פי {formatNumber(rate, 1)}, כדי שלא תחכו.</p>}
       {!revealed && scene.revealUntil < scene.duration && <p className="muted">האנימציה נעצרת לפני הסוף. אחרי שעונים רואים את כולה.</p>}
     </figure>
   )

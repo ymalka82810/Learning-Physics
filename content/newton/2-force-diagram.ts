@@ -171,6 +171,21 @@ export const forceDiagram: Subtopic = {
         { value: weight(n.mass) - n.down + n.up, explain: 'התבלבלו הכיוונים. ההישענות מכבידה על הרצפה, והחבל מקל עליה.' },
         { value: weight(n.mass) + n.down + n.up, explain: 'החבל מושך למעלה, ולכן הוא מקטין את הנורמל.' },
       ],
+      scene: (n) =>
+        forcesScene({
+          label: 'ארגז שנלחץ למטה ונמשך למעלה',
+          bodies: [
+            {
+              text: 'ארגז',
+              forces: [
+                { to: 'down', size: n.mass * 10, text: 'mg', shift: -12 },
+                { to: 'down', size: n.down, text: `${n.down} N`, shift: 12 },
+                { to: 'up', size: n.up, text: `${n.up} N`, shift: -12 },
+                { to: 'up', size: n.mass * 10 + n.down - n.up, text: 'N', shift: 12, late: true },
+              ],
+            },
+          ],
+        }),
     }),
   ],
 }

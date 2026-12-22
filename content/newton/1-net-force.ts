@@ -1,4 +1,5 @@
-import { forcesScene } from '../../src/engine/scenes'
+import { BLUE } from '../../src/engine/scene'
+import { forcesScene, planScene } from '../../src/engine/scenes'
 import { formatNumber as f } from '../../src/questions/engine'
 import { int, pick } from '../../src/questions/random'
 import { explorer, template, type Subtopic } from '../../src/questions/types'
@@ -91,6 +92,19 @@ export const netForce: Subtopic = {
         { value: n.a + n.b + n.left, explain: 'החול מתנגד לתנועה, ולכן את הכוח שלו מחסרים.' },
         { value: n.a + n.b, explain: 'שכחת את ההתנגדות של החול.' },
       ],
+      scene: (n) =>
+        forcesScene({
+          label: 'רכב בחול: שני דוחפים קדימה, והחול מתנגד',
+          bodies: [
+            {
+              text: 'רכב',
+              forces: [
+                { to: 'right', size: n.a + n.b, text: `${n.a} + ${n.b} N`, color: BLUE },
+                { to: 'left', size: n.left, text: `${n.left} N` },
+              ],
+            },
+          ],
+        }),
     }),
     template<Corner>({
       id: 'newton-1-corner',
@@ -113,6 +127,8 @@ export const netForce: Subtopic = {
         { value: n.x + n.y, explain: 'מחברים ישירות רק כשהכוחות באותו כיוון. כאן יש ביניהם זווית ישרה.' },
         { value: Math.abs(n.x - n.y), explain: 'מחסרים רק כשהכוחות מנוגדים. כאן יש ביניהם זווית ישרה.' },
       ],
+      scene: (n) =>
+        planScene({ label: 'אסדה נמשכת מזרחה וצפונה, מבט מלמעלה', kind: 'forces', east: n.x, north: n.y, unit: 'N', result: Math.hypot(n.x, n.y) }),
     }),
   ],
 }

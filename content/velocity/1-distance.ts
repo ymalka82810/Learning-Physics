@@ -1,4 +1,4 @@
-import { moveScene } from '../../src/engine/scenes'
+import { moveScene, planScene } from '../../src/engine/scenes'
 import { displacementAtRightAngle } from '../../src/physics/kinematics'
 import { formatNumber as f } from '../../src/questions/engine'
 import { int, pick, type Rng } from '../../src/questions/random'
@@ -108,6 +108,8 @@ export const distance: Subtopic = {
         { value: n.east + n.north, explain: 'זו הדרך שהוא נסע. ההעתק הוא הקו הישר מההתחלה לסוף, והוא קצר יותר.' },
         { value: Math.abs(n.east - n.north), explain: 'מחסרים רק כשחוזרים באותו קו. כאן הוא פנה, ולכן משתמשים במשפט פיתגורס.' },
       ],
+      scene: (n) =>
+        planScene({ label: 'מסלול מלמעלה: מזרחה ואז צפונה', kind: 'path', east: n.east, north: n.north, unit: 'm', result: displacementAtRightAngle(n.east, n.north) }),
     }),
   ],
 }

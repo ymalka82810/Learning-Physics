@@ -103,6 +103,15 @@ export const average: Subtopic = {
       mistakes: (n) => [
         { value: (n.v1 + n.v2) / 2, explain: 'זה הממוצע של שתי המהירויות. הוא נכון רק כשנוסעים בכל מהירות אותו זמן.' },
       ],
+      scene: (n) =>
+        moveScene({
+          who: 'truck',
+          label: 'אוטובוס נוסע מהר בכביש ולאט בעיר',
+          duration: n.t1 + n.t2,
+          meters: n.v1 * n.t1 + n.v2 * n.t2,
+          position: (t) => n.v1 * Math.min(t, n.t1) + n.v2 * Math.max(0, t - n.t1),
+          speed: (t) => (t < n.t1 ? n.v1 : n.v2),
+        }),
     }),
     template<Halves>({
       id: 'velocity-2-halves',
@@ -130,6 +139,18 @@ export const average: Subtopic = {
           explain: 'זה הממוצע הרגיל. בחלק האיטי המשאית בילתה יותר זמן, ולכן הממוצע האמיתי נמוך יותר.',
         },
       ],
+      scene: (n) => {
+        const slowFrom = n.half / n.v1
+        return moveScene({
+          who: 'truck',
+          label: 'משאית נוסעת חצי דרך מהר וחצי דרך בפקק',
+          duration: slowFrom + n.half / n.v2,
+          meters: 2 * n.half,
+          position: (t) => (t <= slowFrom ? n.v1 * t : n.half + n.v2 * (t - slowFrom)),
+          speed: (t) => (t < slowFrom ? n.v1 : n.v2),
+          units: { distance: 'km', speed: 'km/h', time: 'שעות' },
+        })
+      },
     }),
   ],
 }

@@ -1,3 +1,4 @@
+import { BLUE } from '../../src/engine/scene'
 import { forcesScene, moveScene } from '../../src/engine/scenes'
 import { acceleration, frictionForce, G, weight } from '../../src/physics/dynamics'
 import { brakingDistance, distanceWithAcceleration } from '../../src/physics/kinematics'
@@ -65,6 +66,19 @@ export const friction: Subtopic = {
         { value: n.mu * n.mass, explain: 'כפלת במסה. הנורמל הוא כוח, וצריך לכפול גם ב־10.' },
         { value: weight(n.mass), explain: 'זה הנורמל. נשאר לכפול במקדם החיכוך.' },
       ],
+      scene: () =>
+        forcesScene({
+          label: 'ארון נדחף על הרצפה, והחיכוך מתנגד',
+          bodies: [
+            {
+              text: 'ארון',
+              forces: [
+                { to: 'right', size: 1.3, text: 'F', color: BLUE },
+                { to: 'left', size: 1, text: 'f' },
+              ],
+            },
+          ],
+        }),
     }),
     template<Pull>({
       id: 'newton-8-acceleration',

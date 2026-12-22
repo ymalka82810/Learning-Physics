@@ -101,6 +101,19 @@ export const acceleration: Subtopic = {
         { value: n.a1 * n.t1 + n.a2 * n.t2, explain: 'בבלימה המהירות קטנה, ולכן מחסרים.' },
         { value: n.a1 * n.t1, explain: 'זו המהירות לפני הבלימה. נשאר עוד שלב אחד.' },
       ],
+      scene: (n) => {
+        const top = n.a1 * n.t1
+        const first = (n.a1 * n.t1 ** 2) / 2
+        const braking = (t: number) => first + top * t - (n.a2 * t ** 2) / 2
+        return moveScene({
+          who: 'train',
+          label: 'רכבת קלה מאיצה מהתחנה ואז בולמת',
+          duration: n.t1 + n.t2,
+          meters: braking(n.t2),
+          position: (t) => (t <= n.t1 ? (n.a1 * t ** 2) / 2 : braking(t - n.t1)),
+          reveal: 0.7,
+        })
+      },
     }),
   ],
 }
