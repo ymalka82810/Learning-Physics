@@ -54,7 +54,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['name', 'points', 'stats'])
           && request.resource.data.name == get(/databases/$(database)/documents/users/$(uid)).data.name
           && request.resource.data.points is int
-          && request.resource.data.points >= 0 && request.resource.data.points <= 1000000
+          && request.resource.data.points >= 0 && request.resource.data.points <= 1000000000
           && validStats(request.resource.data.stats);
         allow delete: if isMe(uid);
       }

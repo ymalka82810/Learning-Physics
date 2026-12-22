@@ -3,7 +3,7 @@ import { items } from '../../content/items'
 import { useClassName } from '../account/classes'
 import { useSession } from '../account/session'
 import { STAT_KEYS, usePlayers, type MyCard, type Player, type StatKey } from './card'
-import { gameState, levelOf, WINS_FOR_ITEM, type GameState } from './rules'
+import { formatPoints, gameState, ITEM_POINTS, levelOf, WINS_FOR_ITEM, type GameState } from './rules'
 
 const STAT_NAMES: Record<StatKey, string> = {
   record: 'ניצחונות והפסדים',
@@ -33,13 +33,13 @@ export function LevelCard({ game }: { game: GameState }) {
     <div className="card">
       <div className="row">
         <strong>רמה {game.level}</strong>
-        <strong>{game.points} נקודות</strong>
+        <strong>{formatPoints(game.points)} נקודות</strong>
       </div>
       <span className="meter">
         <i style={{ width: `${(game.intoLevel / game.levelSize) * 100}%` }} />
       </span>
       <small>
-        עוד {game.levelSize - game.intoLevel} נקודות לרמה {game.level + 1}
+        עוד {formatPoints(game.levelSize - game.intoLevel)} נקודות לרמה {game.level + 1}
       </small>
     </div>
   )
@@ -71,7 +71,7 @@ function Classmates() {
                 <SharedStats player={p} />
               </span>
               <span>
-                <strong>{p.points} נקודות</strong>
+                <strong>{formatPoints(p.points)} נקודות</strong>
                 <small>רמה {levelOf(p.points)}</small>
               </span>
             </li>
@@ -153,6 +153,7 @@ function MyItems({ game }: { game: GameState }) {
               <span>
                 <strong>{item.name}</strong>
                 <small>{item.power}</small>
+                <small>מוסיף {formatPoints(ITEM_POINTS)} נקודות</small>
               </span>
               {owned ? (
                 <span className="tag" data-status="answered">

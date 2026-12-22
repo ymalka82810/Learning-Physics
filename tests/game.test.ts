@@ -12,23 +12,23 @@ const play = (...results: Result[]) =>
 
 describe('נקודות', () => {
   it('לפי קושי, וחצי אחרי רמז', () => {
-    expect(gameState({ a: play(win('easy'), win('medium'), win('hard'), win('challenge')) }).points).toBe(115)
-    expect(gameState({ a: play(win('medium', true)) }).points).toBe(10)
+    expect(gameState({ a: play(win('easy'), win('medium'), win('hard'), win('challenge')) }).points).toBe(18500)
+    expect(gameState({ a: play(win('medium', true)) }).points).toBe(1250)
   })
   it('הפסד לא מוריד נקודות', () => {
-    expect(gameState({ a: play(win('medium'), loss, loss) }).points).toBe(20)
+    expect(gameState({ a: play(win('medium'), loss, loss) }).points).toBe(2500)
   })
   it('תשובות נכונות מלפני שהיו נקודות נחשבות קלות', () => {
     const old = { answered: 4, correct: 3, recent: '1101' }
-    expect(gameState({ a: old }).points).toBe(30)
-    expect(gameState({ a: addResult(old, win('hard')) }).points).toBe(65)
+    expect(gameState({ a: old }).points).toBe(3000)
+    expect(gameState({ a: addResult(old, win('hard')) }).points).toBe(8000)
   })
 })
 
 describe('רמות', () => {
-  it('מתחילות ב־0, 100, 300, 600 ו־1000', () => {
-    expect([1, 2, 3, 4, 5].map(levelStart)).toEqual([0, 100, 300, 600, 1000])
-    expect([0, 99, 100, 299, 300, 1000].map(levelOf)).toEqual([1, 1, 2, 2, 3, 5])
+  it('מתחילות ב־0, 5,000, 15,000, 30,000 ו־50,000', () => {
+    expect([1, 2, 3, 4, 5].map(levelStart)).toEqual([0, 5000, 15000, 30000, 50000])
+    expect([0, 4999, 5000, 14999, 15000, 50000].map(levelOf)).toEqual([1, 1, 2, 2, 3, 5])
   })
 })
 
@@ -48,8 +48,8 @@ describe('חפצים', () => {
     const five = addResult(four, win('medium'))
     const states = [four, five, addResult(five, win('medium'))].map((p) => gameState({ 'velocity-4': p }))
     expect(states[0]!.items).toEqual([])
-    expect(rewardBetween(states[0]!, states[1]!)).toMatchObject({ points: 20, level: 2, items: [{ id: 'rider' }] })
-    expect(rewardBetween(states[1]!, states[2]!)).toEqual({ points: 20, level: null, items: [] })
+    expect(rewardBetween(states[0]!, states[1]!)).toMatchObject({ points: 12500, level: 3, items: [{ id: 'rider' }] })
+    expect(rewardBetween(states[1]!, states[2]!)).toEqual({ points: 2500, level: null, items: [] })
   })
   it('לכל חפץ מזהה משלו ותת נושא שיש בו שאלות, או נושא עתידי', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length)

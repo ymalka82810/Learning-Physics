@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { SceneView } from '../engine/SceneView'
-import { gameState, rewardBetween, type Reward } from '../game/rules'
+import { formatPoints, gameState, rewardBetween, type Reward } from '../game/rules'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, formatNumber, nextQuestion, parseAnswer } from '../questions/engine'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
@@ -196,7 +196,7 @@ function Practice({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Di
 function RewardNote({ reward }: { reward: Reward }) {
   return (
     <a className="notice" href="#/class">
-      ניצחון! קיבלת {reward.points} נקודות.
+      ניצחון! קיבלת {formatPoints(reward.points)} נקודות.
       {reward.level && ` עלית לרמה ${reward.level}.`}
       {reward.items.map((i) => ` קיבלת חפץ חדש: ${i.name}.`)}
     </a>

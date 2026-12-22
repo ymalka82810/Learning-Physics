@@ -8,7 +8,7 @@ import type { SubtopicProgress } from '../shared/types'
  */
 
 /** נקודות על ניצחון, כלומר תשובה נכונה בניסיון הראשון */
-export const WIN_POINTS: Record<Difficulty, number> = { easy: 10, medium: 20, hard: 35, challenge: 50 }
+export const WIN_POINTS: Record<Difficulty, number> = { easy: 1000, medium: 2500, hard: 5000, challenge: 10000 }
 
 /** החלק מהנקודות שמקבלים כשמנצחים אחרי רמז */
 export const HINT_FACTOR = 0.5
@@ -16,8 +16,11 @@ export const HINT_FACTOR = 0.5
 /** כמה ניצחונות בתת נושא נותנים את החפץ שלו */
 export const WINS_FOR_ITEM = 5
 
-/** מכמה נקודות מתחילה רמה: 0, 100, 300, 600, 1000 וכן הלאה. כל רמה דורשת 100 נקודות יותר מקודמתה. */
-export const levelStart = (level: number) => 50 * level * (level - 1)
+/** נקודות שכל חפץ מוסיף, בנוסף לנקודות על הניצחונות */
+export const ITEM_POINTS = 10000
+
+/** מכמה נקודות מתחילה רמה: 0, 5,000, 15,000, 30,000, 50,000 וכן הלאה. כל רמה דורשת 5,000 נקודות יותר מקודמתה. */
+export const levelStart = (level: number) => 2500 * level * (level - 1)
 
 export function levelOf(points: number) {
   let level = 1
@@ -42,6 +45,9 @@ function subtopicPoints(progress: SubtopicProgress) {
   return points + (progress.correct - counted) * WIN_POINTS.easy
 }
 
+/** 12500 מוצג כ־12,500 */
+export const formatPoints = (points: number) => points.toLocaleString('en-US')
+
 export interface GameState {
   points: number
   level: number
@@ -63,7 +69,8 @@ export function gameState(progress: Record<string, SubtopicProgress>): GameState
   const all = Object.values(progress)
   const answered = all.reduce((sum, p) => sum + p.answered, 0)
   const wins = all.reduce((sum, p) => sum + p.correct, 0)
-  const points = all.reduce((sum, p) => sum + subtopicPoints(p), 0)
+  const owned = items.filter((i) => i.subtopicId && (progress[i.subtopicId]?.correct ?? 0) >= WINS_FOR_ITEM)
+  const points = all.reduce((sum, p) => sum + subtopicPoints(p), 0) + owned.length * ITEM_POINTS
   const level = levelOf(points)
   return {
     points,
@@ -74,7 +81,7 @@ export function gameState(progress: Record<string, SubtopicProgress>): GameState
     losses: answered - wins,
     rate: answered ? Math.round((wins / answered) * 100) : null,
     streak: Math.max(0, ...all.map((p) => p.bestStreak ?? 0)),
-    items: items.filter((i) => i.subtopicId && (progress[i.subtopicId]?.correct ?? 0) >= WINS_FOR_ITEM),
+    items: owned,
   }
 }
 
