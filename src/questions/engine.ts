@@ -9,15 +9,15 @@ export function buildQuestion(source: Template, seed: number): Question {
     seed,
     difficulty: source.difficulty,
     numbers: n,
-    text: source.text(n),
+    text: groupDigits(source.text(n)),
     unit: source.unit,
     answer,
-    hint: source.hint(n),
-    solution: source.solution(n),
+    hint: groupDigits(source.hint(n)),
+    solution: source.solution(n).map((step) => ({ text: groupDigits(step.text), math: step.math && groupDigits(step.math) })),
     // במספרים מסוימים טעות יכולה לתת במקרה את התשובה הנכונה, ואז אין מה להסביר. שתי טעויות עם אותה תוצאה מקבלות את ההסבר הראשון
-    mistakes: (source.mistakes?.(n) ?? []).filter(
-      (m, i, all) => !isClose(m.value, answer) && !all.slice(0, i).some((earlier) => isClose(m.value, earlier.value)),
-    ),
+    mistakes: (source.mistakes?.(n) ?? [])
+      .filter((m, i, all) => !isClose(m.value, answer) && !all.slice(0, i).some((earlier) => isClose(m.value, earlier.value)))
+      .map((m) => ({ ...m, explain: groupDigits(m.explain) })),
     scene: source.scene?.(n),
   }
 }
@@ -42,9 +42,10 @@ export function isClose(value: number, expected: number) {
   return Math.abs(value - expected) <= Math.max(Math.abs(expected) * 0.01, 1e-9)
 }
 
-/** קורא מספר כמו שמקלידים בטלפון: פסיק או נקודה, ומינוס מכל סוג. */
+/** קורא מספר כמו שמקלידים בטלפון: פסיק או נקודה, פסיקי אלפים, ומינוס מכל סוג. */
 export function parseAnswer(raw: string): number | null {
-  const text = raw.trim().replace(/[−–־]/g, '-').replace(',', '.')
+  let text = raw.trim().replace(/[−–־]/g, '-')
+  text = /^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(text) ? text.replaceAll(',', '') : text.replace(',', '.')
   if (!/^-?(\d+\.?\d*|\.\d+)$/.test(text)) return null
   return Number(text)
 }
@@ -60,7 +61,11 @@ export function checkAnswer(question: Question, value: number): Verdict {
 /** "שנייה אחת" או "3 שניות", לתוך משפט */
 export const seconds = (n: number) => (n === 1 ? 'שנייה אחת' : `${formatNumber(n)} שניות`)
 
+/** פסיק אחרי כל שלוש ספרות, בכל מספר שבטקסט: 5400 הופך ל־5,400. ספרות שאחרי הנקודה לא משתנות. */
+export const groupDigits = (text: string) =>
+  text.replace(/(?<![\d.,])\d{4,}/g, (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ','))
+
 export function formatNumber(value: number, digits = 2) {
   const rounded = Number(value.toFixed(digits))
-  return (Object.is(rounded, -0) ? 0 : rounded).toString().replace('-', '−')
+  return groupDigits((Object.is(rounded, -0) ? 0 : rounded).toString().replace('-', '−'))
 }

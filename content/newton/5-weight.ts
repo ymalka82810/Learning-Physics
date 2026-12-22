@@ -53,7 +53,7 @@ export const weightAndNormal: Subtopic = {
       },
       result: { name: 'מה שיראו המאזניים', unit: 'ניוטון', value: (n) => normalInElevator(n.m, n.a) },
       math: (n) =>
-        `N = ${n.m} · (10 ${n.a < 0 ? '−' : '+'} ${Math.abs(n.a)}) = ${normalInElevator(n.m, n.a)} N`,
+        `N = ${n.m} · (10 ${n.a < 0 ? '−' : '+'} ${Math.abs(n.a)}) = ${f(normalInElevator(n.m, n.a))} N`,
     }),
   },
   templates: [

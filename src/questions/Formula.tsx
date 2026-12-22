@@ -1,10 +1,11 @@
 import './formula.css'
 import { written } from '../shared/notation'
+import { groupDigits } from './engine'
 import { parseFormula, splitUnits, type Part, type Unit } from './formulaParts'
 
 /** מציג נוסחה בסימונים שהמשתמש בחר בהגדרות. */
 export function Formula({ math }: { math: string }) {
-  const own = written(math)
+  const own = groupDigits(written(math))
   return (
     <span className="formula" role="math" aria-label={own}>
       <Parts parts={parseFormula(own)} />

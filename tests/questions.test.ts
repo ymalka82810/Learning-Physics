@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { topics } from '../content/topics'
 import { parseFormula, splitUnits, type Part } from '../src/questions/formulaParts'
-import { buildQuestion, checkAnswer, formatNumber, nextQuestion, parseAnswer } from '../src/questions/engine'
+import { buildQuestion, checkAnswer, formatNumber, groupDigits, nextQuestion, parseAnswer } from '../src/questions/engine'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = topics.flatMap((t) => t.subtopics).flatMap((s) => s.templates)
@@ -45,8 +45,31 @@ describe('קריאת תשובות', () => {
     ['-3', -3],
     ['−3', -3],
     ['.5', 0.5],
+    ['5,400', 5400],
+    ['-1,234,567.8', -1234567.8],
+    ['0,125', 0.125],
   ])('%s', (raw, value) => expect(parseAnswer(raw)).toBe(value))
   it.each(['', 'abc', '1.2.3', '5 מטר', '-'])('לא מספר: "%s"', (raw) => expect(parseAnswer(raw)).toBeNull())
+})
+
+describe('פסיקים במספרים', () => {
+  it.each([
+    ['400', '400'],
+    ['5400', '5,400'],
+    ['-1234567.8912', '-1,234,567.8912'],
+    ['0.12345', '0.12345'],
+    ['F = 21000 N', 'F = 21,000 N'],
+    ['5,400', '5,400'],
+  ])('%s', (text, shown) => expect(groupDigits(text)).toBe(shown))
+  it('בתשובה ובכל טקסט של שאלה', () => {
+    expect(formatNumber(-36000.5)).toBe('−36,000.5')
+    for (const t of templates)
+      for (let seed = 0; seed < 100; seed++) {
+        const q = buildQuestion(t, seed)
+        const all = [q.text, q.hint, ...q.solution.flatMap((s) => [s.text, s.math ?? '']), ...q.mistakes.map((m) => m.explain)]
+        expect(all.join(' ')).not.toMatch(/\d{4}/)
+      }
+  })
 })
 
 describe('שאלה הבאה', () => {

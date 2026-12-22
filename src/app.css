@@ -218,7 +218,7 @@ a.row:hover { background: color-mix(in srgb, var(--main) 7%, transparent); }
 .scene output { flex: none; min-width: 3.6em; font-variant-numeric: tabular-nums; }
 .scene p { margin: 4px 0 0; }
 .answer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
-.answer input { width: 104px; font-size: 1.2rem; }
+.answer input { width: 124px; font-size: 1.2rem; }
 form > label[for='answer'] { margin-bottom: 6px; }
 .feedback { padding: 12px 16px; border-radius: 12px; }
 .feedback.wrong { background: var(--wrong-bg); color: var(--wrong); }
