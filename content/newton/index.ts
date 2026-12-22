@@ -20,8 +20,8 @@ export const newton: Topic = {
     secondLaw,
     weightAndNormal,
     thirdLaw,
-    connectedBodies,
     friction,
     inclinedPlane,
+    connectedBodies,
   ],
 }

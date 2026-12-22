@@ -19,18 +19,29 @@ export function starsOf(progress: Progress, { subtopicId, templateId }: Mission)
   return Math.max(saved?.stages?.[templateId] ?? 0, saved?.stars ?? 0)
 }
 
+/** תת נושאים שנוספו למפה אחרי שאנשים כבר התקדמו בה */
+const ADDED = new Set(['units-1', 'fall-1', 'fall-2', 'fall-3'])
+
+/** שלב שנוסף מאחורי מי שכבר עבר אותו: הוא פתוח, אבל לא חוסם. עובר אותו מי שיש לו תפוח בשלב ותיק שמעליו */
+function isSkippable(progress: Progress, mission: Mission) {
+  if (!ADDED.has(mission.subtopicId)) return false
+  return missions.slice(missions.indexOf(mission) + 1).some((later) => !ADDED.has(later.subtopicId) && starsOf(progress, later) > 0)
+}
+
+const isBehind = (progress: Progress, mission: Mission) => starsOf(progress, mission) > 0 || isSkippable(progress, mission)
+
 /** הפרק שהסתיים עכשיו: בכל השלבים שלו יש תפוח, ולפני רגע עוד לא היה */
 export function finishedChapter(before: Progress, after: Progress) {
-  const done = (progress: Progress, chapter: Chapter) => chapter.missions.every((m) => starsOf(progress, m) > 0)
+  const done = (progress: Progress, chapter: Chapter) => chapter.missions.every((m) => isBehind(progress, m))
   return chapters.find((c) => done(after, c) && !done(before, c)) ?? null
 }
 
-/** השלב הראשון שעוד אין בו תפוח, או null כשעברו את כל המפה */
-export const currentMission = (progress: Progress) => missions.find((m) => starsOf(progress, m) === 0) ?? null
+/** השלב הראשון שעוד צריך לעבור, או null כשעברו את כל המפה */
+export const currentMission = (progress: Progress) => missions.find((m) => !isBehind(progress, m)) ?? null
 
-/** שלב פתוח אם כבר עברו אותו, או אם הוא הבא בתור */
+/** שלב פתוח אם כבר עברו אותו או את המקום שלו, או אם הוא הבא בתור */
 export const isOpen = (progress: Progress, mission: Mission) =>
-  starsOf(progress, mission) > 0 || currentMission(progress) === mission
+  isBehind(progress, mission) || currentMission(progress) === mission
 
 /** כל עזרה מורידה תפוח: רמז, או ניסיון ראשון שגוי. תפוחים של שלב אף פעם לא יורדים. */
 export function starsAfter(before: number, result: { correct: boolean; hint: boolean; missed: boolean }) {

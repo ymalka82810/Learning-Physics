@@ -156,7 +156,8 @@ function Stop({ mission, number, place, extra, side, stars, current, open }: Sto
       <a className="node" data-state={current ? 'current' : 'done'} href={`#/story/${mission.templateId}`}>
         {extra && <Extra name={extra} />}
         {label}
-        {stars > 0 && <Apples count={stars} />}
+        {/* שלב פתוח שעוד לא עברו, למשל כזה שנוסף מאחור, מראה תבניות ריקות */}
+        {(stars > 0 || !current) && <Apples count={stars} />}
       </a>
     </>
   )

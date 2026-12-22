@@ -50,7 +50,7 @@ describe('קריאת תשובות', () => {
 })
 
 describe('שאלה הבאה', () => {
-  const meeting = topics[0]!.subtopics[3]!
+  const meeting = subtopics.find((s) => s.id === 'velocity-4')!
   it('מכבדת את רמת הקושי ולא חוזרת על אותה שאלה', () => {
     let previous = nextQuestion(meeting, 'easy')!
     for (let i = 0; i < 50; i++) {

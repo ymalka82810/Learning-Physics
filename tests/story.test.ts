@@ -37,6 +37,7 @@ describe('המפה', () => {
 
 describe('התקדמות במפה', () => {
   const [first, second, third] = missions as [(typeof missions)[0], (typeof missions)[0], (typeof missions)[0]]
+  const at = (id: string) => missions.find((m) => m.templateId === id)!
   const practiced = addResult(undefined, { correct: true, difficulty: 'easy', half: false })
   const passed = (list: typeof missions, stars = 1) => {
     const progress: Parameters<typeof currentMission>[0] = {}
@@ -59,8 +60,21 @@ describe('התקדמות במפה', () => {
   it('מי שהתקדם כשהיה שלב אחד לתת נושא לא חוזר אחורה', () => {
     const old = { 'velocity-1': { ...practiced, stars: 2 }, 'velocity-2': { ...practiced, stars: 3 } }
     expect(currentMission(old)?.templateId).toBe('velocity-3-slope')
-    expect(starsOf(old, first)).toBe(2)
-    expect(starsOf({ 'velocity-1': { ...practiced, stars: 2, stages: { [first.templateId]: 3 } } }, first)).toBe(3)
+    const path = at('velocity-1-path')
+    expect(starsOf(old, path)).toBe(2)
+    expect(starsOf({ 'velocity-1': { ...practiced, stars: 2, stages: { [path.templateId]: 3 } } }, path)).toBe(3)
+  })
+  it('שלב שנוסף מאחורי מי שכבר עבר אותו פתוח ולא חוסם', () => {
+    const before = missions.filter((m) => !/^(units|fall)-/.test(m.subtopicId))
+    const reached = before.indexOf(at('newton-2-count'))
+    const progress = passed(before.slice(0, reached))
+    expect(currentMission(progress)).toBe(at('newton-2-count'))
+    for (const id of ['units-1-distance', 'units-1-trip', 'fall-1-speed', 'fall-3-impact']) expect(isOpen(progress, at(id))).toBe(true)
+  })
+  it('שלב חדש שעוד לפנים נשאר חלק מהדרך', () => {
+    const upToFalls = missions.slice(0, missions.indexOf(at('fall-1-speed')))
+    expect(currentMission(passed(upToFalls))).toBe(at('fall-1-speed'))
+    expect(isOpen(passed(upToFalls), at('fall-2-top'))).toBe(false)
   })
   it('פרק מסתיים פעם אחת, בתפוח הראשון של השלב האחרון שלו', () => {
     const { missions: list, title } = chapters[0]!

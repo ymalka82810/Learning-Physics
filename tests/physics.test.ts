@@ -1,3 +1,5 @@
+import { fallDistance, fallSpeed, fallTime, heightAfter, landingSpeed, throwHeight, throwRange } from '../src/physics/flight'
+import { toMetersPerSecond } from '../src/physics/kinematics'
 import { describe, expect, it } from 'vitest'
 import {
   acceleration,
@@ -72,5 +74,23 @@ describe('כוחות: הדוגמאות ממסמך הנושאים', () => {
   it('מדרון חלק של 30 מעלות: 5. מדרון של 37 מעלות עם מקדם 0.25: 4', () => {
     expect(slopeAcceleration({ sin: 0.5, cos: 0.87 })).toBe(5)
     expect(slopeAcceleration({ sin: 0.6, cos: 0.8, coefficient: 0.25 })).toBeCloseTo(4)
+  })
+})
+
+describe('יחידות, נפילה וזריקה', () => {
+  it('72 קמ״ש הם 20 מטר לשנייה', () => expect(toMetersPerSecond(72)).toBe(20))
+  it('נפילה של 3 שניות: 45 מטר ו־30 מטר לשנייה', () => {
+    expect(fallDistance(3)).toBe(45)
+    expect(fallTime(45)).toBe(3)
+    expect(fallSpeed(45)).toBe(30)
+  })
+  it('זריקה למעלה ב־20: שיא 20 מטר, ואחרי 3 שניות בגובה 15', () => {
+    expect(throwHeight(20)).toBe(20)
+    expect(heightAfter(20, 3)).toBe(15)
+    expect(heightAfter(20, 4)).toBe(0)
+  })
+  it('זריקה אופקית מ־20 מטר ב־15: נוחתת אחרי 30 מטר ב־25 מטר לשנייה', () => {
+    expect(throwRange(15, 20)).toBe(30)
+    expect(landingSpeed(15, 20)).toBe(25)
   })
 })
