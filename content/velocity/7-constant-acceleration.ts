@@ -36,12 +36,12 @@ export const constantAcceleration: Subtopic = {
       'כשהתאוצה קבועה אפשר לחשב מראש כמה דרך עוברים, גם בבלימה וגם בהאצה.',
     ],
     formulas: [
-      { math: 's = v₀ · t + (a · t²) / 2', text: 'הדרך, כשיודעים את הזמן' },
-      { math: 's = v² / (2 · a)', text: 'מרחק הבלימה עד עצירה' },
-      { math: 'v² = v₀² + 2 · a · s', text: 'המהירות, כשיודעים את הדרך ולא את הזמן' },
+      { math: 'Δx = v₀ · t + (a · t²) / 2', text: 'הדרך, כשיודעים את הזמן' },
+      { math: 'Δx = v² / (2 · a)', text: 'מרחק הבלימה עד עצירה' },
+      { math: 'v² = v₀² + 2 · a · Δx', text: 'המהירות, כשיודעים את הדרך ולא את הזמן' },
     ],
     symbols: [
-      { sign: 's', meaning: 'הדרך', unit: 'מטרים' },
+      { sign: 'Δx', meaning: 'ההעתק. כשנוסעים רק קדימה הוא שווה לדרך', unit: 'מטרים' },
       { sign: 'v₀', meaning: 'המהירות בהתחלה', unit: 'מטר לשנייה' },
       { sign: 'v', meaning: 'המהירות. בנוסחת הבלימה זו המהירות לפני הבלימה', unit: 'מטר לשנייה' },
       { sign: 'a', meaning: 'גודל התאוצה או עוצמת הבלימה', unit: 'מטר לשנייה בריבוע' },
@@ -61,7 +61,7 @@ export const constantAcceleration: Subtopic = {
         a: { name: 'עוצמת הבלימה', unit: 'מטר לשנייה בריבוע', min: 1, max: 10, step: 1, start: 5 },
       },
       result: { name: 'מרחק הבלימה', unit: 'מטר', value: (n) => brakingDistance(n.v, n.a) },
-      math: (n) => `s = ${n.v}² / (2 · ${n.a}) = ${f(brakingDistance(n.v, n.a))} m`,
+      math: (n) => `Δx = ${n.v}² / (2 · ${n.a}) = ${f(brakingDistance(n.v, n.a))} m`,
     }),
   },
   templates: [
@@ -75,8 +75,8 @@ export const constantAcceleration: Subtopic = {
       answer: (n) => distanceWithAcceleration({ acceleration: n.a, time: n.t }),
       hint: () => 'היא התחילה ממנוחה, ולכן נשאר רק החלק עם התאוצה. אל תשכחו את הריבוע ואת החצי.',
       solution: (n) => [
-        { text: 'המהירות בהתחלה היא אפס, ולכן הנוסחה מתקצרת.', math: `s = (a · t²) / 2` },
-        { text: 'מציבים.', math: `s = (${n.a} · ${n.t}²) / 2 = ${(n.a * n.t ** 2) / 2} m` },
+        { text: 'המהירות בהתחלה היא אפס, ולכן הנוסחה מתקצרת.', math: `Δx = (a · t²) / 2` },
+        { text: 'מציבים.', math: `Δx = (${n.a} · ${n.t}²) / 2 = ${(n.a * n.t ** 2) / 2} m` },
       ],
       mistakes: (n) => [
         { value: n.a * n.t ** 2, explain: 'כמעט. שכחת לחלק ב־2.' },
@@ -103,8 +103,8 @@ export const constantAcceleration: Subtopic = {
       answer: (n) => brakingDistance(n.v, n.a),
       hint: () => 'הזמן לא נתון, ולכן בוחרים בנוסחה של מרחק הבלימה.',
       solution: (n) => [
-        { text: 'מציבים בנוסחת מרחק הבלימה.', math: `s = ${n.v}² / (2 · ${n.a})` },
-        { text: 'מחשבים.', math: `s = ${n.v ** 2} / ${2 * n.a} = ${f(brakingDistance(n.v, n.a))} m` },
+        { text: 'מציבים בנוסחת מרחק הבלימה.', math: `Δx = ${n.v}² / (2 · ${n.a})` },
+        { text: 'מחשבים.', math: `Δx = ${n.v ** 2} / ${2 * n.a} = ${f(brakingDistance(n.v, n.a))} m` },
       ],
       mistakes: (n) => [
         { value: n.v ** 2 / n.a, explain: 'שכחת את ה־2 שבמכנה.' },
@@ -123,11 +123,11 @@ export const constantAcceleration: Subtopic = {
       answer: reactDistance,
       hint: () => 'בזמן התגובה המשאית עדיין נוסעת במהירות מלאה. חשבו את הקטע הזה לחוד.',
       solution: (n) => [
-        { text: 'הדרך בזמן התגובה, במהירות קבועה.', math: `s₁ = ${n.v} · ${n.reaction} = ${n.v * n.reaction} m` },
-        { text: 'מרחק הבלימה.', math: `s₂ = ${n.v}² / (2 · ${n.a}) = ${f(brakingDistance(n.v, n.a))} m` },
+        { text: 'הדרך בזמן התגובה, במהירות קבועה.', math: `Δx₁ = ${n.v} · ${n.reaction} = ${n.v * n.reaction} m` },
+        { text: 'מרחק הבלימה.', math: `Δx₂ = ${n.v}² / (2 · ${n.a}) = ${f(brakingDistance(n.v, n.a))} m` },
         {
           text: 'מחברים.',
-          math: `s = ${n.v * n.reaction} + ${f(brakingDistance(n.v, n.a))} = ${f(reactDistance(n))} m`,
+          math: `Δx = ${n.v * n.reaction} + ${f(brakingDistance(n.v, n.a))} = ${f(reactDistance(n))} m`,
         },
       ],
       mistakes: (n) => [

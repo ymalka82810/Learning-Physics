@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { chapters, comingSoon } from '../../content/story'
 import { useSession } from '../account/session'
 import { Doodle, DOODLES, type DoodleName } from '../nerdy/Doodle'
+import { written } from '../shared/notation'
 import './map.css'
 import type { Chapter, Mission } from './mission'
 import { Stars } from './Stars'
@@ -19,7 +20,7 @@ const LANDS: Record<Chapter['land'], DoodleName[]> = {
   snow: ['mountain', 'trees'],
   village: ['house', 'mountain'],
 }
-const FORMULAS = ['v = Δx / Δt', 's = v · t', 'v = v₀ + a·t', 'v² = v₀² + 2a·s', 'ΣF = m·a', 'W = m·g', 'F₁₂ = −F₂₁', 'f = μ·N', 'E = m·c²']
+const FORMULAS = ['v = Δx / Δt', 'Δx = v · t', 'v = v₀ + a·t', 'v² = v₀² + 2a·Δx', 'ΣF = m·a', 'W = m·g', 'F₁₂ = −F₂₁', 'f = μ·N', 'E = m·c²']
 
 /** איפה כל שלב עומד. x באחוזים מהרוחב, y בפיקסלים מלמטה. */
 const layout = (() => {
@@ -140,7 +141,7 @@ function Margin({ index, x, y }: { index: number; x: number; y: number }) {
     <span className="map-margin" aria-hidden="true" style={{ [x > 50 ? 'left' : 'right']: '5%', bottom: y - 18 }}>
       {index % 3 === 0 && <Doodle name={views[(index / 3) % views.length]!} />}
       {index % 3 === 1 && <Doodle name={DOODLES[((index - 1) / 3) % DOODLES.length]!} />}
-      {index % 3 === 2 && <b dir="ltr">{FORMULAS[((index - 2) / 3) % FORMULAS.length]}</b>}
+      {index % 3 === 2 && <b dir="ltr">{written(FORMULAS[((index - 2) / 3) % FORMULAS.length]!)}</b>}
     </span>
   )
 }

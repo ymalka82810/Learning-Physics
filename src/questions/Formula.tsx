@@ -1,10 +1,13 @@
 import './formula.css'
+import { written } from '../shared/notation'
 import { parseFormula, type Part } from './formulaParts'
 
+/** מציג נוסחה בסימונים שהמשתמש בחר בהגדרות. */
 export function Formula({ math }: { math: string }) {
+  const own = written(math)
   return (
-    <span className="formula" role="math" aria-label={math}>
-      <Parts parts={parseFormula(math)} />
+    <span className="formula" role="math" aria-label={own}>
+      <Parts parts={parseFormula(own)} />
     </span>
   )
 }

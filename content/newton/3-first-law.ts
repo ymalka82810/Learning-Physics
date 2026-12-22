@@ -18,12 +18,12 @@ export const firstLaw: Subtopic = {
     ],
     formulas: [
       { math: 'ΣF = 0', text: 'כששקול הכוחות הוא אפס, המהירות לא משתנה' },
-      { math: 's = v · t', text: 'ואז הדרך היא המהירות כפול הזמן' },
+      { math: 'Δx = v · t', text: 'ואז הדרך היא המהירות כפול הזמן' },
     ],
     symbols: [
       { sign: 'ΣF', meaning: 'שקול הכוחות', unit: 'ניוטון' },
       { sign: 'v', meaning: 'המהירות', unit: 'מטר לשנייה' },
-      { sign: 's', meaning: 'הדרך', unit: 'מטרים' },
+      { sign: 'Δx', meaning: 'ההעתק. כשנעים רק קדימה הוא שווה לדרך', unit: 'מטרים' },
       { sign: 't', meaning: 'הזמן', unit: 'שניות' },
     ],
     changes: [
@@ -37,7 +37,7 @@ export const firstLaw: Subtopic = {
         t: { name: 'כמה זמן עבר', unit: 'שניות', min: 1, max: 30, step: 1, start: 10 },
       },
       result: { name: 'הדרך', unit: 'מטר', value: (n) => n.v * n.t },
-      math: (n) => `s = ${n.v} · ${n.t} = ${n.v * n.t} m`,
+      math: (n) => `Δx = ${n.v} · ${n.t} = ${n.v * n.t} m`,
     }),
   },
   templates: [
@@ -115,10 +115,10 @@ export const firstLaw: Subtopic = {
       answer: launchDistance,
       hint: () => 'אחרי שהמנוע נכבה אין שום כוח. מה קורה למהירות?',
       solution: (n) => [
-        { text: 'הדרך בזמן שהמנוע פועל.', math: `s₁ = (${n.a} · ${n.t1}²) / 2 = ${(n.a * n.t1 ** 2) / 2} m` },
+        { text: 'הדרך בזמן שהמנוע פועל.', math: `Δx₁ = (${n.a} · ${n.t1}²) / 2 = ${(n.a * n.t1 ** 2) / 2} m` },
         { text: 'המהירות ברגע שהמנוע נכבה.', math: `v = ${n.a} · ${n.t1} = ${n.a * n.t1} m/s` },
-        { text: 'בלי כוחות המהירות נשארת קבועה.', math: `s₂ = ${n.a * n.t1} · ${n.t2} = ${n.a * n.t1 * n.t2} m` },
-        { text: 'מחברים.', math: `s = ${(n.a * n.t1 ** 2) / 2} + ${n.a * n.t1 * n.t2} = ${launchDistance(n)} m` },
+        { text: 'בלי כוחות המהירות נשארת קבועה.', math: `Δx₂ = ${n.a * n.t1} · ${n.t2} = ${n.a * n.t1 * n.t2} m` },
+        { text: 'מחברים.', math: `Δx = ${(n.a * n.t1 ** 2) / 2} + ${n.a * n.t1 * n.t2} = ${launchDistance(n)} m` },
       ],
       mistakes: (n) => [
         { value: (n.a * n.t1 ** 2) / 2, explain: 'חישבת כאילו היא נעצרת כשהמנוע נכבה. בלי כוחות היא ממשיכה לנוע.' },

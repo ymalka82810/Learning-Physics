@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { formatNumber as f } from '../questions/engine'
 import { Formula } from '../questions/Formula'
 import type { Explorer, Subtopic } from '../questions/types'
+import { written } from '../shared/notation'
 import { BackToStory } from '../story/BackToStory'
 
 /** ההסבר של תת נושא: הרעיון, הנוסחה, משחק עם המספרים ומה קורה כשמשנים. */
@@ -14,6 +15,9 @@ export function Lesson({ subtopic }: { subtopic: Subtopic }) {
         <p key={text}>{text}</p>
       ))}
       <Formulas subtopic={subtopic} />
+      <p>
+        <a href="#/me/settings">אצלכם מסמנים אחרת? אפשר לשנות</a>
+      </p>
       <h2>נסו בעצמכם</h2>
       <Explore explore={lesson.explore} />
       <h2>מה קורה כשמשנים?</h2>
@@ -53,7 +57,7 @@ export function Formulas({ subtopic }: { subtopic: Subtopic }) {
       <p className="muted">
         {symbols.map((s) => (
           <span key={s.sign} style={{ display: 'block' }}>
-            <b dir="ltr">{s.sign}</b>: {s.meaning}
+            <b dir="ltr">{written(s.sign)}</b>: {s.meaning}
             {s.unit && `, ב${s.unit}`}
           </span>
         ))}

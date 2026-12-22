@@ -1,4 +1,5 @@
 import { formatNumber as f } from '../questions/engine'
+import { written } from '../shared/notation'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene } from './scene'
 import { CAR_LENGTH, drawCar, drawPerson, drawSled, drawTruck, TRUCK_LENGTH } from './vehicles'
 
@@ -197,8 +198,8 @@ export function forcesScene(input: {
           const [ex, ey] = [x + shift + dx * (start + size), y + dy * (start + size)]
           const color = force.color ?? RED
           arrow(c, x + shift + dx * start, y + dy * start, ex, ey, color)
-          if (ux) label(c, force.text, x + dx * (start + size * 0.6), y + dy * (start + size * 0.6) - 12, color)
-          else label(c, force.text, ex + (shift < 0 ? -9 : 9), ey + (uy > 0 ? 2 : 12), color, shift < 0 ? 'right' : 'left')
+          if (ux) label(c, written(force.text), x + dx * (start + size * 0.6), y + dy * (start + size * 0.6) - 12, color)
+          else label(c, written(force.text), ex + (shift < 0 ? -9 : 9), ey + (uy > 0 ? 2 : 12), color, shift < 0 ? 'right' : 'left')
         }
         label(c, body.text, x, y + 5)
       })
