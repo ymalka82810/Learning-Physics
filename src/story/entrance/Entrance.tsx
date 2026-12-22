@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { written } from '../../shared/notation'
+import { Formula } from '../../questions/Formula'
 import './entrance.css'
 import { scenes } from './scenes'
 import { LENGTH } from './sketch'
@@ -51,7 +51,7 @@ export function Entrance(props: { number: number; title: string; chapter: string
         {draw(time)}
       </svg>
       <p className="entrance-formula" dir="ltr" aria-hidden="true">
-        <span style={{ '--letters': formula.length } as CSSProperties}>{written(formula)}</span>
+        <span style={{ '--letters': formula.length } as CSSProperties}><Formula math={formula} /></span>
       </p>
       <button className="button quiet">דילוג</button>
     </dialog>

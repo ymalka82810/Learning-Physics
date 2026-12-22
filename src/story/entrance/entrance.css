@@ -10,7 +10,7 @@
 .entrance-stamp b { font-size: 1.7rem; }
 .entrance-title { margin: 14px 0 6px; font: 700 2rem/1.25 var(--hand); text-wrap: balance; animation: entrance-write-rtl 0.7s linear 0.65s backwards; }
 .entrance-formula { margin: 4px 0 14px; color: var(--main); font: 600 1.7rem/1.6 var(--hand); }
-.entrance-formula span { display: inline-block; animation: entrance-write-ltr 1s steps(var(--letters)) 1.3s backwards; }
+.entrance-formula > span { display: inline-block; animation: entrance-write-ltr 1s steps(var(--letters)) 1.3s backwards; }
 
 .entrance-scene { width: min(100%, 560px); flex: 0 1 auto; min-height: 0; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .entrance-scene text { fill: currentColor; stroke: none; font: 600 15px var(--hand); text-anchor: middle; }

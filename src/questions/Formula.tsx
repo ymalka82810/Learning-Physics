@@ -1,6 +1,6 @@
 import './formula.css'
 import { written } from '../shared/notation'
-import { parseFormula, type Part } from './formulaParts'
+import { parseFormula, splitUnits, type Part, type Unit } from './formulaParts'
 
 /** מציג נוסחה בסימונים שהמשתמש בחר בהגדרות. */
 export function Formula({ math }: { math: string }) {
@@ -12,9 +12,32 @@ export function Formula({ math }: { math: string }) {
   )
 }
 
+function UnitFraction({ unit }: { unit: Unit }) {
+  return (
+    <span className="fraction unit">
+      <span>{unit.top}</span>
+      <span>{unit.bottom}</span>
+    </span>
+  )
+}
+
+/** משפט רגיל שיש בו יחידות, כמו "מטר לשנייה (m/s)". */
+export function TextWithUnits({ text }: { text: string }) {
+  return splitUnits(text).map((piece, i) =>
+    typeof piece === 'string' ? (
+      piece
+    ) : (
+      <span key={i} className="formula" role="math" aria-label={`${piece.top}/${piece.bottom}`}>
+        <UnitFraction unit={piece} />
+      </span>
+    ),
+  )
+}
+
 function Parts({ parts }: { parts: Part[] }) {
   return parts.map((part, i) => {
     if (part.kind === 'text') return <span key={i}>{part.text}</span>
+    if (part.kind === 'unit') return <UnitFraction key={i} unit={part} />
     if (part.kind === 'root')
       return (
         <span key={i} className="root">

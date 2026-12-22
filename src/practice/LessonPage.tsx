@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { formatNumber as f } from '../questions/engine'
-import { Formula } from '../questions/Formula'
+import { Formula, TextWithUnits } from '../questions/Formula'
 import type { Explorer, Subtopic } from '../questions/types'
 import { written } from '../shared/notation'
 import { BackToStory } from '../story/BackToStory'
@@ -58,7 +58,7 @@ export function Formulas({ subtopic }: { subtopic: Subtopic }) {
         {symbols.map((s) => (
           <span key={s.sign} style={{ display: 'block' }}>
             <b dir="ltr">{written(s.sign)}</b>: {s.meaning}
-            {s.unit && `, ב${s.unit}`}
+            {s.unit && <TextWithUnits text={`, ב${s.unit}`} />}
           </span>
         ))}
       </p>

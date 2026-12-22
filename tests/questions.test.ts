@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { topics } from '../content/topics'
-import { parseFormula } from '../src/questions/formulaParts'
+import { parseFormula, splitUnits, type Part } from '../src/questions/formulaParts'
 import { buildQuestion, checkAnswer, formatNumber, nextQuestion, parseAnswer } from '../src/questions/engine'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
@@ -98,10 +98,31 @@ describe('הצגת נוסחה', () => {
       },
     ])
   })
-  it('שורש, ויחידות שיש בהן קו נטוי', () => {
+  it('שורש, ויחידות עם חלוקה', () => {
     expect(parseFormula('√(9 + 16) = 5 m/s')).toEqual([
       { kind: 'root', inside: ['9', '+', '16'].map((text) => ({ kind: 'text', text })) },
-      ...['=', '5', 'm/s'].map((text) => ({ kind: 'text', text })),
+      ...['=', '5'].map((text) => ({ kind: 'text', text })),
+      { kind: 'unit', top: 'm', bottom: 's' },
     ])
+  })
+  it('בשום נוסחה באתר לא נשאר קו נטוי', () => {
+    const slashes = (parts: Part[]): string[] =>
+      parts.flatMap((p) =>
+        p.kind === 'text' ? (/[/½]/.test(p.text) ? [p.text] : []) : p.kind === 'root' ? slashes(p.inside) : p.kind === 'fraction' ? [...slashes(p.top), ...slashes(p.bottom)] : [],
+      )
+    for (const { lesson, templates } of subtopics) {
+      const start = Object.fromEntries(Object.entries(lesson.explore.inputs).map(([key, i]) => [key, i.start]))
+      const lines = [
+        ...lesson.formulas.map((x) => x.math),
+        lesson.explore.math(start),
+        ...templates.flatMap((t) => [1, 2, 3].flatMap((seed) => buildQuestion(t, seed).solution.map((s) => s.math ?? ''))),
+      ]
+      for (const line of lines) expect(slashes(parseFormula(line)), line).toEqual([])
+    }
+  })
+  it('יחידות בתוך משפט', () => {
+    expect(splitUnits('מטר לשנייה בריבוע (m/s²)')).toEqual(['מטר לשנייה בריבוע (', { kind: 'unit', top: 'm', bottom: 's²' }, ')'])
+    expect(splitUnits('v [km/h]')).toEqual(['v [', { kind: 'unit', top: 'km', bottom: 'h' }, ']'])
+    expect(splitUnits('5 m')).toEqual(['5 m'])
   })
 })

@@ -75,7 +75,7 @@ export function graphScene(input: {
       c.lineTo(x0, y0)
       c.lineTo(w - 12, y0)
       c.stroke()
-      label(c, value, x0 + 6, 18, INK, 'left')
+      label(c, value, x0 + 6, 21, INK, 'left')
       label(c, 't [s]', w - 8, y0 - 8, INK, 'right')
 
       const seen: [number, number][] = []
@@ -288,7 +288,11 @@ export function spaceScene(input: { label: string; a: number; thrust: number; co
       c.fill()
       c.fillStyle = RED
       c.fillRect(x - 46, y - 18, 10, 36)
-      label(c, on ? `המנוע פועל: ${f(a)} m/s²` : 'המנוע כבוי', w / 2, h - 18)
+      // שני חלקים, כי עברית ונוסחה באותה שורה מתערבבות בציור
+      if (on) {
+        label(c, 'המנוע פועל', w / 2, h - 18, INK, 'left')
+        label(c, `a = ${f(a)} m/s²`, w / 2 - 14, h - 18, INK, 'right')
+      } else label(c, 'המנוע כבוי', w / 2, h - 18)
     },
   }
 }

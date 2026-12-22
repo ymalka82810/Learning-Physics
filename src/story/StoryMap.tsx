@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { chapters, comingSoon } from '../../content/story'
 import { useSession } from '../account/session'
 import { Doodle, DOODLES, type DoodleName } from '../nerdy/Doodle'
-import { written } from '../shared/notation'
+import { Formula } from '../questions/Formula'
 import { SHOWN } from '../shared/router'
 import './map.css'
 import type { Chapter, Mission } from './mission'
@@ -172,7 +172,7 @@ function Margin({ index, x, y }: { index: number; x: number; y: number }) {
     <span className="map-margin" aria-hidden="true" style={{ [freeSide(x)]: '5%', bottom: y - 18 }}>
       {index % 3 === 0 && <Doodle name={views[(index / 3) % views.length]!} />}
       {index % 3 === 1 && <Doodle name={DOODLES[((index - 1) / 3) % DOODLES.length]!} />}
-      {index % 3 === 2 && <b dir="ltr">{written(FORMULAS[((index - 2) / 3) % FORMULAS.length]!)}</b>}
+      {index % 3 === 2 && <b><Formula math={FORMULAS[((index - 2) / 3) % FORMULAS.length]!} /></b>}
     </span>
   )
 }

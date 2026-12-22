@@ -1,3 +1,4 @@
+import { splitUnits } from '../questions/formulaParts'
 import type { Skins } from './vehicles'
 
 /** ציור של אירוע לפי זמן. draw מצייר את המצב ברגע t, ולא זוכר דבר בין ציור לציור. */
@@ -48,6 +49,7 @@ export function drawLandscape(c: CanvasRenderingContext2D, w: number, h: number,
   c.fillRect(0, ground, w, 3)
 }
 
+/** כותב על הציור. יחידות עם חלוקה, כמו m/s, מצוירות כשבר עם קו אופקי. */
 export function label(
   c: CanvasRenderingContext2D,
   text: string,
@@ -59,14 +61,47 @@ export function label(
   c.save()
   c.direction = 'ltr'
   c.font = `600 14px ${FONT}`
-  c.textAlign = align
   c.lineJoin = 'round'
+  const pieces = splitUnits(text)
+  if (pieces.every((piece) => typeof piece === 'string')) {
+    c.textAlign = align
+    outlined(c, text, x, y, color)
+    c.restore()
+    return
+  }
+  const small = `600 12px ${FONT}`
+  const measured = pieces.map((piece) => {
+    c.font = typeof piece === 'string' ? `600 14px ${FONT}` : small
+    const width = typeof piece === 'string' ? c.measureText(piece).width : Math.max(c.measureText(piece.top).width, c.measureText(piece.bottom).width) + 4
+    return { piece, width }
+  })
+  const total = measured.reduce((sum, m) => sum + m.width, 0)
+  let left = align === 'right' ? x - total : align === 'center' ? x - total / 2 : x
+  for (const { piece, width } of measured) {
+    if (typeof piece === 'string') {
+      c.font = `600 14px ${FONT}`
+      c.textAlign = 'left'
+      outlined(c, piece, left, y, color)
+    } else {
+      c.font = small
+      c.textAlign = 'center'
+      c.fillStyle = '#fff'
+      c.fillRect(left - 1.5, y - 7.5, width + 3, 5)
+      outlined(c, piece.top, left + width / 2, y - 8, color)
+      outlined(c, piece.bottom, left + width / 2, y + 7, color)
+      c.fillRect(left, y - 5.75, width, 1.5)
+    }
+    left += width
+  }
+  c.restore()
+}
+
+function outlined(c: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
   c.lineWidth = 4
   c.strokeStyle = '#fff'
   c.strokeText(text, x, y)
   c.fillStyle = color
   c.fillText(text, x, y)
-  c.restore()
 }
 
 export function arrow(c: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, color: string) {
