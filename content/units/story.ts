@@ -1,10 +1,12 @@
 import { mission } from '../../src/story/mission'
+import { tripSections } from './sections'
 
 /** פותח את הפרק הראשון: לפני שיוצאים, מסדרים את היחידות */
 export const unitMissions = [
   mission<{ v: number; minutes: number }>({
     subtopicId: 'units-1',
     templateId: 'units-1-trip',
+    sections: tripSections,
     title: 'כמה רחוק הגענו?',
     event: [
       'בדרך לתחנה המוקד שולח הודעה: בכל דיווח רוצים מטרים ושניות, ולא ״עוד קצת״.',
