@@ -2,14 +2,14 @@ import { useSessionState } from '../account/session'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { SceneView } from '../engine/SceneView'
 import type { Skins } from '../engine/vehicles'
-import { formatPoints, winPoints } from '../game/rules'
+import { formatPoints } from '../game/rules'
 import { NumberField } from '../play/NumberField'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, formatNumber, parseAnswer } from '../questions/engine'
 import { Formula } from '../questions/Formula'
 import type { Question, Subtopic } from '../questions/types'
 import { Formulas } from './LessonPage'
-import { isHalf, TRIES, type Attempt } from './round'
+import { isHalf, NEW_ATTEMPT, TRIES, type Attempt } from './round'
 
 export interface Finish {
   /** null כשפתחו את הפתרון בלי לענות */
@@ -33,10 +33,12 @@ export function QuestionCard(props: {
   endOnLoss?: boolean
   /** בסיפור: מה קורה כשהתשובה קטנה מדי או גדולה מדי */
   miss?: { low: string; high: string }
+  /** כמה נקודות תוסיף תשובה נכונה, לפי העזרה שהייתה. חסר כשאין חשבון */
+  worth?: (attempt: Attempt) => number
   /** בלי נקודות ובלי דיווח, כשאין חשבון */
   guest?: boolean
 }) {
-  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, guest, endOnLoss, miss } = props
+  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, guest, endOnLoss, miss } = props
   const session = useSessionState()
   // מנהלים לא שולחים פניות למנהלים
   const canReport = !guest && !(session.status === 'in' && session.role)
@@ -47,8 +49,6 @@ export function QuestionCard(props: {
   const [reporting, setReporting] = useState(false)
   const done = phase !== 'asking'
   const lost = attempt.wrong.length >= TRIES
-  const full = formatPoints(winPoints(question.difficulty, false))
-  const half = formatPoints(winPoints(question.difficulty, true))
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -78,10 +78,6 @@ export function QuestionCard(props: {
     setPhase('shown')
   }
 
-  let worth = `ניסיון ראשון: ${full} נקודות. ניסיון שני או רמז: ${half}.`
-  if (isHalf(attempt)) worth = `תשובה נכונה עכשיו שווה ${half} נקודות.`
-  if (lost) worth = 'נגמרו הניסיונות לנקודות. אפשר להמשיך לנסות, או לראות את הפתרון.'
-
   return (
     <article className="question">
       <p className="ask">{question.text}</p>
@@ -103,7 +99,7 @@ export function QuestionCard(props: {
           </p>
         )}
         {attempt.hint && !done && <p className="feedback hint">רמז: {question.hint}</p>}
-        {!done && !guest && <p className="muted">{worth}</p>}
+        {!done && worth && <p className="muted">{worthText(worth, attempt)}</p>}
       </div>
 
       {done ? (
@@ -150,6 +146,15 @@ export function QuestionCard(props: {
       )}
     </article>
   )
+}
+
+function worthText(worth: (attempt: Attempt) => number, attempt: Attempt) {
+  if (attempt.wrong.length >= TRIES) return 'נגמרו הניסיונות לנקודות. אפשר להמשיך לנסות, או לראות את הפתרון.'
+  if (worth(NEW_ATTEMPT) === 0) return 'את הנקודות כאן כבר קיבלתם. עכשיו משחקים בשביל הפיזיקה.'
+  const now = worth(attempt)
+  if (now === 0) return 'תשובה נכונה עכשיו לא תוסיף נקודות.'
+  if (isHalf(attempt)) return `תשובה נכונה עכשיו שווה ${formatPoints(now)} נקודות.`
+  return `תשובה נכונה שווה ${formatPoints(now)} נקודות. רמז או טעות מורידים מהן.`
 }
 
 function Solution({ question }: { question: Question }) {

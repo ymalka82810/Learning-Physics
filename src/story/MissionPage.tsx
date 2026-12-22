@@ -3,7 +3,7 @@ import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
-import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
+import { activeSkins, formatPoints, gameState, stagePoints, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { splashShown } from '../nerdy/splash'
 import { addResult } from '../practice/mastery'
@@ -80,11 +80,18 @@ function Play({ mission }: { mission: Mission }) {
     saveRound(key, { outcomes: [], open: { templateId: source.id, seed: question.seed, wrong: attempt.wrong, hint: attempt.hint } })
   }, [key, started, ending, source, question, attempt])
 
+  /** חזרה על שלב מוסיפה רק את ההפרש בין התפוחים */
+  function worth({ hint, wrong }: Attempt) {
+    const have = starsOf(session.profile.progress, mission)
+    const stars = starsAfter(have, { correct: true, hint, missed: wrong.length > 0 })
+    return stagePoints(question.difficulty, stars) - stagePoints(question.difficulty, have)
+  }
+
   function finish({ value, correct, half }: Finish) {
     const before = session.profile.progress
     const starsBefore = starsOf(before, mission)
     const stars = starsAfter(starsBefore, { correct, hint: attempt.hint, missed: attempt.wrong.length > 0 })
-    const progress = addResult(before[subtopicId], { correct, difficulty: question.difficulty, half })
+    const progress = addResult(before[subtopicId], { correct, difficulty: question.difficulty, half, story: true })
     if (stars > 0) progress.stages = { ...progress.stages, [mission.templateId]: stars }
     const all = { ...before, [subtopicId]: progress }
     const chapter = finishedChapter(before, all)
@@ -178,6 +185,7 @@ function Play({ mission }: { mission: Mission }) {
         attempt={attempt}
         onAttempt={setAttempt}
         onFinish={finish}
+        worth={worth}
         endOnLoss
         miss={mission.miss}
         after={
@@ -187,7 +195,11 @@ function Play({ mission }: { mission: Mission }) {
               <p>
                 <Apples count={ending.stars} />
               </p>
-              <p>קיבלתם {formatPoints(ending.after.points - ending.before.points)} נקודות.</p>
+              <p>
+                {ending.after.points > ending.before.points
+                  ? `קיבלתם ${formatPoints(ending.after.points - ending.before.points)} נקודות.`
+                  : 'הצלחתם שוב! הנקודות על התפוחים האלה כבר אצלכם.'}
+              </p>
               <div className="actions">
                 {onward}
               </div>
