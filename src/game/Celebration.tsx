@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type { Item } from '../../content/items'
+import './celebration.css'
+import { confetti } from './confetti'
+import { formatPoints, rewardBetween, type GameState } from './rules'
+
+const STAR_PATH = 'M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z'
+/** מתי הכוכב הראשון נוחת, וכמה זמן בין כוכב לכוכב, במילישניות */
+const FIRST_STAR = 450
+const STAR_GAP = 500
+
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** חגיגה על מסך מלא: כוכבים שנוחתים, נקודות שרצות, עליית רמה וסקין חדש. */
+export function Celebration(props: {
+  title: string
+  before: GameState
+  after: GameState
+  stars?: { before: number; after: number; max: number }
+  text?: string
+  /** קונפטי גדול גם בלי רמה או סקין, למשל בסיום פרק */
+  grand?: boolean
+  /** הכפתורים של ההמשך */
+  actions?: ReactNode
+  closeLabel: string
+  onClose: () => void
+}) {
+  const { title, before, after, stars, text, grand, actions, closeLabel, onClose } = props
+  const dialog = useRef<HTMLDialogElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const starRow = useRef<HTMLDivElement>(null)
+  const reward = rewardBetween(before, after)
+  const fresh = stars ? stars.after - stars.before : 0
+  const pointsAt = FIRST_STAR + fresh * STAR_GAP
+  const bigAt = pointsAt + 1000
+  const big = grand || reward.level !== null || reward.items.length > 0
+
+  useEffect(() => {
+    dialog.current?.showModal()
+    if (calm()) return
+    const party = confetti(canvas.current!)
+    const timers: number[] = []
+    const later = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms))
+    for (let i = 0; i < fresh; i++)
+      later(FIRST_STAR + i * STAR_GAP + 180, () => {
+        const box = starRow.current?.children[stars!.before + i]?.getBoundingClientRect()
+        if (box) party.burst(box.x + box.width / 2, box.y + box.height / 2, 35)
+        navigator.vibrate?.(35)
+      })
+    if (stars?.after === stars?.max && fresh > 0) later(pointsAt + 100, () => party.burst(innerWidth / 2, innerHeight / 3, 120))
+    if (big)
+      later(bigAt, () => {
+        party.burst(innerWidth * 0.2, innerHeight / 2, 70)
+        party.burst(innerWidth * 0.8, innerHeight / 2, 70)
+        navigator.vibrate?.([40, 60, 90])
+      })
+    return () => {
+      timers.forEach(clearTimeout)
+      party.stop()
+    }
+  }, [])
+
+  const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties
+  const from = reward.level === null ? before.intoLevel / before.levelSize : 0
+  return (
+    <dialog ref={dialog} className="party" aria-label={title} onClose={onClose}>
+      <canvas ref={canvas} aria-hidden="true" />
+      <div className="party-card">
+        <h2 className="party-title">{title}</h2>
+        {stars && (
+          <>
+            <div className="party-stars" ref={starRow} aria-hidden="true">
+              {Array.from({ length: stars.max }, (_, i) => (
+                <svg key={i} viewBox="0 0 24 24" data-full={i < stars.after} style={i >= stars.before && i < stars.after ? delay(FIRST_STAR + (i - stars.before) * STAR_GAP) : undefined}>
+                  <path className="hole" d={STAR_PATH} />
+                  {i < stars.after && <path className={i < stars.before ? 'star' : 'star new'} d={STAR_PATH} />}
+                </svg>
+              ))}
+            </div>
+            <p className="sr">
+              {stars.after} מתוך {stars.max} כוכבים
+            </p>
+          </>
+        )}
+        {text && <p>{text}</p>}
+        {reward.points > 0 && (
+          <p className="party-points">
+            <CountUp to={reward.points} wait={pointsAt} /> נקודות
+          </p>
+        )}
+        <span className="meter party-meter" style={{ ...delay(pointsAt), '--from': `${from * 100}%` } as CSSProperties}>
+          <i style={{ width: `${(after.intoLevel / after.levelSize) * 100}%` }} />
+        </span>
+        {reward.level !== null && (
+          <p className="party-level" style={delay(bigAt)}>
+            עליתם לרמה <b>{reward.level}</b>
+          </p>
+        )}
+        {reward.items.map((item) => (
+          <NewSkin key={item.id} item={item} style={delay(bigAt + 300)} />
+        ))}
+        <div className="actions">
+          {actions}
+          <button className={actions ? 'button quiet' : 'button primary'} onClick={() => dialog.current?.close()}>
+            {closeLabel}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+function NewSkin({ item, style }: { item: Item; style: CSSProperties }) {
+  const image = Object.values(item.images ?? {})[0]
+  return (
+    <div className="party-skin" style={style}>
+      <div>{image && <img src={image} alt="" />}</div>
+      <strong>סקין חדש: {item.name}</strong>
+      <small>בוחרים אותו במסך הכיתה, והוא מופיע בשאלות.</small>
+    </div>
+  )
+}
+
+/** מספר שרץ מאפס עד הסכום. קוראי מסך מקבלים מיד את הסכום. */
+function CountUp({ to, wait }: { to: number; wait: number }) {
+  const [shown, setShown] = useState(() => (calm() ? to : 0))
+  useEffect(() => {
+    if (calm()) return
+    let frame = 0
+    const start = performance.now() + wait
+    const tick = (now: number) => {
+      const part = Math.min(1, Math.max(0, (now - start) / 900))
+      setShown(Math.round(to * (1 - (1 - part) ** 3)))
+      if (part < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [to, wait])
+  return (
+    <>
+      <b aria-hidden="true" dir="ltr">+{formatPoints(shown)}</b>
+      <span className="sr">{formatPoints(to)}</span>
+    </>
+  )
+}
