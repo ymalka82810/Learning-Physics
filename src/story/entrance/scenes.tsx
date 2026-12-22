@@ -1,5 +1,7 @@
 import { Apple, Arrow, FLOOR, Floor, Label, moved, Newton, part, Truck, Wheel, type Scene } from './sketch'
 
+const line = (points: [number, number][]) => `M${points.map((p) => p.join(' ')).join('L')}`
+
 /** סימנים שנשארים על הרצפה כל פרק זמן שווה. המרווחים ביניהם מראים את המהירות. */
 const marks = (at: (t: number) => number, t: number, every: number) =>
   Array.from({ length: Math.floor(t / every + 1e-9) + 1 }, (_, i) => <circle key={i} className="dot" cx={at(i * every)} cy={FLOOR + 18} r="3.5" />)
@@ -31,7 +33,7 @@ export const scenes: Record<string, Scene> = {
           <Floor />
           <path className="dashed" d={`M${start} ${FLOOR}V40`} />
           <path d={`M${start + a} ${FLOOR}V112l18 8-18 8`} />
-          <Newton x={x} step={there + back} left={back > 0 && back < b} />
+          <Newton x={x} step={there + back} left={back > 0} />
           <Arrow x={start} y={84} dx={there} color="blue" />
           {there > 40 && <Label x={start + there / 2} y={76}>a</Label>}
           <Arrow x={start + a} y={66} dx={-back} color="green" />
@@ -92,7 +94,7 @@ export const scenes: Record<string, Scene> = {
       const spot = 20 + 84 * met
       const train = (x: number, y: number, way: 1 | -1, color: string) => (
         <g transform={`translate(${x} ${y}) scale(${way} 1)`}>
-          <path className={color} d="M0-8v-14l-12-10h-24v24zM-40-8v-26h-42v26zM-40-14h4M-24-22v-8h7v8" />
+          <path className={color} d="M0-8v-16h-20v-14h-16v30zM-5-24v-10h-7v10M-40-8v-24h-42v24zM-40-14h4M-32-32h7v7h-7z" />
           <circle className="paper" cx="-26" cy="-6" r="6" />
           <circle className="paper" cx="-52" cy="-6" r="6" />
           <circle className="paper" cx="-70" cy="-6" r="6" />
@@ -313,10 +315,10 @@ export const scenes: Record<string, Scene> = {
       return (
         <>
           <Floor />
-          {board(122 - slow, -slow)}
-          <Newton x={122 - slow} y={FLOOR - 10} size={2.1} lean={lean} />
-          {board(158 + fast, fast)}
-          <Newton x={158 + fast} y={FLOOR - 10} size={1.5} left lean={lean} />
+          {board(118 - slow, -slow)}
+          <Newton x={118 - slow} y={FLOOR - 10} size={2.1} lean={lean} />
+          {board(162 + fast, fast)}
+          <Newton x={162 + fast} y={FLOOR - 10} size={1.5} left lean={lean} />
           {pushing && (
             <>
               <Arrow x={138} y={52} dx={-48} label="F₁" />

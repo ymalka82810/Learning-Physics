@@ -1,5 +1,5 @@
 /* דף מחברת שמכסה את השלב. הרצועה של המיקוד נשארת גלויה מעליו */
-.entrance { inset: var(--strip) 0 0; width: 100%; height: calc(100% - var(--strip)); max-width: none; max-height: none; margin: 0; padding: 16px 16px calc(12px + env(safe-area-inset-bottom)); overflow: hidden; border: 0; border-inline-start: 2px solid var(--wrong); color: var(--ink); text-align: center; cursor: pointer; background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg); }
+.entrance { inset: var(--strip) 0 0; width: 100%; height: calc(100% - var(--strip)); max-width: none; max-height: none; margin: 0; padding: 16px 16px calc(12px + env(safe-area-inset-bottom)); overflow: hidden; border: 0; border-inline-start: 2px solid var(--wrong); color: var(--ink); text-align: center; cursor: pointer; background: var(--paper), var(--bg); }
 .entrance[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .entrance::backdrop { background: none; }
 /* הכריכה של מחברת עברית מימין, ולכן הדף מתהפך סביב הצד הימני */
