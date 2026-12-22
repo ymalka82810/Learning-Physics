@@ -1,10 +1,12 @@
 import { mission } from '../../src/story/mission'
+import * as steady from './steady-sections'
 
 /** עולם 1, החלק של מהירות קבועה: הציוד יוצא לדרך */
 export const steadyMissions = [
   mission<{ there: number; back: number }>({
     subtopicId: 'velocity-1',
     templateId: 'velocity-1-path',
+    sections: steady.path,
     title: 'הקריאה בבוקר',
     event: [
       'חמש בבוקר, והטלפון מצלצל. סערה חסמה את הדרכים, וכפר ההר נשאר מנותק. צוות החילוץ צריך אתכם.',
@@ -24,6 +26,7 @@ export const steadyMissions = [
   mission<{ v1: number; t1: number; v2: number; t2: number }>({
     subtopicId: 'velocity-2',
     templateId: 'velocity-2-two-parts',
+    sections: steady.twoParts,
     title: 'המשאית יוצאת',
     event: [
       'משאית הציוד כבר בדרך: אוכל, שמיכות ותרופות.',
@@ -47,6 +50,7 @@ export const steadyMissions = [
   mission<{ x0: number; speed: number; time: number; later: number }>({
     subtopicId: 'velocity-3',
     templateId: 'velocity-3-later',
+    sections: steady.later,
     title: 'הרוכבת שלפני כולם',
     event: [
       'לפני השיירה נוסעת רוכבת אופניים, ובודקת שהשביל פתוח.',
@@ -67,9 +71,10 @@ export const steadyMissions = [
     win: 'מצאתם אותה! היא מדווחת שהכביש לפנים חסום, אבל מסילת הרכבת פתוחה.',
     fail: 'הצוות מחפש את הרוכבת במקום הלא נכון.',
   }),
-  mission<{ distance: number; speedA: number; speedB: number }>({
+  mission<{ distance: number; speedA: number; speedB: number; time: number }>({
     subtopicId: 'velocity-4',
     templateId: 'velocity-4-where',
+    sections: steady.where,
     title: 'שתי רכבות, רציף אחד',
     event: [
       'הציוד עובר לרכבת האדומה. מולה מגיעה הכחולה, עם רופאים מהצד השני.',

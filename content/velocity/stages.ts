@@ -1,4 +1,5 @@
 import { mission } from '../../src/story/mission'
+import * as steady from './steady-sections'
 import { reactionSections, type Reaction } from './sections'
 
 /** השלבים שמסביב למשימות הגדולות. השאלה עצמה באה מהתבנית, וכאן רק מה קורה בסיפור. */
@@ -6,6 +7,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-1',
     templateId: 'velocity-1-displacement',
+    sections: steady.displacement,
     title: 'איפה הסנדוויצ׳ים?',
     event: ['בתחנה כולם רעבים, והשליח מסתובב ברחוב. המוקד רוצה לדעת כמה הוא רחוק באמת, ולא כמה הוא הלך.'],
     win: 'השליח נמצא, והסנדוויצ׳ים עוד חמים.',
@@ -14,6 +16,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-1',
     templateId: 'velocity-1-corner',
+    sections: steady.corner,
     title: 'קיצור דרך',
     event: ['רוכב אופניים מתנדב לעזור. בקשר שואלים כמה הוא רחוק מהתחנה בקו ישר, כדי לבדוק אם הוא בטווח קליטה.'],
     win: 'הרוכב בטווח, והקשר עובד. אפשר לצאת לדרך.',
@@ -22,6 +25,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-2',
     templateId: 'velocity-2-constant',
+    sections: steady.constant,
     title: 'מכונית הסיור',
     event: ['לפני שהמשאית יוצאת, מכונית סיור בודקת את הכביש. מודדים את המהירות שלה בלי מד מהירות.'],
     win: 'הכביש פתוח, והמדידה מדויקת.',
@@ -30,6 +34,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-2',
     templateId: 'velocity-2-halves',
+    sections: steady.halves,
     title: 'הפקק',
     event: ['משאית שנייה מצטרפת מעיר אחרת, ונתקעת בפקק באמצע הדרך. זהירות, הממוצע כאן מטעה.'],
     win: 'לא נפלתם במלכודת של הממוצע. המשאית השנייה בדרך.',
@@ -38,6 +43,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-3',
     templateId: 'velocity-3-slope',
+    sections: steady.slope,
     title: 'קורקינט על הגרף',
     event: ['בקשר מופיע גרף של קורקינט שנוסע לפני השיירה. מתאמנים עליו בקריאת גרפים, כי עוד מעט זה יהיה דחוף.'],
     win: 'קראתם את השיפוע כמו מקצוענים.',
@@ -46,6 +52,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-3',
     templateId: 'velocity-3-return',
+    sections: steady.taxi,
     title: 'המונית שחזרה',
     event: ['מונית הביאה מתנדבת, חיכתה, והתחילה לחזור. הגרף שלה עולה, נעצר ויורד.'],
     win: 'גם גרף שיורד כבר לא מפחיד אתכם.',
@@ -54,6 +61,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-4',
     templateId: 'velocity-4-when',
+    sections: steady.when,
     title: 'מתי נפגשים?',
     event: ['שתי רכבות יוצאות זו לקראת זו, אחת עם ציוד ואחת עם רופאים. קודם כול צריך לדעת כמה זמן יש להתכונן.'],
     win: 'יש לכם זמן מדויק. עכשיו צריך למצוא את המקום.',
@@ -62,6 +70,7 @@ export const velocityStages = [
   mission({
     subtopicId: 'velocity-4',
     templateId: 'velocity-4-delay',
+    sections: steady.delay,
     title: 'הרכבת שאיחרה',
     event: ['מגיע זוג רכבות נוסף, אבל הפעם הכחולה מתעכבת ביציאה. מתי יהיה המפגש עכשיו?'],
     win: 'גם האיחור לא בלבל אתכם. כל הציוד עבר!',
