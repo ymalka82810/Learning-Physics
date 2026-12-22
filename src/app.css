@@ -224,8 +224,18 @@ form > label[for='answer'] { margin-bottom: 6px; }
 .feedback.wrong { background: var(--wrong-bg); color: var(--wrong); }
 .feedback.right { background: var(--right-bg); color: var(--right); font-weight: 500; }
 .feedback.hint { background: var(--hint-bg); color: var(--hint); }
-.solution ol { padding-inline-start: 22px; }
-.solution li { margin-bottom: 10px; }
+.solution { scroll-margin-top: calc(12px + var(--strip, 0px)); }
+.solution h2 { text-align: center; }
+/* כל צעד בכרטיס משלו, עם מספר בעיגול, והחישוב ממורכז מתחתיו */
+.solution .steps { list-style: none; padding: 0; counter-reset: step; }
+.solution li { counter-increment: step; display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: start; margin: 0 0 12px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.solution li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--main); color: var(--on-main); font-weight: 600; }
+.solution li .math { grid-column: 1 / -1; margin: 0; border: 0; background: var(--bg); text-align: center; }
+/* סיום שלב: הסיפור, התפוחים, הנקודות והכפתורים בכרטיס אחד */
+.result { text-align: center; }
+.result .apples svg { width: 170px; }
+.result .actions { margin-bottom: 0; }
+.result .actions > * { flex: 1 1 100%; justify-content: center; }
 .math { margin: 4px 0; padding: 8px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 1.08rem; font-variant-numeric: tabular-nums; text-align: left; overflow-x: auto; }
 
 .message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

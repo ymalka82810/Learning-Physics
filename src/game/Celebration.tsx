@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Item } from '../../content/items'
-import { AppleShape } from '../story/Apples'
+import { AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
 import './celebration.css'
 import { confetti } from './confetti'
 import { formatPoints, rewardBetween, type GameState } from './rules'
@@ -43,7 +43,7 @@ export function Celebration(props: {
     const later = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms))
     for (let i = 0; i < fresh; i++)
       later(FIRST_APPLE + i * APPLE_GAP + 180, () => {
-        const box = appleRow.current?.children[stars!.before + i]?.getBoundingClientRect()
+        const box = appleRow.current?.children[FILL_ORDER[stars!.before + i]!]?.getBoundingClientRect()
         if (box) party.burst(box.x + box.width / 2, box.y + box.height / 2, 35)
         navigator.vibrate?.(35)
       })
@@ -70,13 +70,17 @@ export function Celebration(props: {
         {stars && (
           <>
             <div className="party-apples" ref={appleRow} aria-hidden="true">
-              {Array.from({ length: stars.max }, (_, i) => (
-                <svg key={i} viewBox="-12 -14 24 25" style={i >= stars.before && i < stars.after ? delay(FIRST_APPLE + (i - stars.before) * APPLE_GAP) : undefined}>
-                  {/* התבנית השקועה נשארת מתחת, והתפוח נופל לתוכה */}
-                  {i >= stars.before && <AppleShape place={i} full={false} />}
-                  {i < stars.after && <AppleShape place={i} full className={i < stars.before ? undefined : 'new'} />}
-                </svg>
-              ))}
+              {Array.from({ length: stars.max }, (_, i) => {
+                const rank = rankOf(i)
+                const fresh = rank >= stars.before && rank < stars.after
+                return (
+                  <svg key={i} viewBox="-12 -14 24 25" style={fresh ? delay(FIRST_APPLE + (rank - stars.before) * APPLE_GAP) : undefined}>
+                    {/* התבנית השקועה נשארת מתחת, והתפוח נופל לתוכה */}
+                    {rank >= stars.before && <AppleShape place={i} full={false} />}
+                    {rank < stars.after && <AppleShape place={i} full className={fresh ? 'new' : undefined} />}
+                  </svg>
+                )
+              })}
             </div>
             <p className="sr">
               {stars.after} מתוך {stars.max} תפוחים
@@ -102,7 +106,7 @@ export function Celebration(props: {
         ))}
         <div className="actions">
           {actions}
-          <button className={actions ? 'button quiet' : 'button primary'} onClick={() => dialog.current?.close()}>
+          <button className={actions ? 'button' : 'button primary'} onClick={() => dialog.current?.close()}>
             {closeLabel}
           </button>
         </div>
