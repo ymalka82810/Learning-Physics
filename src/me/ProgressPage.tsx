@@ -18,12 +18,10 @@ export function ProgressPage() {
   return (
     <>
       <LevelCard game={gameState(progress)} />
-      <h2>כוכבים בסיפור</h2>
+      <h2>כוכבים במפה</h2>
       <ul className="list">
-        {chapters
-          .filter((c) => c.missions.length > 0)
-          .map((c) => {
-            const stars = c.missions.reduce((sum, m) => sum + starsOf(progress, m.subtopicId), 0)
+        {chapters.map((c) => {
+            const stars = c.missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
             const max = c.missions.length * MAX_STARS
             return (
               <li key={c.title} className="topic">

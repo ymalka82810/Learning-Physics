@@ -8,6 +8,7 @@ import { errorText } from '../shared/errors'
 import { Tabs } from '../shared/Tabs'
 import type { Inquiry, Role } from '../shared/types'
 import { createClass, loadClasses, loadStudents, replaceCode, type ClassInfo, type Student } from './data'
+import { Loading } from '../nerdy/Loading'
 
 export function AdminPage(props: { role: Role; inbox: Inquiry[] | null; tab?: string; item?: string }) {
   const { role, inbox, tab = 'inbox', item } = props
@@ -59,7 +60,7 @@ function useLoaded<T>(load: () => Promise<T>) {
 }
 
 function Inbox({ inbox }: { inbox: Inquiry[] | null }) {
-  if (!inbox) return <p className="muted">טוען…</p>
+  if (!inbox) return <Loading />
   if (inbox.length === 0) return <p className="muted">אין פניות.</p>
   const open = inbox.filter((i) => i.status !== 'answered')
   const closed = inbox.filter((i) => i.status === 'answered')
@@ -83,7 +84,7 @@ function ClassProgress({ role }: { role: Role }) {
     return { students: students.filter((s) => s.classId), classes }
   })
   if (error) return <p className="feedback wrong">{error}</p>
-  if (!data) return <p className="muted">טוען…</p>
+  if (!data) return <Loading />
   if (data.students.length === 0) return <p className="muted">עוד לא הצטרפו תלמידים.</p>
   const classIds = [...new Set(data.students.map((s) => s.classId))]
   return classIds.map((classId) => (

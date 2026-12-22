@@ -13,8 +13,75 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     </script>
     <title>לומדים פיזיקה</title>
+    <style>
+      #splash { --ink: #0d2438; --p: #fbfaf3; --g: #d5e4ee; --blue: #0a5cbd; --red: #c4321a; position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; padding: 16px; background: linear-gradient(var(--g) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--g) 1px, transparent 1px) 0 0 / 24px 24px, var(--p); color: var(--ink); font: 500 18px 'Playpen Sans Hebrew Variable', 'Comic Sans MS', cursive; text-align: center; transition: opacity 0.3s; }
+      [data-theme='dark'] #splash { --ink: #e8f2f8; --p: #0b1a27; --g: #17303f; --blue: #7ab8ff; --red: #ff9f8a; }
+      #splash.done { opacity: 0; pointer-events: none; }
+      #splash svg { width: min(92vw, 460px); fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      #splash strong { font-size: 1.6rem; }
+      #splash p { margin: 6px 0 0; }
+      #splash text { fill: var(--ink); stroke: none; font-size: 17px; }
+      #splash .s { font-size: 14px; }
+      #splash .b { stroke: var(--blue); } #splash .b0 { fill: var(--blue); }
+      #splash .r { stroke: var(--red); }
+      #splash .a { fill: var(--red); stroke: none; }
+      #splash .t { stroke: #2f8f4e; } #splash .g { stroke: #2f8f4e; }
+      #splash .c { stroke: var(--blue); stroke-dasharray: 3 7; stroke-width: 1.6; }
+      #splash .d { fill: var(--blue); stroke: none; opacity: 0.55; }
+      #splash .f text { animation: splash-in 0.5s var(--d) backwards; }
+      #splash .p { stroke: var(--blue); stroke-dasharray: 1; animation: splash-draw 1.4s var(--d) backwards; }
+      /* זריקה אמיתית: אופקית במהירות קבועה, אנכית בתאוצה קבועה, וחץ המהירות משתנה בקצב קבוע */
+      #splash .x { animation: splash-x 2.6s linear infinite; }
+      #splash .y { animation: splash-y 2.6s infinite; }
+      #splash .v { transform-origin: 150px 185px; animation: splash-v 2.6s linear infinite; }
+      #splash .arm { transform-origin: 116px 212px; animation: splash-arm 2.6s infinite; }
+      @keyframes splash-in { from { opacity: 0; transform: translateY(6px); } }
+      @keyframes splash-draw { from { stroke-dashoffset: 1; } }
+      @keyframes splash-x { 75%, 100% { transform: translateX(130px); } }
+      @keyframes splash-y { 0% { animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); } 34.5% { transform: translateY(-125px); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); } 75%, 100% { transform: translateY(55px); } }
+      @keyframes splash-v { 0% { transform: scaleY(-0.85); } 75% { transform: scaleY(1); } 76%, 100% { transform: scaleY(0); } }
+      @keyframes splash-arm { 0%, 100% { transform: rotate(0); } 8% { transform: rotate(-28deg); } 40% { transform: rotate(0); } }
+      @media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; } }
+    </style>
   </head>
   <body>
+    <div id="splash" role="status">
+      <!-- מסך הפתיחה כתוב כאן ולא בקוד, כדי שיופיע מיד. הסגירה שלו ב־src/nerdy/splash.ts -->
+      <svg viewBox="0 0 360 330" direction="ltr" aria-hidden="true">
+        <g class="f">
+          <text x="14" y="36" style="--d:0s">F = m·a</text>
+          <text x="196" y="30" style="--d:.5s">s = v₀t + ½at²</text>
+          <text x="12" y="84" style="--d:.9s">E = m·c²</text>
+          <text x="262" y="76" style="--d:1.3s">W = m·g</text>
+        </g>
+        <path class="p" pathLength="1" style="--d:.2s" d="M18 112v62h58M14 118l4-7 4 7M70 170l7 4-7 4M18 174c18-2 34-12 46-46"/>
+        <text class="s" x="27" y="122">x</text><text class="s" x="68" y="190">t</text>
+        <path class="k" d="M8 252c60-3 120 2 180 0s110-2 164 0"/>
+        <path class="g" d="M20 252l3-8M30 252l1-9M232 252l3-8M242 252l1-9M338 252l3-8"/>
+        <path class="k" d="M316 252c4-30 0-52-2-78M330 252c-2-30 2-50 4-76M314 190c-8-6-12-10-18-12"/>
+        <path class="t" d="M282 172c-16-14-4-38 14-34 4-24 40-26 46-6 20-2 24 28 8 36-6 16-26 14-32 6-12 10-28 8-36-2z"/>
+        <path class="a" d="M300 154a5 5 0 1 0 .1 0M334 146a5 5 0 1 0 .1 0"/>
+        <path class="c" d="M150 185Q215 -86.7 280 232"/>
+        <g class="d"><circle cx="163" cy="137" r="3"/><circle cx="179" cy="94" r="3"/><circle cx="194" cy="68" r="3"/><circle cx="210" cy="60" r="3"/><circle cx="225" cy="68" r="3"/><circle cx="241" cy="94" r="3"/><circle cx="257" cy="137" r="3"/><circle cx="272" cy="196" r="3"/></g>
+        <path class="b" d="M208 92v34m-5-8l5 8 5-8"/><text class="s b0" x="217" y="116">g</text>
+        <g class="n">
+          <path class="k" d="M88 250c0-8 10-10 14-10l26-4c8-1 12 4 10 14M96 240c-8-14-6-34 8-42 14 2 22 20 18 38"/>
+          <path class="k w" d="M94 196c-10-2-12-12-6-16-6-8 0-18 8-16 2-10 16-12 20-4 10-2 14 8 9 14 6 6 3 16-5 16"/>
+          <path class="k" d="M98 180c-2 14 4 20 12 20s13-8 11-20M104 182v2M114 182v2M105 191c3 3 7 3 10 0"/>
+          <path class="k arm" d="M116 212c12 0 22-8 30-20"/>
+          <path class="k" d="M100 212c-10 6-12 16-6 22"/>
+        </g>
+        <g class="x"><g class="y">
+          <path class="b" d="M150 185h30m-7-5l7 5-7 5"/>
+          <g class="v"><path class="r" d="M150 185v50m-5-8l5 8 5-8"/></g>
+          <path class="a" d="M150 177c-7-5-12 0-11 7 1 6 6 10 11 7 5 3 10-1 11-7 1-7-4-12-11-7z"/><path class="k" d="M150 177c0-4 2-6 4-7"/>
+        </g></g>
+        <path class="p" pathLength="1" style="--d:1.2s" d="M20 300c14-30 28-30 42 0s28 30 42 0 28-30 42 0 28 30 42 0"/>
+        <g class="f"><text x="196" y="306" style="--d:1.7s">ΣF = 0 → v = const</text></g>
+      </svg>
+      <strong>לומדים פיזיקה</strong>
+      <p id="splash-line">מחכים שהתפוח ייפול…</p>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

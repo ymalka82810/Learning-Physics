@@ -6,3 +6,4 @@
 .formula .root path { vector-effect: non-scaling-stroke; }
 .formula .root > .formula { flex-wrap: nowrap; border-top: 1.6px solid currentColor; padding: 0.08em 0.15em 0 0.25em; }
 .formula-big { margin: 14px 0 4px; font-size: 1.45rem; font-weight: 600; text-align: center; }
+.formula-big, .math { font-family: var(--hand); }

@@ -8,9 +8,9 @@ const NO_SKINS = {}
 const mission = missions[0]!
 const { subtopic } = findSubtopic(mission.subtopicId)!
 
-/** המשימה הראשונה בסיפור, לניסיון, בלי חשבון ובלי כיתה. שום דבר לא נשמר. back הוא המסך שממנו באו, כדי לא לאבד קישור הזמנה. */
+/** השלב הראשון במפה, לניסיון, בלי חשבון ובלי כיתה. שום דבר לא נשמר. back הוא המסך שממנו באו, כדי לא לאבד קישור הזמנה. */
 export function TryPage({ back }: { back: string }) {
-  const [question] = useState(() => missionQuestion(missionTemplate(mission, false)))
+  const [question] = useState(() => missionQuestion(missionTemplate(mission)))
   const [attempt, setAttempt] = useState(NEW_ATTEMPT)
   return (
     <div className="app">
@@ -34,7 +34,7 @@ export function TryPage({ back }: { back: string }) {
             <>
               <p>הסיפור רק מתחיל. נכנסים, ויוצאים עם השיירה לדרך.</p>
               <a className="button primary" href={`#/${back}`}>
-                להמשיך בסיפור
+                להמשיך למפה
               </a>
             </>
           }

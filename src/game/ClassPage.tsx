@@ -4,6 +4,7 @@ import { JoinClassForm } from '../account/JoinClassPage'
 import { useSession } from '../account/session'
 import { usePlayers, type Player } from './card'
 import { formatPoints, levelOf } from './rules'
+import { Loading } from '../nerdy/Loading'
 
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
 
@@ -24,7 +25,7 @@ export function ClassPage() {
     <>
       <h1>{className ?? 'הכיתה שלי'}</h1>
       {error && <p className="feedback wrong">{error}</p>}
-      {!error && !players && <p className="muted">טוען…</p>}
+      {!error && !players && <Loading />}
       {players && (
         <ol className="list">
           {players.map((p, i) => (

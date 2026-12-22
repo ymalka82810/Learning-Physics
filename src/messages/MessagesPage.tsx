@@ -1,11 +1,12 @@
 import type { Inquiry } from '../shared/types'
 import { InquiryForm } from './InquiryForm'
 import { STATUS_NAMES, TYPE_NAMES } from './inquiries'
+import { Loading } from '../nerdy/Loading'
 
 export function MessagesPage({ inquiries }: { inquiries: Inquiry[] | null }) {
   return (
     <>
-      {!inquiries && <p className="muted">טוען…</p>}
+      {!inquiries && <Loading />}
       {inquiries?.length === 0 && <p>יש שאלה, רעיון או תקלה? כותבים למנהלים, והתשובה מגיעה לכאן.</p>}
       <InquiryList inquiries={inquiries ?? []} base="me/messages" />
       <details>

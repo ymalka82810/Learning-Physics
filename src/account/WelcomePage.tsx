@@ -27,7 +27,7 @@ export function WelcomePage() {
         <circle className="ball" cx="238" cy="119" r="9" />
       </svg>
       <h1>לומדים פיזיקה</h1>
-      <p>כפר מנותק בסערה, ורק חישוב נכון יביא אליו עזרה. סיפור אחד, 16 משימות, ותרגול לכל מקום שנתקעים בו.</p>
+      <p>כפר מנותק בסערה, ורק חישוב נכון יביא אליו עזרה. מפה אחת, עשרות שלבים, ותרגול לכל מקום שנתקעים בו.</p>
       {LOCAL && (
         <label>
           מצב מקומי: שם לכניסה
@@ -38,7 +38,7 @@ export function WelcomePage() {
         כניסה עם גוגל
       </button>
       <a className="button big" href={`#/try${area === 'join' && invite ? `/${invite}` : ''}`}>
-        לנסות את המשימה הראשונה
+        לנסות את השלב הראשון
       </a>
       {error && (
         <p className="feedback wrong" role="alert">

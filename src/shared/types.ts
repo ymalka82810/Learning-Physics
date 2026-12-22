@@ -18,7 +18,9 @@ export interface SubtopicProgress {
   /** רצף הניצחונות הנוכחי, והארוך ביותר עד היום */
   streak?: number
   bestStreak?: number
-  /** כוכבים במשימה של תת הנושא בסטורי מוד. חסר אצל מי שעוד לא סיים אותה */
+  /** כוכבים לכל שלב במפה, לפי מזהה התבנית שלו */
+  stages?: Record<string, number>
+  /** מהגרסה הראשונה, כשהיה שלב אחד לתת נושא. לא נכתב יותר */
   stars?: number
 }
 

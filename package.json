@@ -13,6 +13,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/playpen-sans-hebrew": "^5.3.1",
     "@fontsource-variable/rubik": "^5.3.1",
     "firebase": "^13.5.1",
     "react": "^19.3.1",
