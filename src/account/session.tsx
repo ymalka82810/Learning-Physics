@@ -10,12 +10,16 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { auth, db, LOCAL } from '../shared/firebase'
 import { errorText } from '../shared/errors'
 import { OWNER_UID } from '../shared/owner'
+import { shownRole, useStudentMode } from '../shared/studentMode'
 import type { Profile, Role, SavedRole } from '../shared/types'
 
 export interface Session {
   user: User
   profile: Profile
+  /** התפקיד שהמסכים מציגים. במצב תלמיד הוא null גם אצל מנהל האתר */
   role: Role | null
+  /** התפקיד האמיתי, למה שנשמר, נשלח או נמחק. לפיו בודקים כללי האבטחה */
+  actualRole: Role | null
 }
 
 type State = { status: 'loading' } | { status: 'out' } | { status: 'error'; message: string } | ({ status: 'in' } & Session)
@@ -79,6 +83,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [role, setRole] = useState<Role | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
+  const studentMode = useStudentMode()
 
   useEffect(
     () =>
@@ -117,7 +122,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   let state: State = { status: 'loading' }
   if (error) state = { status: 'error', message: error }
   else if (user === null) state = { status: 'out' }
-  else if (user && profile && role !== undefined) state = { status: 'in', user, profile, role: user.uid === OWNER_UID ? OWNER_ROLE : role }
+  else if (user && profile && role !== undefined) {
+    const actualRole = user.uid === OWNER_UID ? OWNER_ROLE : role
+    state = { status: 'in', user, profile, role: shownRole(user.uid, actualRole, studentMode), actualRole }
+  }
 
   return <SessionContext value={state}>{children}</SessionContext>
 }

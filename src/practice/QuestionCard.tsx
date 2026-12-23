@@ -56,7 +56,7 @@ export function QuestionCard(props: {
   const session = useSessionState()
   useInExercise()
   // מנהלים לא שולחים פניות למנהלים
-  const canReport = !guest && subtopic !== undefined && !(session.status === 'in' && session.role)
+  const canReport = !guest && subtopic !== undefined && !(session.status === 'in' && session.actualRole)
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
   const [feedback, setFeedback] = useState<string | null>(null)

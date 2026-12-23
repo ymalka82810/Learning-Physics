@@ -14,6 +14,8 @@ import { NOTATION, QUANTITIES } from '../questions/notation'
 import { Confirm } from '../shared/Confirm'
 import { auth } from '../shared/firebase'
 import { useGravity } from '../shared/gravity'
+import { OWNER_UID } from '../shared/owner'
+import { setStudentMode, useStudentMode } from '../shared/studentMode'
 import { useNotation } from '../shared/notation'
 import { useTheme, type Theme } from '../shared/theme'
 import { Icon, MenuRow } from './Rows'
@@ -30,10 +32,11 @@ export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: 
   const [theme, setTheme] = useTheme()
   const [notation] = useNotation()
   const [gravity, setGravity] = useGravity()
-  const { profile } = useSession()
+  const { user, profile } = useSession()
   const className = useClassName(profile.classId)
   return (
     <>
+      {user.uid === OWNER_UID && <ModeSwitch inClass={profile.classId !== null} />}
       <h2 className="menu-group">תצוגה</h2>
       <ul className="list">
         <li className="menu-pick">
@@ -86,6 +89,28 @@ export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: 
   )
 }
 
+/** רק למנהל האתר: מעבר בין האתר כמו שמורה רואה אותו לבין מה שתלמיד רואה */
+function ModeSwitch({ inClass }: { inClass: boolean }) {
+  const student = useStudentMode()
+  return (
+    <>
+      <h2 className="menu-group">מנהל האתר</h2>
+      <ul className="list">
+        <li className="menu-pick">
+          <Icon name="eye" />
+          <span className="menu-name">
+            {student ? 'מצב תלמיד' : 'מצב מורה'}
+            {student && !inClass && <small>מטלות וצ׳אט יופיעו אחרי שתצטרף לכיתה בקישור ההזמנה שלה</small>}
+          </span>
+          <button type="button" className="button small" onClick={() => setStudentMode(!student)}>
+            {student ? 'מעבר למצב מורה' : 'מעבר למצב תלמיד'}
+          </button>
+        </li>
+      </ul>
+    </>
+  )
+}
+
 export function NotationPage() {
   const [notation, setNotation] = useNotation()
   return (
@@ -121,7 +146,7 @@ export function MyClassPage() {
 }
 
 export function AccountPage() {
-  const { user, profile, role } = useSession()
+  const { user, profile, actualRole } = useSession()
   return (
     <>
       <p className="muted">
@@ -136,7 +161,7 @@ export function AccountPage() {
           className="button quiet danger"
           title="למחוק את החשבון לתמיד?"
           action="כן, למחוק הכול"
-          onConfirm={() => deleteAccount(user, profile.classId, role !== null, chatClassIds(profile))}
+          onConfirm={() => deleteAccount(user, profile.classId, actualRole !== null, chatClassIds(profile))}
         >
           <p>הנקודות, התפוחים, הסקינים, התשובות והשיחות שלך יימחקו, ואי אפשר לשחזר אותם.</p>
           <p>ייתכן שגוגל תבקש להיכנס שוב לפני המחיקה.</p>

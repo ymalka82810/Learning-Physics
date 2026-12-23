@@ -24,7 +24,7 @@ export function JoinClassPage({ invite }: { invite?: string }) {
 
 /** איפה עומדת ההצטרפות לכיתה. כשהמנהל מאשר, האתר נפתח לבד. */
 export function JoinStatus({ invite }: { invite?: string }) {
-  const { user, profile, role } = useSession()
+  const { user, profile, actualRole } = useSession()
   const request = useMyRequest(user.uid)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -42,7 +42,7 @@ export function JoinStatus({ invite }: { invite?: string }) {
   }
 
   async function ask() {
-    const result = await askToJoin(user.uid, profile, role, invite!)
+    const result = await askToJoin(user.uid, profile, actualRole, invite!)
     if (result === 'invalid') setError('הקישור הזה כבר לא פעיל. בקשו מהמנהל קישור חדש.')
     else if (result === 'joined') go('')
   }
