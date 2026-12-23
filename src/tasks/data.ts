@@ -18,7 +18,7 @@ const resultsOf = (classId: string) => collection(db, 'classes', classId, 'taskR
 const toTasks = (docs: { id: string; data: (options: { serverTimestamps: 'estimate' }) => unknown }[]): Task[] =>
   docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Omit<Task, 'id'>) }))
 
-export async function giveTask(classId: string, task: { title: string; items: Item[]; due: Date | null }) {
+export async function giveTask(classId: string, task: { title: string; items: Item[]; due: Date | null; noHints?: true; noFormulas?: true }) {
   await addDoc(collection(db, 'classes', classId, 'tasks'), { ...task, createdAt: serverTimestamp() })
 }
 

@@ -9,7 +9,7 @@ import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { saveWork, useTasks } from './data'
 import { isClosed, useNow } from './deadline'
-import { labelOf, questionOf, rightCount, type Task, type Work } from './tasks'
+import { helpOff, labelOf, questionOf, rightCount, type Task, type Work } from './tasks'
 import './tasks.css'
 
 /** תלמיד עושה מטלה: שאלה אחרי שאלה, ובסוף סיכום. */
@@ -100,7 +100,11 @@ function OneQuestion(props: {
   const { profile } = useSession()
   const skins = useMemo(() => activeSkins(profile), [profile])
   const item = task.items[at]!
-  const question = useMemo(() => questionOf(item), [item])
+  const question = useMemo(() => {
+    const full = questionOf(item)
+    // שאלה בלי רמז לא מציגה כפתור רמז, וגם לא מציעה לפתוח אחד אחרי טעות
+    return full && task.noHints ? { ...full, hint: '' } : full
+  }, [item, task.noHints])
   const subtopic = item.kind === 'site' ? findSubtopic(item.subtopicId)?.subtopic : undefined
   // הטעויות מהשרת, כדי שרענון או מכשיר אחר לא יחזירו ניסיונות
   const [attempt, setAttempt] = useState<Attempt>(() => ({
@@ -153,12 +157,13 @@ function OneQuestion(props: {
     <QuestionCard
       question={question}
       subtopic={subtopic}
+      noFormulas={task.noFormulas}
       skins={skins}
       attempt={attempt}
       onAttempt={change}
       onFinish={finish}
       endOnLoss
-      note="יש שני ניסיונות. המורה רואה גם תשובות לא נכונות, כדי שיוכל לעזור."
+      note={`${helpOff(task) ? `במטלה הזאת עונים ${helpOff(task)}. ` : ''}יש שני ניסיונות. המורה רואה גם תשובות לא נכונות, כדי שיוכל לעזור.`}
       after={next}
     />
   )

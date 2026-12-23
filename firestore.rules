@@ -118,7 +118,9 @@ service cloud.firestore {
       match /tasks/{taskId} {
         allow read: if isAdminOf(classId) || (signedIn() && myClass() == classId);
         allow create: if isAdminOf(classId)
-          && request.resource.data.keys().hasOnly(['title', 'items', 'due', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['title', 'items', 'due', 'createdAt', 'noHints', 'noFormulas'])
+          && request.resource.data.get('noHints', true) == true
+          && request.resource.data.get('noFormulas', true) == true
           && shortText(request.resource.data.title, 80)
           && request.resource.data.items is list
           && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 30
