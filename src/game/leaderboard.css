@@ -12,7 +12,9 @@
 .podium li[data-place='1'] .orb { width: 112px; }
 .podium .rank { z-index: 1; width: 34px; height: 34px; margin: -10px 0 -17px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--medal); color: #23200f; font: 700 1.1rem/29px var(--hand); }
 /* גוש של נייר מילימטרי */
-.block { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: stretch; min-height: 138px; padding: 24px 4px 8px; border: 2px solid var(--ink); border-bottom-width: 5px; border-radius: 6px 6px 0 0; background: linear-gradient(color-mix(in srgb, var(--medal) 55%, transparent) 1px, transparent 1px) 0 0 / 100% 10px, linear-gradient(90deg, color-mix(in srgb, var(--medal) 55%, transparent) 1px, transparent 1px) 0 0 / 10px 100%, color-mix(in srgb, var(--medal) 22%, var(--card)); }
+.podium li { --mm: color-mix(in srgb, var(--medal) 55%, transparent); }
+:root[data-theme='dark'] .podium li { --mm: color-mix(in srgb, var(--medal) 16%, transparent); }
+.block { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: stretch; min-height: 138px; padding: 24px 4px 8px; border: 2px solid var(--ink); border-bottom-width: 5px; border-radius: 6px 6px 0 0; background: linear-gradient(var(--mm) 1px, transparent 1px) 0 0 / 100% 10px, linear-gradient(90deg, var(--mm) 1px, transparent 1px) 0 0 / 10px 100%, color-mix(in srgb, var(--medal) 22%, var(--card)); }
 .podium li[data-place='1'] .block { min-height: 172px; }
 /* גבוה מהשלישי, שיש בו נוסחה עם שבר */
 .podium li[data-place='2'] .block { min-height: 155px; }

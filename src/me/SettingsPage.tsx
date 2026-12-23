@@ -15,27 +15,19 @@ import { Formula } from '../questions/Formula'
 import { useGravity } from '../shared/gravity'
 import { G_OPTIONS } from '../physics/dynamics'
 import { useNotation } from '../shared/notation'
-import { usePaper, useTheme, type Paper, type Theme } from '../shared/theme'
-
-const PAPERS: [Paper, string][] = [
-  ['grid', 'משובץ'],
-  ['lines', 'שורות'],
-  ['dots', 'נקודות'],
-  ['plain', 'חלק'],
-]
+import { useTheme, type Theme } from '../shared/theme'
 
 const THEMES: [Theme, string][] = [
-  ['auto', 'כמו במכשיר'],
-  ['light', 'בהיר'],
   ['yellow', 'צהוב'],
-  ['dark', 'כהה'],
+  ['light', 'בהיר'],
+  ['dark', 'שחור'],
+  ['auto', 'כמו במכשיר'],
 ]
 
 export function SettingsPage() {
   const [theme, setTheme] = useTheme()
   const focused = useFocused()
   const [error, setError] = useState<string | null>(null)
-  const [paper, setPaper] = usePaper()
   const [notation, setNotation] = useNotation()
   const [gravity, setGravity] = useGravity()
   const { user, profile, role } = useSession()
@@ -46,15 +38,6 @@ export function SettingsPage() {
       <div className="tabs" role="group" aria-labelledby="theme">
         {THEMES.map(([id, name]) => (
           <button key={id} aria-pressed={theme === id} onClick={() => setTheme(id)}>
-            {name}
-          </button>
-        ))}
-      </div>
-
-      <h2 id="paper">מרקם הנייר</h2>
-      <div className="tabs" role="group" aria-labelledby="paper">
-        {PAPERS.map(([id, name]) => (
-          <button key={id} aria-pressed={paper === id} onClick={() => setPaper(id)}>
             {name}
           </button>
         ))}

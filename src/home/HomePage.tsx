@@ -12,7 +12,7 @@ export function HomePage() {
   const stars = missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
   return (
     <>
-      <h1 className="sr">מפת העולם</h1>
+      <h1 className="sr">סיפור</h1>
       <a className="map-top" href="#/me">
         <strong>רמה {game.level}</strong>
         <span>{formatPoints(game.points)} נקודות</span>

@@ -21,22 +21,22 @@
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --bg: #0b1a27;
-  --card: #132738;
-  --ink: #e8f2f8;
-  --soft: #a3b9c8;
-  --line: #294558;
-  --main: #7ab8ff;
-  --on-main: #06223f;
-  --right: #7fdba6;
-  --right-bg: #12382a;
+  --bg: #000000;
+  --card: #141412;
+  --ink: #f4e6a6;
+  --soft: #bfb383;
+  --line: #3a3728;
+  --main: #ffcf4a;
+  --on-main: #1f1800;
+  --right: #8fdca8;
+  --right-bg: #12301f;
   --wrong: #ff9f8a;
-  --wrong-bg: #40201b;
-  --hint: #cfa6f5;
-  --hint-bg: #2c2140;
-  --sky: #23506e;
+  --wrong-bg: #3d1c16;
+  --hint: #d6b3f7;
+  --hint-bg: #2a1f38;
+  --sky: #2b2a24;
   --sand: #8d7142;
-  --grid: #12283a;
+  --grid: #1f1e18;
   color-scheme: dark;
 }
 /* נייר צהוב, כמו בלוק כתיבה */
@@ -49,11 +49,6 @@
   --main: #0a4f9e;
   --grid: #e9d977;
 }
-/* מרקם הרקע, לפי הבחירה בהגדרות */
-:root { --paper: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px; }
-:root[data-paper='lines'] { --paper: linear-gradient(90deg, transparent calc(100% - 30px), color-mix(in srgb, var(--wrong) 40%, transparent) 0 calc(100% - 28px), transparent 0), repeating-linear-gradient(var(--grid) 0 1px, transparent 0 28px); }
-:root[data-paper='dots'] { --paper: radial-gradient(color-mix(in srgb, var(--soft) 30%, transparent) 1.2px, transparent 1.6px) 0 0 / 22px 22px; }
-:root[data-paper='plain'] { --paper: none; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* במקום ההבהוב הכחול של הדפדפן: מה שלוחצים עליו שוקע, ומסומן בקו מקווקו כמו בעיפרון */
 button, a, summary, label.check { touch-action: manipulation; }
@@ -61,7 +56,8 @@ button, a, summary, label.check { touch-action: manipulation; }
 :where(button, a, summary, .node):active:not(:disabled) { scale: 0.95; outline-color: var(--wrong); }
 body {
   margin: 0;
-  background: var(--paper), var(--bg);
+  /* משבצות של מחברת */
+  background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg);
   color: var(--ink);
   font: 400 17px/1.6 'Rubik Variable', Rubik, Arial, sans-serif;
 }
@@ -240,7 +236,7 @@ form > label[for='answer'] { margin-bottom: 6px; }
 
 .message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .warning { width: min(100% - 32px, 400px); padding: 20px; border: 0; border-top: 5px solid var(--wrong); border-radius: 18px; background: var(--card); color: var(--ink); }
-.warning::backdrop { background: rgb(6 22 36 / 0.6); }
+.warning::backdrop { background: rgb(0 0 0 / 0.6); }
 .warning h2 { margin-top: 0; }
 .warning .actions { margin-bottom: 0; }
 .bubble { background: var(--card); border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; padding: 10px 14px; margin: 10px 0; width: fit-content; max-width: 88%; }
