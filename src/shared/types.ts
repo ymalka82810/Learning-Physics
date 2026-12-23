@@ -1,5 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
-import type { Skins } from '../engine/vehicles'
+import type { SkinChoice } from '../engine/vehicles'
 import type { Difficulty } from '../questions/types'
 
 /** null בתאריך פירושו שהשמירה עוד לא הגיעה לשרת */
@@ -69,7 +69,7 @@ export interface Profile {
   joinCode: string | null
   progress: Record<string, SubtopicProgress>
   /** הסקין שנבחר לכל סוג כלי. חסר אצל מי שעוד לא בחר */
-  skins?: Skins
+  skins?: SkinChoice
   /** מתי ההודעות לכיתה נקראו לאחרונה. חסר אצל מי שעוד לא קיבל */
   newsSeen?: Time
   /** מתי כל צ'אט נקרא לאחרונה, לפי seenKey ב־src/chat/chat.ts. חסר אצל מי שעוד לא פתח צ'אט */

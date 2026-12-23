@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { items } from '../content/items'
+import { items, tierImage } from '../content/items'
 import { findSubtopic } from '../content/topics'
 import { activeSkins, gameState, levelOf, levelStart, rewardBetween, WIN_POINTS } from '../src/game/rules'
 import { addResult, afterSolution, type Result } from '../src/practice/mastery'
@@ -120,7 +120,7 @@ describe('סקינים', () => {
     const states = [four, five, addResult(five, win('medium'))].map((p) => gameState({ 'velocity-4': p }))
     expect(states[0]!.items).toEqual([])
     expect(rewardBetween(states[0]!, states[1]!)).toMatchObject({ points: 10500, level: 2, items: [{ id: 'steam-train' }] })
-    expect(rewardBetween(states[1]!, states[2]!)).toEqual({ points: 0, level: null, items: [] })
+    expect(rewardBetween(states[1]!, states[2]!)).toEqual({ points: 0, level: null, items: [], upgrades: [] })
   })
   it('לכל סקין מזהה משלו, נושא, וקבצי תמונה שקיימים', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length)
@@ -129,13 +129,37 @@ describe('סקינים', () => {
       else expect(i.comingWith).toBeTruthy()
       // סקין שכבר אפשר להשיג חייב תמונה
       if (i.subtopicId) expect(Object.keys(i.images ?? {}).length, i.id).toBeGreaterThan(0)
-      for (const path of Object.values(i.images ?? {})) expect(existsSync(`public/${path}`), path).toBe(true)
+      for (const path of Object.values(i.images ?? {}))
+        for (const tier of [1, 2, 3] as const) expect(existsSync(`public/${tierImage(path, tier)}`), tierImage(path, tier)).toBe(true)
     }
   })
   it('מוצג בשאלות רק סקין שנבחר וגם הושג', () => {
     const progress = { 'velocity-4': play(...Array(5).fill(win('easy'))) }
     expect(activeSkins({ progress })).toEqual({})
     const skins = { train: 'steam-train', sled: 'treasure-sled' }
-    expect(activeSkins({ progress, skins })).toEqual({ train: 'steam-train' })
+    expect(activeSkins({ progress, skins })).toEqual({ train: { id: 'steam-train', tier: 1 } })
+  })
+})
+
+describe('דרגות סקין', () => {
+  const stages = missions.filter((m) => m.subtopicId === 'velocity-4')
+  const withApples = (...apples: number[]) => ({
+    'velocity-4': {
+      ...play(...Array(5).fill(win('easy'))),
+      stages: Object.fromEntries(stages.map((m, i) => [m.templateId, apples[i] ?? apples[0]!])),
+    },
+  })
+  const tier = (progress: ReturnType<typeof withApples>) => gameState(progress).tiers['steam-train']
+  it('לפי התפוח הנמוך ביותר בשלבי תת הנושא', () => {
+    expect([1, 2, 3].map((a) => tier(withApples(a)))).toEqual([1, 2, 3])
+    expect(tier(withApples(3, 1))).toBe(1)
+  })
+  it('עלייה בדרגה נכנסת לתגמול, בלי נקודות על הדרגה עצמה', () => {
+    const reward = rewardBetween(gameState(withApples(1)), gameState(withApples(2)))
+    expect(reward.items).toEqual([])
+    expect(reward.upgrades).toMatchObject([{ item: { id: 'steam-train' }, tier: 2 }])
+  })
+  it('אין דרגה לסקין שלא הושג', () => {
+    expect(gameState({}).tiers).toEqual({})
   })
 })

@@ -24,3 +24,44 @@ li.menu-pick { display: flex; align-items: center; gap: 12px; min-height: 56px; 
 .menu-name small { display: block; font-weight: 400; }
 /* על המריחה של הסרגל העיגול צריך להיבדל ממנה */
 nav .avatar > img, nav .avatar > span { background: var(--card); color: var(--ink); border: 1.5px solid var(--edge); }
+
+/* אוסף הסקינים. מה שעוד לא הושג מוצג כצללית */
+.collection {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+.collection li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem 0.5rem;
+  border: 2px solid currentColor;
+  border-radius: 12px;
+  text-align: center;
+}
+.collection img {
+  width: 100%;
+  height: 90px;
+  object-fit: contain;
+}
+.collection li[data-tier='0'] {
+  border-style: dashed;
+}
+.collection li[data-tier='0'] img {
+  filter: brightness(0);
+  opacity: 0.25;
+}
+.collection li[data-tier='3'] {
+  border-color: #c9930a;
+  box-shadow: 0 0 0 2px #f2bc35 inset;
+}
+.collection .tiers {
+  color: #c9930a;
+  letter-spacing: 2px;
+}
+:root[data-theme='dark'] .collection li[data-tier='0'] img { filter: brightness(0) invert(1); }

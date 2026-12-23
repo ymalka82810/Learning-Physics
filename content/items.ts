@@ -1,5 +1,5 @@
 /** הכלים שמופיעים בשאלות. לכל סוג אפשר לבחור סקין אחד. */
-export type VehicleKind = 'train' | 'sled' | 'car' | 'truck' | 'launcher'
+export type VehicleKind = 'train' | 'sled' | 'car' | 'truck' | 'launcher' | 'ball' | 'elevator' | 'box'
 
 export const KIND_NAMES: Record<VehicleKind, string> = {
   train: 'רכבת',
@@ -7,10 +7,19 @@ export const KIND_NAMES: Record<VehicleKind, string> = {
   car: 'מכונית',
   truck: 'משאית',
   launcher: 'כלי שיגור',
+  ball: 'גוף נופל',
+  elevator: 'מעלית',
+  box: 'מטען',
 }
 
 /** כשיש בשאלה שני כלים, הטקסט קורא להם לפי הצבע. לכן לכל סקין כזה יש תמונה אדומה ותמונה כחולה. */
 export type Variant = 'red' | 'blue' | 'plain'
+
+/** דרגת הסקין: 1 כשמקבלים אותו, 2 עם תפוח ירוק בכל שלבי תת הנושא, 3 עם תפוח אדום בכולם */
+export type Tier = 1 | 2 | 3
+
+/** לכל תמונה יש גם גרסאות לדרגות 2 ו־3, באותו שם עם ‎-2 ו־‎-3 */
+export const tierImage = (path: string, tier: Tier) => (tier === 1 ? path : path.replace('.webp', `-${tier}.webp`))
 
 /** סקין שמקבלים בהתקדמות. הוא משנה איך הכלי נראה, ולא את הפיזיקה או את המספרים. */
 export interface Item {
@@ -55,5 +64,9 @@ export const items: Item[] = [
     subtopicId: 'velocity-7',
     images: { plain: 'skins/fire-truck.webp' },
   },
-  { id: 'bow', kind: 'launcher', name: 'חץ וקשת', subtopicId: null, comingWith: 'זריקה אופקית' },
+  { id: 'bow', kind: 'launcher', name: 'חץ וקשת', subtopicId: 'fall-3', images: { plain: 'skins/bow.webp' } },
+  { id: 'ball', kind: 'ball', name: 'כדור משחק', subtopicId: 'fall-1', images: { plain: 'skins/ball.webp' } },
+  { id: 'elevator', kind: 'elevator', name: 'מעלית ישנה', subtopicId: 'newton-5', images: { plain: 'skins/elevator.webp' } },
+  { id: 'crate', kind: 'box', name: 'ארגז עץ', subtopicId: 'newton-8', images: { plain: 'skins/crate.webp' } },
+  { id: 'cart', kind: 'box', name: 'עגלת משלוחים', subtopicId: 'newton-13', images: { plain: 'skins/cart.webp' } },
 ]

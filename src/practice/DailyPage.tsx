@@ -106,7 +106,7 @@ function DailyQuestionView(props: {
     const progress = addResult(before[subtopicId], { correct, difficulty: question.difficulty, half, daily: true })
     const change = { before: gameState(before), after: gameState({ ...before, [subtopicId]: progress }) }
     const gained = rewardBetween(change.before, change.after)
-    if (gained.level !== null || gained.items.length > 0) setParty(change)
+    if (gained.level !== null || gained.items.length > 0 || gained.upgrades.length > 0) setParty(change)
     if (correct) setReward(gained)
     const next = { ...daily, results: [...daily.results, correct ? (half ? 1 : 2) : 0] }
     onChange(next)
