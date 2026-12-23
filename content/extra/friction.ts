@@ -3,7 +3,7 @@ import { clean, G } from '../../src/physics/dynamics'
 import { formatNumber as f, seconds } from '../../src/questions/engine'
 import { pick } from '../../src/questions/random'
 import { part } from '../section'
-import { pathScene } from './book-scenes'
+import { pathScene, touchingScene } from './book-scenes'
 import { extraQuestion } from './question'
 
 /*
@@ -177,7 +177,7 @@ const contact = extraQuestion<Pair>({
       hint: 'התאוצה לא משתנה. מי נדחף עכשיו רק מכוח המגע?', how: 'המסה של א כפול התאוצה.', math: (n) => `N₂ = ${n.a} · ${f(pairAccel(n))}`,
       mistakes: (n) => [{ value: clean(n.b * pairAccel(n)), explain: 'זה המקרה הקודם.' }] }),
   ],
-  scene: (n) => forcesScene({ label: 'שני ארגזים צמודים נדחפים', move: { kind: 'along', a: pairAccel(n) }, helper: 'push', bodies: [{ text: `${n.a} kg`, forces: [{ to: 'right', size: 1.2, text: `${n.F} N` }] }, { text: `${n.b} kg`, forces: [] }] }),
+  scene: (n) => touchingScene({ label: 'שני ארגזים צמודים נדחפים', back: `${n.a} kg`, front: `${n.b} kg`, force: `${n.F} N` }),
 })
 
 export const frictionPractice = [start, stop, angled, upAndBack, wall, contact]
@@ -435,7 +435,7 @@ const cart = extraQuestion<Cart>({
       hint: 'העגלה והארגז מאיצים יחד.', how: 'סכום המסות כפול התאוצה.', math: (n) => `F = (${n.M} + ${n.m}) · ${f(cartAccel(n))}`,
       mistakes: (n) => [{ value: clean(n.M * cartAccel(n)), explain: 'הכוח מאיץ גם את הארגז.' }] }),
   ],
-  scene: (n) => forcesScene({ label: 'ארגז צמוד לעגלה מאיצה', move: { kind: 'along', a: 3 }, helper: 'push', bodies: [{ text: `${n.M} kg`, forces: [{ to: 'right', size: 1.2, text: 'F' }] }, { text: `${n.m} kg`, forces: [] }] }),
+  scene: (n) => touchingScene({ label: 'ארגז צמוד לעגלה מאיצה', back: `${n.M} kg`, front: `${n.m} kg`, force: 'F', raised: true }),
 })
 
 type Slide = { m1: number; mu1: number; m2: number; mu2: number }

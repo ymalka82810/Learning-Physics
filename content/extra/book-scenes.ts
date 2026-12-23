@@ -48,3 +48,61 @@ export function pathScene(o: {
     },
   }
 }
+
+/**
+ * ארגזים צמודים שנעים יחד. front צמוד לדופן הקדמית של הגדול: באוויר כשמוגדר raised.
+ * כתובים עליהם רק נתונים מהשאלה.
+ */
+export function touchingScene(o: { label: string; back: string; front: string; force: string; raised?: boolean }): Scene {
+  return {
+    duration: 3,
+    revealUntil: 3,
+    label: o.label,
+    draw(c, { w, h, t }) {
+      const ground = h - 36
+      drawLandscape(c, w, h, ground)
+      // הרקע זז אחורה בקצב הולך וגדל, כאילו הארגזים מאיצים
+      c.fillStyle = INK
+      for (let i = 0; i < 9; i++) c.fillRect((((i * 48 - 12 * t * t) % 432) + 432) % 432 - 40, ground + 10, 18, 3)
+      const box = (x: number, y: number, width: number, height: number, text: string) => {
+        c.fillStyle = '#c08a45'
+        c.fillRect(x, y, width, height)
+        c.strokeStyle = INK
+        c.lineWidth = 2
+        c.strokeRect(x, y, width, height)
+        c.fillStyle = INK
+        c.font = 'bold 14px sans-serif'
+        c.textAlign = 'center'
+        c.fillText(text, x + width / 2, y + height / 2 + 5)
+      }
+      c.direction = 'ltr'
+      const back = { x: w * 0.32, width: 90, height: 66 }
+      // עגלה עומדת על גלגלים, וארגזים ישר על הרצפה
+      const bottom = o.raised ? ground - 6 : ground
+      box(back.x, bottom - back.height, back.width, back.height, o.back)
+      box(back.x + back.width, bottom - (o.raised ? 58 : 46), 48, o.raised ? 34 : 46, o.front)
+      c.fillStyle = INK
+      for (const wheel of o.raised ? [back.x + 18, back.x + back.width - 18] : []) {
+        c.beginPath()
+        c.arc(wheel, ground - 6, 6, 0, Math.PI * 2)
+        c.fill()
+      }
+      // חץ הכוח דוחף את הארגז האחורי
+      const y = bottom - back.height / 2
+      c.strokeStyle = c.fillStyle = '#c4321a'
+      c.lineWidth = 4
+      c.beginPath()
+      c.moveTo(back.x - 70, y)
+      c.lineTo(back.x - 10, y)
+      c.stroke()
+      c.beginPath()
+      c.moveTo(back.x - 2, y)
+      c.lineTo(back.x - 14, y - 7)
+      c.lineTo(back.x - 14, y + 7)
+      c.fill()
+      c.font = 'bold 14px sans-serif'
+      c.textAlign = 'center'
+      c.fillText(o.force, back.x - 40, y - 10)
+    },
+  }
+}
