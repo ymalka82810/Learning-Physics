@@ -34,8 +34,8 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   const understanding = wanted === 'understand'
   const learning = wanted === 'learn' || (!wanted && !profile.progress[subtopicId]?.answered)
   const items = understandingOf(subtopicId)
-  const difficulty = levels.find((d) => d === wanted) ?? levels[0]
-  if (!found || !difficulty)
+  const difficulty = levels.find((d) => d === wanted)
+  if (!found || levels.length === 0)
     return (
       <>
         <h1>{found?.subtopic.title ?? 'הנושא לא נמצא'}</h1>
@@ -59,26 +59,51 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   return (
     <>
       <PageHead to="practice" place="תרגול" note={found.topic.title} title={found.subtopic.title} />
-      <Tabs
-        label="הסבר או רמת קושי"
-        tabs={[
-          { path: `practice/${subtopicId}/learn`, name: 'הסבר', current: learning },
-          ...(items.length > 0 ? [{ path: `practice/${subtopicId}/understand`, name: 'הבנה', current: understanding }] : []),
-          ...levels.map((d) => ({ path: `practice/${subtopicId}/${d}`, name: DIFFICULTY_NAMES[d], current: !learning && !understanding && d === difficulty })),
-        ]}
-      />
-      {learning ? (
-        <Lesson subtopic={found.subtopic} />
-      ) : understanding ? (
-        <Understanding subtopicId={subtopicId} firstLevel={levels[0]!} />
-      ) : difficulty === levels[0] ? (
-        <UnderstandingFirst key={subtopicId} subtopicId={subtopicId}>
+      {/* בזמן פתרון לא מציגים את הרמה, ולא עוברים בין רמות באמצע */}
+      {!learning && !understanding && difficulty ? (
+        difficulty === levels[0] ? (
+          <UnderstandingFirst key={subtopicId} subtopicId={subtopicId}>
+            <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
+          </UnderstandingFirst>
+        ) : (
           <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
-        </UnderstandingFirst>
+        )
       ) : (
-        <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
+        <>
+          <Tabs
+            label="הסבר או תרגול"
+            tabs={[
+              { path: `practice/${subtopicId}/learn`, name: 'הסבר', current: learning },
+              ...(items.length > 0 ? [{ path: `practice/${subtopicId}/understand`, name: 'הבנה', current: understanding }] : []),
+              { path: `practice/${subtopicId}/choose`, name: 'תרגול', current: !learning && !understanding },
+            ]}
+          />
+          {learning ? (
+            <Lesson subtopic={found.subtopic} />
+          ) : understanding ? (
+            <Understanding subtopicId={subtopicId} />
+          ) : (
+            <ChooseLevel subtopicId={subtopicId} levels={levels} />
+          )}
+        </>
       )}
     </>
+  )
+}
+
+/** לפני הסבב בוחרים רמה. כל השאלות בסבב הן ברמה הזאת. */
+function ChooseLevel({ subtopicId, levels }: { subtopicId: string; levels: readonly Difficulty[] }) {
+  return (
+    <section>
+      <h2>באיזו רמה מתרגלים?</h2>
+      <div className="actions">
+        {levels.map((d) => (
+          <a key={d} className="button" href={`#/practice/${subtopicId}/${d}`}>
+            {DIFFICULTY_NAMES[d]}
+          </a>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -116,7 +141,7 @@ function UnderstandingFirst({ subtopicId, children }: { subtopicId: string; chil
 }
 
 /** כל שאלות ההבנה של תת הנושא, לתרגול חוזר */
-function Understanding({ subtopicId, firstLevel }: { subtopicId: string; firstLevel: Difficulty }) {
+function Understanding({ subtopicId }: { subtopicId: string }) {
   const { user } = useSession()
   return (
     <Run
@@ -124,7 +149,7 @@ function Understanding({ subtopicId, firstLevel }: { subtopicId: string; firstLe
       storageKey={`understand-all/${user.uid}/${subtopicId}`}
       end={(_, again) => (
         <div className="actions">
-          <a className="button primary" href={`#/practice/${subtopicId}/${firstLevel}`}>
+          <a className="button primary" href={`#/practice/${subtopicId}/choose`}>
             לחישובים
           </a>
           <button className="button" onClick={again}>
@@ -326,6 +351,9 @@ function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: 
         <button className={next || ready ? 'button' : 'button primary'} onClick={onAgain}>
           עוד סבב
         </button>
+        <a className="button quiet" href={`#/practice/${subtopic.id}/choose`}>
+          לבחור רמה
+        </a>
         <a className="button quiet" href="#/practice">
           לכל הנושאים
         </a>

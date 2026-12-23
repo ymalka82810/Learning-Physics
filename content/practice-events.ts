@@ -18,8 +18,7 @@ export const practiceEvents: Record<string, PracticeEvent> = {
   'units-1-trip': {
     intro: (n) => `משאית נוסעת במהירות קבועה של ${n.v} קמ״ש כבר ${n.minutes} דקות.`,
     parts: {
-      'Δx': { ask: () => 'כמה מטרים עברה המשאית בזמן הזה?', got: 'הדרך שעברה:' },
-      km: { ask: () => 'וכמה זה בקילומטרים?' },
+      km: { ask: () => 'כמה קילומטרים עברה המשאית בזמן הזה?' },
     },
   },
   'velocity-1-path': {
