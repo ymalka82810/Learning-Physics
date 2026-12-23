@@ -1,5 +1,5 @@
 .doodle { width: 120px; fill: none; stroke: var(--soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.doodle .b { stroke: var(--main); }
+.doodle .b { stroke: var(--pen); }
 .doodle .r { stroke: var(--wrong); }
 .nerdy-note { display: flex; align-items: center; gap: 14px; margin-top: 30px; padding: 14px 16px; border-radius: 4px; border-inline-start: 3px solid var(--wrong); background: var(--card); color: var(--soft); font-family: var(--hand); font-size: 0.95rem; line-height: 1.5; }
 .nerdy-note .doodle { flex: none; width: 76px; }
