@@ -28,6 +28,12 @@ describe('שאלות תרגול בסגנון הספר', () => {
     ['velocity-7-chase', { kmh: 54, a: 2 }, [15, 15, 225, 30]],
     ['velocity-2-back', { v1: 4, t1: 30, v2: 2, t2: 20 }, [160, 3.2, 1.6]],
     ['velocity-7-race', { d: 1000, a1: 4, top1: 40, a2: 2, top2: 50 }, [30, 32.5, 125]],
+    ['fall-1-tower', { h: 180, t: 3 }, [30, 45, 135]],
+    ['fall-2-round-trip', { v0: 30, v: 10 }, [3, 45, 4]],
+    ['fall-1-last-second', { T: 4 }, [4, 80]],
+    ['fall-2-roof', { v0: 10, h: 40 }, [2, 30, 4]],
+    ['fall-3-ledge', { h: 45, v0: 40 }, [3, 120, 50]],
+    ['fall-3-window', { t: 2, v0: 15 }, [15, 25]],
   ] as const)('%s: תשובות ידועות', (id, numbers, answers) => {
     const mission = practiceMission(id)
     const got = mission.sections!.parts.map((p) => p.answer(numbers))
@@ -50,6 +56,15 @@ describe('שאלות תרגול בסגנון הספר', () => {
     ['velocity-7-police', [50, 20, 800]],
     ['velocity-7-roadworks', [5, 210, 102.5]],
     ['velocity-7-gap', [480, 310, 170]],
+    ['fall-1-lake', [20, 2, 60]],
+    ['fall-2-down', [30, 40, 75]],
+    ['fall-2-balloon', [45, 30, 4]],
+    ['fall-2-meet', [2, 40, 10]],
+    ['fall-3-table', [3, 0.5, 1.5]],
+    ['fall-3-plane', [5, 300, 200]],
+    ['fall-2-together', [4, 2, 30]],
+    ['fall-2-rocket', [40, 180, 15]],
+    ['fall-3-stairs', [0.4, 0.8, 4]],
   ] as const)('%s: תשובות ידועות', (id, answers) => {
     const mission = practiceMission(id)
     expect(mission.sections!.parts.length).toBe(answers.length)

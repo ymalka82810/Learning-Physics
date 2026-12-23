@@ -98,4 +98,13 @@ export const mapNumbers: Record<string, Numbers> = {
   'newton-13-rough': { front: 8, back: 4, mu: 0.2, a: 3 },
   'newton-13-three': { first: 5, second: 4, third: 2, a: 3 },
   'newton-13-hanging': { table: 5, hanging: 3, mu: 0.2 },
+  'fall-1-lake': { h: 20, t: 3 },
+  'fall-2-down': { v0: 10, t: 2, v: 40 },
+  'fall-2-balloon': { u: 10, h: 40 },
+  'fall-2-meet': { h: 100, a: 20, b: 30 },
+  'fall-3-table': { v0: 5, a: 2, l: 4, h: 1.25 },
+  'fall-3-plane': { h: 125, kmh: 216, u: 20 },
+  'fall-2-together': { h: 80, d: 2 },
+  'fall-2-rocket': { a: 8, h: 100 },
+  'fall-3-stairs': { v0: 2, d: 0.25 },
 }

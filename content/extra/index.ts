@@ -1,3 +1,10 @@
+import { fallBonus, fallPractice, fallVariants } from './fall'
+import { storyBonus } from './story-bonus'
+import { storyVariants } from './story-variants'
 import { extraVelocity } from './velocity'
 
-export const extras = [...extraVelocity]
+/** שאלות שיש רק בתרגול, בלי שלב במפה */
+export const extras = [...extraVelocity, ...fallPractice]
+
+/** שאלות בסגנון הספר שהן גם שלב במפה, כולל אתגרי הבונוס */
+export const stageExtras = [...storyVariants, ...storyBonus, ...fallVariants, ...fallBonus]
