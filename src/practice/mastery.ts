@@ -11,9 +11,11 @@ export interface Result {
   half: boolean
   /** שלב בסיפור. הנקודות שלו לפי התפוחים, ולכן הוא לא נספר כתרגול */
   story?: boolean
+  /** בתרגול עם סעיפים: החלק מהשאלה שנפתר, בין 0 ל־1. הנקודות לפיו, גם כשרוב השאלה לא נפתר */
+  share?: number
 }
 
-export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, half, story }: Result): SubtopicProgress {
+export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, half, story, share }: Result): SubtopicProgress {
   const streak = correct ? (progress.streak ?? 0) + 1 : 0
   const practice = practiceHalves(progress)
   const next: SubtopicProgress = {
@@ -28,15 +30,16 @@ export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficu
   if (correct) {
     const kind = half ? 'hintedWins' : 'wins'
     next[kind] = { ...progress[kind], [difficulty]: (progress[kind]?.[difficulty] ?? 0) + 1 }
-    if (!story) next.practice = { ...practice, [difficulty]: (practice[difficulty] ?? 0) + (half ? 1 : 2) }
   }
+  const halves = share !== undefined ? share * 2 : !correct ? 0 : half ? 1 : 2
+  if (!story && halves > 0) next.practice = { ...practice, [difficulty]: (practice[difficulty] ?? 0) + halves }
   return next
 }
 
-/** פתיחת פתרון בתרגול מורידה נקודות */
-export function afterSolution(progress: SubtopicProgress = EMPTY, difficulty: Difficulty): SubtopicProgress {
+/** פתיחת פתרון בתרגול מורידה נקודות. part הוא החלק של הסעיף מהשאלה */
+export function afterSolution(progress: SubtopicProgress = EMPTY, difficulty: Difficulty, part = 1): SubtopicProgress {
   const practice = practiceHalves(progress)
-  return { ...progress, practice: { ...practice, [difficulty]: halvesAfterSolution(practice[difficulty] ?? 0) } }
+  return { ...progress, practice: { ...practice, [difficulty]: halvesAfterSolution(practice[difficulty] ?? 0, part) } }
 }
 
 export interface Mastery {

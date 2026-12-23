@@ -43,8 +43,8 @@ export function QuestionCard(props: {
   worth?: (attempt: Attempt) => number
   /** משפט משלו על הנקודות, במקום זה שנבנה מ־worth */
   note?: string
-  /** בשלב עם סעיפים: האם מותר כבר לראות את כל הציור. בלעדיו, אחרי שעונים */
-  sceneOpen?: boolean
+  /** בשאלה עם סעיפים: האם מותר לראות את כל הציור לפני שהסעיף נגמר ואחריו. בלעדיו, אחרי שעונים */
+  sceneOpen?: { asking: boolean; done: boolean }
   /** בלי נקודות ובלי דיווח, כשאין חשבון */
   guest?: boolean
 }) {
@@ -98,9 +98,9 @@ export function QuestionCard(props: {
       {question.scene && (
         <SceneView
           scene={question.scene}
-          revealed={sceneOpen ?? done}
+          revealed={sceneOpen ? sceneOpen[done ? 'done' : 'asking'] : done}
           skins={skins}
-          stopped={sceneOpen === undefined ? 'אחרי שעונים רואים את כולה.' : 'בהמשך השלב רואים את כולה.'}
+          stopped={sceneOpen === undefined ? 'אחרי שעונים רואים את כולה.' : 'בסעיפים הבאים רואים את כולה.'}
         />
       )}
       {!done && (
