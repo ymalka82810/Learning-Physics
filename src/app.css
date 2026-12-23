@@ -115,12 +115,7 @@ nav a {
   white-space: nowrap;
 }
 nav svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-nav a[aria-current] { color: var(--ink); font-weight: 600; }
-/* מריחה של טוש מאחורי הציור */
-nav a[aria-current]::before { content: ''; position: absolute; top: 7px; left: 50%; width: 46px; height: 26px; translate: -50% 0; rotate: -3deg; border-radius: 12px 5px 14px 6px; background: var(--mark); }
-nav a[aria-current] > * { position: relative; }
-nav a[aria-current] > svg { color: var(--on-mark); }
-nav a[aria-current] > .badge { position: absolute; }
+nav a[aria-current] { font-weight: 600; }
 .badge {
   position: absolute;
   top: 5px;

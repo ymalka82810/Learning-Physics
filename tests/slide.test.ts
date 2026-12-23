@@ -7,10 +7,10 @@ beforeAll(async () => {
 })
 
 describe('כיוון ההחלקה בין מסכים', () => {
-  it('בסרגל התחתון מחליקים לצד של הכפתור, גם כשחוזרים', () => {
-    expect(direction('#/', '#/practice', false)).toBe('forward')
-    expect(direction('#/me', '#/practice', false)).toBe('back')
-    expect(direction('', '#/class', true)).toBe('forward')
+  it('בין כפתורי הסרגל המסכים מתחלפים בעמעום', () => {
+    expect(direction('#/', '#/practice', false)).toBe('fade')
+    expect(direction('#/me/skins', '#/story/velocity-1', false)).toBe('fade')
+    expect(direction('', '#/class', true)).toBe('fade')
   })
   it('כניסה לשלב היא קדימה, וקישור חזרה לסיפור הוא אחורה', () => {
     expect(direction('#/', '#/story/velocity-1', false)).toBe('forward')

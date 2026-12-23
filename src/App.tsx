@@ -19,8 +19,8 @@ import { DailyPage } from './practice/DailyPage'
 import { PracticePage } from './practice/PracticePage'
 import { QuestionPage } from './practice/QuestionPage'
 import { TryPage } from './practice/TryPage'
+import { NavBar, type NavTab } from './shared/NavBar'
 import { useRoute } from './shared/router'
-import { Badge } from './shared/Tabs'
 import { usePracticeTime } from './study/activity'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
 import { MissionPage } from './story/MissionPage'
@@ -98,19 +98,30 @@ function SignedIn() {
   else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />
   else page = <HomePage />
 
-  const tabs = [
-    { id: '', name: 'סיפור', icon: 'M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14', badge: 0 },
-    { id: 'practice', name: 'תרגול', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', badge: 0 },
-    { id: 'class', name: 'הכיתה', icon: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8', badge: 0 },
-    { id: 'me', name: 'האזור שלי', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-6 8-6s8 1 8 6', badge: unread },
-  ]
-
   // הניהול נפתח מהאזור האישי, ושלב הוא חלק מהמפה
   const active = area === 'story' ? '' : area === 'admin' ? 'me' : area
 
   // התמונה של המשתמש בסרגל. כשכבר נמצאים באזור שלו, לחיצה עליה מחליפה בין שני המסכים
   const onSettings = active === 'me' && first === 'settings'
   const meLink = area === 'me' && !first ? '#/me/settings' : '#/me'
+
+  const drawn = (path: string) => (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  )
+  const tabs: NavTab[] = [
+    { id: '', name: 'סיפור', href: '#/', picture: drawn('M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14'), badge: 0 },
+    { id: 'practice', name: 'תרגול', href: '#/practice', picture: drawn('M4 20h4L19 9l-4-4L4 16zM13 7l4 4'), badge: 0 },
+    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: 0 },
+    {
+      id: 'me',
+      name: onSettings ? 'הגדרות' : 'האזור שלי',
+      href: meLink,
+      picture: <Avatar photo={session.profile.photo} name={session.profile.name} icon={onSettings ? PERSON : GEAR} size="small" />,
+      badge: unread,
+    },
+  ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה
   const hasNote = area !== '' && area !== 'story' && area !== 'admin' && !(area === 'practice' && first)
@@ -121,23 +132,7 @@ function SignedIn() {
         <PlanContext value={plan}>{page}</PlanContext>
         {hasNote && <NerdyNote key={route.join('/')} />}
       </main>
-      {!needsClass && (
-        <nav aria-label="ניווט ראשי">
-          {tabs.map((t) => (
-            <a key={t.id} href={t.id === 'me' ? meLink : `#/${t.id}`} aria-current={active === t.id ? 'page' : undefined}>
-              {t.id === 'me' ? (
-                <Avatar photo={session.profile.photo} name={session.profile.name} icon={onSettings ? PERSON : GEAR} size="small" />
-              ) : (
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={t.icon} />
-                </svg>
-              )}
-              <span>{t.id === 'me' && onSettings ? 'הגדרות' : t.name}</span>
-              <Badge count={t.badge} />
-            </a>
-          ))}
-        </nav>
-      )}
+      {!needsClass && <NavBar tabs={tabs} active={active} />}
     </div>
   )
 }

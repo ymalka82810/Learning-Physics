@@ -1,0 +1,17 @@
+/* גוררים אצבע לאורך הסרגל, ולכן הדפדפן לא גולל ולא מסמן טקסט */
+nav { z-index: 3; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.nav-pill { position: absolute; top: 5px; height: 50px; border-radius: 22px 16px 24px 17px / 18px 24px 17px 22px; background: var(--mark); transition: scale 0.15s; }
+nav[data-held] .nav-pill { scale: 1 1.08; }
+nav a > * { position: relative; }
+nav a > svg, nav a > .avatar { transition: scale 0.18s, translate 0.18s, fill 0.18s; }
+nav a[data-lit] { color: var(--on-mark); }
+nav a[data-lit] > svg { fill: var(--card); }
+:root[data-theme='dark'] nav a[data-lit] > svg { fill: #fff6cf; }
+nav[data-held] a[data-lit] > :is(svg, .avatar) { scale: 1.14; translate: 0 -1px; }
+/* בזמן הגרירה המסך הנוכחי נשאר מסומן בעדינות */
+nav a[aria-current]::before { content: ''; position: absolute; top: 5px; left: 50%; width: min(84px, 100% - 4px); height: 50px; translate: -50% 0; border-radius: 22px 16px 24px 17px / 18px 24px 17px 22px; background: var(--mark); opacity: 0; transition: opacity 0.15s; }
+nav[data-held] a[aria-current]:not([data-lit])::before { opacity: 0.32; }
+nav a > .badge { position: absolute; }
+/* הבועה עם השם, מעל האצבע */
+.nav-bubble { position: absolute; bottom: calc(100% + 8px); translate: -50% 14px; padding: 5px 16px; border-radius: 16px 13px 17px 12px; background: var(--ink); color: var(--bg); font: 600 1rem/1.5 var(--hand); white-space: nowrap; pointer-events: none; opacity: 0; scale: 0.85; transition: opacity 0.14s, translate 0.14s, scale 0.14s; }
+nav[data-held] .nav-bubble { opacity: 1; translate: -50% 0; scale: 1; }
