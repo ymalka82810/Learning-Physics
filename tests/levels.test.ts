@@ -21,6 +21,24 @@ describe('רמה בתוך שאלה', () => {
     expect(levels.every((l) => l === low || l === high)).toBe(true)
   })
 
+  it('אין בפתרון צעד שהתוצאה שלו לא משמשת בהמשך', () => {
+    // בחיכוך סטטי משווים לגבול כדי לדעת אם הגוף זז, ולכן הגבול נדרש גם כשהוא לא בחשבון
+    const checks: string[] = ['newton-10-below 1', 'newton-10-start 1']
+    const numbers = (text: string): string[] => text.replace(/,(?=\d{3})/g, '').match(/\d+(\.\d+)?/g) ?? []
+    const leftover = missions.flatMap((mission) =>
+      mission.sections!.parts.flatMap((_, i) => {
+        const math = sectionQuestion(mission, i).solution.map((s) => s.math ?? '')
+        const unused = math.slice(0, -1).some((line, at) => {
+          const [result] = numbers(line.split('=').at(-1)!)
+          return !math.slice(at + 1).some((later) => numbers(later.split('=').length > 2 ? later.split('=').slice(0, -1).join('=') : later).includes(result!))
+        })
+        const where = `${mission.templateId} ${i + 1}`
+        return unused && !checks.includes(where) ? [where] : []
+      }),
+    )
+    expect(leftover).toEqual([])
+  })
+
   it('תשובות ידועות של הסעיפים שנוספו, במספרים של המפה', () => {
     const last = (id: string) => sectionQuestion(missions.find((m) => m.templateId === id)!, 1).answer
     expect(
