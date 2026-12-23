@@ -26,6 +26,7 @@ import { useInbox, useMyInquiries } from './messages/inquiries'
 import { Avatar, GEAR, PERSON } from './me/Avatar'
 import { NerdyNote } from './nerdy/NerdyNote'
 import { hideSplash } from './nerdy/splash'
+import { CompletionPage } from './practice/CompletionPage'
 import { DailyPage } from './practice/DailyPage'
 import { PracticePage } from './practice/PracticePage'
 import { QuestionPage } from './practice/QuestionPage'
@@ -145,7 +146,8 @@ function SignedIn() {
     page = <MissionPage key={first} stageId={first} />
   else if (area === 'story') page = <StoryPage />
   else if (area === 'bonus' && first) page = <BonusPage key={first} bonusId={first} />
-  else if (area === 'practice' && first === 'extra') page = <ExtraPage key={second ?? ''} skillId={second} />
+  else if (area === 'practice' && first === 'extra') page = <CompletionPage />
+  else if (area === 'practice' && first === 'types') page = <ExtraPage key={second ?? ''} skillId={second} />
   else if (area === 'practice' && first === 'daily') page = <DailyPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />

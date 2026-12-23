@@ -9,6 +9,7 @@ import { saveAnswer, saveProgress } from '../practice/save'
 import { SectionedQuestion, type Place, type SectionsResult } from '../practice/SectionedQuestion'
 import { errorText } from '../shared/errors'
 import { Apples } from './Apples'
+import { useConceptStep } from './ConceptStep'
 import type { Mission } from './mission'
 import { finishedChapter, isCurrent, MAX_STARS, missions, missionTemplate, savedShare, sectionStars, starsOf } from './story'
 
@@ -38,6 +39,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
     const saved = loadRound(key)
     return isCurrent(saved) && saved.open.run === run ? { sections: saved.outcomes, attempt: { wrong: saved.open.wrong, hint: saved.open.hint } } : undefined
   })
+  const step = useConceptStep(mission)
   const [ending, setEnding] = useState<Ending | null>(null)
   const [celebrating, setCelebrating] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -113,6 +115,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
         onPlace={keep}
         onSection={count}
         onFinish={finish}
+        step={step}
         endOnLoss
         solutionNote={() => 'פתיחת הפתרון: בלי נקודות על הסעיף בניסיון הזה. בניסיון חוזר יהיו מספרים אחרים, ואפשר לקבל את כולן.'}
         note={({ now, next, attempt }) => {

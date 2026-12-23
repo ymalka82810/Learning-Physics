@@ -58,10 +58,12 @@ export function SectionedQuestion(props: {
   solutionNote?: (index: number) => string | null
   /** מוצג אחרי סעיף שנגמר, מעל הכפתור לסעיף הבא */
   aside?: (index: number) => ReactNode
+  /** משהו שעוברים לפני הסעיף שמספרו index, במקום להתחיל אותו מיד */
+  step?: { index: number; render: (onward: () => void) => ReactNode }
   /** מוצג אחרי הסעיף האחרון, מעל הפתרון */
   after: ReactNode
 }) {
-  const { mission, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, note, solutionNote, aside, after } = props
+  const { mission, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, note, solutionNote, aside, step, after } = props
   const { parts } = mission.sections!
   const { subtopic } = findSubtopic(mission.subtopicId)!
   // מקום שנשמר כשבשאלה היו יותר סעיפים כבר לא מתאים, ומתחילים אותה מההתחלה
@@ -69,6 +71,9 @@ export function SectionedQuestion(props: {
   const [sections, setSections] = useState<Outcome[]>(start?.sections ?? [])
   const [index, setIndex] = useState(() => Math.min(sections.length, parts.length - 1))
   const [attempt, setAttempt] = useState<Attempt>(start?.attempt ?? NEW_ATTEMPT)
+
+  const [stepped, setStepped] = useState(false)
+  const stepNow = step && !stepped && step.index === index && sections.length === index
 
   const question = useMemo(() => sectionQuestion(mission, index, seed), [mission, index, seed])
   const intro = useMemo(() => sectionsIntro(mission, seed), [mission, seed])
@@ -129,43 +134,50 @@ export function SectionedQuestion(props: {
           </ul>
         </section>
       )}
-      <QuestionCard
-        key={index}
-        question={question}
-        subtopic={subtopic}
-        skins={skins}
-        attempt={attempt}
-        onAttempt={(next) => {
-          setAttempt(next)
-          // אחרי שהסעיף נגמר, המקום השמור כבר בסעיף הבא
-          if (sections.length === index) onPlace({ sections, attempt: next })
-        }}
-        onFinish={finish}
-        onReveal={() => onReveal?.(index)}
-        endOnLoss={endOnLoss}
-        solutionNote={solutionNote?.(index)}
-        sceneOpen={{ asking: sceneIsOpen(mission, index), done: sceneIsOpen(mission, index + 1) }}
-        note={note?.({
-          index,
-          now: sectionShare(mission, credits),
-          next: sectionShare(mission, [...credits.slice(0, index), isHalf(attempt) ? 0.5 : 1]),
-          attempt,
-        })}
-        after={
-          sections.length <= index ? null : sections.length < parts.length ? (
-            <>
-              {aside?.(index)}
-              <div className="actions">
-                <button className="button primary" onClick={onward}>
-                  לסעיף הבא
-                </button>
-              </div>
-            </>
-          ) : (
-            after
-          )
-        }
-      />
+      {stepNow ? (
+        step.render(() => {
+          setStepped(true)
+          window.scrollTo(0, 0)
+        })
+      ) : (
+        <QuestionCard
+          key={index}
+          question={question}
+          subtopic={subtopic}
+          skins={skins}
+          attempt={attempt}
+          onAttempt={(next) => {
+            setAttempt(next)
+            // אחרי שהסעיף נגמר, המקום השמור כבר בסעיף הבא
+            if (sections.length === index) onPlace({ sections, attempt: next })
+          }}
+          onFinish={finish}
+          onReveal={() => onReveal?.(index)}
+          endOnLoss={endOnLoss}
+          solutionNote={solutionNote?.(index)}
+          sceneOpen={{ asking: sceneIsOpen(mission, index), done: sceneIsOpen(mission, index + 1) }}
+          note={note?.({
+            index,
+            now: sectionShare(mission, credits),
+            next: sectionShare(mission, [...credits.slice(0, index), isHalf(attempt) ? 0.5 : 1]),
+            attempt,
+          })}
+          after={
+            sections.length <= index ? null : sections.length < parts.length ? (
+              <>
+                {aside?.(index)}
+                <div className="actions">
+                  <button className="button primary" onClick={onward}>
+                    לסעיף הבא
+                  </button>
+                </div>
+              </>
+            ) : (
+              after
+            )
+          }
+        />
+      )}
     </>
   )
 }

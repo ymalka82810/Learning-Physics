@@ -8,7 +8,7 @@ import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
 import { INFO, isInfo } from '../info/pages'
-import { mastery } from '../practice/mastery'
+import { isWeak } from '../practice/mastery'
 import { MAX_STARS, missions, starsOf } from '../story/story'
 import { Avatar, GEAR, PERSON } from './Avatar'
 import { AwardsPage } from './AwardsPage'
@@ -120,7 +120,7 @@ function Home() {
   const game = gameState(progress)
   const weak = topics
     .flatMap((t) => t.subtopics)
-    .find((s) => (progress[s.id]?.recent.length ?? 0) > 0 && mastery(progress[s.id]).ratio < 0.5)
+    .find((s) => isWeak(progress[s.id]))
   const apples = missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
   const skins = items.filter(sourceOf)
   return (

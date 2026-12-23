@@ -51,6 +51,23 @@ export const countTry = (progress: SubtopicProgress = EMPTY, templateId: string,
   tries: { ...progress.tries, [templateId]: Math.max(progress.tries?.[templateId] ?? 0, run + 1) },
 })
 
+export const addUnderstood = (progress: SubtopicProgress = EMPTY, firstTry: boolean): SubtopicProgress => ({
+  ...progress,
+  understood: ((progress.understood ?? '') + (firstTry ? '1' : '0')).slice(-10),
+})
+
+/** הטעויות בתשובות האחרונות, מהשאלות ומשאלות ההבנה יחד */
+export function mistakes(progress: SubtopicProgress = EMPTY) {
+  const all = progress.recent + (progress.understood ?? '')
+  return { wrong: [...all].filter((r) => r === '0').length, total: all.length }
+}
+
+/** תת נושא להשלמה: לפחות שתי טעויות, והן לפחות 40% מהתשובות האחרונות */
+export function isWeak(progress: SubtopicProgress = EMPTY) {
+  const { wrong, total } = mistakes(progress)
+  return wrong >= 2 && wrong * 5 >= total * 2
+}
+
 export interface Mastery {
   level: 'none' | 'started' | 'improving' | 'strong'
   label: string

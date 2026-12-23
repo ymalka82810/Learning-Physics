@@ -57,9 +57,11 @@ export function Quiz(props: {
   /** נקרא פעם אחת, אחרי השאלה האחרונה */
   onDone?: (credits: Credit[]) => void
   /** מוצג אחרי השאלה האחרונה */
-  end: (credits: Credit[]) => ReactNode
+  end?: (credits: Credit[]) => ReactNode
+  /** שאלה אחת בתוך שלב: בלי מונה, והכפתור שאחריה ממשיך את השלב */
+  single?: () => void
 }) {
-  const { items, storageKey, skins, onAnswer, onDone, note, end } = props
+  const { items, storageKey, skins, onAnswer, onDone, note, end, single } = props
   const [state, setState] = useState<Saved>(() => {
     const saved = sessionStorage.getItem(storageKey)
     const parsed = saved ? (JSON.parse(saved) as Saved) : null
@@ -93,19 +95,21 @@ export function Quiz(props: {
     onDone?.(all)
   }
 
-  if (finished) return <>{end(credits)}</>
+  if (finished) return <>{end?.(credits)}</>
 
   const scene = item.kind === 'choice' ? item.scene?.() : undefined
   return (
     <article>
-      <div className="round">
-        <small>
-          שאלה {at + 1} מתוך {items.length}
-        </small>
-        <span className="meter">
-          <i style={{ width: `${((at + Number(done)) / items.length) * 100}%` }} />
-        </span>
-      </div>
+      {!single && (
+        <div className="round">
+          <small>
+            שאלה {at + 1} מתוך {items.length}
+          </small>
+          <span className="meter">
+            <i style={{ width: `${((at + Number(done)) / items.length) * 100}%` }} />
+          </span>
+        </div>
+      )}
       <p className="ask">
         <TextWithUnits text={item.ask} />
       </p>
@@ -137,8 +141,8 @@ export function Quiz(props: {
               </p>
             )}
             <div className="actions">
-              <button className="button primary" onClick={onward}>
-                {at + 1 < items.length ? 'לשאלה הבאה' : 'לסיכום'}
+              <button className="button primary" onClick={single ?? onward}>
+                {single ? 'ממשיכים לסעיף' : at + 1 < items.length ? 'לשאלה הבאה' : 'לסיכום'}
               </button>
             </div>
           </>

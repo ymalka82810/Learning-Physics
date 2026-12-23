@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/LevelCard'
@@ -21,6 +21,9 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import { Loading } from '../nerdy/Loading'
 import { currentMission, practiceMission, sectionPart } from '../story/story'
 import { PageHead } from '../shared/PageHead'
+import { extraOf } from '../understanding/logic'
+import { Run } from '../understanding/Run'
+import { understandingOf } from '../understanding/subtopic'
 
 export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wanted?: string }) {
   const { profile } = useSession()
@@ -28,7 +31,9 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   const found = findSubtopic(subtopicId)
   const levels = found ? DIFFICULTIES.filter((d) => found.subtopic.templates.some((t) => t.difficulty === d)) : []
   // נושא חדש נפתח בהסבר, אלא אם ביקשו רמה מסוימת
-  const learning = wanted === 'learn' || (!wanted && !profile.progress[subtopicId])
+  const understanding = wanted === 'understand'
+  const learning = wanted === 'learn' || (!wanted && !profile.progress[subtopicId]?.answered)
+  const items = understandingOf(subtopicId)
   const difficulty = levels.find((d) => d === wanted) ?? levels[0]
   if (!found || !difficulty)
     return (
@@ -58,15 +63,76 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
         label="הסבר או רמת קושי"
         tabs={[
           { path: `practice/${subtopicId}/learn`, name: 'הסבר', current: learning },
-          ...levels.map((d) => ({ path: `practice/${subtopicId}/${d}`, name: DIFFICULTY_NAMES[d], current: !learning && d === difficulty })),
+          ...(items.length > 0 ? [{ path: `practice/${subtopicId}/understand`, name: 'הבנה', current: understanding }] : []),
+          ...levels.map((d) => ({ path: `practice/${subtopicId}/${d}`, name: DIFFICULTY_NAMES[d], current: !learning && !understanding && d === difficulty })),
         ]}
       />
       {learning ? (
         <Lesson subtopic={found.subtopic} />
+      ) : understanding ? (
+        <Understanding subtopicId={subtopicId} firstLevel={levels[0]!} />
+      ) : difficulty === levels[0] ? (
+        <UnderstandingFirst key={subtopicId} subtopicId={subtopicId}>
+          <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
+        </UnderstandingFirst>
       ) : (
         <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
       )}
     </>
+  )
+}
+
+/** ברמה הראשונה, שאלות ההבנה שעוד לא ענו עליהן באות לפני החישובים */
+function UnderstandingFirst({ subtopicId, children }: { subtopicId: string; children: ReactNode }) {
+  const session = useSession()
+  const [items] = useState(() => {
+    const seen = extraOf(session.profile.progress).extra ?? {}
+    return understandingOf(subtopicId).filter((i) => seen[i.id] === undefined)
+  })
+  const [passed, setPassed] = useState(items.length === 0)
+  if (passed) return <>{children}</>
+  return (
+    <>
+      <p className="muted">לפני החישובים: להבין מה קורה.</p>
+      <Run
+        items={items}
+        storageKey={`understand/${session.user.uid}/${items.map((i) => i.id).join()}`}
+        end={() => (
+          <div className="actions">
+            <button
+              className="button primary"
+              onClick={() => {
+                setPassed(true)
+                window.scrollTo(0, 0)
+              }}
+            >
+              לחישובים
+            </button>
+          </div>
+        )}
+      />
+    </>
+  )
+}
+
+/** כל שאלות ההבנה של תת הנושא, לתרגול חוזר */
+function Understanding({ subtopicId, firstLevel }: { subtopicId: string; firstLevel: Difficulty }) {
+  const { user } = useSession()
+  return (
+    <Run
+      items={understandingOf(subtopicId)}
+      storageKey={`understand-all/${user.uid}/${subtopicId}`}
+      end={(_, again) => (
+        <div className="actions">
+          <a className="button primary" href={`#/practice/${subtopicId}/${firstLevel}`}>
+            לחישובים
+          </a>
+          <button className="button" onClick={again}>
+            שוב
+          </button>
+        </div>
+      )}
+    />
   )
 }
 

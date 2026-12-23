@@ -1,20 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
-import { Celebration } from '../game/Celebration'
-import { CARDS, hasCard } from '../game/awards'
-import { CardView } from '../me/AwardsPage'
-import { activeSkins, EXTRA_POINTS, formatPoints, gameState, type GameState } from '../game/rules'
+import { EXTRA_POINTS, formatPoints } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
-import { saveProgress } from '../practice/save'
-import { errorText } from '../shared/errors'
-import { countAnswer } from '../study/activity'
 import { canPractice, dayOf, type StudyPlan } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
-import { EXTRA_KEY, extraOf, withAnswer, type Credit } from './logic'
-import { Quiz } from './Quiz'
+import { extraOf } from './logic'
+import { Run } from './Run'
 import './understanding.css'
-import type { Item, Skill } from './types'
+import type { Skill } from './types'
 import { PageHead } from '../shared/PageHead'
 
 /** רק שאלות על מה שפתוח בתרגול לפי ציר הלימוד */
@@ -38,13 +32,13 @@ function Loaded({ plan, skillId }: { plan: StudyPlan | null; skillId?: string })
   if (skill && skill.items.length > 0)
     return (
       <>
-        <PageHead to="practice/extra" place="תרגול השלמות" note="תרגול השלמות" title={skill.title} />
-        <Practice skill={skill} />
+        <PageHead to="practice/types" place="שאלות הבנה" note="שאלות הבנה" title={skill.title} />
+        <Practice key={skill.id} skill={skill} />
       </>
     )
   return (
     <>
-      <PageHead to="practice" place="תרגול" title="תרגול השלמות" />
+      <PageHead to="practice" place="תרגול" title="שאלות הבנה" />
       <p className="muted">
         מה שמקשה בפיזיקה לפני החישוב. כל שאלה נותנת נקודות פעם אחת: {formatPoints(EXTRA_POINTS)} בניסיון הראשון, וחצי בשני.
       </p>
@@ -52,7 +46,7 @@ function Loaded({ plan, skillId }: { plan: StudyPlan | null; skillId?: string })
         {open.map((s) => (
           <li key={s.id}>
             {s.items.length > 0 ? (
-              <a className="row" href={`#/practice/extra/${s.id}`}>
+              <a className="row" href={`#/practice/types/${s.id}`}>
                 <span>
                   <strong>{s.title}</strong>
                   <small>{s.about}</small>
@@ -76,61 +70,25 @@ function Loaded({ plan, skillId }: { plan: StudyPlan | null; skillId?: string })
 
 function Practice({ skill }: { skill: Skill }) {
   const session = useSession()
-  const { uid } = session.user
-  const progress = session.profile.progress
-  const skins = useMemo(() => activeSkins(session.profile), [session.profile])
   /** קודם השאלות שעוד לא ענו עליהן. הסדר נקבע בכניסה, ולא משתנה תוך כדי */
   const [items] = useState(() => {
-    const seen = extraOf(progress).extra ?? {}
+    const seen = extraOf(session.profile.progress).extra ?? {}
     return [...skill.items].sort((a, b) => Number(seen[a.id] !== undefined) - Number(seen[b.id] !== undefined))
   })
-  const card = CARDS.find((c) => c.skillId === skill.id)
-  const [round, setRound] = useState(0)
-  const [party, setParty] = useState<{ before: GameState; after: GameState } | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
-
-  function answer(item: Item, credit: Credit) {
-    countAnswer(uid, credit > 0)
-    const old = extraOf(progress)
-    const next = withAnswer(old, item.id, credit)
-    if (next === old) return
-    const change = { before: gameState(progress), after: gameState({ ...progress, [EXTRA_KEY]: next }) }
-    if (change.after.level > change.before.level) setParty(change)
-    saveProgress(uid, EXTRA_KEY, next).catch((e) => setSaveError(`ההתקדמות לא נשמרה. ${errorText(e) ?? ''}`))
-  }
-
   return (
-    <>
-      {saveError && (
-        <p className="feedback wrong" role="alert">
-          {saveError}
-        </p>
+    <Run
+      items={items}
+      storageKey={`extra/${session.user.uid}/${skill.id}`}
+      end={(_, again) => (
+        <div className="actions">
+          <a className="button primary" href="#/practice/types">
+            לנושא אחר
+          </a>
+          <button className="button" onClick={again}>
+            שוב
+          </button>
+        </div>
       )}
-      <Quiz
-        key={round}
-        items={items}
-        storageKey={`extra/${uid}/${skill.id}`}
-        skins={skins}
-        onAnswer={answer}
-        note={(item) => (extraOf(progress).extra?.[item.id] === undefined ? '' : 'על השאלה הזאת כבר קיבלתם את הנקודות. עכשיו לתרגול.')}
-        end={(credits) => (
-          <section>
-            {card && hasCard(progress, card) && <CardView card={card} />}
-            <p className="ask">
-              עניתם נכון על {credits.filter((c) => c > 0).length} מתוך {credits.length} שאלות.
-            </p>
-            <div className="actions">
-              <a className="button primary" href="#/practice/extra">
-                לנושא אחר
-              </a>
-              <button className="button" onClick={() => setRound(round + 1)}>
-                שוב
-              </button>
-            </div>
-          </section>
-        )}
-      />
-      {party && <Celebration title="כל הכבוד!" {...party} closeLabel="להמשיך" onClose={() => setParty(null)} />}
-    </>
+    />
   )
 }
