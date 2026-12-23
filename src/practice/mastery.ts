@@ -1,4 +1,4 @@
-import { practiceHalves } from '../game/rules'
+import { halvesAfterSolution, practiceHalves } from '../game/rules'
 import type { Difficulty } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
 
@@ -31,6 +31,12 @@ export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficu
     if (!story) next.practice = { ...practice, [difficulty]: (practice[difficulty] ?? 0) + (half ? 1 : 2) }
   }
   return next
+}
+
+/** פתיחת פתרון בתרגול מורידה נקודות */
+export function afterSolution(progress: SubtopicProgress = EMPTY, difficulty: Difficulty): SubtopicProgress {
+  const practice = practiceHalves(progress)
+  return { ...progress, practice: { ...practice, [difficulty]: halvesAfterSolution(practice[difficulty] ?? 0) } }
 }
 
 export interface Mastery {

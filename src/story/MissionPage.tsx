@@ -15,19 +15,22 @@ import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
 import { Sections } from './Sections'
-import { finishedChapter, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
+import { applesNeeded, chapterApples, chapterGate, finishedChapter, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
 
 export function MissionPage({ stageId }: { stageId: string }) {
   const { profile } = useSession()
   const mission = missions.find((m) => m.templateId === stageId)
   // הסדר חל על כולם, גם על מנהלים
   const open = mission && isOpen(profile.progress, mission)
+  const chapter = chapters.find((c) => mission && c.missions.includes(mission))
+  const short = chapter && chapterGate(profile.progress, chapter)
   if (!open)
     return (
       <>
         <h1>{mission ? 'השלב עוד נעול' : 'השלב לא נמצא'}</h1>
         <p>
           {mission && 'מתקדמים בסיפור לפי הסדר. '}
+          {short && `הפרק הזה נפתח עם ${applesNeeded(short)} תפוחים בפרק הקודם, ויש לכם ${chapterApples(profile.progress, short)}. `}
           <a href="#/">חזרה לסיפור</a>
         </p>
       </>
