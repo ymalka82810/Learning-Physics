@@ -21,7 +21,7 @@ export function AboutText() {
       </section>
       <section className="card">
         <h2>מי בונה אותו</h2>
-        <p>יוחאי ויאיר, בזמנם החופשי.</p>
+        <p>יאיר ויוחאי, בזמנם החופשי.</p>
       </section>
       <section className="card">
         <h2>מצאתם טעות? יש לכם רעיון?</h2>
