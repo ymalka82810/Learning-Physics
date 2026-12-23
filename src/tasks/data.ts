@@ -1,0 +1,135 @@
+import { addDoc, collection, deleteDoc, doc, FieldPath, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
+import { createContext, useContext, useEffect, useState } from 'react'
+import type { Session } from '../account/session'
+import { loadClassStudents, type Student } from '../admin/data'
+import { seenAt, useClassIds } from '../chat/unread'
+import { auth, db } from '../shared/firebase'
+import { countAnswer } from '../study/activity'
+import { isClosed } from './deadline'
+import { isDone, type Item, type Task, type Work } from './tasks'
+
+/*
+ * המטלות של כיתה ב־classes/<כיתה>/tasks. התשובות של כל תלמיד במסמך אחד, classes/<כיתה>/taskResults/<תלמיד>,
+ * כדי שהמורה יקרא מסמך אחד לתלמיד ולא מסמך לכל מטלה.
+ */
+const tasksOf = (classId: string) => query(collection(db, 'classes', classId, 'tasks'), orderBy('createdAt', 'desc'))
+const resultsOf = (classId: string) => collection(db, 'classes', classId, 'taskResults')
+
+const toTasks = (docs: { id: string; data: (options: { serverTimestamps: 'estimate' }) => unknown }[]): Task[] =>
+  docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Omit<Task, 'id'>) }))
+
+export async function giveTask(classId: string, task: { title: string; items: Item[]; due: Date | null }) {
+  await addDoc(collection(db, 'classes', classId, 'tasks'), { ...task, createdAt: serverTimestamp() })
+}
+
+export const deleteTask = (classId: string, taskId: string) => deleteDoc(doc(db, 'classes', classId, 'tasks', taskId))
+
+/** המטלות והתלמידים של כיתה. את התשובות מקבלים מ־useMisses, בזמן אמת */
+export async function loadClassTasks(classId: string): Promise<{ tasks: Task[]; students: Student[] }> {
+  const [tasks, students] = await Promise.all([getDocs(tasksOf(classId)), loadClassStudents(classId)])
+  // מורה ששייך לכיתה שלו לא צריך לעשות את המטלות
+  return { tasks: toTasks(tasks.docs), students: students.filter((s) => s.uid !== auth.currentUser?.uid) }
+}
+
+/** שומר את כל התשובות במטלה עד עכשיו. answered: האם שאלה נגמרה עכשיו */
+export async function saveWork(classId: string, uid: string, taskId: string, work: Work, answered: boolean) {
+  // last אומר לכללי האבטחה איזו מטלה השתנתה, כדי שיבדקו שהזמן שלה לא נגמר
+  await setDoc(doc(resultsOf(classId), uid), { tasks: { [taskId]: work }, last: taskId }, { merge: true })
+  if (answered) countAnswer(uid, work.results.at(-1)! > 0)
+}
+
+export async function deleteMyWork(classId: string, uid: string) {
+  try {
+    await deleteDoc(doc(resultsOf(classId), uid))
+  } catch (e) {
+    // אין הרשאה רק כשכללי האבטחה עם המטלות עוד לא פורסמו, ואז גם אין תשובות
+    if ((e as { code?: string }).code !== 'permission-denied') throw e
+  }
+}
+
+export interface MyTasks {
+  classId: string
+  tasks: Task[]
+  work: Record<string, Work>
+}
+
+/** מי שמנהל את הכיתה נותן בה מטלות, ולא מקבל אותן */
+export const teaches = ({ role }: Pick<Session, 'role'>, classId: string) =>
+  role?.role === 'head' || (role?.role === 'class' && role.classIds.includes(classId))
+
+/** המטלות של התלמיד, מתעדכנות בזמן אמת. undefined עד שהן נטענות, ו־null למי שלא מקבל מטלות */
+export function useMyTasks(session: Session): MyTasks | null | undefined {
+  const { uid } = session.user
+  const { classId } = session.profile
+  const wanted = classId && !teaches(session, classId) ? classId : null
+  const [tasks, setTasks] = useState<{ classId: string; list: Task[] }>()
+  const [work, setWork] = useState<{ classId: string; map: Record<string, Work> }>()
+  useEffect(() => {
+    if (!wanted) return
+    // תקלה כאן לא עוצרת את שאר האתר
+    const fail = (e: unknown) => console.warn('tasks', e)
+    const stops = [
+      onSnapshot(tasksOf(wanted), (s) => setTasks({ classId: wanted, list: toTasks(s.docs) }), (e) => {
+        fail(e)
+        setTasks({ classId: wanted, list: [] })
+      }),
+      onSnapshot(doc(resultsOf(wanted), uid), (s) => setWork({ classId: wanted, map: (s.data()?.tasks ?? {}) as Record<string, Work> }), (e) => {
+        fail(e)
+        setWork({ classId: wanted, map: {} })
+      }),
+    ]
+    return () => stops.forEach((stop) => stop())
+  }, [wanted, uid])
+  if (!wanted) return null
+  if (tasks?.classId !== wanted || work?.classId !== wanted) return undefined
+  return { classId: wanted, tasks: tasks.list, work: work.map }
+}
+
+/** מטלות שאפשר עוד להגיש */
+export const waitingTasks = (mine: MyTasks | null | undefined, now = Date.now()) =>
+  mine?.tasks.filter((t) => !isDone(t, mine.work[t.id]) && !isClosed(t, now)).length ?? 0
+
+export const TasksContext = createContext<MyTasks | null | undefined>(null)
+export const useTasks = () => useContext(TasksContext)
+
+/** התשובות של כל התלמידים בכיתות שהמורה מנהל, ומה מהטעויות הוא עוד לא ראה */
+export interface Misses {
+  /** כיתה, תלמיד ואז מטלה */
+  work: Record<string, Record<string, Record<string, Work>>>
+  /** כמה תשובות לא נכונות חדשות יש בכל כיתה */
+  fresh: Record<string, number>
+  total: number
+}
+const NONE: Misses = { work: {}, fresh: {}, total: 0 }
+export const MissesContext = createContext<Misses>(NONE)
+export const useMisses = () => useContext(MissesContext)
+
+export const missesKey = (classId: string) => `tasks_${classId}`
+export const markMissesSeen = (uid: string, classId: string) =>
+  updateDoc(doc(db, 'users', uid), new FieldPath('chatSeen', missesKey(classId)), serverTimestamp())
+
+/** מופעל פעם אחת, כל עוד מחוברים, ורק אצל מי שמנהל כיתה */
+export function useAllMisses(session: Session): Misses {
+  const { uid } = session.user
+  const classIds = useClassIds(session).filter((id) => teaches(session, id))
+  const [work, setWork] = useState<Misses['work']>({})
+  useEffect(() => {
+    const stops = classIds.map((id) =>
+      onSnapshot(
+        resultsOf(id),
+        (s) => setWork((old) => ({ ...old, [id]: Object.fromEntries(s.docs.filter((d) => d.id !== uid).map((d) => [d.id, (d.data().tasks ?? {}) as Record<string, Work>])) })),
+        (e) => console.warn('misses', e),
+      ),
+    )
+    return () => stops.forEach((stop) => stop())
+  }, [uid, classIds.join()])
+  if (classIds.length === 0) return NONE
+  const fresh = Object.fromEntries(
+    classIds.map((id) => {
+      const seen = seenAt(session.profile.chatSeen, missesKey(id))
+      const misses = Object.values(work[id] ?? {}).flatMap((tasks) => Object.values(tasks).flatMap((w) => w.misses ?? []))
+      return [id, misses.filter((m) => m.at > seen).length]
+    }),
+  )
+  return { work, fresh, total: Object.values(fresh).reduce((a, b) => a + b, 0) }
+}

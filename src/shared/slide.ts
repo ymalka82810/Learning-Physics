@@ -1,7 +1,7 @@
 export type Way = 'forward' | 'back'
 
 /** סדר הכפתורים בסרגל התחתון, מימין לשמאל. עמודים שנפתחים מתוך אזור שייכים אליו */
-const AREAS = [['', 'story', 'bonus', 'practice'], ['class', 'messages'], ['me', 'admin', 'account']]
+const AREAS = [['', 'story', 'bonus', 'practice', 'tasks'], ['class', 'messages'], ['me', 'admin', 'account']]
 
 /** ההודעות נמצאות בתוך אזור הכיתה, מדרגה אחת פנימה */
 const parts = (hash: string) => {

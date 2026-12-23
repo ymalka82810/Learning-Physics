@@ -6,3 +6,6 @@
 .tile strong { padding: 0 16px; border-radius: 14px 9px 15px 10px; background: var(--mark); color: var(--on-mark); font-family: var(--hand); font-size: 1.4rem; line-height: 1.6; }
 .tile small { line-height: 1.4; text-wrap: balance; }
 .tile .badge { top: -8px; inset-inline-start: auto; inset-inline-end: -6px; min-width: 26px; border-radius: 13px; font-size: 0.9rem; line-height: 26px; }
+/* משבצת לרוחב: הציור בצד, והשם והטקסט לידו */
+.tile.wide { grid-column: 1 / -1; grid-template-columns: 84px 1fr; justify-items: start; align-items: center; column-gap: 16px; min-height: 0; padding: 14px 18px; text-align: start; }
+.tile.wide .doodle { grid-row: span 2; width: 84px; }

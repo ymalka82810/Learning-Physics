@@ -2,14 +2,14 @@ import type { ReactNode } from 'react'
 import { Badge } from './Tabs'
 import './tiles.css'
 
-/** שתי משבצות גדולות לבחירה, זו לצד זו */
+/** משבצות גדולות לבחירה, שתיים בשורה */
 export function Tiles({ children }: { children: ReactNode }) {
   return <div className="tiles">{children}</div>
 }
 
-export function Tile({ href, name, picture, badge = 0, children }: { href: string; name: string; picture: ReactNode; badge?: number; children: ReactNode }) {
+export function Tile({ href, name, picture, badge = 0, wide, children }: { href: string; /** שורה שלמה, נמוכה יותר */ wide?: boolean; name: string; picture: ReactNode; badge?: number; children: ReactNode }) {
   return (
-    <a className="tile" href={href}>
+    <a className={wide ? 'tile wide' : 'tile'} href={href}>
       {picture}
       <strong>{name}</strong>
       <small>{children}</small>

@@ -27,3 +27,8 @@
   .ansbar > [aria-live] { grid-column: 1 / -1; width: 100%; }
   .ansbar .actions { margin: 0; }
 }
+/* שאלה אמריקאית: ארבע תשובות, שתיים בשורה */
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choices .button { padding: 8px 10px; gap: 5px; overflow-wrap: anywhere; }
+/* הנתונים של שאלה שמורה כתב, זה ליד זה */
+.math.given { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; margin-bottom: 12px; }

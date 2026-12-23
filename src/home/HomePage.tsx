@@ -4,11 +4,16 @@ import { dailyState } from '../practice/daily'
 import { Tile, Tiles } from '../shared/Tiles'
 import { currentMission, missions } from '../story/story'
 import { dayOf } from '../study/plan'
+import { useMisses, useTasks, waitingTasks } from '../tasks/data'
 import { useStudyPlan } from '../study/useStudyPlan'
 
-/** מסך הבית: שתי משבצות, סיפור או תרגול, ועל כל אחת מה מחכה בה. */
+/** מסך הבית: סיפור, תרגול ומטלות, ועל כל משבצת מה מחכה בה. */
 export function HomePage() {
-  const { progress, daily } = useSession().profile
+  const session = useSession()
+  const { progress, daily } = session.profile
+  const mine = useTasks()
+  const waiting = waitingTasks(mine)
+  const misses = useMisses()
   const plan = useStudyPlan()
   const mission = currentMission(progress)
   // עד שציר הלימוד נטען לא יודעים אם יש חזרה יומית
@@ -23,6 +28,20 @@ export function HomePage() {
         <Tile href="#/practice" name="תרגול" picture={<Doodle name="graph" />}>
           {!review ? 'שאלות לפי נושא' : review.finished ? 'החזרה היומית בוצעה' : `חזרה יומית: ${review.done} מתוך ${review.all}`}
         </Tile>
+        {/* מי שלא מקבל מטלות ולא נותן אותן לא רואה את המשבצת */}
+        {(mine !== null || session.role) && (
+          <Tile wide href="#/tasks" name="מטלות" picture={<Doodle name="apple" />} badge={waiting + misses.total}>
+            {mine === null
+              ? misses.total > 0
+                ? `תשובות לא נכונות של תלמידים: ${misses.total}`
+                : 'לתת מטלה לכיתה, ולראות מי עשה'
+              : waiting === 0
+                ? 'אין מטלות שמחכות לכם'
+                : waiting === 1
+                  ? 'מטלה אחת מהמורה מחכה לכם'
+                  : `${waiting} מטלות מהמורה מחכות לכם`}
+          </Tile>
+        )}
       </Tiles>
     </>
   )

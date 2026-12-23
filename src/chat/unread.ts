@@ -47,7 +47,8 @@ const NONE: ChatNews = { room: {}, waiting: {}, threads: {}, total: 0 }
 export const ChatNewsContext = createContext<ChatNews>(NONE)
 export const useChatNews = () => useContext(ChatNewsContext)
 
-function useClassIds({ role, profile }: Session) {
+/** הכיתות שהמשתמש מנהל או שייך אליהן */
+export function useClassIds({ role, profile }: Session) {
   const [all, setAll] = useState<string[]>([])
   const head = role?.role === 'head'
   useEffect(() => {

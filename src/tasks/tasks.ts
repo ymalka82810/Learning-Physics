@@ -1,0 +1,160 @@
+import type { Timestamp } from 'firebase/firestore'
+import { findSubtopic } from '../../content/topics'
+import { buildQuestion, showAnswer } from '../questions/engine'
+import { newSeed } from '../questions/random'
+import { DIFFICULTIES, type Choice, type Difficulty, type Question, type Subtopic } from '../questions/types'
+import type { Time } from '../shared/types'
+import { calculate } from './calc'
+import { mixed, wrongAnswers } from './choices'
+import { lawOf, quantityOf, showGiven, solveLaw, unitInWords } from './laws'
+
+/** שאלה מהאתר, עם אותם מספרים לכל הכיתה */
+export interface SiteItem {
+  kind: 'site'
+  subtopicId: string
+  templateId: string
+  seed: number
+  /** אמריקאית: האתר מוסיף שלוש תשובות שגויות */
+  american: boolean
+}
+
+/** שאלה שהמורה כתב. text יכול להיות ריק, ואז מוצגים רק הנתונים או התרגיל */
+interface Written {
+  kind: 'own'
+  text: string
+  /** קובע את סדר התשובות באמריקאית */
+  seed: number
+}
+/** המורה הקליד את הגדלים, והאתר מחשב לפי נוסחה */
+export interface LawItem extends Written {
+  by: 'law'
+  law: string
+  find: string
+  values: Record<string, number>
+  /** שלוש התשובות השגויות באמריקאית, או null כשהתלמיד מקליד מספר */
+  wrong: number[] | null
+}
+/** המורה הקליד תרגיל, והאתר מחשב אותו */
+export interface SumItem extends Written {
+  by: 'sum'
+  sum: string
+  unit: string
+  wrong: number[] | null
+}
+/** אמריקאית שהתשובות בה במילים, בלי חישוב. הראשונה היא הנכונה */
+export interface WordsItem extends Written {
+  by: 'words'
+  options: string[]
+}
+export type OwnItem = LawItem | SumItem | WordsItem
+export type Item = SiteItem | OwnItem
+
+/** מטלה לכיתה, במסמך classes/<כיתה>/tasks/<מטלה> */
+export interface Task {
+  id: string
+  title: string
+  items: Item[]
+  /** מתי המטלה נסגרת, או null כשאין הגבלת זמן */
+  due: Timestamp | null
+  createdAt: Time
+}
+
+/** תשובה שלא התאימה לחישוב של האתר */
+export interface Miss {
+  /** מספר השאלה במטלה, מ־0 */
+  question: number
+  value: number
+  /** השעה לפי המכשיר של התלמיד, במילישניות */
+  at: number
+}
+
+/** מה תלמיד ענה במטלה אחת, לפי סדר השאלות */
+export interface Work {
+  /** בחצאים: 2 נכון, 1 אחרי רמז או טעות, 0 לא נפתר */
+  results: number[]
+  /** התשובות הלא נכונות, לפי הסדר. מהן המורה מקבל הודעה */
+  misses: Miss[]
+}
+
+/** כמה שאלות יכולות להיות במטלה. אותו מספר מופיע ב־firestore.rules */
+export const MAX_ITEMS = 30
+
+/** השאלה עצמה. null כשהיא כבר לא קיימת באתר */
+export function questionOf(item: Item): Question | null {
+  if (item.kind === 'site') {
+    const source = findSubtopic(item.subtopicId)?.subtopic.templates.find((t) => t.id === item.templateId)
+    if (!source) return null
+    const question = buildQuestion(source, item.seed)
+    if (!item.american) return question
+    const wrong = wrongAnswers(question.answer, Object.values(question.numbers), item.seed, question.mistakes.map((m) => m.value))
+    return { ...question, choices: numberChoices(question.answer, wrong, item.seed) }
+  }
+  const { text, seed } = item
+  const base = { templateId: 'own', seed, difficulty: 'medium' as const, numbers: {}, hint: '', mistakes: [], otherG: [] }
+  if (item.by === 'words')
+    return {
+      ...base,
+      text,
+      unit: '',
+      answer: 0,
+      choices: mixed(item.options.map((label, value) => ({ value, label })), seed),
+      solution: [{ text: `התשובה הנכונה: ${item.options[0]}` }],
+    }
+  if (item.by === 'sum') {
+    const sum = calculate(item.sum)
+    if (!sum) return null
+    const answer = showAnswer(sum.value)
+    return {
+      ...base,
+      text: text || 'כמה זה?',
+      ...(!text && { math: [sum.math] }),
+      unit: item.unit,
+      answer: sum.value,
+      ...(item.wrong && { choices: numberChoices(sum.value, item.wrong, seed) }),
+      solution: [sum.exercise ? { text: 'החישוב:', math: `${sum.math} = ${answer}` } : { text: `התשובה היא ${answer} ${item.unit}`.trim() }],
+    }
+  }
+  const law = lawOf(item.law)
+  const sum = law && solveLaw(law, item.find, item.values)
+  if (!law || !sum) return null
+  const wanted = quantityOf(law, item.find)
+  return {
+    ...base,
+    text: text || `חשבו את ${wanted.name}.`,
+    math: [...law.quantities.filter((q) => q !== wanted).map((q) => showGiven(q, item.values[q.sign]!)), `${wanted.sign} = ?`],
+    unit: unitInWords(wanted),
+    answer: sum.value,
+    ...(item.wrong && { choices: numberChoices(sum.value, item.wrong, seed) }),
+    solution: [
+      { text: 'הנוסחה:', math: `${wanted.sign} = ${law.find[item.find]}` },
+      { text: 'מציבים את הנתונים ומחשבים:', math: `${wanted.sign} = ${sum.math} = ${showAnswer(sum.value)} ${wanted.unit}`.trim() },
+    ],
+  }
+}
+
+const numberChoices = (answer: number, wrong: number[], seed: number): Choice[] =>
+  mixed([answer, ...wrong].map((value) => ({ value, label: showAnswer(value) })), seed)
+
+/** התשובה כמו שהיא מוצגת, גם כשהיא במילים */
+export const labelOf = (question: Question, value: number) =>
+  `${question.choices?.find((c) => c.value === value)?.label ?? showAnswer(value)} ${question.unit}`.trim()
+
+/** בוחר שאלות מתת נושא, מהקלה לקשה. חוזר על אותו סוג שאלה רק כשנגמרו האחרים. */
+export function drawItems(subtopic: Subtopic, difficulty: Difficulty | 'mixed', count: number, already: Item[], american: boolean): SiteItem[] {
+  const pool = subtopic.templates.filter((t) => difficulty === 'mixed' || t.difficulty === difficulty)
+  const used = (id: string) => already.filter((i) => i.kind === 'site' && i.templateId === id).length
+  const order = pool
+    .map((template) => ({ template, used: used(template.id), luck: Math.random() }))
+    .sort((a, b) => a.used - b.used || a.luck - b.luck)
+    .map((p) => p.template)
+  if (order.length === 0) return []
+  return Array.from({ length: count }, (_, i) => order[i % order.length]!)
+    .sort((a, b) => DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty))
+    .map((t) => ({ kind: 'site', subtopicId: subtopic.id, templateId: t.id, seed: newSeed(), american }))
+}
+
+export const isDone = (task: Task, work: Work | undefined) => (work?.results.length ?? 0) >= task.items.length
+export const rightCount = (work: Work | undefined) => work?.results.filter((r) => r > 0).length ?? 0
+
+/** 1 הופך ל״שאלה אחת״ */
+export const countQuestions = (n: number) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`)
