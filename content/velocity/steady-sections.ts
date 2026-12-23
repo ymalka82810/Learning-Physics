@@ -28,7 +28,7 @@ export const path: Sections<Walk> = {
       hint: 'דרך סופרת כל צעד, בכל כיוון.', how: 'מחברים את שני הקטעים.', math: (n) => `s = ${n.there} + ${n.back}`,
       mistakes: (n) => [{ value: n.there - n.back, explain: 'זה ההעתק. בדרך גם החזרה נספרת.' }] }),
     part<Walk>({ weight: 1, ...METER, sym: 'Δx', got: 'ההעתק מהבית:', ask: () => 'מה גודל ההעתק שלכם מהבית ברגע שפגשתם את השכן?', answer: (n) => n.there - n.back,
-      hint: 'העתק הוא המרחק מנקודת ההתחלה לנקודת הסוף.', how: 'מה שהלכתם חזרה מקזז.', math: (n) => `Δx = ${n.there} − ${n.back}`,
+      hint: 'העתק הוא המרחק מנקודת ההתחלה לנקודת הסוף.', how: 'המקום בסוף פחות המקום בהתחלה, שהוא 0. מה שהלכתם חזרה מקזז.', math: (n) => `Δx = (${n.there} − ${n.back}) − 0`,
       mistakes: (n) => [{ value: n.there + n.back, explain: 'זו הדרך. ההעתק מסתכל רק איפה התחלתם ואיפה אתם.' }] }),
   ],
 }
@@ -40,7 +40,7 @@ export const displacement: Sections<Walk> = {
     part<Walk>({ weight: 1, ...METER, sym: 's', got: 'הדרך של השליח:', ask: () => 'מה הדרך שהשליח הלך?', answer: (n) => n.there + n.back,
       hint: 'כל צעד נספר.', how: 'מחברים.', math: (n) => `s = ${n.there} + ${n.back}` }),
     part<Walk>({ weight: 2, ...METER, sym: 'Δx', got: 'ההעתק מהמסעדה:', ask: () => 'מה גודל ההעתק שלו מהמסעדה?', answer: (n) => n.there - n.back,
-      hint: 'מזרח ומערב הם כיוונים הפוכים.', how: 'מחסרים את מה שחזר.', math: (n) => `Δx = ${n.there} − ${n.back}`,
+      hint: 'מזרח ומערב הם כיוונים הפוכים.', how: 'המקום בסוף פחות המקום בהתחלה, שהוא 0. את מה שחזר מחסרים.', math: (n) => `Δx = (${n.there} − ${n.back}) − 0`,
       mistakes: (n) => [{ value: n.there + n.back, explain: 'זו הדרך ולא ההעתק.' }] }),
     part<Walk>({ weight: 2, ...METER, sym: 'x', uses: ['Δx'], got: 'מה שנשאר ללכת מערבה:', ask: () => 'ההזמנה הבאה היא בבניין שנמצא 20 מטר מערבית למסעדה. כמה מטרים מערבה עליו ללכת מהמקום שבו הוא עכשיו?', answer: (n) => n.there - n.back + 20,
       hint: 'קודם חוזרים למסעדה, ואז ממשיכים.', how: 'ההעתק שנשאר ועוד 20.', math: (n) => `x = ${n.there - n.back} + 20`,
