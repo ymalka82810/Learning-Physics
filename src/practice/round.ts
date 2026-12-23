@@ -34,6 +34,8 @@ export interface SavedRound {
 export interface OpenQuestion extends Attempt {
   templateId: string
   seed: number
+  /** בסיפור: כמה ניסיונות היו לפני זה */
+  run?: number
   /** בתרגול: הסעיפים שכבר נגמרו בשאלה הזאת */
   sections?: Outcome[]
   /** בתרגול: כמה נקודות ירדו בשאלה הזאת על פתיחת פתרונות */

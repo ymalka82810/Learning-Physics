@@ -6,7 +6,7 @@ import { Celebration } from '../game/Celebration'
 import { activeSkins, formatPoints, gameState, stagePoints, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { splashShown } from '../nerdy/splash'
-import { addResult } from '../practice/mastery'
+import { addResult, countTry } from '../practice/mastery'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
 import { saveAnswer } from '../practice/save'
@@ -15,7 +15,7 @@ import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
 import { Sections } from './Sections'
-import { applesNeeded, chapterApples, chapterGate, finishedChapter, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
+import { applesNeeded, chapterApples, chapterGate, finishedChapter, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, stageSeed, starsAfter, starsOf, triesOf } from './story'
 
 export function MissionPage({ stageId }: { stageId: string }) {
   const { profile } = useSession()
@@ -75,9 +75,10 @@ function Play({ mission }: { mission: Mission }) {
   const [entering, setEntering] = useState(
     () => !open && !splashShown() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
-  const question = useMemo(() => missionQuestion(mission), [mission])
-  /** עולה בכל ניסיון חדש, כדי שהשלב יתחיל מההתחלה */
-  const [round, setRound] = useState(0)
+  /** מספר הניסיון, מ־0. ממנו נגזרים המספרים, וכשהוא משתנה השלב מתחיל מההתחלה */
+  const [run, setRun] = useState(() => open?.run ?? triesOf(session.profile.progress, mission))
+  const seed = useMemo(() => (open?.run === run ? open.seed : stageSeed(mission, run)), [open, mission, run])
+  const question = useMemo(() => missionQuestion(mission, seed), [mission, seed])
   const [attempt, setAttempt] = useState<Attempt>(open ?? NEW_ATTEMPT)
   const [ending, setEnding] = useState<Ending | null>(null)
   const [celebrating, setCelebrating] = useState(false)
@@ -87,8 +88,8 @@ function Play({ mission }: { mission: Mission }) {
     // שלב עם סעיפים שומר בעצמו את המקום בו
     if (mission.sections) return
     if (!started || ending) return clearRound(key)
-    saveRound(key, { outcomes: [], open: { templateId: source.id, seed: question.seed, wrong: attempt.wrong, hint: attempt.hint } })
-  }, [key, started, ending, source, question, attempt])
+    saveRound(key, { outcomes: [], open: { templateId: source.id, seed, run, wrong: attempt.wrong, hint: attempt.hint } })
+  }, [key, started, ending, source, seed, run, attempt])
 
   /** חזרה על שלב מוסיפה רק את ההפרש בין התפוחים */
   function worth({ hint, wrong }: Attempt) {
@@ -101,7 +102,7 @@ function Play({ mission }: { mission: Mission }) {
     const before = session.profile.progress
     const starsBefore = starsOf(before, mission)
     const stars = starsAfter(starsBefore, { correct, hint: attempt.hint, missed: attempt.wrong.length > 0 })
-    const progress = addResult(before[subtopicId], { correct, difficulty: question.difficulty, half, story: true })
+    const progress = addResult(countTry(before[subtopicId], mission.templateId, run), { correct, difficulty: question.difficulty, half, story: true })
     if (stars > 0) progress.stages = { ...progress.stages, [mission.templateId]: stars }
     const all = { ...before, [subtopicId]: progress }
     const chapter = finishedChapter(before, all)
@@ -128,7 +129,7 @@ function Play({ mission }: { mission: Mission }) {
   }
 
   function again() {
-    setRound(round + 1)
+    setRun(run + 1)
     setAttempt(NEW_ATTEMPT)
     setEnding(null)
     setCelebrating(false)
@@ -167,7 +168,7 @@ function Play({ mission }: { mission: Mission }) {
       </>
     )
 
-  if (mission.sections) return <Sections key={round} mission={mission} onAgain={again} />
+  if (mission.sections) return <Sections key={run} mission={mission} run={run} seed={seed} onAgain={again} />
 
   const next = missions[missions.indexOf(mission) + 1]
   const onward = ending?.won && (
@@ -190,7 +191,7 @@ function Play({ mission }: { mission: Mission }) {
         </p>
       )}
       <QuestionCard
-        key={round}
+        key={run}
         question={question}
         subtopic={subtopic}
         skins={skins}

@@ -3,14 +3,14 @@ import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
 import { activeSkins, formatPoints, gameState, sectionPoints, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
-import { addResult, EMPTY } from '../practice/mastery'
+import { addResult, countTry } from '../practice/mastery'
 import { clearRound, isHalf, loadRound, saveRound } from '../practice/round'
-import { saveAnswer } from '../practice/save'
+import { saveAnswer, saveProgress } from '../practice/save'
 import { SectionedQuestion, type Place, type SectionsResult } from '../practice/SectionedQuestion'
 import { errorText } from '../shared/errors'
 import { Apples } from './Apples'
 import type { Mission } from './mission'
-import { finishedChapter, isCurrent, MAP_SEED, MAX_STARS, missions, missionTemplate, savedShare, sectionStars, starsOf } from './story'
+import { finishedChapter, isCurrent, MAX_STARS, missions, missionTemplate, savedShare, sectionStars, starsOf } from './story'
 
 interface Ending {
   passed: boolean
@@ -27,7 +27,7 @@ interface Ending {
  * שלב עם סעיפים. לכל סעיף שני ניסיונות, ואחרי שהוא נגמר רואים את הפתרון וממשיכים.
  * ההתקדמות נשמרת בסוף הסעיף האחרון, והמקום באמצע נשמר בלשונית.
  */
-export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () => void }) {
+export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /** מספר הניסיון, מ־0 */ run: number; seed: number; onAgain: () => void }) {
   const session = useSession()
   const { subtopicId, templateId } = mission
   const { parts } = mission.sections!
@@ -36,14 +36,14 @@ export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () =
   const key = `story/${session.user.uid}/${templateId}`
   const [start] = useState<Place | undefined>(() => {
     const saved = loadRound(key)
-    return isCurrent(saved) ? { sections: saved.outcomes, attempt: { wrong: saved.open.wrong, hint: saved.open.hint } } : undefined
+    return isCurrent(saved) && saved.open.run === run ? { sections: saved.outcomes, attempt: { wrong: saved.open.wrong, hint: saved.open.hint } } : undefined
   })
   const [ending, setEnding] = useState<Ending | null>(null)
   const [celebrating, setCelebrating] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const keep = ({ sections, attempt }: Place) =>
-    saveRound(key, { outcomes: sections, open: { templateId, seed: MAP_SEED, ...attempt } })
+    saveRound(key, { outcomes: sections, open: { templateId, seed, run, ...attempt } })
 
   const before = session.profile.progress
   const best = savedShare(before, mission)
@@ -51,13 +51,21 @@ export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () =
   /** הנקודות על השלב אם נפתרו בו כך וכך סעיפים, בלי לרדת ממה שכבר יש */
   const pointsWith = (reached: number) => sectionPoints(difficulty, Math.max(best, reached))
 
+  /** הניסיון נספר כבר בסעיף הראשון, כדי שמי שראה פתרון ויצא יקבל בחזרה מספרים אחרים */
+  function count(index: number) {
+    if (index > 0) return
+    saveProgress(session.user.uid, subtopicId, countTry(before[subtopicId], templateId, run)).catch((e) =>
+      setSaveError(`ההתקדמות לא נשמרה. ${errorText(e) ?? ''}`),
+    )
+  }
+
   function finish({ question, value, hintUsed, share, solved }: SectionsResult) {
     clearRound(key)
     const earned = sectionStars(difficulty, share)
     const starsBefore = starsOf(before, mission)
     const stars = Math.max(starsBefore, earned)
     const passed = earned > 0
-    const old = before[subtopicId] ?? EMPTY
+    const old = countTry(before[subtopicId], templateId, run)
     const progress = addResult(old, { correct: passed, difficulty, half: share < 1, story: true })
     progress.sections = { ...old.sections, [templateId]: Math.max(best, share) }
     if (stars > 0) progress.stages = { ...old.stages, [templateId]: stars }
@@ -99,12 +107,14 @@ export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () =
       )}
       <SectionedQuestion
         mission={mission}
+        seed={seed}
         skins={skins}
         start={start}
         onPlace={keep}
+        onSection={count}
         onFinish={finish}
         endOnLoss
-        solutionNote={() => 'פתיחת הפתרון: בלי נקודות על הסעיף בניסיון הזה. בניסיון חוזר אפשר לקבל את כולן.'}
+        solutionNote={() => 'פתיחת הפתרון: בלי נקודות על הסעיף בניסיון הזה. בניסיון חוזר יהיו מספרים אחרים, ואפשר לקבל את כולן.'}
         note={({ now, next, attempt }) => {
           const gained = pointsWith(next) - pointsWith(now)
           if (gained === 0) return 'הנקודות על הסעיף הזה לא יתווספו שוב.'

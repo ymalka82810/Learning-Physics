@@ -3,6 +3,7 @@ import { practiceEvents } from '../../content/practice-events'
 import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, groupDigits } from '../questions/engine'
+import { createRng } from '../questions/random'
 import type { SavedRound } from '../practice/round'
 import type { Difficulty, Numbers, Question, Template } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
@@ -94,8 +95,38 @@ export function starsAfter(before: number, result: { correct: boolean; hint: boo
   return Math.max(before, MAX_STARS - Number(result.hint) - Number(result.missed))
 }
 
-/** במפה המספרים קבועים ולא מוגרלים, ולכן לכל השאלות בה אותו זרע */
+/** הזרע של הניסיון הראשון בשלב: המספרים הקבועים מ־map-numbers. כל זרע אחר מגריל מהטווח של התבנית */
 export const MAP_SEED = 0
+
+/** מספר קבוע מתוך טקסט, כדי שכל מכשיר יגיע לאותה הגרלה בלי שרת */
+function hash(text: string) {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  return h >>> 0
+}
+
+/**
+ * הזרע של ניסיון בשלב. run הוא כמה ניסיונות כבר היו: 0 הוא הראשון, עם המספרים הקבועים.
+ * בחזרה המספרים מוגרלים, אבל זהים לכל מי שנמצא באותו מספר חזרה, ושונים מכל הניסיונות הקודמים כל עוד נשארו בטווח מספרים שלא היו.
+ */
+export function stageSeed(mission: Mission, run: number) {
+  const numbers = (seed: number) => JSON.stringify(Object.entries(missionTemplate(mission, seed).numbers(createRng(seed))).sort())
+  let seed = MAP_SEED
+  let used = new Set([numbers(seed)])
+  for (let r = 1; r <= run; r++) {
+    const previous = numbers(seed)
+    const draws = Array.from({ length: 60 }, (_, salt) => hash(`${mission.templateId}/${r}/${salt}`) || 1)
+    const fresh = draws.find((s) => !used.has(numbers(s)))
+    // כל המספרים בטווח כבר היו: מתחילים סיבוב חדש, רק בלי לחזור על הניסיון הקודם
+    if (fresh === undefined) used = new Set([previous])
+    seed = fresh ?? draws.find((s) => numbers(s) !== previous)!
+    used.add(numbers(seed))
+  }
+  return seed
+}
+
+/** כמה ניסיונות כבר היו בשלב */
+export const triesOf = (progress: Progress, { subtopicId, templateId }: Mission) => progress[subtopicId]?.tries?.[templateId] ?? 0
 
 /** התבנית של השלב. עם MAP_SEED אלה המספרים הקבועים שלו, ועם כל זרע אחר הם מוגרלים. בשלבים עם עלילה מלאה השאלה מנוסחת בתוך הסיפור. */
 export function missionTemplate(mission: Mission, seed = MAP_SEED): Template {
@@ -167,9 +198,9 @@ export function findings(mission: Mission, numbers: Numbers, count: number) {
 export const savedShare = (progress: Progress, mission: Mission) =>
   progress[mission.subtopicId]?.sections?.[mission.templateId] ?? starsOf(progress, mission) / MAX_STARS
 
-/** השאלה של השלב, זהה לכל המשתמשים ובכל חזרה */
-export const missionQuestion = (mission: Mission): Question => buildQuestion(missionTemplate(mission), MAP_SEED)
+/** השאלה של השלב */
+export const missionQuestion = (mission: Mission, seed = MAP_SEED): Question => buildQuestion(missionTemplate(mission, seed), seed)
 
-/** האם המקום שנשמר באמצע השלב הוא של המספרים הקבועים, ולא מהזמן שבו הם הוגרלו */
-export const isCurrent = (saved: SavedRound): saved is SavedRound & { open: NonNullable<SavedRound['open']> } =>
-  saved.open?.seed === MAP_SEED
+/** האם יש מקום שמור באמצע השלב. מקום בלי מספר ניסיון נשמר לפני שהיו מספרים קבועים */
+export const isCurrent = (saved: SavedRound): saved is SavedRound & { open: NonNullable<SavedRound['open']> & { run: number } } =>
+  saved.open?.run !== undefined

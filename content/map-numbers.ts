@@ -3,7 +3,8 @@ import type { Numbers } from '../src/questions/types'
 const DEG37 = { angle: 37, sin: 0.6, cos: 0.8 }
 
 /**
- * המספרים של כל שלב במפה, זהים לכל המשתמשים כדי שאפשר יהיה להשוות בכיתה.
+ * המספרים של כל שלב במפה בניסיון הראשון, זהים לכל המשתמשים כדי שאפשר יהיה להשוות בכיתה.
+ * בחזרה על שלב המספרים מוגרלים, וזהים לכל מי שבאותו מספר חזרה (stageSeed ב־src/story/story.ts).
  * הם נבחרו מתוך הטווח של התבנית, והבדיקות נכשלות אם שלב חסר או יוצא מהטווח.
  * בתרגול המספרים מוגרלים.
  */
@@ -16,7 +17,7 @@ export const mapNumbers: Record<string, Numbers> = {
   'velocity-1-displacement': { there: 90, back: 40 },
   'velocity-1-corner': { east: 160, north: 120 },
   'velocity-2-constant': { speed: 18, time: 10 },
-  'velocity-2-two-parts': { v1: 20, t1: 60, v2: 10, t2: 40 },
+  'velocity-2-two-parts': { v1: 20, t1: 40, v2: 10, t2: 60 },
   'velocity-2-halves': { v1: 90, v2: 45, half: 180 },
   'velocity-3-slope': { x0: 10, speed: 4, time: 6 },
   'velocity-3-later': { x0: 15, speed: 5, time: 6, later: 14 },
