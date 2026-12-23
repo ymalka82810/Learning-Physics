@@ -12,6 +12,13 @@
 .party-points b { display: inline-block; font-size: 2rem; color: var(--main); font-variant-numeric: tabular-nums; }
 .party .party-meter { height: 12px; margin: 8px 0 14px; border-radius: 6px; }
 .party .party-meter i { border-radius: 6px; background: #f2b632; animation: party-fill 0.9s ease-out var(--delay) backwards; }
+.party-stage-total { margin: 4px 0; }
+/* הריפוד משאיר מקום לתפוח האדום, שעומד בקצה הפס */
+.party-stage { position: relative; margin: 36px 18px 54px; }
+.party-stage .party-meter { margin: 0; }
+.party-mark { position: absolute; top: 6px; width: 0; height: 0; }
+.party-mark .apple-one { position: absolute; left: -16px; top: -17px; width: 32px; height: 34px; overflow: visible; }
+.party-mark small { position: absolute; top: 18px; left: -30px; width: 60px; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .party-level { margin: 14px 0; padding: 10px; border-radius: 16px; background: var(--mark); color: var(--on-mark); font-size: 1.35rem; font-weight: 600; animation: party-pop 0.6s cubic-bezier(0.2, 1.7, 0.4, 1) var(--delay) backwards; }
 .party-level b { font-size: 2rem; }
 .party-skin { display: grid; justify-items: center; gap: 2px; margin: 14px 0; animation: party-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) var(--delay) backwards; }
