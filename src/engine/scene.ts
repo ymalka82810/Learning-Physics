@@ -11,6 +11,8 @@ export interface Tried {
   value: number
   say: (given: string) => string
   draw: (c: CanvasRenderingContext2D, view: View, given: number) => void
+  /** רק למרחקים: סימון בלי לומר אם הוא נכון, לניחוש */
+  mark?: (c: CanvasRenderingContext2D, view: View, value: number) => void
 }
 
 export interface Scene {

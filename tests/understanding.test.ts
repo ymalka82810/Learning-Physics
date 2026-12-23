@@ -4,7 +4,7 @@ import { bonuses } from '../content/understanding/bonus'
 import { skills } from '../content/understanding/skills'
 import { gameState } from '../src/game/rules'
 import { missions } from '../src/story/story'
-import { bonusShare, EXTRA_KEY, extraOf, misplaced, problems, scrambled, shuffled, withAnswer, withBonus } from '../src/understanding/logic'
+import { bonusShare, closeGuess, EXTRA_KEY, extraOf, graphProblems, misplaced, problems, scrambled, shuffled, withAnswer, withBonus } from '../src/understanding/logic'
 import type { Diagram, Item } from '../src/understanding/types'
 
 const items: Item[] = [...skills.flatMap((s) => s.items), ...bonuses.flatMap((b) => b.items)]
@@ -120,5 +120,30 @@ describe('למצוא את הטעות ולהרכיב את הפתרון', () => {
       expect(misplaced(places).length, o.id).toBe(1)
       expect(misplaced(o.lines.map((_, i) => i))).toEqual([])
     }
+  })
+})
+
+describe('לצייר גרף ולנחש', () => {
+  it('לכל רגע יש ערך נכון מתוך האפשרויות', () => {
+    for (const item of items) {
+      if (item.kind !== 'graph') continue
+      expect(item.answer.length, item.id).toBe(item.times.length)
+      for (const value of item.answer) expect(item.levels, item.id).toContain(value)
+      expect(graphProblems(item, item.answer)).toEqual([])
+      expect(graphProblems(item, item.answer.map(() => null))).toHaveLength(1)
+    }
+  })
+
+  it('בכל ניחוש יש בציור סימון למרחק הנכון, והוא בתוך הסרגל', () => {
+    for (const item of items) {
+      if (item.kind !== 'guess') continue
+      expect(item.answer, item.id).toBeLessThan(item.max)
+      expect(item.scene().tries?.some((t) => t.mark && Math.abs(t.value - item.answer) < 1e-6), item.id).toBe(true)
+    }
+  })
+
+  it('ניחוש קרוב מתקבל', () => {
+    expect(closeGuess(60, 90, 64)).toBe(true)
+    expect(closeGuess(60, 90, 66)).toBe(false)
   })
 })
