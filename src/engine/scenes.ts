@@ -2,7 +2,7 @@ import { G } from '../physics/dynamics'
 import { formatNumber as f } from '../questions/engine'
 import { written } from '../shared/notation'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene } from './scene'
-import { CAR_LENGTH, drawCar, drawPerson, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH } from './vehicles'
+import { CAR_LENGTH, drawCar, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH } from './vehicles'
 
 /** תנועה לאורך קו ישר. כמה מהתנועה רואים לפני שעונים נקבע ב־reveal. */
 export function moveScene(input: {
@@ -217,7 +217,10 @@ export function forcesScene(input: {
       const half = (body: Body) => HALF_WIDTH[body.look ?? 'box']
       const gap = touching || move?.kind === 'apart' ? half(bodies[0]!) + half(bodies[1]!) + 2 : bodies.length > 2 ? 76 : 104
       const cx = bodies.length > 2 ? w / 2 - 36 : w / 2
-      if (move?.kind === 'up') drawElevator(c, cx, ground, moved)
+      if (move?.kind === 'up') {
+        drawElevator(c, cx, ground, moved)
+        drawSkin(c, skins, 'elevator', { x: cx, bottom: ground, width: 190, height: ground - 4 })
+      }
       else if (!hanging && !angle) {
         c.save()
         c.translate(0, ground)
@@ -285,11 +288,13 @@ export function forcesScene(input: {
           c.save()
           c.translate(x, y)
           c.rotate(tilt)
-          c.fillStyle = '#b98d48'
-          c.strokeStyle = '#6e4522'
-          c.lineWidth = 2
-          c.fillRect(-24, -19, 48, 38)
-          c.strokeRect(-24, -19, 48, 38)
+          if (!drawSkin(c, skins, 'box', { x: 0, bottom: 19, width: 48 })) {
+            c.fillStyle = '#b98d48'
+            c.strokeStyle = '#6e4522'
+            c.lineWidth = 2
+            c.fillRect(-24, -19, 48, 38)
+            c.strokeRect(-24, -19, 48, 38)
+          }
           c.restore()
         }
         for (const force of body.forces) {
@@ -426,7 +431,7 @@ export function stackScene(input: { label: string; top: string; bottom: string; 
     duration: 1 + MOVE_TIME,
     revealUntil: 1 + MOVE_TIME,
     label: input.label,
-    draw(c, { w, h, t }) {
+    draw(c, { w, h, t, skins }) {
       const ground = h - 46
       drawLandscape(c, w, h, ground)
       c.save()
@@ -439,6 +444,7 @@ export function stackScene(input: { label: string; top: string; bottom: string; 
         [x - 60, ground - 34, 120, 34],
         [x - 28, ground - 72, 56, 38],
       ] as const) {
+        if (drawSkin(c, skins, 'box', { x: left + width / 2, bottom: top + height, width, height })) continue
         c.fillStyle = '#b98d48'
         c.fillRect(left, top, width, height)
         c.strokeStyle = '#6e4522'
@@ -462,7 +468,7 @@ export function pulleyScene(input: { label: string; table: string; hanging: stri
     duration,
     revealUntil: duration * reveal,
     label: input.label,
-    draw(c, { w, h, t }) {
+    draw(c, { w, h, t, skins }) {
       const ground = h - 24
       drawLandscape(c, w, h, ground)
       const edge = w * 0.68
@@ -488,9 +494,11 @@ export function pulleyScene(input: { label: string; table: string; hanging: stri
         [x - 24, top - 36, input.table],
         [edge - 6, y, input.hanging],
       ] as const) {
-        c.fillStyle = '#d9a35b'
-        c.fillRect(left, up, 48, 36)
-        c.strokeRect(left, up, 48, 36)
+        if (!drawSkin(c, skins, 'box', { x: left + 24, bottom: up + 36, width: 48, height: 36 })) {
+          c.fillStyle = '#d9a35b'
+          c.fillRect(left, up, 48, 36)
+          c.strokeRect(left, up, 48, 36)
+        }
         label(c, text, left + 24, up + 23)
       }
     },
@@ -525,7 +533,7 @@ export function flightScene(input: {
     duration,
     revealUntil: duration * reveal,
     label: input.label,
-    draw(c, { w, h, t }) {
+    draw(c, { w, h, t, skins }) {
       const ground = h - 46
       drawLandscape(c, w, h, ground)
       const edge = from ? 92 : w / 2
@@ -537,6 +545,8 @@ export function flightScene(input: {
         c.fillStyle = '#6fa35c'
         c.fillRect(0, py(0), edge, 6)
         drawPerson(c, { x: edge - 16, ground: py(0), stride: 0 })
+        // כלי השיגור עומד על שפת המצוק, ורק כשזורקים אופקית
+        if (across) drawSkin(c, skins, 'launcher', { x: edge - 36, bottom: py(0), width: 34 })
       } else drawPerson(c, { x: edge - 22, ground, stride: 0 })
       if (height) {
         const x = from ? 26 : edge + 44
@@ -557,8 +567,10 @@ export function flightScene(input: {
       c.fillStyle = '#e2452b'
       c.strokeStyle = '#6e1f12'
       c.lineWidth = 2
-      c.fillRect(x - 8, y - 14, 16, 14)
-      c.strokeRect(x - 8, y - 14, 16, 14)
+      if (!drawSkin(c, skins, 'ball', { x, bottom: y, width: 18 })) {
+        c.fillRect(x - 8, y - 14, 16, 14)
+        c.strokeRect(x - 8, y - 14, 16, 14)
+      }
       if (across) arrow(c, x + 10, y - 7, x + 44, y - 7, BLUE)
       const speed = up - G * t
       const fastest = Math.max(up, G * duration - up)

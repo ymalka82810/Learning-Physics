@@ -131,7 +131,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
     const change = { before: gameState(before), after: gameState({ ...before, [subtopic.id]: next }) }
     const gained = rewardBetween(change.before, change.after)
     // על כל שאלה יש הודעה קטנה. חגיגה שמורה לעליית רמה ולסקין
-    if (gained.level !== null || gained.items.length > 0) setParty(change)
+    if (gained.level !== null || gained.items.length > 0 || gained.upgrades.length > 0) setParty(change)
     setSaveError(null)
     setResult({ won, solved, reward: { ...gained, points: answeredState.points - change.before.points } })
     setOutcomes([...outcomes, { won, points: gained.points - spent }])

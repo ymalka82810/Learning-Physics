@@ -1,9 +1,9 @@
-import { items, type Item } from '../../content/items'
+import { items, type Item, type Tier } from '../../content/items'
 import { bonuses } from '../../content/understanding/bonus'
 import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
 import type { Profile, SubtopicProgress } from '../shared/types'
-import { MAX_STARS, missions, missionTemplate, savedShare } from '../story/story'
+import { MAX_STARS, missions, missionTemplate, savedShare, starsOf } from '../story/story'
 
 /*
  * כל חוקי המשחק במקום אחד: נקודות, רמות, ניצחונות וסקינים. אין כאן שמירה ואין עיצוב.
@@ -120,6 +120,14 @@ export interface GameState {
   /** רצף הניצחונות הארוך ביותר בתת נושא אחד */
   streak: number
   items: Item[]
+  /** הדרגה של כל סקין שהושג, לפי המזהה שלו */
+  tiers: Record<string, Tier>
+}
+
+/** דרגת הסקין: לפי התפוח הנמוך ביותר בשלבים של תת הנושא שלו. דרגה 1 היא הסקין עצמו */
+function tierOf(progress: Record<string, SubtopicProgress>, item: Item): Tier {
+  const lowest = Math.min(...missions.filter((m) => m.subtopicId === item.subtopicId).map((m) => starsOf(progress, m)))
+  return lowest === MAX_STARS ? 3 : lowest === 2 ? 2 : 1
 }
 
 /** מצב השחקן, מחושב כולו מההתקדמות שלו. */
@@ -140,13 +148,15 @@ export function gameState(progress: Record<string, SubtopicProgress>): GameState
     rate: answered ? Math.round((wins / answered) * 100) : null,
     streak: Math.max(0, ...all.map((p) => p.bestStreak ?? 0)),
     items: owned,
+    tiers: Object.fromEntries(owned.map((i) => [i.id, tierOf(progress, i)])),
   }
 }
 
 /** הסקינים שמוצגים בשאלות: רק כאלה שנבחרו וגם הושגו. */
 export function activeSkins(profile: Pick<Profile, 'progress' | 'skins'>): Skins {
-  const chosen = gameState(profile.progress).items.filter((i) => profile.skins?.[i.kind] === i.id)
-  return Object.fromEntries(chosen.map((i) => [i.kind, i.id]))
+  const { items: owned, tiers } = gameState(profile.progress)
+  const chosen = owned.filter((i) => profile.skins?.[i.kind] === i.id)
+  return Object.fromEntries(chosen.map((i) => [i.kind, { id: i.id, tier: tiers[i.id]! }]))
 }
 
 export interface Reward {
@@ -154,6 +164,8 @@ export interface Reward {
   /** הרמה החדשה, אם עלו רמה */
   level: number | null
   items: Item[]
+  /** סקינים שכבר היו ועלו עכשיו דרגה */
+  upgrades: { item: Item; tier: Tier }[]
 }
 
 /** מה השתנה בין שני מצבים, כדי להראות את זה אחרי שאלה. */
@@ -162,5 +174,8 @@ export function rewardBetween(before: GameState, after: GameState): Reward {
     points: after.points - before.points,
     level: after.level > before.level ? after.level : null,
     items: after.items.filter((i) => !before.items.some((b) => b.id === i.id)),
+    upgrades: after.items
+      .filter((i) => before.tiers[i.id] !== undefined && after.tiers[i.id]! > before.tiers[i.id]!)
+      .map((item) => ({ item, tier: after.tiers[item.id]! })),
   }
 }

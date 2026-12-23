@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import type { Item } from '../../content/items'
+import { tierImage, type Item, type Tier } from '../../content/items'
 import { AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
 import './celebration.css'
 import { confetti } from './confetti'
@@ -33,7 +33,7 @@ export function Celebration(props: {
   const fresh = stars ? stars.after - stars.before : 0
   const pointsAt = FIRST_APPLE + fresh * APPLE_GAP
   const bigAt = pointsAt + 1000
-  const big = grand || reward.level !== null || reward.items.length > 0
+  const big = grand || reward.level !== null || reward.items.length > 0 || reward.upgrades.length > 0
 
   useEffect(() => {
     dialog.current?.showModal()
@@ -102,7 +102,10 @@ export function Celebration(props: {
           </p>
         )}
         {reward.items.map((item) => (
-          <NewSkin key={item.id} item={item} style={delay(bigAt + 300)} />
+          <NewSkin key={item.id} item={item} tier={after.tiers[item.id]!} style={delay(bigAt + 300)} />
+        ))}
+        {reward.upgrades.map(({ item, tier }) => (
+          <NewSkin key={item.id} item={item} tier={tier} upgrade style={delay(bigAt + 300)} />
         ))}
         <div className="actions">
           {actions}
@@ -115,13 +118,14 @@ export function Celebration(props: {
   )
 }
 
-function NewSkin({ item, style }: { item: Item; style: CSSProperties }) {
-  const image = Object.values(item.images ?? {})[0]
+function NewSkin({ item, tier, upgrade, style }: { item: Item; tier: Tier; upgrade?: boolean; style: CSSProperties }) {
+  const first = Object.values(item.images ?? {})[0]
+  const image = first && tierImage(first, tier)
   return (
     <div className="party-skin" style={style}>
       <div>{image && <img src={image} alt="" />}</div>
-      <strong>סקין חדש: {item.name}</strong>
-      <small>בוחרים אותו באזור שלי, והוא מופיע בשאלות.</small>
+      <strong>{upgrade ? `${item.name} עלה לדרגה ${tier}` : `סקין חדש: ${item.name}`}</strong>
+      <small>{upgrade ? 'כך הוא ייראה מעכשיו בשאלות.' : 'בוחרים אותו באזור שלי, והוא מופיע בשאלות.'}</small>
     </div>
   )
 }
