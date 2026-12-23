@@ -6,7 +6,7 @@ import { topics } from '../content/topics'
 import { addResult, countTry } from '../src/practice/mastery'
 import { buildQuestion } from '../src/questions/engine'
 import { createRng } from '../src/questions/random'
-import { MAP_SEED, stageSeed, applesNeeded, chapterGate, cloudedChapter, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, findings, practiceMission, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
+import { coreMissions, ADDED_STAGES, MAP_SEED, stageSeed, applesNeeded, chapterGate, cloudedChapter, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, findings, practiceMission, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 // שאלות התרגול בלבד אינן במפה
@@ -195,6 +195,25 @@ describe('התקדמות במפה', () => {
     expect(currentMission(passed(upToFalls))).toBe(at('fall-1-speed'))
     expect(isOpen(passed(upToFalls), at('fall-2-top'))).toBe(false)
   })
+  it('שלבי בונוס לא חוסמים, ולא נדרשים לפרק הבא', () => {
+    const bonus = missions.filter((m) => m.bonus)
+    expect(bonus.length).toBeGreaterThan(0)
+    expect(bonus.every((m) => ADDED_STAGES.has(m.templateId))).toBe(true)
+    for (const b of bonus) {
+      const before = missions.slice(0, missions.indexOf(b)).filter((m) => !m.bonus)
+      const progress = passed(before)
+      expect(isOpen(progress, b)).toBe(true)
+      expect(currentMission(progress)?.bonus).toBeFalsy()
+      expect(isOpen({}, b)).toBe(false)
+    }
+  })
+  it('מי שסיים את כל המפה הקודמת לא נשלח אחורה ולא מאבד תפוחים', () => {
+    const old = missions.filter((m) => !ADDED_STAGES.has(m.templateId))
+    const progress = passed(old)
+    expect(currentMission(progress)).toBeNull()
+    for (const m of missions) expect(isOpen(progress, m), m.templateId).toBe(true)
+    for (const c of chapters) expect(chapterGate(progress, c)).toBeNull()
+  })
   it('פרק חדש נפתח רק עם מספיק תפוחים בפרק שלפניו', () => {
     const [one, two] = chapters as [(typeof chapters)[0], (typeof chapters)[0]]
     const low = passed(one.missions)
@@ -202,7 +221,7 @@ describe('התקדמות במפה', () => {
     expect(isOpen(low, two.missions[0]!)).toBe(false)
     expect(currentMission(low)).toBe(one.missions[0])
     const enough = passed(one.missions, 2)
-    expect(applesNeeded(one)).toBe(one.missions.length * 2)
+    expect(applesNeeded(one)).toBe(coreMissions(one).length * 2)
     expect(chapterGate(enough, two)).toBeNull()
     expect(currentMission(enough)).toBe(two.missions[0])
   })

@@ -1,7 +1,7 @@
 import { skills } from '../../content/understanding/skills'
 import { chapters } from '../../content/story'
 import type { Daily, SubtopicProgress } from '../shared/types'
-import { MAX_STARS, starsOf } from '../story/story'
+import { MAX_STARS, starsOf, coreMissions } from '../story/story'
 import { EXTRA_KEY } from '../understanding/logic'
 
 /*
@@ -30,7 +30,7 @@ export type Trophy = 'done' | 'gold' | null
 
 export const trophies = (progress: Progress): Trophy[] =>
   chapters.map((chapter) => {
-    const lowest = Math.min(...chapter.missions.map((m) => starsOf(progress, m)))
+    const lowest = Math.min(...coreMissions(chapter).map((m) => starsOf(progress, m)))
     return lowest === MAX_STARS ? 'gold' : lowest > 0 ? 'done' : null
   })
 

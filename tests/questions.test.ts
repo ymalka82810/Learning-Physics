@@ -74,7 +74,6 @@ describe('פסיקים במספרים', () => {
 
 describe('שאלה הבאה', () => {
   const meeting = subtopics.find((s) => s.id === 'velocity-4')!
-  const distance = subtopics.find((s) => s.id === 'velocity-1')!
   it('מכבדת את רמת הקושי ולא חוזרת על אותה שאלה', () => {
     let previous = nextQuestion(meeting, 'easy')!
     for (let i = 0; i < 50; i++) {
@@ -85,7 +84,7 @@ describe('שאלה הבאה', () => {
     }
   })
   it('מחזירה כלום כשאין תבנית ברמה הזאת', () => {
-    expect(nextQuestion(distance, 'challenge')).toBeNull()
+    expect(nextQuestion(meeting, 'challenge')).toBeNull()
   })
 })
 

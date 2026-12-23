@@ -25,15 +25,35 @@ describe('שאלות תרגול בסגנון הספר', () => {
     ['velocity-7-onward', { a: 2, t1: 5, later: 10, t2: 8, t3: 12 }, [2, 20, 8, 24]],
     ['velocity-7-seconds', { v0: 8, a: 4 }, [4, 8]],
     ['velocity-6-three', { v0: 2, v: 8, t1: 3, t2: 5, t3: 2 }, [2, 31, 6.3]],
-    ['velocity-4-chase', { kmh: 54, a: 2 }, [15, 15, 225, 30]],
+    ['velocity-7-chase', { kmh: 54, a: 2 }, [15, 15, 225, 30]],
     ['velocity-2-back', { v1: 4, t1: 30, v2: 2, t2: 20 }, [160, 3.2, 1.6]],
-    ['velocity-4-race', { d: 1000, a1: 4, top1: 40, a2: 2, top2: 50 }, [30, 32.5, 125]],
+    ['velocity-7-race', { d: 1000, a1: 4, top1: 40, a2: 2, top2: 50 }, [30, 32.5, 125]],
   ] as const)('%s: תשובות ידועות', (id, numbers, answers) => {
     const mission = practiceMission(id)
     const got = mission.sections!.parts.map((p) => p.answer(numbers))
     expect(got.length).toBe(answers.length)
     got.forEach((value, i) => expect(value).toBeCloseTo(answers[i]!, 6))
     expect(sectionQuestion(mission, 0, 1).scene).toBeDefined()
+  })
+
+  // שלבי המפה, במספרים של המפה
+  it.each([
+    ['velocity-2-pace', [36, 20, 7.2]],
+    ['velocity-2-equal', [180, 4]],
+    ['velocity-5-tree', [20, 4, 20]],
+    ['velocity-6-ambulance', [4, 400, 16]],
+    ['velocity-7-cover', [25, 10, 10, 100]],
+    ['velocity-7-third', [4, 30]],
+    ['velocity-7-must', [60, 360, 1.8]],
+    ['velocity-7-headstart', [30, 32.5, 2.5]],
+    ['velocity-7-trains', [60, 112.5, 2]],
+    ['velocity-7-police', [50, 20, 800]],
+    ['velocity-7-roadworks', [5, 210, 102.5]],
+    ['velocity-7-gap', [480, 310, 170]],
+  ] as const)('%s: תשובות ידועות', (id, answers) => {
+    const mission = practiceMission(id)
+    expect(mission.sections!.parts.length).toBe(answers.length)
+    answers.forEach((answer, i) => expect(sectionQuestion(mission, i).answer).toBeCloseTo(answer, 6))
   })
 
   it('האצה עד מהירות מרבית', () => {

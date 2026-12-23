@@ -42,6 +42,8 @@ export interface Mission<N extends Numbers = Numbers> {
   miss?: { low: string; high: string }
   win: string
   fail: string
+  /** שלב בונוס: לא חוסם את ההמשך, ולא נדרש לפרק הבא או לגביע */
+  bonus?: boolean
 }
 
 export interface Chapter {

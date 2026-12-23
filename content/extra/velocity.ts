@@ -27,7 +27,7 @@ const ACCEL = { unit: 'מטר לשנייה בריבוע', sign: 'm/s²' }
 const nice = (value: number) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-6
 
 /** שני כלי רכב שיוצאים מאותו קו ונוסעים ימינה */
-function sideBySide(o: { label: string; duration: number; meters: number; first: (t: number) => number; second: (t: number) => number }): Scene {
+export function sideBySide(o: { label: string; duration: number; meters: number; first: (t: number) => number; second: (t: number) => number }): Scene {
   return {
     duration: o.duration,
     revealUntil: o.duration * 0.35,
@@ -205,8 +205,8 @@ const busSpeed = (n: Chase) => toMetersPerSecond(n.kmh)
 const catchTime = (n: Chase) => (2 * busSpeed(n)) / n.a
 
 const chase = extraQuestion<Chase>({
-  subtopicId: 'velocity-4',
-  id: 'velocity-4-chase',
+  subtopicId: 'velocity-7',
+  id: 'velocity-7-chase',
   difficulty: 'hard',
   numbers: (rng) => {
     const [kmh, a] = pick(rng, [[36, 2], [36, 4], [54, 1], [54, 2], [72, 2], [72, 4]] as const)
@@ -282,8 +282,8 @@ const time2 = (n: Race) => timeWithTopSpeed({ ...second(n), distance: n.d })
 const behind = (n: Race) => n.d - positionWithTopSpeed({ ...second(n), time: time1(n) })
 
 const race = extraQuestion<Race>({
-  subtopicId: 'velocity-4',
-  id: 'velocity-4-race',
+  subtopicId: 'velocity-7',
+  id: 'velocity-7-race',
   difficulty: 'challenge',
   numbers: (rng) => {
     for (;;) {

@@ -5,7 +5,7 @@ import { mission, type Mission, type Part } from '../../src/story/mission'
 import type { Scene } from '../../src/engine/scene'
 
 /**
- * שאלה עם סעיפים שקיימת רק בתרגול ולא במפה. כשמציגים אותה כשאלה אחת (אתגר יומי, מבחן),
+ * שאלה עם סעיפים שהתבנית שלה נבנית מהסעיפים: לתרגול בלבד, או גם כשלב במפה. כשמציגים אותה כשאלה אחת (אתגר יומי, מבחן),
  * שואלים את הסעיף האחרון והפתרון עובר על כולם.
  */
 export interface Extra {
@@ -17,6 +17,12 @@ export interface Extra {
 export function extraQuestion<N extends Numbers>(o: {
   subtopicId: string
   id: string
+  /** רק לשלב במפה: שם, עלילה, ומה קרה בסוף. bonus: שלב שאפשר לדלג עליו */
+  title?: string
+  event?: string
+  win?: string
+  fail?: string
+  bonus?: boolean
   difficulty: Difficulty
   numbers: (rng: Rng) => N
   intro: (n: N) => string
@@ -41,11 +47,12 @@ export function extraQuestion<N extends Numbers>(o: {
     mission: mission<N>({
       subtopicId: o.subtopicId,
       templateId: o.id,
-      title: '',
-      event: [],
+      title: o.title ?? '',
+      event: o.event ? [o.event] : [],
+      bonus: o.bonus,
       sections: { intro: o.intro, parts: o.parts },
-      win: '',
-      fail: '',
+      win: o.win ?? '',
+      fail: o.fail ?? '',
     }),
   }
 }
