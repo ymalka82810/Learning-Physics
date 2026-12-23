@@ -41,6 +41,11 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
       </p>
       <h1>{student.name}</h1>
       <p className="muted">נראה באתר: {lastSeen(student.lastActive)}</p>
+      <p>
+        <a className="button small" href={`#/class/private/${info.id}/${uid}`}>
+          לכתוב בפרטי
+        </a>
+      </p>
       <Tiles
         items={[
           ['רמה', String(game.level)],

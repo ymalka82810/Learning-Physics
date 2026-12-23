@@ -70,6 +70,8 @@ export interface Profile {
   skins?: Skins
   /** מתי ההודעות לכיתה נקראו לאחרונה. חסר אצל מי שעוד לא קיבל */
   newsSeen?: Time
+  /** מתי כל צ'אט נקרא לאחרונה, לפי seenKey ב־src/chat/chat.ts. חסר אצל מי שעוד לא פתח צ'אט */
+  chatSeen?: Record<string, Time>
   lastPractice: { subtopicId: string; difficulty: string } | null
   /** חסר אצל מי שעוד לא עשה חזרה יומית */
   daily?: Daily

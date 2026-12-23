@@ -1,0 +1,59 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { doodles, fillers, formulas } from '../src/chat/doodles'
+import { splitLinks, showSeconds } from '../src/chat/text'
+import { drawingPlaces, formulaPlaces } from '../src/chat/wallpaperPlaces'
+
+vi.mock('../src/shared/firebase', () => ({ db: {}, auth: {}, LOCAL: false }))
+vi.mock('firebase/firestore', async (original) => ({ ...(await original<object>()), collection: () => ({}) }))
+
+describe("טקסט בצ'אט", () => {
+  it('מזהה קישורים בלי הפיסוק שאחריהם', () => {
+    expect(splitLinks('תראו https://example.com/a?b=1, טוב?')).toEqual([
+      { text: 'תראו ', link: false },
+      { text: 'https://example.com/a?b=1', link: true },
+      { text: ', טוב?', link: false },
+    ])
+  })
+  it('לא הופך כתובת מסוכנת לקישור', () => {
+    expect(splitLinks('javascript:alert(1)').some((p) => p.link)).toBe(false)
+  })
+  it('מציג דקות ושניות', () => {
+    expect([showSeconds(5), showSeconds(75.8), showSeconds(180)]).toEqual(['0:05', '1:15', '3:00'])
+  })
+})
+
+describe('תמונות', () => {
+  it('מוקטנות לפי הצלע הארוכה, ולא מוגדלות', async () => {
+    const { fit } = await import('../src/chat/files')
+    expect(fit(1080, 2340, 1600)).toEqual([738, 1600])
+    expect(fit(300, 200, 1600)).toEqual([300, 200])
+  })
+})
+
+describe('מה חדש', () => {
+  let unread: typeof import('../src/chat/unread')
+  beforeAll(async () => {
+    unread = await import('../src/chat/unread')
+  })
+  const at = (ms: number) => ({ toMillis: () => ms }) as never
+  it('שיחה מחכה רק למי שלא כתב אחרון ועוד לא קרא', () => {
+    const thread = { uid: 'dana', name: 'dana', fromAdmin: false, at: at(100) }
+    expect(unread.isWaiting(thread, true, 50)).toBe(true)
+    expect(unread.isWaiting(thread, true, 100)).toBe(false)
+    expect(unread.isWaiting(thread, false, 0)).toBe(false)
+  })
+  it('צ׳אט שלא נפתח מעולם לא נקרא, וסימון שעוד בדרך הוא עכשיו', () => {
+    expect(unread.seenAt(undefined, 'a')).toBe(0)
+    expect(unread.seenAt({ a: at(7) }, 'a')).toBe(7)
+    expect(unread.seenAt({ a: null }, 'a')).toBeGreaterThan(1e12)
+  })
+})
+
+describe('הרקע', () => {
+  it('כל ציור וכל נוסחה מופיעים, ואין מקום לציור שלא קיים', () => {
+    const drawn = new Set(drawingPlaces.map(([id]) => id))
+    expect(Object.keys(doodles).filter((id) => !drawn.has(id))).toEqual([])
+    expect([...drawn].filter((id) => !(id in doodles) && !(id in fillers))).toEqual([])
+    expect(new Set(formulaPlaces.map(([i]) => i)).size).toBe(formulas.length)
+  })
+})

@@ -5,6 +5,8 @@ import { OtherClassPage } from './account/LeaveClass'
 import { useSession, useSessionState } from './account/session'
 import { WelcomePage } from './account/WelcomePage'
 import { AdminPage } from './admin/AdminPage'
+import { ChatPage } from './chat/ChatPage'
+import { ChatNewsContext, useAllChatNews } from './chat/unread'
 import { Focus } from './focus/Focus'
 import { useMyCard } from './game/card'
 import { ClassPage } from './game/ClassPage'
@@ -70,7 +72,8 @@ function SignedIn() {
   const news = useNews(session)
   const card = useMyCard(session)
   const plan = useClassPlan(session.profile.classId)
-  const [area = '', first, second] = route
+  const chats = useAllChatNews(session)
+  const [area = '', first, second, third] = route
   // זמן תרגול נמדד רק בתוך שלב, הסבר או שאלה, ורק למי שבכיתה
   usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice') && !!first)
 
@@ -88,6 +91,8 @@ function SignedIn() {
     // מיד אחרי ההצטרפות הקישור עוד מוצג לרגע
     page = session.profile.joinCode === normalizeCode(first) ? <HomePage /> : <OtherClassPage />
   else if (needsClass || (area === 'join' && first)) page = <JoinClassPage invite={area === 'join' ? first : undefined} />
+  else if (area === 'class' && second && (first === 'chat' || (first === 'private' && third)))
+    page = <ChatPage key={route.join('/')} classId={second} uid={first === 'private' ? third : undefined} />
   else if (area === 'class') page = <ClassPage />
   else if (area === 'story' && first)
     page = <MissionPage key={first} stageId={first} />
@@ -113,7 +118,7 @@ function SignedIn() {
   const tabs: NavTab[] = [
     { id: '', name: 'סיפור', href: '#/', picture: drawn('M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14'), badge: 0 },
     { id: 'practice', name: 'תרגול', href: '#/practice', picture: drawn('M4 20h4L19 9l-4-4L4 16zM13 7l4 4'), badge: 0 },
-    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: 0 },
+    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: chats.total },
     {
       id: 'me',
       name: onSettings ? 'הגדרות' : 'האזור שלי',
@@ -123,13 +128,15 @@ function SignedIn() {
     },
   ]
 
-  // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה
-  const hasNote = area !== '' && area !== 'story' && area !== 'admin' && !(area === 'practice' && first)
+  // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
+  const hasNote = area !== '' && area !== 'story' && area !== 'admin' && !((area === 'practice' || area === 'class') && first)
 
   return (
     <div className="app">
       <main>
-        <PlanContext value={plan}>{page}</PlanContext>
+        <PlanContext value={plan}>
+          <ChatNewsContext value={chats}>{page}</ChatNewsContext>
+        </PlanContext>
         {hasNote && <NerdyNote key={route.join('/')} />}
       </main>
       {!needsClass && <NavBar tabs={tabs} active={active} />}

@@ -22,6 +22,37 @@ service cloud.firestore {
     function myClass() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.classId;
     }
+    function userOf(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
+
+    // הצ'אט: אותם כללים לצ'אט הכיתתי ולשיחה פרטית. polls: האם מותר כאן סקר
+    function validMessage(data, classId, polls) {
+      return data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'kind', 'text', 'size', 'seconds', 'options', 'closed', 'at'])
+        && isMe(data.uid)
+        && data.name == userOf(data.uid).name
+        && data.fromAdmin == isAdminOf(classId)
+        && data.at == request.time
+        && data.text is string && data.text.size() <= 2000
+        && ((data.kind == 'text' && data.text.size() > 0 && !data.keys().hasAny(['size', 'seconds', 'options', 'closed']))
+          || (data.kind == 'image' && !data.keys().hasAny(['seconds', 'options', 'closed'])
+            && data.size is list && data.size.size() == 2 && data.size[0] is int && data.size[1] is int
+            && data.size[0] > 0 && data.size[1] > 0)
+          || (data.kind == 'voice' && !data.keys().hasAny(['size', 'options', 'closed'])
+            && data.seconds is int && data.seconds > 0 && data.seconds <= 200)
+          // סקר עושה רק המורה
+          || (data.kind == 'poll' && polls && data.fromAdmin && !data.keys().hasAny(['size', 'seconds'])
+            && shortText(data.text, 300) && data.closed == false
+            && data.options is list && data.options.size() >= 2 && data.options.size() <= 10
+            && data.options.join('').size() <= 1000));
+    }
+    // הקובץ נשמר יחד עם ההודעה שלו, מוקטן, כי מסמך מוגבל למגה אחד
+    function validFile(data, message) {
+      return isMe(message.uid) && message.at == request.time
+        && data.keys().hasOnly(['type', 'data'])
+        && ((message.kind == 'image' && data.type == 'image/jpeg')
+          || (message.kind == 'voice' && data.type in ['audio/mp4', 'audio/webm', 'audio/ogg']))
+        && data.data is bytes && data.data.size() > 0 && data.data.size() <= 900000;
+    }
+
     function shortText(value, max) { return value is string && value.size() > 0 && value.size() <= max; }
 
     // תפקידים נוספים, מלבד המנהל הראשי של האתר
@@ -78,6 +109,63 @@ service cloud.firestore {
           && validStats(request.resource.data.stats);
         allow delete: if isMe(uid);
       }
+
+      // הצ'אט של כל הכיתה
+      function inClass() { return isAdminOf(classId) || (signedIn() && myClass() == classId); }
+      match /chat/{messageId} {
+        function message() { return get(/databases/$(database)/documents/classes/$(classId)/chat/$(messageId)).data; }
+        // את ההודעות של עצמך אפשר למצוא ולמחוק גם אחרי שיצאת מהכיתה
+        allow read: if (signedIn() && resource.data.uid == request.auth.uid) || inClass();
+        allow create: if inClass() && validMessage(request.resource.data, classId, true);
+        allow update: if isAdminOf(classId) && resource.data.kind == 'poll'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
+          && request.resource.data.closed is bool;
+        allow delete: if isMe(resource.data.uid) || isAdminOf(classId);
+
+        match /files/file {
+          allow read: if inClass();
+          allow create: if validFile(request.resource.data, getAfter(/databases/$(database)/documents/classes/$(classId)/chat/$(messageId)).data);
+          allow delete: if isMe(message().uid) || isAdminOf(classId);
+        }
+        // הצבעה אחת לכל אחד, וכולם רואים מי הצביע, כמו בוואטסאפ
+        match /votes/{uid} {
+          allow read: if inClass();
+          allow create, update: if isMe(uid) && inClass()
+            && request.resource.data.keys().hasOnly(['name', 'choice'])
+            && request.resource.data.name == userOf(uid).name
+            && message().kind == 'poll' && message().closed == false
+            && request.resource.data.choice is int
+            && request.resource.data.choice >= 0 && request.resource.data.choice < message().options.size();
+          allow delete: if isMe(uid) || isAdminOf(classId);
+        }
+      }
+
+      // שיחה פרטית: תלמיד אחד מול מנהלי הכיתה. אף תלמיד אחר לא רואה אותה
+      match /private/{uid} {
+        function mine() { return isMe(uid) || isAdminOf(classId); }
+        function open() { return mine() && userOf(uid).classId == classId; }
+        allow read: if mine();
+        // רק מי כתב אחרון ומתי, בלי התוכן, כדי לסמן מה מחכה
+        allow create, update: if open()
+          && request.resource.data.keys().hasOnly(['name', 'fromAdmin', 'at'])
+          && request.resource.data.name == userOf(uid).name
+          && request.resource.data.fromAdmin == isAdminOf(classId)
+          && request.resource.data.at == request.time;
+        allow delete: if isMe(uid);
+
+        match /chat/{messageId} {
+          allow read: if mine();
+          allow create: if open() && validMessage(request.resource.data, classId, false);
+          // התלמיד מוחק את כל השיחה כשהוא מוחק את החשבון
+          allow delete: if mine();
+
+          match /files/file {
+            allow read: if mine();
+            allow create: if validFile(request.resource.data, getAfter(/databases/$(database)/documents/classes/$(classId)/private/$(uid)/chat/$(messageId)).data);
+            allow delete: if mine();
+          }
+        }
+      }
     }
 
     // אפשר לבדוק קוד מסוים, אבל רק מנהל יכול לראות את רשימת הקודים.
@@ -93,13 +181,14 @@ service cloud.firestore {
 
     match /users/{uid} {
       function validProfile(data) {
-        return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'newsSeen', 'lastPractice', 'daily', 'createdAt', 'lastActive'])
+        return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'newsSeen', 'lastPractice', 'chatSeen', 'daily', 'createdAt', 'lastActive'])
           && shortText(data.name, 120)
           && data.email == request.auth.token.email
           && (data.photo == null || (data.photo is string && data.photo.size() <= 1000))
           && data.progress is map
           && (!('skins' in data) || (data.skins is map && data.skins.size() <= 20))
           && (!('newsSeen' in data) || data.newsSeen is timestamp)
+          && (!('chatSeen' in data) || (data.chatSeen is map && data.chatSeen.size() <= 1000))
           && (!('daily' in data) || (data.daily is map && data.daily.keys().hasOnly(['day', 'questions', 'results'])))
           && (data.lastPractice == null || data.lastPractice is map);
       }

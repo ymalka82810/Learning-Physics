@@ -12,6 +12,7 @@ export const ICONS = {
   notation: 'M5 6h14M5 12h9M5 18h14',
   class: 'M7 4h10v5a5 5 0 0 1-10 0zM12 14v6M8 20h8',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-6 8-6s8 1 8 6',
   account: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 }
 

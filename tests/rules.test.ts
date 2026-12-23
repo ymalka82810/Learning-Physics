@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 import {
   addDoc,
+  Bytes,
   collection,
   deleteDoc,
   doc,
@@ -9,6 +10,8 @@ import {
   getDoc,
   getDocs,
   increment,
+  limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -413,5 +416,132 @@ describe('פעילות יומית', () => {
     await assertFails(list('omer', 'dana'))
     await assertFails(list('teacher', 'noa'))
     await assertSucceeds(deleteDoc(day('dana', 'dana')))
+  })
+})
+
+describe("צ'אט", () => {
+  const text = (uid: string, fromAdmin = false) => ({ uid, name: uid, fromAdmin, kind: 'text', text: 'שלום', at: serverTimestamp() })
+  const poll = (uid: string, fromAdmin = true) => ({ ...text(uid, fromAdmin), kind: 'poll', options: ['כן', 'לא'], closed: false })
+  const ROOM = 'classes/a/chat'
+  const DANA = 'classes/a/private/dana/chat'
+  const say = (uid: string, path: string, data: object) => addDoc(collection(as(uid), path), data)
+  const read = (uid: string, path: string) => getDocs(query(collection(as(uid), path), orderBy('at', 'desc'), limit(40)))
+  /** הודעה עם קובץ, כמו שהאתר שולח */
+  const sendFile = (uid: string, path: string, message: object, file: object) => {
+    const db = as(uid)
+    const ref = doc(collection(db, path))
+    const batch = writeBatch(db)
+    batch.set(ref, message)
+    batch.set(doc(ref, 'files', 'file'), file)
+    return batch.commit().then(() => ref.path)
+  }
+  const image = (uid: string) => ({ ...text(uid), kind: 'image', text: '', size: [800, 600] })
+  const jpeg = (bytes = 100) => ({ type: 'image/jpeg', data: Bytes.fromUint8Array(new Uint8Array(bytes)) })
+
+  it('כל הכיתה והמורה כותבים וקוראים, ואף אחד אחר לא', async () => {
+    for (const uid of ['dana', 'omer']) await assertSucceeds(say(uid, ROOM, text(uid)))
+    for (const uid of ['teacher', 'head']) await assertSucceeds(say(uid, ROOM, text(uid, true)))
+    for (const uid of ['dana', 'omer', 'teacher', 'head']) await assertSucceeds(read(uid, ROOM))
+    for (const uid of ['noa', 'new']) {
+      await assertFails(say(uid, ROOM, text(uid)))
+      await assertFails(read(uid, ROOM))
+    }
+    await assertFails(getDocs(collection(anonymous(), ROOM)))
+  })
+  it('אי אפשר להתחזות', async () => {
+    await assertFails(say('dana', ROOM, text('omer')))
+    await assertFails(say('dana', ROOM, { ...text('dana'), name: 'teacher' }))
+    await assertFails(say('dana', ROOM, text('dana', true)))
+    await assertFails(say('dana', ROOM, { ...text('dana'), at: new Date(0) }))
+    await assertFails(say('dana', ROOM, { ...text('dana'), text: '' }))
+    await assertFails(say('dana', ROOM, { ...text('dana'), more: 1 }))
+  })
+  it('שיחה פרטית רואים רק התלמיד ומנהלי הכיתה', async () => {
+    await assertSucceeds(say('dana', DANA, text('dana')))
+    await assertSucceeds(say('teacher', DANA, text('teacher', true)))
+    for (const uid of ['dana', 'teacher', 'head']) await assertSucceeds(read(uid, DANA))
+    for (const uid of ['omer', 'noa', 'new']) {
+      await assertFails(read(uid, DANA))
+      await assertFails(say(uid, DANA, text(uid)))
+      await assertFails(getDoc(doc(as(uid), 'classes/a/private/dana')))
+    }
+    await assertFails(getDocs(collection(as('omer'), 'classes/a/private')))
+    await assertSucceeds(getDocs(collection(as('teacher'), 'classes/a/private')))
+    // תלמיד של כיתה אחרת
+    await assertFails(say('teacher', 'classes/a/private/noa/chat', text('teacher', true)))
+    await assertFails(say('noa', 'classes/a/private/noa/chat', text('noa')))
+  })
+  it('סימון השיחה: שם התלמיד ומי כתב אחרון, בלי תוכן', async () => {
+    const thread = (uid: string) => doc(as(uid), 'classes/a/private/dana')
+    const mark = (fromAdmin: boolean) => ({ name: 'dana', fromAdmin, at: serverTimestamp() })
+    await assertSucceeds(setDoc(thread('dana'), mark(false)))
+    await assertSucceeds(setDoc(thread('teacher'), mark(true)))
+    await assertFails(setDoc(thread('dana'), mark(true)))
+    await assertFails(setDoc(thread('omer'), mark(false)))
+    await assertFails(setDoc(thread('dana'), { ...mark(false), text: 'תוכן' }))
+  })
+  it('תמונה והקלטה נשמרות עם ההודעה, ורק מי שבשיחה פותח אותן', async () => {
+    const shared = await assertSucceeds(sendFile('dana', ROOM, image('dana'), jpeg()))
+    await assertSucceeds(getDoc(doc(as('omer'), `${shared}/files/file`)))
+    await assertFails(getDoc(doc(as('noa'), `${shared}/files/file`)))
+    const secret = await assertSucceeds(sendFile('dana', DANA, image('dana'), jpeg()))
+    await assertSucceeds(getDoc(doc(as('teacher'), `${secret}/files/file`)))
+    await assertFails(getDoc(doc(as('omer'), `${secret}/files/file`)))
+    const voice = { ...text('dana'), kind: 'voice', text: '', seconds: 12 }
+    await assertSucceeds(sendFile('dana', DANA, voice, { ...jpeg(), type: 'audio/webm' }))
+    await assertFails(sendFile('dana', DANA, voice, jpeg()))
+    await assertFails(sendFile('dana', ROOM, image('dana'), { ...jpeg(), type: 'text/html' }))
+    await assertFails(sendFile('dana', ROOM, image('dana'), jpeg(900_001)))
+    await assertFails(sendFile('dana', ROOM, text('dana'), jpeg()))
+    // להחליף קובץ בהודעה של מישהו אחר
+    await assertFails(setDoc(doc(as('omer'), `${shared}/files/file`), jpeg()))
+  })
+  it('סקר יוצר רק המורה, ובצ׳אט הכיתתי בלבד', async () => {
+    await assertSucceeds(say('teacher', ROOM, poll('teacher')))
+    await assertFails(say('dana', ROOM, poll('dana', false)))
+    await assertFails(say('dana', ROOM, poll('dana')))
+    await assertFails(say('teacher', DANA, poll('teacher')))
+    await assertFails(say('teacher', ROOM, { ...poll('teacher'), options: ['אחת'] }))
+  })
+  it('כל אחד מצביע פעם אחת בשם עצמו, ולא אחרי שהסקר נסגר', async () => {
+    const id = (await say('teacher', ROOM, poll('teacher'))).path
+    const cast = (uid: string, of: string, choice: number) => setDoc(doc(as(uid), `${id}/votes/${of}`), { name: of, choice })
+    await assertSucceeds(cast('dana', 'dana', 0))
+    await assertSucceeds(cast('dana', 'dana', 1))
+    await assertFails(cast('dana', 'omer', 0))
+    await assertFails(cast('dana', 'dana', 2))
+    await assertFails(cast('noa', 'noa', 0))
+    await assertSucceeds(getDocs(collection(as('omer'), `${id}/votes`)))
+    await assertFails(getDocs(collection(as('noa'), `${id}/votes`)))
+    await assertFails(updateDoc(doc(as('dana'), id), { closed: true }))
+    await assertFails(updateDoc(doc(as('teacher'), id), { text: 'שאלה אחרת' }))
+    await assertSucceeds(updateDoc(doc(as('teacher'), id), { closed: true }))
+    await assertFails(cast('omer', 'omer', 0))
+  })
+  it('מוחקים את שלך, והמורה מוחק הכול', async () => {
+    const mine = (await say('dana', ROOM, text('dana'))).path
+    const other = (await say('dana', ROOM, text('dana'))).path
+    await assertFails(updateDoc(doc(as('dana'), mine), { text: 'אחרת' }))
+    await assertFails(deleteDoc(doc(as('omer'), mine)))
+    await assertSucceeds(deleteDoc(doc(as('dana'), mine)))
+    await assertSucceeds(deleteDoc(doc(as('teacher'), other)))
+    // תמונה נמחקת יחד עם הקובץ שלה
+    const picture = await sendFile('dana', ROOM, image('dana'), jpeg())
+    const db = as('dana')
+    const batch = writeBatch(db)
+    batch.delete(doc(db, `${picture}/files/file`))
+    batch.delete(doc(db, picture))
+    await assertSucceeds(batch.commit())
+  })
+  it('אחרי יציאה מהכיתה לא קוראים, אבל אפשר למחוק את מה שכתבת', async () => {
+    await say('dana', ROOM, text('dana'))
+    await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { classId: null, joinCode: null }))
+    await assertFails(read('dana', ROOM))
+    const mine = await assertSucceeds(getDocs(query(collection(as('dana'), ROOM), where('uid', '==', 'dana'))))
+    await assertSucceeds(deleteDoc(doc(as('dana'), mine.docs[0]!.ref.path)))
+  })
+  it('כל אחד שומר מה כבר קרא', async () => {
+    await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { 'chatSeen.a': serverTimestamp() }))
+    await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { 'chatSeen.a': serverTimestamp() }))
   })
 })

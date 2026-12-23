@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { ChatTab } from '../chat/ChatRows'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import { go } from '../shared/router'
@@ -47,6 +48,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
 
   const tabs = [
     ['students', 'תלמידים'],
+    ['chat', "צ'אט"],
     ['plan', 'ציר לימוד'],
     ...(head ? [['settings', 'הגדרות הכיתה']] : []),
   ] as [string, string][]
@@ -65,6 +67,8 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
       {/* key: מעבר בין כיתות מתחיל כל מסך מחדש, כדי שלא יישאר בו שום דבר מהכיתה הקודמת */}
       {tab === 'student' && item ? (
         <StudentPage key={item} info={info} uid={item} />
+      ) : tab === 'chat' ? (
+        <ChatTab key={info.id} info={info} />
       ) : tab === 'plan' ? (
         <StudyPlanTab key={info.id} info={info} />
       ) : tab === 'settings' && head ? (

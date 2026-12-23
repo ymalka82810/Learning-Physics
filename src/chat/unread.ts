@@ -1,0 +1,101 @@
+import { collection, doc, FieldPath, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
+import { createContext, useContext, useEffect, useState } from 'react'
+import type { Session } from '../account/session'
+import { db } from '../shared/firebase'
+import type { Profile, Time } from '../shared/types'
+import { isTeacher, seenKey, type ChatPlace } from './chat'
+
+/** יותר מזה לא סופרים, כדי לא לקרוא מאות הודעות בכל כניסה */
+const MOST = 20
+
+/** השיחה הפרטית של תלמיד: מי כתב בה אחרון ומתי */
+export interface Thread {
+  uid: string
+  name: string
+  fromAdmin: boolean
+  at: Time
+}
+
+/** מתי השיחה נקראה לאחרונה. null בפרופיל הוא שמירה שעוד בדרך, כלומר עכשיו. */
+export function seenAt(seen: Profile['chatSeen'], key: string) {
+  const time = seen?.[key]
+  return time === undefined ? 0 : (time?.toMillis() ?? Date.now())
+}
+
+/** מחכה לי: הצד השני כתב אחרון, ועוד לא ראיתי */
+export const isWaiting = (thread: Thread, asTeacher: boolean, seen: number) =>
+  thread.fromAdmin !== asTeacher && (thread.at?.toMillis() ?? Infinity) > seen
+
+export const markChatSeen = (uid: string, place: ChatPlace) =>
+  updateDoc(doc(db, 'users', uid), new FieldPath('chatSeen', seenKey(place)), serverTimestamp())
+
+export interface ChatNews {
+  /** כמה הודעות חדשות בצ'אט של כל כיתה */
+  room: Record<string, number>
+  /** השיחות הפרטיות שמחכות בכל כיתה, לפי תלמיד */
+  waiting: Record<string, string[]>
+  /** השיחות הפרטיות בכל כיתה. אצל תלמיד רק שלו */
+  threads: Record<string, Thread[]>
+  total: number
+}
+const NONE: ChatNews = { room: {}, waiting: {}, threads: {}, total: 0 }
+export const ChatNewsContext = createContext<ChatNews>(NONE)
+export const useChatNews = () => useContext(ChatNewsContext)
+
+function useClassIds({ role, profile }: Session) {
+  const [all, setAll] = useState<string[]>([])
+  const head = role?.role === 'head'
+  useEffect(() => {
+    if (!head) return
+    return onSnapshot(collection(db, 'classes'), (s) => setAll(s.docs.map((d) => d.id)), console.error)
+  }, [head])
+  if (head) return all
+  return [...new Set([...(role?.role === 'class' ? role.classIds : []), ...(profile.classId ? [profile.classId] : [])])].sort()
+}
+
+/** מה חדש בכל הצ'אטים. מופעל פעם אחת, כל עוד מחוברים. */
+export function useAllChatNews(session: Session): ChatNews {
+  const { user, profile } = session
+  const { uid } = user
+  const classIds = useClassIds(session)
+  const [room, setRoom] = useState<Record<string, number>>({})
+  const [threads, setThreads] = useState<Record<string, Thread[]>>({})
+
+  const seenRooms = classIds.map((id) => `${id}:${profile.chatSeen?.[id] === null ? 'now' : seenAt(profile.chatSeen, id)}`).join()
+  useEffect(() => {
+    const stops = classIds.map((id) => {
+      const since = seenAt(profile.chatSeen, id)
+      return onSnapshot(
+        query(collection(db, 'classes', id, 'chat'), where('at', '>', new Date(since)), orderBy('at'), limit(MOST)),
+        (s) => setRoom((old) => ({ ...old, [id]: s.docs.filter((d) => d.data().uid !== uid).length })),
+        console.error,
+      )
+    })
+    return () => stops.forEach((stop) => stop())
+    // seenRooms מכיל את הכיתות ואת מה שכבר נקרא בכל אחת
+  }, [uid, seenRooms])
+
+  const rooms = classIds.map((id) => `${id}:${isTeacher(session, id)}`).join()
+  useEffect(() => {
+    const stops = classIds.map((id) => {
+      const all = collection(db, 'classes', id, 'private')
+      const save = (list: Thread[]) => setThreads((old) => ({ ...old, [id]: list }))
+      return isTeacher(session, id)
+        ? onSnapshot(all, (s) => save(s.docs.map((d) => ({ uid: d.id, ...d.data() }) as Thread)), console.error)
+        : onSnapshot(doc(all, uid), (d) => save(d.exists() ? [{ uid, ...d.data() } as Thread] : []), console.error)
+    })
+    return () => stops.forEach((stop) => stop())
+  }, [uid, rooms])
+
+  // רק הכיתות של עכשיו: אחרי יציאה מכיתה נשארים כאן מספרים ישנים שלה
+  const news: ChatNews = { room: {}, waiting: {}, threads: {}, total: 0 }
+  for (const id of classIds) {
+    news.room[id] = room[id] ?? 0
+    news.threads[id] = threads[id] ?? []
+    news.waiting[id] = news.threads[id]
+      .filter((t) => isWaiting(t, isTeacher(session, id), seenAt(profile.chatSeen, seenKey({ classId: id, uid: t.uid }))))
+      .map((t) => t.uid)
+    news.total += news.room[id] + news.waiting[id].length
+  }
+  return news
+}

@@ -7,7 +7,7 @@ import { STATUS_NAMES, TYPE_NAMES } from './inquiries'
 import { isUnread, markNewsSeen } from './news'
 import { when } from './when'
 
-/** ההודעות של תלמיד: מה שהגיע לכיתה, והשיחות שלו עם המנהלים. */
+/** פניות של תלמיד על האתר, והודעות לכיתה מלפני שהיה צ'אט. שיחה עם המורה היא בצ'אט. */
 export function MessagesPage({ inquiries, news }: { inquiries: Inquiry[] | null; news: News[] }) {
   const { user, profile } = useSession()
   // מה שהיה חדש בכניסה לעמוד נשאר מסומן כל עוד הוא פתוח
@@ -33,11 +33,18 @@ export function MessagesPage({ inquiries, news }: { inquiries: Inquiry[] | null;
       ))}
       <h2>השיחות שלי עם המנהלים</h2>
       {!inquiries && <Loading />}
-      {inquiries?.length === 0 && <p>יש שאלה, רעיון או תקלה? כותבים למנהלים, והתשובה מגיעה לכאן.</p>}
+      <p>
+        {inquiries?.length === 0 && 'מצאתם טעות או תקלה, או שיש לכם רעיון? כותבים כאן, והתשובה מגיעה לכאן. '}
+        {profile.classId && (
+          <>
+            שאלה בפיזיקה? <a href={`#/class/private/${profile.classId}/${user.uid}`}>כותבים למורה בצ'אט</a>.
+          </>
+        )}
+      </p>
       <InquiryList inquiries={inquiries ?? []} />
       <details>
         <summary className="button primary">הודעה חדשה למנהלים</summary>
-        <InquiryForm types={['physics', 'bug', 'idea', 'mistake']} />
+        <InquiryForm types={['bug', 'idea', 'mistake']} />
       </details>
     </>
   )
