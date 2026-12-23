@@ -1,3 +1,4 @@
+import { moveScene } from '../../src/engine/scenes'
 import { formatNumber as f, seconds } from '../../src/questions/engine'
 import { areaUnder, brakingDistance, distanceWithAcceleration, speedAfterDistance } from '../../src/physics/kinematics'
 import type { mission } from '../../src/story/mission'
@@ -161,6 +162,18 @@ export const ramp: Sections<Ramp> = {
     part<Ramp>({ weight: 2, ...METER, sym: 'x₀', uses: ['t'], got: 'הדרך של המשאית באותו זמן:', ask: () => 'משאית נכנסה לנתיב יחד עם המכונית ובאותה מהירות, אבל היא לא מאיצה. איזו דרך עברה המשאית עד שהמכונית השתלבה?', answer: (n) => n.v0 * time(n),
       hint: 'מהירות קבועה.', how: 'מהירות כפול זמן.', math: (n) => `x₀ = ${n.v0} · ${f(time(n))}` }),
     part<Ramp>({ weight: 3, ...METER, sym: 'd', uses: ['x₀'], got: 'המרחק ביניהן:', ask: () => 'כמה מטרים מאחורי המכונית נמצאת המשאית שלא האיצה, ברגע ההשתלבות?', answer: (n) => length(n) - n.v0 * time(n),
-      hint: 'המכונית עברה את כל אורך הנתיב.', how: 'אורך הנתיב פחות הדרך של המשאית.', math: (n) => `d = ${f(length(n))} − ${f(n.v0 * time(n))}` }),
+      hint: 'המכונית עברה את כל אורך הנתיב.', how: 'אורך הנתיב פחות הדרך של המשאית.', math: (n) => `d = ${f(length(n))} − ${f(n.v0 * time(n))}`,
+      scene: (n) => ({
+        ...moveScene({
+          who: 'car',
+          label: 'מכונית מאיצה בנתיב, ולידה משאית שנשארת באותה מהירות',
+          duration: time(n),
+          meters: length(n),
+          position: (t) => distanceWithAcceleration({ speed: n.v0, acceleration: n.a, time: t }),
+          other: { position: (t) => n.v0 * t, names: ['מכונית', 'משאית'], who: 'truck' },
+        }),
+        // הסימונים של התשובה מציירים את המכונית, והשאלה כאן על המרחק ביניהן
+        tries: undefined,
+      }) }),
   ],
 }

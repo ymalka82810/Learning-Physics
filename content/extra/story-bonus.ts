@@ -104,6 +104,10 @@ const police = extraQuestion<Police>({
       hint: 'מהירות חלקי תאוצה.', how: 'מהירות חלקי תאוצה.', math: (n) => `t = ${n.top} / ${n.a}` }),
     part<Police>({ weight: 4, ...METER, sym: 'x', uses: ['x₀', 't'], got: 'מקום התפיסה:', ask: () => 'באיזה מרחק מנקודת היציאה של הניידת היא תשיג את המשאית?', answer: caughtAt,
       hint: 'בדקו את המרחק ביניהן כשהניידת מגיעה למהירות המרבית. משם הוא מתקצר בקצב קבוע.', how: 'המרחק שנשאר חלקי הפרש המהירויות, ואז מקום המשאית.', math: (n) => `x = ${n.v} · (${n.r} + ${f(rise(n))} + ${f(after(n))})`,
+      lead: (n) => [
+        { text: 'כמה מטרים מקדימה המשאית כשהניידת מגיעה למהירות המרבית.', math: `d = ${n.v} · (${n.r} + ${f(rise(n))}) − (${n.a} · ${f(rise(n))}²) / 2 = ${f(gapAtTop(n))} m` },
+        { text: 'משם המרחק מתקצר בהפרש המהירויות.', math: `t₂ = ${f(gapAtTop(n))} / (${n.top} − ${n.v}) = ${f(after(n))} s` },
+      ],
       mistakes: (n) => [{ value: n.v * (n.r + rise(n)), explain: 'ברגע הזה הניידת עוד לא השיגה את המשאית. מוסיפים את הזמן עד ההשגה.' }] }),
   ],
   scene: (n) =>
@@ -148,7 +152,11 @@ const roadworks = extraQuestion<Works>({
     part<Works>({ weight: 4, ...SECOND, sym: 'T', uses: ['t'], got: 'כל הזמן:', ask: () => 'כמה זמן עובר מתחילת ההאטה ועד שהוא שוב במהירות הקודמת?', answer: actual,
       hint: 'האטה, קטע עבודות, והאצה. ההאצה נמשכת כמו ההאטה.', how: 'שני זמני שינוי, ועוד זמן קטע העבודות.', math: (n) => `T = 2 · ${f(changeTime(n))} + ${n.km * 1000} / ${f(slow(n))}` }),
     part<Works>({ weight: 4, ...SECOND, sym: 'Δt', uses: ['T'], got: 'הזמן שהפסיד:', ask: () => 'כמה זמן הוא הפסיד, לעומת נסיעה רצופה במהירות הקודמת על אותה דרך?', answer: (n) => actual(n) - usual(n),
-      hint: 'כמה מטרים עבר בסך הכול? כמה זמן זה היה לוקח במהירות הראשונה?', how: 'הזמן בפועל פחות הזמן הרגיל על אותה דרך.', math: (n) => `Δt = ${f(actual(n))} − (${f(2 * changeRoad(n) + n.km * 1000)} / ${f(fast(n))})` }),
+      hint: 'כמה מטרים עבר בסך הכול? כמה זמן זה היה לוקח במהירות הראשונה?', how: 'הזמן בפועל פחות הזמן הרגיל על אותה דרך.', math: (n) => `Δt = ${f(actual(n))} − (${f(2 * changeRoad(n) + n.km * 1000)} / ${f(fast(n))})`,
+      lead: (n) => [
+        { text: 'הדרך בהאטה, וכמוה בהאצה.', math: `d₁ = (${f(fast(n))}² − ${f(slow(n))}²) / (2 · ${n.a}) = ${f(changeRoad(n))} m` },
+        { text: 'כל הדרך: ההאטה, קטע העבודות וההאצה.', math: `d = 2 · ${f(changeRoad(n))} + ${n.km * 1000} = ${f(2 * changeRoad(n) + n.km * 1000)} m` },
+      ] }),
   ],
   scene: (n) => {
     const t = changeTime(n)
