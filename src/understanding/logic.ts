@@ -61,6 +61,26 @@ export function problems({ offered, forces }: Diagram, chosen: Chosen) {
   return found
 }
 
+/** סדר קבוע של מקומות, שונה מהסדר הנכון */
+export function scrambled(id: string, count: number): number[] {
+  let seed = 2166136261
+  for (const char of id) seed = Math.imul(seed ^ char.codePointAt(0)!, 16777619)
+  const rng = createRng(seed >>> 0)
+  const places = Array.from({ length: count }, (_, i) => i)
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[places[i], places[j]] = [places[j]!, places[i]!]
+  }
+  return places.every((p, i) => p === i) ? [...places.slice(1), places[0]!] : places
+}
+
+/** מה לא בסדר בסדר שנבחר, או רשימה ריקה. מגלים רק את המקום הראשון שאינו נכון */
+export function misplaced(picked: readonly number[]) {
+  const at = picked.findIndex((line, i) => line !== i)
+  if (at === -1) return []
+  return [at === 0 ? 'השורה הראשונה לא יכולה לפתוח את הפתרון. ממה מתחילים?' : `עד שורה ${at} הסדר נכון. בשורה ${at + 1} משתמשים במשהו שעוד לא מצאו.`]
+}
+
 export const extraOf = (progress: Record<string, SubtopicProgress>): SubtopicProgress => progress[EXTRA_KEY] ?? EMPTY
 
 /** הנקודות על שאלה בתרגול ההשלמות נקבעות בפעם הראשונה, כי אחר כך כבר ראו את ההסבר */

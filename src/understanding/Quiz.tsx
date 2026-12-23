@@ -4,8 +4,8 @@ import type { Skins } from '../engine/vehicles'
 import { Formula, TextWithUnits } from '../questions/Formula'
 import { clearRound } from '../practice/round'
 import { ForcesBuilder, ForcesDrawing } from './ForcesBuilder'
-import { problems, shuffled, TRIES, type Chosen, type Credit } from './logic'
-import type { Choice, Diagram, Item } from './types'
+import { misplaced, problems, scrambled, shuffled, TRIES, type Chosen, type Credit } from './logic'
+import type { Choice, Diagram, Item, Mistake, Order } from './types'
 import './understanding.css'
 
 /** איפה עומדים בשאלה הנוכחית */
@@ -17,6 +17,8 @@ interface Now {
   credit: Credit | null
   chosen: Chosen
   feedback: string[]
+  /** בהרכבת פתרון: השורות שנבחרו עד עכשיו, לפי הסדר */
+  picked?: number[]
 }
 const START: Now = { wrong: [], tries: 0, credit: null, chosen: {}, feedback: [] }
 
@@ -105,7 +107,10 @@ export function Quiz(props: {
         <TextWithUnits text={item.ask} />
       </p>
       {scene && (scene.graph || done) && <SceneView key={`scene-${item.id}`} scene={scene} revealed full={scene.graph} skins={skins} stopped="" />}
-      {item.kind === 'choice' ? <Options key={item.id} item={item} now={now} onPick={answer} /> : <Build key={item.id} item={item} now={now} onChange={(chosen) => keep({ credits, at, now: { ...now, chosen } })} onCheck={answer} />}
+      {item.kind === 'choice' && <Options key={item.id} item={item} now={now} onPick={answer} />}
+      {item.kind === 'diagram' && <Build key={item.id} item={item} now={now} onChange={(chosen) => keep({ credits, at, now: { ...now, chosen } })} onCheck={answer} />}
+      {item.kind === 'mistake' && <Spot key={item.id} item={item} now={now} onPick={answer} />}
+      {item.kind === 'order' && <Arrange key={item.id} item={item} now={now} onChange={(picked) => keep({ credits, at, now: { ...now, picked, feedback: [] } })} onCheck={answer} />}
       <div aria-live="polite">
         {!done && now.feedback.map((text) => (
           <p key={text} className="feedback wrong">
@@ -157,6 +162,84 @@ function Options({ item, now, onPick }: { item: Choice; now: Now; onPick: (right
         )
       })}
     </div>
+  )
+}
+
+function Spot({ item, now, onPick }: { item: Mistake; now: Now; onPick: (right: boolean, next: Partial<Now>) => void }) {
+  const done = now.credit !== null
+  return (
+    <>
+      <div className="guess lines">
+        {item.lines.map((line, i) => {
+          const tried = now.wrong.includes(i)
+          return (
+            <button
+              key={line}
+              className="button"
+              data-answer={tried ? 'wrong' : done && i === item.wrongAt ? 'right' : undefined}
+              disabled={done || tried}
+              onClick={() =>
+                i === item.wrongAt
+                  ? onPick(true, { feedback: [] })
+                  : onPick(false, { wrong: [...now.wrong, i], feedback: [i < item.wrongAt ? 'השורה הזאת נכונה.' : 'הטעות נמצאת לפני השורה הזאת.'] })
+              }
+            >
+              <Answer text={line} />
+            </button>
+          )
+        })}
+      </div>
+      {done && (
+        <p className="feedback hint">
+          כך זה צריך להיות: <Answer text={item.fix} />
+        </p>
+      )}
+    </>
+  )
+}
+
+function Arrange(props: { item: Order; now: Now; onChange: (picked: number[]) => void; onCheck: (right: boolean, next: Partial<Now>) => void }) {
+  const { item, now, onChange, onCheck } = props
+  const done = now.credit !== null
+  const picked = done ? item.lines.map((_, i) => i) : (now.picked ?? [])
+  return (
+    <>
+      <ol className="solution-order">
+        {picked.map((line, i) => (
+          <li key={line}>
+            <button className="button" disabled={done} onClick={() => onChange(picked.filter((_, at) => at !== i))} aria-label={done ? undefined : 'להוציא את השורה'}>
+              <Answer text={item.lines[line]!} />
+            </button>
+          </li>
+        ))}
+      </ol>
+      {!done && (
+        <>
+          <p className="muted">{picked.length < item.lines.length ? 'לוחצים על השורות לפי הסדר. לחיצה על שורה שנבחרה מחזירה אותה.' : 'כל השורות במקום.'}</p>
+          <div className="guess lines">
+            {scrambled(item.id, item.lines.length)
+              .filter((line) => !picked.includes(line))
+              .map((line) => (
+                <button key={line} className="button" onClick={() => onChange([...picked, line])}>
+                  <Answer text={item.lines[line]!} />
+                </button>
+              ))}
+          </div>
+          <div className="actions">
+            <button
+              className="button primary"
+              disabled={picked.length < item.lines.length}
+              onClick={() => {
+                const found = misplaced(picked)
+                onCheck(found.length === 0, { feedback: found })
+              }}
+            >
+              בדיקה
+            </button>
+          </div>
+        </>
+      )}
+    </>
   )
 }
 
