@@ -35,8 +35,8 @@ export function moveScene(input: {
   reveal?: number
   /** היחידות בסרגל, בתווית המהירות ובשעון, כשאינן מטרים ושניות */
   units?: { distance: string; speed: string; time: string }
-  /** רכב שני מאותו סוג, שיוצא מאותה נקודה ונוסע בנתיב שמאחור. המהירות שלו לא כתובה, כי היא בדרך כלל התשובה */
-  other?: { position: (t: number) => number; names: [mine: string, theirs: string] }
+  /** רכב שני (מאותו סוג, אלא אם כתוב who), שיוצא מאותה נקודה ונוסע בנתיב שמאחור. המהירות שלו לא כתובה, כי היא בדרך כלל התשובה */
+  other?: { position: (t: number) => number; names: [mine: string, theirs: string]; who?: 'car' | 'truck' }
 }): Scene {
   const { who, duration, meters, position, speed, units, reveal = 0.4, other } = input
   const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, person: 16, sled: 34, train: TRAIN_LENGTH }[who]
@@ -124,8 +124,9 @@ export function moveScene(input: {
         const theirs = margin + other.position(t) * scale
         c.fillStyle = '#8b8f96'
         c.fillRect(0, lane, w, 8)
-        if (who === 'car') drawCar(c, { x: theirs, ground: lane, skins })
-        if (who === 'truck') drawTruck(c, { x: theirs, ground: lane, skins })
+        const second = other.who ?? who
+        if (second === 'car') drawCar(c, { x: theirs, ground: lane, skins })
+        if (second === 'truck') drawTruck(c, { x: theirs, ground: lane, skins })
         // כל שם כתוב ליד הרכב שלו: מעל או מתחת אין מקום
         const beside = (name: string, at: number, road: number) => {
           const ahead = at < w - 140
@@ -555,8 +556,8 @@ export function spaceScene(input: { label: string; a: number; thrust: number; co
   }
 }
 
-/** שני ארגזים, אחד על השני. הכוח מושך את התחתון, החיכוך ביניהם גורר את העליון, ושניהם מאיצים יחד */
-export function stackScene(input: { label: string; top: string; bottom: string; pull: string }): Scene {
+/** שני ארגזים, אחד על השני. הכוח מושך את התחתון, החיכוך ביניהם גורר את העליון, ושניהם מאיצים יחד. pushTop: דוחפים את העליון, והחיכוך גורר את התחתון */
+export function stackScene(input: { label: string; top: string; bottom: string; pull: string; pushTop?: boolean }): Scene {
   return {
     duration: 1 + MOVE_TIME,
     revealUntil: 1 + MOVE_TIME,
@@ -583,10 +584,13 @@ export function stackScene(input: { label: string; top: string; bottom: string; 
       }
       label(c, input.bottom, x, ground - 12)
       label(c, input.top, x, ground - 48)
-      arrow(c, x + 60, ground - 17, x + 60 + 56 * grown, ground - 17, RED)
-      label(c, written(input.pull), x + 92, ground - 27, RED)
-      arrow(c, x + 28, ground - 56, x + 28 + 40 * grown, ground - 56, BLUE)
-      label(c, written('f'), x + 74, ground - 60, BLUE)
+      const low = { from: x + 60, y: ground - 17, label: x + 92 }
+      const high = { from: x + 28, y: ground - 56, label: x + 74 }
+      const [force, friction] = input.pushTop ? [high, low] : [low, high]
+      arrow(c, force.from, force.y, force.from + 56 * grown, force.y, RED)
+      label(c, written(input.pull), force.label, force.y - 10, RED)
+      arrow(c, friction.from, friction.y, friction.from + 40 * grown, friction.y, BLUE)
+      label(c, written('f'), friction.label, friction.y - 4, BLUE)
     },
   }
 }
@@ -679,6 +683,27 @@ function drawDropped(c: CanvasRenderingContext2D, skins: Skins, at: {
   if (t > 0.4) label(c, 'הופל', x + 14, y - 1, INK, 'left')
 }
 
+/** כדור פורח שהסל שלו בגובה y. מצויר שקוף מעט, כדי שהשק יבלוט */
+function drawBalloon(c: CanvasRenderingContext2D, x: number, y: number) {
+  c.globalAlpha = 0.85
+  c.strokeStyle = INK
+  c.lineWidth = 1.5
+  c.beginPath()
+  c.moveTo(x - 28, y - 30)
+  c.lineTo(x - 24, y - 12)
+  c.moveTo(x - 8, y - 30)
+  c.lineTo(x - 12, y - 12)
+  c.stroke()
+  c.fillStyle = '#e8a23a'
+  c.beginPath()
+  c.arc(x - 18, y - 42, 18, 0, Math.PI * 2)
+  c.fill()
+  c.stroke()
+  c.fillStyle = '#8a6a45'
+  c.fillRect(x - 26, y - 12, 16, 11)
+  c.globalAlpha = 1
+}
+
 /** גוף באוויר: נפילה, זריקה ישר למעלה או זריקה אופקית. הסימנים מאחוריו מצוירים כל פרק זמן שווה. */
 export function flightScene(input: {
   label: string
@@ -697,18 +722,23 @@ export function flightScene(input: {
   span?: number
   /** גוף שני שמופל מאותה נקודה ובאותו רגע, בלי מהירות התחלתית */
   dropped?: boolean
+  /** יוצאים מכדור פורח שעולה במהירות ההתחלתית, ולא ממצוק */
+  balloon?: boolean
 }): Scene {
-  const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4, span, dropped } = input
+  const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4, span, dropped, balloon } = input
   /** כמה מהרוחב תופסת התנועה עד הנחיתה */
   const reach = span ? (across * duration) / span : 1
-  const highest = from + (up * up) / (2 * G)
+  const peak = from + (up * up) / (2 * G)
+  // כדור פורח ממשיך לעלות, ולכן קנה המידה כולל את הגובה שלו, ומעליו נשאר מקום לבלון
+  const highest = balloon ? from + up * duration : peak
+  const top = balloon ? 80 : 58
   const layout = (w: number, h: number) => {
     const ground = h - 46
     const edge = from ? 92 : w / 2
     return {
       ground,
       px: (time: number) => Math.min(w - 6, across ? edge + ((w - edge - 34) * reach * time) / duration : edge + (from ? 24 : 0)),
-      height: (meters: number) => Math.max(8, ground - ((ground - 58) * meters) / highest),
+      height: (meters: number) => Math.max(8, ground - ((ground - top) * meters) / highest),
     }
   }
   /** מסלול מקווקו של מי שנזרק לפי התשובה */
@@ -766,7 +796,7 @@ export function flightScene(input: {
           },
         ]
       : []),
-    ...[from, highest]
+    ...[from, peak]
       .filter((value, i, all) => value > 0 && all.indexOf(value) === i)
       .map((value) => ({
         unit: 'm' as const,
@@ -812,8 +842,9 @@ export function flightScene(input: {
       drawLandscape(c, w, h, ground)
       const edge = from ? 92 : w / 2
       const px = (time: number) => (across ? edge + ((w - edge - 34) * reach * time) / duration : edge + (from ? 24 : 0))
-      const py = (time: number) => ground - ((ground - 58) * (from + up * time - (G * time * time) / 2)) / highest
-      if (from) {
+      const py = (time: number) => ground - ((ground - top) * (from + up * time - (G * time * time) / 2)) / highest
+      if (balloon) drawBalloon(c, edge + 24, py(0) - (ground - top) * ((up * t) / highest))
+      else if (from) {
         c.fillStyle = '#8a6a45'
         c.fillRect(0, py(0), edge, ground - py(0))
         c.fillStyle = '#6fa35c'

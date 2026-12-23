@@ -154,7 +154,7 @@ const ambulance = extraQuestion<Trip>({
       hint: 'שיפוע הקטע האחרון.', how: 'שינוי המהירות חלקי זמן הבלימה.', math: (n) => `a = ${n.v} / ${n.t3}`,
       mistakes: (n) => [{ value: n.v / tripTime(n), explain: 'בלימה נמשכת רק בקטע האחרון, לא כל הזמן.' }] }),
     part<Trip>({ weight: 3, ...METER, sym: 'Δx', got: 'כל הדרך:', ask: () => 'מה כל הדרך שהאמבולנס עבר?', answer: (n) => areaUnder(tripPoints(n)),
-      hint: 'השטח מתחת לגרף: משולש, מלבן ומשולש.', how: 'מחברים את שלושת השטחים.', math: (n) => `Δx = ${(n.v * n.t1) / 2} + ${n.v * n.t2} + ${(n.v * n.t3) / 2}` }),
+      hint: 'השטח מתחת לגרף: משולש, מלבן ומשולש.', how: 'מחברים את שלושת השטחים.', math: (n) => `Δx = (${n.v} · ${n.t1}) / 2 + ${n.v} · ${n.t2} + (${n.v} · ${n.t3}) / 2` }),
     part<Trip>({ weight: 4, ...SPEED, sym: 'v̄', uses: ['Δx'], got: 'המהירות הממוצעת:', ask: () => 'מה המהירות הממוצעת בכל הנסיעה?', answer: tripAverage,
       hint: 'כל הדרך חלקי כל הזמן.', how: 'כל הדרך חלקי כל הזמן.', math: (n) => `v̄ = ${areaUnder(tripPoints(n))} / ${tripTime(n)}`,
       mistakes: (n) => [{ value: n.v, explain: 'בהאצה ובבלימה הוא נסע לאט יותר מהמהירות הגבוהה.' }] }),
@@ -290,6 +290,7 @@ const headstart = extraQuestion<Race>({
   scene: (n) =>
     sideBySide({
       label: 'שתי מכוניות במרוץ',
+      twoCars: true,
       duration: time2(n),
       meters: n.d,
       first: (t) => positionWithTopSpeed({ acceleration: n.a1, top: n.top1, time: t }),

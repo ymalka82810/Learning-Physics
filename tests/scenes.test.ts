@@ -58,3 +58,32 @@ describe('שאלה על שני גופים מראה את שניהם', () => {
     expect(written(0)).not.toContain(name.split(' ')[1]!)
   })
 })
+
+describe('ההדגמה מתאימה למצב שהסעיף מתאר', () => {
+  beforeAll(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null })
+  })
+
+  const demo = (id: string, last: number) => {
+    const mission = missions.find((m) => m.templateId === id)!
+    return sectionQuestion(mission, mission.sections!.parts.length - 1 - last).scene!
+  }
+
+  it.each([
+    ['newton-1-opposite', 'שני שכנים מושכים לאותו כיוון'],
+    ['newton-1-three', 'שלושה דוחפים'],
+    ['newton-2-push-and-lift', 'בלי העובד שנשען'],
+    ['newton-5-up', 'מאיצה כלפי מטה'],
+    ['newton-11-not-to-slide', 'דוחפים את המזוודה'],
+    ['fall-3-aim', 'מגג גבוה פי 4'],
+    ['velocity-7-ramp', 'ולידה משאית'],
+  ])('%s: בסעיף האחרון ההדגמה משתנה יחד עם המצב', (id, label) => {
+    expect(demo(id, 0).label).toContain(label)
+    expect(demo(id, 1).label).not.toContain(label)
+  })
+
+  it('בסירות, לפני הזווית הישרה הכוחות מנוגדים', () => {
+    expect(demo('newton-1-corner', 1).label).toContain('מערבה')
+    expect(demo('newton-1-corner', 0).label).toContain('צפונה')
+  })
+})

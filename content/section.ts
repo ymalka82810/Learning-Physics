@@ -15,6 +15,8 @@ export function part<N extends Numbers>(o: {
   hint: string
   how: string
   math: (n: N) => string
+  /** צעדי חישוב שקודמים לשורת הפתרון, כשיש בה מספר שלא נתון ולא נמצא קודם */
+  lead?: (n: N) => { text: string; math: string }[]
   got: string
   sym: string
   /** רק כשלשני סעיפים אותו sym */
@@ -36,7 +38,7 @@ export function part<N extends Numbers>(o: {
       const math = o.math(n)
       const value = f(o.answer(n))
       // כשהנוסחה כבר נגמרת בתשובה, לא כותבים אותה פעמיים
-      return [{ text: o.how, math: groupDigits(math).endsWith(`= ${value}`) ? `${math} ${o.sign}` : `${math} = ${value} ${o.sign}` }]
+      return [...(o.lead?.(n) ?? []), { text: o.how, math: groupDigits(math).endsWith(`= ${value}`) ? `${math} ${o.sign}` : `${math} = ${value} ${o.sign}` }]
     },
     found: (n) => ({ text: o.got, math: result(n) }),
     mistakes: o.mistakes,

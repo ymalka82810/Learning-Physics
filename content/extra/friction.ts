@@ -175,6 +175,7 @@ const contact = extraQuestion<Pair>({
       mistakes: (n) => [{ value: n.F, explain: 'חלק מהכוח משמש להאצת ארגז א.' }] }),
     part<Pair>({ weight: 4, ...FORCE, sym: 'N₂', uses: ['a'], got: 'כוח המגע מהצד השני:', ask: (n) => `עכשיו אותו כוח של ${n.F} ניוטון דוחף את ארגז ב, מהצד השני. מה כוח המגע?`, answer: (n) => clean(n.a * pairAccel(n)),
       hint: 'התאוצה לא משתנה. מי נדחף עכשיו רק מכוח המגע?', how: 'המסה של א כפול התאוצה.', math: (n) => `N₂ = ${n.a} · ${f(pairAccel(n))}`,
+      scene: (n) => touchingScene({ label: 'אותם ארגזים, נדחפים מהצד של ארגז ב', back: `${n.a} kg`, front: `${n.b} kg`, force: `${n.F} N`, fromFront: true }),
       mistakes: (n) => [{ value: clean(n.b * pairAccel(n)), explain: 'זה המקרה הקודם.' }] }),
   ],
   scene: (n) => touchingScene({ label: 'שני ארגזים צמודים נדחפים', back: `${n.a} kg`, front: `${n.b} kg`, force: `${n.F} N` }),
@@ -241,7 +242,7 @@ const together = extraQuestion<Stack>({
       hint: 'שני הגופים מאיצים יחד.', how: 'סכום המסות כפול התאוצה המרבית.', math: (n) => `F₁ = (${n.top} + ${n.bottom}) · ${f(stackMax(n))}`,
       mistakes: (n) => [{ value: clean(n.bottom * stackMax(n)), explain: 'הכוח מאיץ גם את המזוודה.' }] }),
     part<Stack>({ weight: 4, ...FORCE, sym: 'F₂', got: 'הכוח על המזוודה:', ask: () => 'ואם דוחפים את המזוודה עצמה, מה הכוח הגדול ביותר בלי שתחליק?', answer: (n) => clean((n.mu * n.top * G * (n.top + n.bottom)) / n.bottom),
-      hint: 'עכשיו החיכוך הוא שמאיץ את העגלה.', how: 'תאוצת העגלה היא חיכוך חלקי מסת העגלה, והכוח הוא סכום המסות כפול התאוצה הזאת.', math: (n) => `F₂ = (${n.top} + ${n.bottom}) · ((${f(n.mu)} · ${n.top} · ${G}) / ${n.bottom})`,
+      hint: 'עכשיו החיכוך הוא שמאיץ את העגלה.', scene: (n) => stackScene({ label: 'דוחפים את המזוודה שעל העגלה', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F', pushTop: true }), how: 'תאוצת העגלה היא חיכוך חלקי מסת העגלה, והכוח הוא סכום המסות כפול התאוצה הזאת.', math: (n) => `F₂ = (${n.top} + ${n.bottom}) · ((${f(n.mu)} · ${n.top} · ${G}) / ${n.bottom})`,
       mistakes: (n) => [{ value: clean((n.top + n.bottom) * stackMax(n)), explain: 'זה המקרה שבו דוחפים את העגלה.' }] }),
   ],
   scene: (n) => stackScene({ label: 'מזוודה על עגלה', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F' }),
@@ -267,7 +268,7 @@ const atwood = extraQuestion<Atwood>({
       hint: 'הכוח המניע הוא ההפרש בין המשקלים.', how: 'הפרש המשקלים חלקי סכום המסות.', math: (n) => `a = ((${n.b} − ${n.a}) · ${G}) / (${n.a} + ${n.b})` }),
     part<Atwood>({ weight: 2, ...FORCE, sym: 'T', uses: ['a'], got: 'המתיחות:', ask: () => 'מה המתיחות בחוט?', answer: (n) => clean(n.a * (G + atwoodAccel(n))),
       hint: 'כתבו את החוק השני על המשקולת הקלה.', how: 'המסה הקלה כפול (g ועוד התאוצה).', math: (n) => `T = ${n.a} · (${G} + ${f(atwoodAccel(n))})` }),
-    part<Atwood>({ weight: 3, ...METER, sym: 'x', uses: ['a'], got: 'המרחק:', ask: (n) => `איזה מרחק עוברת כל משקולת ב־${seconds(n.t)}?`, answer: (n) => clean((atwoodAccel(n) * n.t * n.t) / 2),
+    part<Atwood>({ weight: 3, ...METER, sym: 'x', uses: ['a'], got: 'המרחק:', ask: (n) => `איזה מרחק עוברת כל משקולת במשך ${seconds(n.t)}?`, answer: (n) => clean((atwoodAccel(n) * n.t * n.t) / 2),
       hint: 'ממנוחה.', how: 'חצי מהתאוצה כפול הזמן בריבוע.', math: (n) => `x = (${f(atwoodAccel(n))} · ${n.t}²) / 2` }),
   ],
   scene: (n) => {
@@ -294,7 +295,7 @@ const measured = extraQuestion<Measure>({
     return { M, m, h, t }
   },
   intro: (n) =>
-    `גוף של ${n.M} ק״ג מונח על שולחן וקשור דרך גלגלת למשקולת תלויה של ${n.m} ק״ג. משחררים ממנוחה, והמשקולת יורדת ${f(n.h)} מטר ב־${seconds(n.t)}. (g = ${G})`,
+    `גוף של ${n.M} ק״ג מונח על שולחן וקשור דרך גלגלת למשקולת תלויה של ${n.m} ק״ג. משחררים ממנוחה, והמשקולת יורדת ${f(n.h)} מטר בתוך ${seconds(n.t)}. (g = ${G})`,
   parts: [
     part<Measure>({ weight: 3, ...ACCEL, sym: 'a', got: 'התאוצה:', ask: () => 'מה תאוצת המערכת?', answer: measuredAccel,
       hint: 'מהדרך ומהזמן, ממנוחה.', how: 'פעמיים הדרך חלקי הזמן בריבוע.', math: (n) => `a = (2 · ${f(n.h)}) / ${n.t}²` }),
@@ -361,7 +362,7 @@ const hold = extraQuestion<Hold>({
     part<Hold>({ weight: 3, ...FORCE, sym: 'N', got: 'הנורמל:', ask: () => 'מה הנורמל?', answer: (n) => clean((n.m * G) / 0.8),
       hint: 'בכיוון האנכי הנורמל לבדו מחזיק את המשקל.', how: 'המשקל חלקי cos.', math: (n) => `N = (${n.m} · ${G}) / 0.8`,
       mistakes: (n) => [{ value: clean(n.m * G * 0.8), explain: 'הכוח האופקי לוחץ את הגוף אל המדרון ומגדיל את הנורמל.' }] }),
-    part<Hold>({ weight: 4, ...METER, sym: 'x', got: 'המרחק:', ask: (n) => `עוזבים את הכוח. איזה מרחק יחליק הגוף ב־${seconds(n.t)}?`, answer: (n) => clean((G * 0.6 * n.t * n.t) / 2),
+    part<Hold>({ weight: 4, ...METER, sym: 'x', got: 'המרחק:', ask: (n) => `עוזבים את הכוח. איזה מרחק יחליק הגוף במשך ${seconds(n.t)}?`, answer: (n) => clean((G * 0.6 * n.t * n.t) / 2),
       hint: 'בלי הכוח, התאוצה היא רק מהמשקל.', how: 'התאוצה g כפול sin.', math: (n) => `x = (${G} · 0.6 · ${n.t}²) / 2` }),
   ],
   scene: (n) =>
@@ -396,7 +397,7 @@ const detach = extraQuestion<Drop>({
       hint: 'ההפרש בין הצדדים הוא רק התוספת.', how: 'משקל התוספת חלקי כל המסה.', math: (n) => `a = (${n.d} · ${G}) / (2 · ${f(n.M)} + ${n.d})` }),
     part<Drop>({ weight: 4, ...SPEED, sym: 'v', uses: ['a'], got: 'המהירות ברגע הנשירה:', ask: () => 'מה המהירות ברגע שהתוספת נושרת?', answer: dropSpeed,
       hint: 'ממנוחה.', how: 'תאוצה כפול זמן.', math: (n) => `v = ${f(dropAccel(n))} · ${n.t}` }),
-    part<Drop>({ weight: 4, ...METER, sym: 'x', uses: ['v'], got: 'הדרך אחרי הנשירה:', ask: (n) => `איזו דרך עוברת כל משקולת ב־${seconds(n.T)} שאחרי הנשירה?`, answer: (n) => clean(dropSpeed(n) * n.T),
+    part<Drop>({ weight: 4, ...METER, sym: 'x', uses: ['v'], got: 'הדרך אחרי הנשירה:', ask: (n) => `איזו דרך עוברת כל משקולת במשך ${seconds(n.T)} שאחרי הנשירה?`, answer: (n) => clean(dropSpeed(n) * n.T),
       hint: 'עכשיו שני הצדדים שווים. מה שקול הכוחות?', how: 'אין תאוצה, והמהירות נשארת.', math: (n) => `x = ${f(dropSpeed(n))} · ${n.T}`,
       mistakes: (n) => [{ value: clean(dropSpeed(n) * n.T + (dropAccel(n) * n.T ** 2) / 2), explain: 'אחרי הנשירה אין יותר תאוצה.' }] }),
   ],
@@ -460,7 +461,8 @@ const chase = extraQuestion<Slide>({
     part<Slide>({ weight: 3, ...ACCEL, sym: 'a₁', got: 'תאוצת העליון לבדו:', ask: () => 'באיזו תאוצה היה העליון מחליק לבדו?', answer: (n) => slideAccel(n.mu1),
       hint: 'מדרון עם חיכוך.', how: 'g כפול (sin פחות μ כפול cos).', math: (n) => `a₁ = ${G} · (0.6 − ${f(n.mu1)} · 0.8)` }),
     part<Slide>({ weight: 4, ...ACCEL, sym: 'a', uses: ['a₁'], got: 'התאוצה המשותפת:', ask: () => 'מה התאוצה כשהם צמודים?', answer: slideTogether,
-      hint: 'כוח המגע פנימי, ומצטמצם.', how: 'סכום הכוחות על שניהם חלקי סכום המסות.', math: (n) => `a = (${n.m1} · ${f(slideAccel(n.mu1))} + ${n.m2} · ${f(slideAccel(n.mu2))}) / (${n.m1} + ${n.m2})` }),
+      hint: 'כוח המגע פנימי, ומצטמצם.', how: 'סכום הכוחות על שניהם חלקי סכום המסות.', math: (n) => `a = (${n.m1} · ${f(slideAccel(n.mu1))} + ${n.m2} · ${f(slideAccel(n.mu2))}) / (${n.m1} + ${n.m2})`,
+      lead: (n) => [{ text: 'התאוצה של התחתון לבדו, באותה דרך.', math: `a₂ = ${G} · (0.6 − ${f(n.mu2)} · 0.8) = ${f(slideAccel(n.mu2))} m/s²` }] }),
     part<Slide>({ weight: 4, ...FORCE, sym: 'N', uses: ['a'], got: 'כוח המגע:', ask: () => 'איזה כוח מפעיל הארגז העליון על התחתון?', answer: (n) => clean(n.m2 * (slideTogether(n) - slideAccel(n.mu2))),
       hint: 'התחתון מאיץ מהר יותר ממה שהיה מאיץ לבדו.', how: 'המסה התחתונה כפול תוספת התאוצה.', math: (n) => `N = ${n.m2} · (${f(slideTogether(n))} − ${f(slideAccel(n.mu2))})` }),
   ],

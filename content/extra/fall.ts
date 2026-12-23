@@ -240,7 +240,7 @@ const balloon = extraQuestion<Sack>({
       hint: 'המהירות משתנה מ־u למעלה עד v למטה.', how: 'כל שינוי המהירות חלקי התאוצה.', math: (n) => `t = (${n.u} + ${f(sackEnd(n))}) / ${G}`,
       mistakes: (n) => [{ value: fallTime(n.h), explain: 'זה הזמן לו השק היה מתחיל ממנוחה.' }] }),
   ],
-  scene: (n) => flightScene({ label: 'שק משתחרר מכדור פורח, עולה קצת ונופל', from: n.h, up: n.u, duration: (n.u + sackEnd(n)) / G, height: `${n.h} m` }),
+  scene: (n) => flightScene({ label: 'שק משתחרר מכדור פורח, עולה קצת ונופל', balloon: true, from: n.h, up: n.u, duration: (n.u + sackEnd(n)) / G, height: `${n.h} m` }),
 })
 
 type Meet = { h: number; a: number; b: number }
@@ -409,6 +409,7 @@ const rocket = extraQuestion<Stage>({
       mistakes: (n) => [{ value: n.h, explain: 'החלק ממשיך לעלות אחרי הניתוק.' }] }),
     part<Stage>({ weight: 4, ...SECOND, sym: 'T', uses: ['v'], got: 'כל הזמן:', ask: () => 'כמה זמן עובר מתחילת העלייה ועד שהחלק פוגע בקרקע?', answer: (n) => clean(detachSpeed(n) / n.a + (detachSpeed(n) + partEnd(n)) / G),
       hint: 'שני שלבים: עם המנוע ובלעדיו. בכל אחד תאוצה אחרת.', how: 'זמן ההאצה, ועוד זמן התעופה עד הקרקע.', math: (n) => `T = ${f(detachSpeed(n))} / ${n.a} + (${f(detachSpeed(n))} + ${f(partEnd(n))}) / ${G}`,
+      lead: (n) => [{ text: 'גודל המהירות שבה החלק פוגע בקרקע.', math: `v_g = √(${f(detachSpeed(n))}² + 2 · ${G} · ${n.h}) = ${f(partEnd(n))} m/s` }],
       mistakes: (n) => [{ value: clean((detachSpeed(n) + partEnd(n)) / G), explain: 'זה רק הזמן אחרי הניתוק.' }] }),
   ],
   scene: (n) => {

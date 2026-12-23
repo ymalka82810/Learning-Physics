@@ -26,8 +26,8 @@ const SECOND = { unit: 'שניות', sign: 's' }
 const ACCEL = { unit: 'מטר לשנייה בריבוע', sign: 'm/s²' }
 const nice = (value: number) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-6
 
-/** שני כלי רכב שיוצאים מאותו קו ונוסעים ימינה */
-export function sideBySide(o: { label: string; duration: number; meters: number; first: (t: number) => number; second: (t: number) => number }): Scene {
+/** שני כלי רכב שיוצאים מאותו קו ונוסעים ימינה: מכונית ומשאית, או שתי מכוניות שמסומנות א ו־ב */
+export function sideBySide(o: { label: string; duration: number; meters: number; first: (t: number) => number; second: (t: number) => number; twoCars?: boolean }): Scene {
   return {
     duration: o.duration,
     revealUntil: o.duration * 0.35,
@@ -40,9 +40,11 @@ export function sideBySide(o: { label: string; duration: number; meters: number;
       c.fillStyle = INK
       c.fillRect(0, ground - 52, w, 2)
       drawCar(c, { x: margin + o.first(t) * scale, ground: ground - 52, skins })
-      drawTruck(c, { x: margin + o.second(t) * scale, ground, skins })
-      label(c, 'א', 12, ground - 64, INK)
-      label(c, 'ב', 12, ground - 12, INK)
+      ;(o.twoCars ? drawCar : drawTruck)(c, { x: margin + o.second(t) * scale, ground, skins })
+      if (o.twoCars) {
+        label(c, 'א', 12, ground - 64, INK)
+        label(c, 'ב', 12, ground - 12, INK)
+      }
       ruler(c, { x0: margin, pxPerMeter: scale, meters: o.meters, y: ground + 6 })
     },
   }
@@ -306,6 +308,7 @@ const race = extraQuestion<Race>({
   scene: (n) =>
     sideBySide({
       label: 'שתי מכוניות מתחרות מאותו קו',
+      twoCars: true,
       duration: time1(n),
       meters: n.d,
       first: (t) => positionWithTopSpeed({ ...first(n), time: t }),
