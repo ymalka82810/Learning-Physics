@@ -16,17 +16,19 @@ const slope = (rng: Rng) =>
   ])
 const along = (n: Slope) => weight(n.mass) * n.sin
 
-const scene = (n: Slope, rough = false) =>
+const scene = (n: Slope, kind: 'smooth' | 'held' | 'rough') =>
   forcesScene({
     label: `גוף על מדרון בזווית ${n.angle} מעלות`,
     angle: n.angle,
+    move: kind === 'held' ? undefined : { kind: 'along', a: kind === 'rough' ? 2 : G * n.sin },
     bodies: [
       {
         text: '',
         forces: [
           { to: 'down', size: 1, text: 'mg' },
           { to: 'up', size: n.cos, text: 'N', color: '#0a5cbd' },
-          ...(rough ? [{ to: 'left', size: 0.5, text: 'f', color: '#0a5cbd' } as const] : []),
+          ...(kind === 'held' ? [{ to: 'left', size: n.sin, text: 'F = ?' } as const] : []),
+          ...(kind === 'rough' ? [{ to: 'left', size: 0.5, text: 'f', color: '#0a5cbd' } as const] : []),
         ],
       },
     ],
@@ -84,7 +86,7 @@ export const inclinedPlane: Subtopic = {
         { value: along(n), explain: 'זה הכוח במורד המדרון. חלקו אותו במסה.' },
         { value: G * n.cos, explain: 'השתמשת בקוסינוס. במורד המדרון פועל החלק עם הסינוס.' },
       ],
-      scene: (n) => scene(n),
+      scene: (n) => scene(n, 'smooth'),
     }),
     template<Slope>({
       id: 'newton-9-hold',
@@ -103,7 +105,7 @@ export const inclinedPlane: Subtopic = {
         { value: weight(n.mass), explain: 'זה כל המשקל. הרמפה עצמה מחזיקה חלק ממנו.' },
         { value: weight(n.mass) * n.cos, explain: 'זה הנורמל, מה שהרמפה מחזיקה. במורד פועל החלק עם הסינוס.' },
       ],
-      scene: (n) => scene(n),
+      scene: (n) => scene(n, 'held'),
     }),
     template<Rough>({
       id: 'newton-9-rough',
@@ -135,7 +137,7 @@ export const inclinedPlane: Subtopic = {
         { value: G * (n.sin - n.mu), explain: 'השתמשת בכל המשקל בתור הנורמל. במדרון הנורמל קטן יותר, וכופלים בקוסינוס.' },
         { value: G * (n.sin + n.mu * n.cos), explain: 'החיכוך מתנגד להחלקה, ולכן מחסרים אותו.' },
       ],
-      scene: (n) => scene(n, true),
+      scene: (n) => scene(n, 'rough'),
     }),
   ],
 }

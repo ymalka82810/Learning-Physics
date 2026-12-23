@@ -14,6 +14,7 @@ const scene = (n: Pair, unknownPull = false) =>
   forcesScene({
     label: 'שני קרונות קשורים בחבל, וכוח מושך את הקדמי',
     rope: true,
+    move: { kind: 'along', a: n.a },
     bodies: [
       { text: `${n.back} kg`, forces: [] },
       { text: `${n.front} kg`, forces: [{ to: 'right', size: pull(n), text: unknownPull ? 'F = ?' : `${pull(n)} N` }] },

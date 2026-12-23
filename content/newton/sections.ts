@@ -54,6 +54,7 @@ const hyp = (n: Corner) => Math.hypot(n.x, n.y)
 
 export const corner: Sections<Corner> = {
   intro: (n) => `שתי סירות גוררות אסדה. האחת מושכת בכוח של ${n.x} ניוטון והשנייה בכוח של ${n.y} ניוטון.`,
+  whole: 3,
   parts: [
     part<Corner>({ weight: 1, ...FORCE, sym: 'F₁', got: 'שתיהן לאותו כיוון:', ask: () => 'אם שתיהן מושכות מזרחה, מה השקול?', answer: (n) => n.x + n.y,
       hint: 'אותו כיוון.', how: 'מחברים.', math: (n) => `F₁ = ${n.x} + ${n.y}` }),
@@ -84,6 +85,7 @@ const cases = [
 
 export const count: Sections<Case> = {
   intro: (n) => `${cases[n.story]!.text(n.mass)} ${gravity()}`,
+  whole: 1,
   parts: [
     part<Case>({ weight: 1, unit: 'כוחות', sign: 'כוחות', sym: 'n', got: 'מספר הכוחות:', ask: () => 'כמה כוחות פועלים על הגוף?', answer: (n) => cases[n.story]!.count,
       hint: 'המשקל, ואז כל מה שנוגע בגוף.', how: 'סופרים משקל ואת כל מי שנוגע.', math: (n) => `n = ${Array(cases[n.story]!.count).fill(1).join(' + ')}` }),
@@ -97,6 +99,7 @@ export const count: Sections<Case> = {
 
 export const lift: Sections<Lift> = {
   intro: (n) => `מזוודה של ${n.mass} ק״ג עומדת על הרצפה. מושכים את הידית למעלה בכוח של ${n.up} ניוטון, והיא לא מתרוממת. ${gravity()}`,
+  whole: 2,
   parts: [
     part<Lift>({ weight: 1, ...FORCE, sym: 'W', got: 'המשקל:', ask: () => 'מה משקל המזוודה?', answer: (n) => weight(n.mass),
       hint: 'מסה כפול g.', how: 'כופלים.', math: (n) => `W = ${n.mass} · ${G}` }),
@@ -114,6 +117,7 @@ const load = (n: Push) => weight(n.mass) + n.down
 
 export const pushLift: Sections<Push> = {
   intro: (n) => `ארגז של ${n.mass} ק״ג על רצפת משאית. עובד אחד נשען עליו ב־${n.down} ניוטון כלפי מטה, ועובדת אחרת מושכת אותו למעלה ב־${n.up} ניוטון. הארגז לא זז. ${gravity()}`,
+  whole: 3,
   parts: [
     part<Push>({ weight: 1, ...FORCE, sym: 'W', got: 'המשקל:', ask: () => 'מה משקל הארגז?', answer: (n) => weight(n.mass),
       hint: 'מסה כפול g.', how: 'כופלים.', math: (n) => `W = ${n.mass} · ${G}` }),
@@ -137,6 +141,7 @@ type Launch = { a: number; t1: number; t2: number }
 
 export const glide: Sections<Glide> = {
   intro: (n) => `מזחלת מחליקה על קרח חלק במהירות ${n.speed} מטר לשנייה. אף אחד לא מושך אותה, ואין חיכוך.`,
+  whole: 2,
   parts: [
     part<Glide>({ weight: 1, ...SPEED, sym: 'v', got: 'המהירות אחרי הזמן הזה:', ask: (n) => `מה תהיה המהירות שלה אחרי ${n.time} שניות?`, answer: (n) => n.speed,
       hint: 'איזה כוח יכול לשנות אותה?', how: 'אין כוח, ולכן המהירות לא משתנה.', math: (n) => `v = ${n.speed}`,
@@ -168,6 +173,7 @@ const cruise = (n: Launch) => n.a * n.t1 * n.t2
 
 export const launch: Sections<Launch> = {
   intro: (n) => `חללית יוצאת ממנוחה בחלל הריק. המנוע פועל ${n.t1} שניות ונותן לה תאוצה של ${n.a} מטר לשנייה בריבוע, ואז נכבה. עוקבים אחריה עוד ${n.t2} שניות.`,
+  whole: 0,
   parts: [
     part<Launch>({ weight: 1, ...SPEED, sym: 'v', got: 'המהירות כשהמנוע נכבה:', ask: () => 'מה המהירות שלה ברגע שהמנוע נכבה?', answer: (n) => n.a * n.t1,
       hint: 'תאוצה כפול זמן.', how: 'תאוצה כפול זמן.', math: (n) => `v = ${n.a} · ${n.t1}` }),
@@ -190,6 +196,7 @@ type Start = { mass: number; speed: number; time: number; resistance: number }
 
 export const accelerate: Sections<Simple> = {
   intro: (n) => `מזחלת מטען של ${n.mass} ק״ג על קרח חלק. מושכים אותה בכוח אופקי של ${n.force} ניוטון.`,
+  whole: 1,
   parts: [
     part<Simple>({ weight: 2, ...ACCEL, sym: 'a', got: 'התאוצה:', ask: () => 'מה התאוצה שלה?', answer: (n) => n.force / n.mass,
       hint: 'F = m · a.', how: 'כוח חלקי מסה.', math: (n) => `a = ${n.force} / ${n.mass}`,
@@ -205,6 +212,7 @@ const net = (n: Resisted) => n.force - n.resistance
 
 export const netPull: Sections<Resisted> = {
   intro: (n) => `מסת המזחלת ${n.mass} ק״ג. מושכים אותה בכוח אופקי של ${n.force} ניוטון, והשלג מתנגד בכוח של ${n.resistance} ניוטון.`,
+  whole: 2,
   parts: [
     part<Resisted>({ weight: 1, ...FORCE, sym: 'ΣF', got: 'שקול הכוחות:', ask: () => 'מה שקול הכוחות?', answer: net,
       hint: 'כוחות מנוגדים.', how: 'מחסרים.', math: (n) => `ΣF = ${n.force} − ${n.resistance}` }),
@@ -222,6 +230,7 @@ const need = (n: Start) => n.speed / n.time
 
 export const startPull: Sections<Start> = {
   intro: (n) => `מזחלת של ${n.mass} ק״ג עומדת. היא צריכה להגיע ל־${n.speed} מטר לשנייה בתוך ${n.time} שניות, וכוח התנגדות של ${n.resistance} ניוטון פועל נגדה.`,
+  whole: 1,
   parts: [
     part<Start>({ weight: 1, ...ACCEL, sym: 'a', got: 'התאוצה הדרושה:', ask: () => 'איזו תאוצה דרושה?', answer: need,
       hint: 'שינוי מהירות חלקי זמן.', how: 'שינוי מהירות חלקי זמן.', math: (n) => `a = ${n.speed} / ${n.time}` }),
@@ -245,6 +254,7 @@ type Ride = { mass: number; a: number }
 
 export const sack: Sections<Mass> = {
   intro: (n) => `שק תפוחי אדמה של ${n.mass} ק״ג מונח על הרצפה. ${gravity()}`,
+  whole: 2,
   parts: [
     part<Mass>({ weight: 1, ...FORCE, sym: 'W', got: 'המשקל:', ask: () => 'מה המשקל של השק?', answer: (n) => weight(n.mass),
       hint: 'מסה כפול g.', how: 'כופלים.', math: (n) => `W = ${n.mass} · ${G}`,
@@ -258,6 +268,7 @@ export const sack: Sections<Mass> = {
 
 export const up: Sections<Ride> = {
   intro: (n) => `ארגז של ${n.mass} ק״ג עומד במעלית, והיא מתחילה לעלות בתאוצה של ${n.a} מטר לשנייה בריבוע. ${gravity()}`,
+  whole: 3,
   parts: [
     part<Ride>({ weight: 1, ...FORCE, sym: 'W', got: 'המשקל:', ask: () => 'מה משקל הארגז?', answer: (n) => weight(n.mass),
       hint: 'מסה כפול g.', how: 'כופלים.', math: (n) => `W = ${n.mass} · ${G}` }),
@@ -299,6 +310,7 @@ type Ratio = { m1: number; a1: number; m2: number }
 
 export const crash: Sections<Crash> = {
   intro: (n) => `משאית של ${n.truck} ק״ג נוגעת מאחור במכונית של ${n.car} ק״ג, ומפעילה עליה כוח של ${n.force} ניוטון. ${gravity()}`,
+  whole: 1,
   parts: [
     part<Crash>({ weight: 2, ...FORCE, sym: 'F', got: 'הכוח על המשאית:', ask: () => 'מה גודל הכוח שהמכונית מפעילה על המשאית?', answer: (n) => n.force,
       hint: 'החוק השלישי. האם המסה משנה?', how: 'זוג כוחות שווה בגודלו.', math: (n) => `F = ${n.force}`,
@@ -386,6 +398,7 @@ const skidLength = (n: Slide) => brakingDistance(n.v, brake(n))
 
 export const skid: Sections<Slide> = {
   intro: (n) => `מכונית נוסעת במהירות ${n.v} מטר לשנייה. הגלגלים ננעלים והיא מחליקה עד עצירה. מקדם החיכוך עם הכביש הוא ${n.mu}. ${gravity()}`,
+  whole: 4,
   parts: [
     part<Slide>({ weight: 2, ...ACCEL, sym: 'a', got: 'קצב ההאטה:', ask: () => 'בכמה יורדת המהירות בכל שנייה?', answer: brake,
       hint: 'רק החיכוך עוצר. המסה מצטמצמת.', how: 'מקדם החיכוך כפול g.', math: (n) => `a = ${n.mu} · ${G}` }),

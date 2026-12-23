@@ -59,7 +59,8 @@ export const netForce: Subtopic = {
       mistakes: (n) => [{ value: n.right + n.left, explain: 'מחברים רק כוחות באותו כיוון. כאן הם מנוגדים, ולכן מחסרים.' }],
       scene: (n) =>
         forcesScene({
-          label: 'ספה ועליה שני כוחות בכיוונים מנוגדים',
+          label: 'ספה ועליה שני כוחות בכיוונים מנוגדים, והיא זזה לכיוון הגדול',
+          move: { kind: 'along', a: 2 },
           bodies: [
             {
               text: '',
@@ -95,9 +96,11 @@ export const netForce: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'רכב בחול: שני דוחפים קדימה, והחול מתנגד',
+          move: { kind: 'along', a: 2 },
           bodies: [
             {
-              text: 'רכב',
+              text: '',
+              look: 'car',
               forces: [
                 { to: 'right', size: n.a + n.b, text: `${n.a} + ${n.b} N`, color: BLUE },
                 { to: 'left', size: n.left, text: `${n.left} N` },

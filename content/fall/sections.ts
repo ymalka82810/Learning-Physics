@@ -19,6 +19,7 @@ const air = () => `מתעלמים מהאוויר. (g = ${G})`
 
 export const speed: Sections<Drop> = {
   intro: (n) => `אבן ניתקת ממצוק ונופלת ממנוחה במשך ${seconds(n.t)}. ${air()}`,
+  whole: 0,
   parts: [
     part<Drop>({ weight: 1, ...SPEED, sym: 'v', got: 'המהירות בסוף:', ask: () => 'מה המהירות שלה בסוף הנפילה?', answer: (n) => G * n.t,
       hint: 'בכל שנייה נוספת מהירות של g.', how: 'כופלים את g בזמן.', math: (n) => `v = ${G} · ${n.t}` }),
@@ -31,6 +32,7 @@ export const speed: Sections<Drop> = {
 
 export const height: Sections<Drop> = {
   intro: (n) => `כדי למדוד את העומק של באר, מפילים לתוכה אבן ממנוחה. היא פוגעת במים אחרי ${seconds(n.t)}. ${air()}`,
+  whole: 0,
   parts: [
     part<Drop>({ weight: 1, ...SPEED, sym: 'v', got: 'המהירות בפגיעה במים:', ask: () => 'מה המהירות של האבן כשהיא פוגעת במים?', answer: (n) => G * n.t,
       hint: 'g כפול זמן.', how: 'כופלים את g בזמן.', math: (n) => `v = ${G} · ${n.t}` }),
@@ -47,6 +49,7 @@ export const height: Sections<Drop> = {
 
 export const impact: Sections<Height> = {
   intro: (n) => `הפטיש נשמט ממנוחה מפיגום בגובה ${n.h} מטר. ${air()}`,
+  whole: 1,
   parts: [
     part<Height>({ weight: 2, ...SECOND, sym: 't', got: 'זמן הנפילה:', ask: () => 'כמה זמן הוא נופל?', answer: (n) => fallTime(n.h),
       hint: 'מבודדים את הזמן בנוסחת הנפילה.', how: 'שורש של פעמיים הגובה חלקי g.', math: (n) => `t = √(2 · ${n.h} / ${G})` }),
@@ -66,6 +69,7 @@ export const impact: Sections<Height> = {
 
 export const top: Sections<Up> = {
   intro: (n) => `זורקים כדור ישר למעלה במהירות ${n.v0} מטר לשנייה. ${air()}`,
+  whole: 1,
   parts: [
     part<Up>({ weight: 1, ...SECOND, sym: 't', got: 'הזמן עד השיא:', ask: () => 'אחרי כמה זמן הוא מגיע לשיא?', answer: (n) => n.v0 / G,
       hint: 'בשיא המהירות אפס.', how: 'כמה פעמים g נכנס במהירות.', math: (n) => `t = ${n.v0} / ${G}` }),
@@ -78,6 +82,7 @@ export const top: Sections<Up> = {
 
 export const peak: Sections<Up> = {
   intro: (n) => `זורקים כדור ישר למעלה במהירות ${n.v0} מטר לשנייה. ${air()}`,
+  whole: 1,
   parts: [
     part<Up>({ weight: 1, ...SECOND, sym: 't', got: 'הזמן עד השיא:', ask: () => 'אחרי כמה זמן הוא מגיע לשיא?', answer: (n) => n.v0 / G,
       hint: 'בשיא המהירות אפס.', how: 'מהירות חלקי g.', math: (n) => `t = ${n.v0} / ${G}` }),
@@ -95,6 +100,7 @@ export const peak: Sections<Up> = {
 
 export const later: Sections<Later> = {
   intro: (n) => `הזיקוק יוצא מהקרקע ישר למעלה במהירות ${n.v0} מטר לשנייה, וכבה מיד. מסתכלים עליו אחרי ${seconds(n.t)}. ${air()}`,
+  whole: 0,
   parts: [
     part<Later>({ weight: 1, ...METER, sym: 'y₀', got: 'הגובה בלי כובד:', ask: () => 'לאיזה גובה היה מגיע בזמן הזה אילו לא היה כובד?', answer: (n) => n.v0 * n.t,
       hint: 'מהירות קבועה.', how: 'מהירות כפול זמן.', math: (n) => `y₀ = ${n.v0} · ${n.t}` }),
@@ -114,6 +120,7 @@ const down = (n: Throw) => fallTime(n.h)
 
 export const rolled: Sections<Throw> = {
   intro: (n) => `כדור מתגלגל מקצה גג שטוח בגובה ${n.h} מטר, במהירות אופקית של ${n.v0} מטר לשנייה. ${air()}`,
+  whole: 1,
   parts: [
     part<Throw>({ weight: 2, ...SECOND, sym: 't', got: 'הזמן באוויר:', ask: () => 'כמה זמן הוא באוויר?', answer: down,
       hint: 'רק הגובה קובע.', how: 'כמו נפילה חופשית.', math: (n) => `t = √(2 · ${n.h} / ${G})` }),
@@ -126,6 +133,7 @@ export const rolled: Sections<Throw> = {
 
 export const range: Sections<Throw> = {
   intro: (n) => `זורקים את החבילה אופקית מגובה ${n.h} מטר, במהירות ${n.v0} מטר לשנייה. ${air()}`,
+  whole: 1,
   parts: [
     part<Throw>({ weight: 2, ...SECOND, sym: 't', got: 'הזמן באוויר:', ask: () => 'כמה זמן החבילה באוויר?', answer: down,
       hint: 'רק הגובה קובע.', how: 'כמו נפילה חופשית.', math: (n) => `t = √(2 · ${n.h} / ${G})` }),
@@ -142,6 +150,7 @@ const target = (n: Throw) => throwRange(n.v0, n.h)
 
 export const aim: Sections<Throw> = {
   intro: (n) => `מגג בגובה ${n.h} מטר זורקים תיק אופקית, והוא צריך לנחות על מזרן במרחק ${f(target(n))} מטר מהבניין. ${air()}`,
+  whole: 1,
   parts: [
     part<Throw>({ weight: 2, ...SECOND, sym: 't', got: 'הזמן באוויר:', ask: () => 'כמה זמן יש לתיק עד שהוא פוגע בקרקע?', answer: down,
       hint: 'לפי הגובה.', how: 'נפילה חופשית.', math: (n) => `t = √(2 · ${n.h} / ${G})` }),
@@ -159,6 +168,7 @@ export const aim: Sections<Throw> = {
 
 export const drone: Sections<Throw> = {
   intro: (n) => `רחפן טס אופקית במהירות ${n.v0} מטר לשנייה בגובה ${n.h} מטר, ומשחרר חבילה. ${air()}`,
+  whole: 1,
   parts: [
     part<Throw>({ weight: 2, ...SECOND, sym: 't', got: 'זמן הנפילה:', ask: () => 'כמה זמן החבילה נופלת?', answer: down,
       hint: 'לפי הגובה בלבד.', how: 'נפילה חופשית.', math: (n) => `t = √(2 · ${n.h} / ${G})` }),

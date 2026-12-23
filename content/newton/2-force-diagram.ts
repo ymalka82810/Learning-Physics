@@ -10,7 +10,7 @@ type Push = Lift & { down: number }
 const BLUE = '#0a5cbd'
 
 /** בכל מקרה: מה קורה, והכוחות שפועלים */
-const cases: { text: (mass: number) => string; names: string[]; forces: Force['to'][]; hanging?: boolean }[] = [
+const cases: { text: (mass: number) => string; names: string[]; forces: Force['to'][]; hanging?: boolean; helper?: 'push' | 'pull' }[] = [
   {
     text: (m) => `ארגז של ${m} ק״ג מונח על רצפת המחסן, ואף אחד לא נוגע בו.`,
     names: ['משקל', 'נורמל'],
@@ -26,11 +26,13 @@ const cases: { text: (mass: number) => string; names: string[]; forces: Force['t
     text: (m) => `דוחפים ארגז של ${m} ק״ג אופקית על רצפה חלקה לגמרי, בלי חיכוך.`,
     names: ['משקל', 'נורמל', 'הדחיפה'],
     forces: ['down', 'up', 'right'],
+    helper: 'push',
   },
   {
     text: (m) => `גוררים ארגז של ${m} ק״ג בחבל אופקי על רצפה מחוספסת.`,
     names: ['משקל', 'נורמל', 'מתיחות החבל', 'חיכוך'],
     forces: ['down', 'up', 'right', 'left'],
+    helper: 'pull',
   },
 ]
 const names = { down: 'mg', up: 'N', right: 'F', left: 'f' }
@@ -97,6 +99,8 @@ export const forceDiagram: Subtopic = {
         return forcesScene({
           label: 'גוף, ואחרי שעונים גם הכוחות שפועלים עליו',
           hanging: one.hanging,
+          helper: one.helper,
+          move: one.helper && { kind: 'along', a: 2 },
           bodies: [
             {
               text: `${n.mass} kg`,
@@ -139,7 +143,7 @@ export const forceDiagram: Subtopic = {
             {
               text: `${n.mass} kg`,
               forces: [
-                { to: 'down', size: weight(n.mass), text: `${weight(n.mass)} N` },
+                { to: 'down', size: weight(n.mass), text: 'W' },
                 { to: 'up', size: weight(n.mass) - n.up, text: `N = ${weight(n.mass) - n.up} N`, color: BLUE, shift: -14, late: true },
                 { to: 'up', size: n.up, text: `${n.up} N`, shift: 14 },
               ],

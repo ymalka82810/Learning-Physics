@@ -13,7 +13,7 @@ import { errorText } from '../shared/errors'
 import { Formula } from '../questions/Formula'
 import { Apples } from './Apples'
 import type { Mission } from './mission'
-import { findings, finishedChapter, MAX_STARS, missions, missionTemplate, savedShare, sectionQuestion, sectionShare, sectionStars, starsOf } from './story'
+import { findings, finishedChapter, MAX_STARS, missions, missionTemplate, savedShare, sceneIsOpen, sectionQuestion, sectionShare, sectionStars, starsOf } from './story'
 
 const LETTERS = 'אבגדהוזחטי'
 
@@ -164,6 +164,7 @@ export function Sections({ mission, seed, onAgain }: { mission: Mission; seed: n
         }}
         onFinish={finish}
         endOnLoss
+        sceneOpen={sceneIsOpen(mission, outcomes.length)}
         note={gained > 0 ? `תשובה נכונה עכשיו מוסיפה ${formatPoints(gained)} נקודות.${isHalf(attempt) ? '' : ' רמז או טעות מורידים חצי.'}` : 'הנקודות על הסעיף הזה לא יתווספו שוב.'}
         after={
           !answered ? null : !ending ? (

@@ -55,13 +55,16 @@ export function missionTemplate(mission: Mission): Template {
   return mission.text ? { ...source, text: mission.text } : source
 }
 
-/** סעיף של שלב, כשאלה מוכנה. האנימציה מוצגת רק בסעיף האחרון, כדי שלא תגלה תשובות מוקדם */
+/** סעיף של שלב, כשאלה מוכנה, עם הגרף או ההדגמה של השלב */
 export function sectionQuestion(mission: Mission, seed: number, index: number): Question {
   const source = missionTemplate(mission)
   const { parts } = mission.sections!
   const { ask, weight: _, found: __, ...part } = parts[index]!
-  return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene: index === parts.length - 1 ? source.scene : undefined }, seed)
+  return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene: source.scene }, seed)
 }
+
+/** האם מותר לראות את כל הציור, או שהסוף שלו מגלה תשובה של סעיף שעוד לא נגמר */
+export const sceneIsOpen = ({ sections }: Mission, finished: number) => finished >= (sections!.whole ?? sections!.parts.length)
 
 /**
  * כמה מנקודות השלב צריך כדי לקבל כל תפוח: צהוב, ירוק ואדום. האדום תמיד דורש הכול,

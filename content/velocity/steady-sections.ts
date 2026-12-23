@@ -23,6 +23,7 @@ const hypot = (n: Turn) => Math.hypot(n.east, n.north)
 
 export const path: Sections<Walk> = {
   intro: (n) => `יצאתם מהבית והלכתם ${n.there} מטר לכיוון התחנה. אז הסתובבתם, וחזרתם ${n.back} מטר לכיוון הבית. שם פגשתם שכן שהביא לכם את המכשיר.`,
+  whole: 2,
   parts: [
     part<Walk>({ weight: 1, ...METER, sym: 's', got: 'הדרך עד עכשיו:', ask: () => 'מה הדרך שהלכתם עד עכשיו?', answer: (n) => n.there + n.back,
       hint: 'דרך סופרת כל צעד, בכל כיוון.', how: 'מחברים את שני הקטעים.', math: (n) => `s = ${n.there} + ${n.back}`,
@@ -38,6 +39,7 @@ export const path: Sections<Walk> = {
 
 export const displacement: Sections<Walk> = {
   intro: (n) => `שליח הלך ${n.there} מטר מזרחה מהמסעדה, הבין שעבר את הבניין, וחזר ${n.back} מטר מערבה.`,
+  whole: 2,
   parts: [
     part<Walk>({ weight: 1, ...METER, sym: 's', got: 'הדרך של השליח:', ask: () => 'מה הדרך שהשליח הלך?', answer: (n) => n.there + n.back,
       hint: 'כל צעד נספר.', how: 'מחברים.', math: (n) => `s = ${n.there} + ${n.back}` }),
@@ -55,6 +57,7 @@ export const displacement: Sections<Walk> = {
 
 export const corner: Sections<Turn> = {
   intro: (n) => `רוכב אופניים נסע ${n.east} מטר מזרחה, פנה בצומת ונסע ${n.north} מטר צפונה.`,
+  whole: 2,
   parts: [
     part<Turn>({ weight: 1, ...METER, sym: 's', got: 'הדרך:', ask: () => 'מה הדרך שהרוכב עבר?', answer: (n) => n.east + n.north,
       hint: 'דרך היא אורך המסלול.', how: 'מחברים.', math: (n) => `s = ${n.east} + ${n.north}` }),
@@ -74,6 +77,7 @@ export const corner: Sections<Turn> = {
 
 export const constant: Sections<Constant> = {
   intro: (n) => `מכונית נוסעת במהירות קבועה ועוברת ${n.speed * n.time} מטר ב־${n.time} שניות.`,
+  whole: 0,
   parts: [
     part<Constant>({ weight: 1, ...SPEED, sym: 'v', got: 'המהירות:', ask: () => 'מה המהירות שלה?', answer: (n) => n.speed,
       hint: 'כמה מטרים בכל שנייה?', how: 'דרך חלקי זמן.', math: (n) => `v = ${n.speed * n.time} / ${n.time}`,
@@ -92,6 +96,7 @@ const average = (n: Parts) => (s1(n) + s2(n)) / (n.t1 + n.t2)
 
 export const twoParts: Sections<Parts> = {
   intro: (n) => `המשאית נסעה ${n.t1} שניות במהירות ${n.v1} מטר לשנייה בכביש הפתוח, ואז עוד ${n.t2} שניות במהירות ${n.v2} מטר לשנייה בעיר.`,
+  whole: 2,
   parts: [
     part<Parts>({ weight: 1, ...METER, sym: 'Δx₁', got: 'הדרך בכביש הפתוח:', ask: () => 'כמה מטרים עברה בכביש הפתוח?', answer: s1,
       hint: 'מהירות כפול זמן.', how: 'בקטע הזה המהירות קבועה.', math: (n) => `Δx₁ = ${n.v1} · ${n.t1}` }),
@@ -112,6 +117,7 @@ const HOUR = { unit: 'שעות', sign: 'h' }
 
 export const halves: Sections<Halves> = {
   intro: (n) => `משאית נסעה ${n.half} ק״מ במהירות ${n.v1} קמ״ש, ואז פקק: את ${n.half} הק״מ הבאים היא עברה במהירות ${n.v2} קמ״ש.`,
+  whole: 2,
   parts: [
     part<Halves>({ weight: 1, ...HOUR, sym: 't₁', got: 'זמן החצי הראשון:', ask: () => 'כמה שעות נמשך החצי הראשון?', answer: fast,
       hint: 'דרך חלקי מהירות.', how: 'מבודדים את הזמן.', math: (n) => `t₁ = ${n.half} / ${n.v1}` }),

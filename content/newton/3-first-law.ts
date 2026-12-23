@@ -94,9 +94,11 @@ export const firstLaw: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'משאית במהירות קבועה: כוח מנוע קדימה והתנגדות אחורה',
+          move: { kind: 'along', v: n.speed * 4 },
           bodies: [
             {
               text: '',
+              look: 'truck',
               forces: [
                 { to: 'right', size: n.engine, text: `${n.engine} N` },
                 { to: 'left', size: n.engine, text: `${n.road} N + ?`, color: '#0a5cbd' },
