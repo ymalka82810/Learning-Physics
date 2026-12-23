@@ -18,6 +18,9 @@ interface Draft {
   day: string
   time: string
   items: Item[]
+  /** חסר בטיוטה שנשמרה לפני שהיו המתגים, ואז פתוח */
+  noHints?: boolean
+  noFormulas?: boolean
 }
 
 /** המורה מרכיב מטלה: מוסיף שאלות, ושולח לכיתה. מה שהוכן נשמר בלשונית עד השליחה. */
@@ -50,7 +53,7 @@ export function NewTask({ info }: { info: ClassInfo }) {
     setBusy(true)
     setError(null)
     try {
-      await giveTask(info.id, { title: draft.title.trim() || `מטלה ${showDay(today)}`, items, due })
+      await giveTask(info.id, { title: draft.title.trim() || `מטלה ${showDay(today)}`, items, due, ...(draft.noHints && { noHints: true }), ...(draft.noFormulas && { noFormulas: true }) })
       sessionStorage.removeItem(key)
       go(`tasks/class/${info.id}`)
     } catch (e) {
@@ -132,6 +135,18 @@ export function NewTask({ info }: { info: ClassInfo }) {
               <p className="muted">
                 {due ? 'אחרי השעה הזאת המטלה ננעלת. מי שלא הגיש מקבל התראה באתר יממה, 3 שעות וחצי שעה לפני.' : 'בלי תאריך המטלה נשארת פתוחה.'}
               </p>
+              <div>
+                <label className="check">
+                  <input type="checkbox" checked={!draft.noHints} onChange={(e) => setDraft({ ...draft, noHints: !e.target.checked })} />
+                  לאפשר רמזים
+                </label>
+              </div>
+              <div>
+                <label className="check">
+                  <input type="checkbox" checked={!draft.noFormulas} onChange={(e) => setDraft({ ...draft, noFormulas: !e.target.checked })} />
+                  לאפשר נוסחאות
+                </label>
+              </div>
               {error && (
                 <p className="feedback wrong" role="alert">
                   {error}

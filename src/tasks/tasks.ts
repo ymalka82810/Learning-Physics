@@ -57,6 +57,9 @@ export interface Task {
   /** מתי המטלה נסגרת, או null כשאין הגבלת זמן */
   due: Timestamp | null
   createdAt: Time
+  /** המורה כיבה את הרמזים או את הנוסחאות. נשמר רק כשכבוי */
+  noHints?: boolean
+  noFormulas?: boolean
 }
 
 /** תשובה שלא התאימה לחישוב של האתר */
@@ -151,6 +154,12 @@ export function drawItems(subtopic: Subtopic, difficulty: Difficulty | 'mixed', 
   return Array.from({ length: count }, (_, i) => order[i % order.length]!)
     .sort((a, b) => DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty))
     .map((t) => ({ kind: 'site', subtopicId: subtopic.id, templateId: t.id, seed: newSeed(), american }))
+}
+
+/** מה כבוי במטלה, במילים. ריק כשהכול פתוח */
+export function helpOff({ noHints, noFormulas }: Pick<Task, 'noHints' | 'noFormulas'>) {
+  if (noHints && noFormulas) return 'בלי רמזים ובלי נוסחאות'
+  return noHints ? 'בלי רמזים' : noFormulas ? 'בלי נוסחאות' : ''
 }
 
 export const isDone = (task: Task, work: Work | undefined) => (work?.results.length ?? 0) >= task.items.length

@@ -11,7 +11,7 @@ import { go } from '../shared/router'
 import { deleteTask, loadClassTasks, markMissesSeen, missesKey, useMisses } from './data'
 import { isClosed, showDue } from './deadline'
 import { ItemText, NewTask } from './NewTask'
-import { countQuestions, isDone, labelOf, questionOf, rightCount, type Miss, type Task, type Work } from './tasks'
+import { countQuestions, helpOff, isDone, labelOf, questionOf, rightCount, type Miss, type Task, type Work } from './tasks'
 import './tasks.css'
 
 /** המטלות של כיתה, למורה: רשימה, מטלה חדשה, ומי ענה מה. */
@@ -138,6 +138,7 @@ function TaskReport({ info, task, students, work }: { info: ClassInfo; task: Tas
       <p className="muted">
         ניתנה: {lastSeen(task.createdAt)}
         {task.due && `. ${closed ? 'נסגרה' : 'פתוחה עד'}: ${showDue(task.due.toDate())}`}
+        {helpOff(task) && `. ${helpOff(task)}`}
       </p>
       <h2>התלמידים</h2>
       {students.length === 0 && <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>}

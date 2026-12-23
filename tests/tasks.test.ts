@@ -8,7 +8,7 @@ import { calculate } from '../src/tasks/calc'
 import { wrongAnswers, wrongProblem } from '../src/tasks/choices'
 import { isClosed, reminderOf, timeLeft } from '../src/tasks/deadline'
 import { LAWS, lawOf, showGiven, solveLaw } from '../src/tasks/laws'
-import { drawItems, isDone, questionOf, rightCount, type Item, type Task } from '../src/tasks/tasks'
+import { drawItems, isDone, questionOf, rightCount, type Item, type Task, helpOff } from '../src/tasks/tasks'
 
 const text = (parts: Part[]): string =>
   parts
@@ -190,4 +190,13 @@ describe('זמן', () => {
     [70_000, 'דקה'],
     [5_000, 'דקה'],
   ])('נשארו %d', (left, shown) => expect(timeLeft(at + left, at)).toBe(shown))
+})
+
+describe('עזרה במטלה', () => {
+  it('כתוב מה כבוי', () => {
+    expect(helpOff({})).toBe('')
+    expect(helpOff({ noHints: true })).toBe('בלי רמזים')
+    expect(helpOff({ noFormulas: true })).toBe('בלי נוסחאות')
+    expect(helpOff({ noHints: true, noFormulas: true })).toBe('בלי רמזים ובלי נוסחאות')
+  })
 })

@@ -28,6 +28,8 @@ export function QuestionCard(props: {
   question: Question
   /** חסר בשאלה שמורה הקליד: אין לה דף נוסחאות, ועל טעות בה פונים למורה ולא לאתר */
   subtopic?: Subtopic
+  /** מטלה שהמורה כיבה בה את הנוסחאות */
+  noFormulas?: boolean
   skins: Skins
   attempt: Attempt
   onAttempt: (attempt: Attempt) => void
@@ -52,7 +54,7 @@ export function QuestionCard(props: {
   /** בלי נקודות ובלי דיווח, כשאין חשבון */
   guest?: boolean
 }) {
-  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen, onReveal, solutionNote } = props
+  const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen, onReveal, solutionNote } = props
   const session = useSessionState()
   useInExercise()
   // מנהלים לא שולחים פניות למנהלים
@@ -165,7 +167,7 @@ export function QuestionCard(props: {
                 רמז
               </button>
             )}
-            {subtopic && (
+            {subtopic && !noFormulas && (
               <button className="button small" onClick={() => setFormula(!formula)} aria-expanded={formula}>
                 נוסחה
               </button>

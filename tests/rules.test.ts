@@ -675,6 +675,11 @@ describe('מטלות', () => {
     await assertFails(give('teacher', { extra: 1 }))
     await assertSucceeds(give('teacher', { due: new Date(Date.now() + 3_600_000) }))
   })
+  it('אפשר לכבות רמזים ונוסחאות במטלה', async () => {
+    await assertFails(give('teacher', { noHints: 'כן' }))
+    await assertFails(give('teacher', { noFormulas: false }))
+    await assertSucceeds(give('teacher', { noHints: true, noFormulas: true }))
+  })
   it('רק הכיתה רואה את המטלות שלה', async () => {
     const all = (uid: string) => getDocs(query(collection(as(uid), 'classes/a/tasks'), orderBy('createdAt', 'desc')))
     await assertSucceeds(all('dana'))
