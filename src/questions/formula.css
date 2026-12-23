@@ -16,4 +16,5 @@
 }
 .found .math {
   display: inline-block;
+  vertical-align: middle;
 }
