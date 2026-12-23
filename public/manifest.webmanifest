@@ -1,0 +1,11 @@
+{
+  "name": "לומדים פיזיקה",
+  "short_name": "פיזיקה",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fdf1a9",
+  "theme_color": "#fdf1a9",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

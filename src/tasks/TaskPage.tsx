@@ -5,11 +5,12 @@ import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
+import { pushDone, pushMiss } from '../push/push'
 import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { saveWork, useTasks } from './data'
 import { isClosed, useNow } from './deadline'
-import { helpOff, labelOf, questionOf, rightCount, type Task, type Work } from './tasks'
+import { helpOff, isDone, labelOf, questionOf, rightCount, type Task, type Work } from './tasks'
 import './tasks.css'
 
 /** תלמיד עושה מטלה: שאלה אחרי שאלה, ובסוף סיכום. */
@@ -38,7 +39,14 @@ function Questions({ classId, task, saved }: { classId: string; task: Task; save
   function save(next: Work, answered: boolean) {
     setWork(next)
     setError(null)
-    saveWork(classId, user.uid, task.id, next, answered).catch((e) => setError(`התשובה לא נשמרה. ${errorText(e) ?? ''}`))
+    const missed = next.misses.length > work.misses.length
+    saveWork(classId, user.uid, task.id, next, answered)
+      .then(() => {
+        // אחרי השמירה, כי השולח קורא את מה שנשמר
+        if (missed) void pushMiss(classId, task.id)
+        if (isDone(task, next)) void pushDone(classId, task.id)
+      })
+      .catch((e) => setError(`התשובה לא נשמרה. ${errorText(e) ?? ''}`))
   }
 
   return (

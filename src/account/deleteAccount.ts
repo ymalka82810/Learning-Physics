@@ -1,6 +1,7 @@
 import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup, type User } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDocs, query, where, writeBatch, type DocumentReference } from 'firebase/firestore'
 import { deleteMyChat, deleteMyVotes } from '../chat/chat'
+import { forgetPush } from '../push/push'
 import { db, LOCAL } from '../shared/firebase'
 import { deleteMyWork } from '../tasks/data'
 import { deleteCard } from './classes'
@@ -59,5 +60,6 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
   await deleteDoc(doc(db, 'users', user.uid))
   // אחרי הפרופיל, כי כל עוד הוא קיים האתר יוצר את הכרטיס מחדש
   for (const id of classIds) await deleteCard(id, user.uid)
+  await forgetPush()
   await deleteUser(user)
 }

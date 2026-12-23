@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { loadClassStudents, type Student } from '../admin/data'
 import { seenAt, useClassIds } from '../chat/unread'
+import { pushTask } from '../push/push'
 import { auth, db } from '../shared/firebase'
 import { countAnswer } from '../study/activity'
 import { isClosed } from './deadline'
@@ -19,10 +20,14 @@ const toTasks = (docs: { id: string; data: (options: { serverTimestamps: 'estima
   docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Omit<Task, 'id'>) }))
 
 export async function giveTask(classId: string, task: { title: string; items: Item[]; due: Date | null; noHints?: true; noFormulas?: true }) {
-  await addDoc(collection(db, 'classes', classId, 'tasks'), { ...task, createdAt: serverTimestamp() })
+  const added = await addDoc(collection(db, 'classes', classId, 'tasks'), { ...task, createdAt: serverTimestamp() })
+  if (task.due) void pushTask(classId, added.id)
 }
 
-export const deleteTask = (classId: string, taskId: string) => deleteDoc(doc(db, 'classes', classId, 'tasks', taskId))
+export async function deleteTask(classId: string, taskId: string) {
+  await deleteDoc(doc(db, 'classes', classId, 'tasks', taskId))
+  void pushTask(classId, taskId)
+}
 
 /** המטלות והתלמידים של כיתה. את התשובות מקבלים מ־useMisses, בזמן אמת */
 export async function loadClassTasks(classId: string): Promise<{ tasks: Task[]; students: Student[] }> {

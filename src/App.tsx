@@ -34,6 +34,7 @@ import { TryPage } from './practice/TryPage'
 import { BonusPage } from './understanding/BonusPage'
 import { ExtraPage } from './understanding/ExtraPage'
 import { NavBar, type NavTab } from './shared/NavBar'
+import { usePushRefresh } from './push/PushRow'
 import { useRoute } from './shared/router'
 import { usePracticeTime, useSolving } from './study/activity'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
@@ -106,6 +107,7 @@ function SignedIn() {
   const [area = '', first, second, third] = route
   // זמן תרגול נמדד רק כשיש שאלה על המסך, ורק למי שבכיתה
   const solving = useSolving()
+  usePushRefresh()
   usePracticeTime(session.user.uid, session.profile.classId !== null && solving)
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
