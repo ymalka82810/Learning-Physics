@@ -3,7 +3,7 @@ import { bonuses } from '../../content/understanding/bonus'
 import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
 import type { Profile, SubtopicProgress } from '../shared/types'
-import { MAX_STARS, missions, missionTemplate, savedShare, starsOf } from '../story/story'
+import { MAX_STARS, missions, missionTemplate, savedShare } from '../story/story'
 
 /*
  * כל חוקי המשחק במקום אחד: נקודות, רמות, ניצחונות וסקינים. אין כאן שמירה ואין עיצוב.
@@ -31,8 +31,11 @@ export const EXTRA_POINTS = 200
 /** שלב בונוס שווה כמו שלב בינוני במפה */
 export const BONUS_DIFFICULTY: Difficulty = 'medium'
 
+/** כמה תשובות נכונות בתת נושא צריך לכל רמה של הסקין שלו, מרגיל ועד יהלום */
+export const TIER_WINS = [5, 10, 20, 30, 45, 60, 80] as const
+
 /** כמה ניצחונות בתת נושא נותנים את הסקין שלו */
-export const WINS_FOR_ITEM = 5
+export const WINS_FOR_ITEM = TIER_WINS[0]
 
 /** נקודות שכל סקין מוסיף, בנוסף לנקודות על הניצחונות */
 export const ITEM_POINTS = 10000
@@ -120,15 +123,12 @@ export interface GameState {
   /** רצף הניצחונות הארוך ביותר בתת נושא אחד */
   streak: number
   items: Item[]
-  /** הדרגה של כל סקין שהושג, לפי המזהה שלו */
+  /** הרמה של כל סקין שהושג, לפי המזהה שלו */
   tiers: Record<string, Tier>
 }
 
-/** דרגת הסקין: לפי התפוח הנמוך ביותר בשלבים של תת הנושא שלו. דרגה 1 היא הסקין עצמו */
-function tierOf(progress: Record<string, SubtopicProgress>, item: Item): Tier {
-  const lowest = Math.min(...missions.filter((m) => m.subtopicId === item.subtopicId).map((m) => starsOf(progress, m)))
-  return lowest === MAX_STARS ? 3 : lowest === 2 ? 2 : 1
-}
+/** רמת הסקין לפי מספר התשובות הנכונות בתת הנושא שלו */
+const tierOf = (wins: number) => Math.max(1, TIER_WINS.filter((need) => wins >= need).length) as Tier
 
 /** מצב השחקן, מחושב כולו מההתקדמות שלו. */
 export function gameState(progress: Record<string, SubtopicProgress>): GameState {
@@ -148,7 +148,7 @@ export function gameState(progress: Record<string, SubtopicProgress>): GameState
     rate: answered ? Math.round((wins / answered) * 100) : null,
     streak: Math.max(0, ...all.map((p) => p.bestStreak ?? 0)),
     items: owned,
-    tiers: Object.fromEntries(owned.map((i) => [i.id, tierOf(progress, i)])),
+    tiers: Object.fromEntries(owned.map((i) => [i.id, tierOf(progress[i.subtopicId!]!.correct)])),
   }
 }
 
@@ -164,7 +164,7 @@ export interface Reward {
   /** הרמה החדשה, אם עלו רמה */
   level: number | null
   items: Item[]
-  /** סקינים שכבר היו ועלו עכשיו דרגה */
+  /** סקינים שכבר היו ועלו עכשיו רמה */
   upgrades: { item: Item; tier: Tier }[]
 }
 

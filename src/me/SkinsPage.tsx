@@ -1,9 +1,9 @@
 import { deleteField, doc, updateDoc } from 'firebase/firestore'
 import { useState } from 'react'
-import { items, KIND_NAMES, tierImage, type Item } from '../../content/items'
+import { items, KIND_NAMES, tierImage, tierName, TIER_NAMES, type Item } from '../../content/items'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
-import { formatPoints, gameState, ITEM_POINTS } from '../game/rules'
+import { formatPoints, gameState, ITEM_POINTS, TIER_WINS } from '../game/rules'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
 
@@ -44,14 +44,12 @@ export function SkinsPage() {
               <strong>{item.name}</strong>
               {tier ? (
                 <>
-                  <span className="tiers" role="img" aria-label={`דרגה ${tier} מתוך 3`}>
-                    {'★'.repeat(tier)}
-                    {'☆'.repeat(3 - tier)}
-                  </span>
+                  <span className="tier">רמת {tierName(tier)}</span>
                   <small>{KIND_NAMES[item.kind]}</small>
-                  {tier < 3 && (
+                  {tier < TIER_NAMES.length && (
                     <small>
-                      לדרגה {tier + 1}: תפוח {tier === 1 ? 'ירוק' : 'אדום'} בכל השלבים של {subtopic.title}
+                      לרמת {TIER_NAMES[tier as number]}: עוד {TIER_WINS[tier as number]! - profile.progress[item.subtopicId!]!.correct} תשובות נכונות
+                      ב{subtopic.title}
                     </small>
                   )}
                   <label className="check">

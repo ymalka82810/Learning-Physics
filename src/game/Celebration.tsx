@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { tierImage, type Item, type Tier } from '../../content/items'
+import { tierImage, tierName, type Item, type Tier } from '../../content/items'
 import { AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
 import './celebration.css'
 import { confetti } from './confetti'
@@ -131,7 +131,7 @@ function NewSkin({ item, tier, upgrade, style }: { item: Item; tier: Tier; upgra
   return (
     <div className="party-skin" style={style}>
       <div>{image && <img src={image} alt="" />}</div>
-      <strong>{upgrade ? `${item.name} עלה לדרגה ${tier}` : `סקין חדש: ${item.name}`}</strong>
+      <strong>{upgrade ? `${item.name} עלה לרמת ${tierName(tier)}` : `סקין חדש: ${item.name}`}</strong>
       <small>{upgrade ? 'כך הוא ייראה מעכשיו בשאלות.' : 'בוחרים אותו באזור שלי, והוא מופיע בשאלות.'}</small>
     </div>
   )

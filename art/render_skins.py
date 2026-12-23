@@ -2,7 +2,7 @@
 
 הרצה: blender -b -P art/render_skins.py
 או סקין אחד: blender -b -P art/render_skins.py -- treasure-sled
-לכל סקין נשמרות שלוש תמונות: name.webp, name-2.webp, name-3.webp
+לכל סקין נשמרות שבע תמונות, אחת לכל רמה: name.webp ואחריה name-2.webp עד name-7.webp
 """
 import math
 import sys
@@ -20,14 +20,28 @@ WIDTH = 480
 RED, BLUE = "#c4321a", "#0a5cbd"
 
 
-# הדרגה שמציירים עכשיו: 1 רגילה, 2 עם דגל ופרטים, 3 זהב
+# הרמות מעל הראשונה: צבע ראשי, צבע לעיטורים, ברק וחספוס. הסדר כמו TIER_NAMES ב־content/items.ts
+LEVELS = {
+    2: ("#a9622f", "#dc9a62", 0.8, 0.32),  # ארד
+    3: ("#aab3bd", "#eef2f6", 0.85, 0.25),  # כסף
+    4: ("#e3a81c", "#ffe27a", 0.8, 0.22),  # זהב
+    5: ("#0f9d58", "#72e3a6", 0.65, 0.15),  # אמרלד
+    6: ("#e6e1d6", "#a9b6d4", 0.6, 0.12),  # פלטינה
+    7: ("#38c6f4", "#d4f7ff", 0.55, 0.05),  # יהלום
+}
+# הרמה שמציירים עכשיו
 TIER = 1
+# בכלי שיש לו גרסה אדומה וגרסה כחולה צבע הגוף נשאר, כדי שעדיין ייבדלו
+KEEP = None
 
 
 def material(color, metal=0.0, rough=0.4):
-    # בדרגה 3 כל המתכת והעיטורים הלבנים הופכים לזהב. צבע הגוף נשאר, כדי שאדום וכחול עדיין ייבדלו
-    if TIER == 3 and color in ("#9aa7b2", "#f4f6f7"):
-        color, metal, rough = "#f2bc35", 0.75, 0.22
+    # צבעים כהים (גלגלים, מסגרות) וזכוכית נשארים, כדי שהצורה תישאר ברורה
+    if TIER > 1 and color not in (KEEP, "#1d2a35", "#eaf7fb", "#bfe3f3"):
+        main, trim, metal, rough = LEVELS[TIER]
+        color = trim if color in ("#e0a92e", "#9aa7b2", "#f4f6f7", "#fff3c0") else main
+    elif TIER > 1 and color == "#1d2a35" and KEEP:
+        color, _, metal, rough = LEVELS[TIER]
     key = f"{color}-{metal}-{rough}"
     if key in bpy.data.materials:
         return bpy.data.materials[key]
@@ -242,40 +256,17 @@ def rod(start, end, radius, look):
     return finish(look, smooth=True)
 
 
-def pennant(tier, x, z):
-    """דגלון מאחור לדרגות 2 ו־3."""
-    rod((x, 0, z - 0.6), (x, 0, z + 0.85), 0.045, DARK)
-    color = ("#f2bc35", 0.6, 0.25) if tier == 3 else ("#2e9e5b", 0, 0.5)
-    mesh = bpy.data.meshes.new("flag")
-    mesh.from_pydata([(x, 0, z + 0.85), (x - 0.85, 0, z + 0.62), (x, 0, z + 0.36)], [], [(0, 1, 2)])
-    flag = bpy.data.objects.new("flag", mesh)
-    bpy.context.collection.objects.link(flag)
-    mesh.materials.append(material(*color))
-    sphere((x, 0, z + 0.9), 0.09, GOLD)
-
-
-def star(x, z, size, color="#ffd23f"):
-    points = [(size * (1 if i % 2 == 0 else 0.45), i * math.pi / 5) for i in range(10)]
-    mesh = bpy.data.meshes.new("star")
-    mesh.from_pydata([(x + r * math.sin(a), -0.75, z + r * math.cos(a)) for r, a in points], [], [tuple(range(10))])
-    obj = bpy.data.objects.new("star", mesh)
-    bpy.context.collection.objects.link(obj)
-    mesh.materials.append(material(color, 0.3, 0.3))
-
-
-# לכל סקין: הבנאי, הצבע, מקום הדגל ומקום הכוכב של דרגה 3.
-# גופים שמצוירים לפי המרכז שלהם לא מקבלים דגל, אלא כוכב ירוק כבר בדרגה 2
 SKINS = {
-    "steam-train-red": (steam_train, RED, (-1.9, 2.9), (-0.55, 1.25)),
-    "steam-train-blue": (steam_train, BLUE, (-1.9, 2.9), (-0.55, 1.25)),
-    "treasure-sled": (treasure_sled, None, (-1.6, 1.75), (0.45, 0.95)),
-    "race-car": (race_car, None, (-1.9, 1.7), (0.3, 0.72)),
-    "fire-truck": (fire_truck, None, (-2.0, 2.6), (1.5, 0.95)),
-    "bow": (bow, None, (-1.55, 1.9), (0.95, 2.25)),
-    "ball": (ball, None, None, (-0.35, 0.95)),
-    "elevator": (elevator, None, None, (0, 3.3)),
-    "crate": (crate, None, None, (0, 1.05)),
-    "cart": (cart, None, (-1.6, 2.1), (-0.95, 1.45)),
+    "steam-train-red": (steam_train, RED),
+    "steam-train-blue": (steam_train, BLUE),
+    "treasure-sled": (treasure_sled, None),
+    "race-car": (race_car, None),
+    "fire-truck": (fire_truck, None),
+    "bow": (bow, None),
+    "ball": (ball, None),
+    "elevator": (elevator, None),
+    "crate": (crate, None),
+    "cart": (cart, None),
 }
 
 
@@ -324,16 +315,11 @@ def save_cropped(png, target):
 wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else list(SKINS)
 OUT.mkdir(parents=True, exist_ok=True)
 for name in wanted:
-    build, paint_color, flag_at, star_at = SKINS[name]
-    for TIER in (1, 2, 3):
+    build, paint_color = SKINS[name]
+    KEEP = paint_color
+    for TIER in (1, *LEVELS):
         setup()
         build(paint_color)
-        if TIER > 1 and flag_at:
-            pennant(TIER, *flag_at)
-        if TIER == 2 and not flag_at:
-            star(*star_at, 0.34, "#2e9e5b")
-        if TIER == 3:
-            star(*star_at, 0.34)
         file = name if TIER == 1 else f"{name}-{TIER}"
         with tempfile.TemporaryDirectory() as folder:
             bpy.context.scene.render.filepath = f"{folder}/{file}.png"

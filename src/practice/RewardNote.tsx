@@ -1,3 +1,4 @@
+import { tierName } from '../../content/items'
 import { formatPoints, type Reward } from '../game/rules'
 
 export function RewardNote({ reward }: { reward: Reward }) {
@@ -6,7 +7,7 @@ export function RewardNote({ reward }: { reward: Reward }) {
       הצלחה!{reward.points > 0 && ` קיבלת ${formatPoints(reward.points)} נקודות.`}
       {reward.level && ` עלית לרמה ${reward.level}.`}
       {reward.items.map((i) => ` קיבלת סקין חדש: ${i.name}.`)}
-      {reward.upgrades.map((u) => ` ${u.item.name} עלה לדרגה ${u.tier}.`)}
+      {reward.upgrades.map((u) => ` ${u.item.name} עלה לרמת ${tierName(u.tier)}.`)}
     </a>
   )
 }
