@@ -1,0 +1,86 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { findSubtopic } from '../content/topics'
+import { bonuses } from '../content/understanding/bonus'
+import { skills } from '../content/understanding/skills'
+import { gameState } from '../src/game/rules'
+import { missions } from '../src/story/story'
+import { bonusShare, EXTRA_KEY, extraOf, problems, shuffled, withAnswer, withBonus } from '../src/understanding/logic'
+import type { Diagram, Item } from '../src/understanding/types'
+
+const items: Item[] = [...skills.flatMap((s) => s.items), ...bonuses.flatMap((b) => b.items)]
+const diagram = (id: string) => items.find((i) => i.id === id) as Diagram
+
+describe('תרגול ההשלמות ושלבי הבונוס', () => {
+  beforeAll(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null })
+  })
+
+  it('לכל שאלה מזהה משלה ותת נושא קיים', () => {
+    expect(new Set(items.map((i) => i.id)).size).toBe(items.length)
+    for (const item of items) expect(findSubtopic(item.subtopicId), item.id).not.toBeNull()
+  })
+
+  it('בכל שאלת בחירה התשובות שונות, ושום שבר לא כתוב בקו נטוי צמוד', () => {
+    for (const item of items) {
+      const texts = item.kind === 'choice' ? [item.ask, item.right, item.why, item.math ?? '', ...item.wrong.flat()] : [item.ask, item.why]
+      if (item.kind === 'choice') {
+        const options = shuffled(item)
+        expect(new Set(options.map((o) => o.text)).size, item.id).toBe(item.wrong.length + 1)
+        expect(options.filter((o) => o.explain === null).map((o) => o.text)).toEqual([item.right])
+      }
+      // יחידות כמו m/s מוצגות כשבר לבד
+      for (const text of texts) expect(text.replace(/k?m\/(s²?|h)/g, ''), item.id).not.toMatch(/\S\/|\/\S/)
+    }
+    // התשובה הנכונה לא תמיד באותו מקום
+    const places = items.flatMap((i) => (i.kind === 'choice' ? [shuffled(i).findIndex((o) => o.explain === null)] : []))
+    expect(new Set(places).size).toBeGreaterThan(2)
+  })
+
+  it('בכל תרשים הכוחות הנכונים נמצאים ברשימה, ויש בה גם מלכודת', () => {
+    for (const item of items) {
+      if (item.kind !== 'diagram') continue
+      for (const id of Object.keys(item.forces)) expect(item.offered, item.id).toContain(id)
+      expect(item.offered.length, item.id).toBeGreaterThan(Object.keys(item.forces).length)
+      expect(problems(item, item.forces), item.id).toEqual([])
+    }
+  })
+
+  it('תשובות ידועות בתרשימים: כוח חסר, מיותר או הפוך', () => {
+    const slide = diagram('diagrams-slide')
+    expect(slide.forces).toEqual({ weight: 'down', normal: 'up', friction: 'left' })
+    expect(problems(slide, { ...slide.forces, motion: 'right' })).toHaveLength(1)
+    expect(problems(slide, { ...slide.forces, friction: 'right' })[0]).toContain('הכיוון')
+    expect(problems(slide, { weight: 'down', normal: 'up' })[0]).toContain('חסר')
+    expect(diagram('diagrams-thrown').forces).toEqual({ weight: 'down' })
+    // במדרון: left הוא במעלה
+    expect(diagram('brake-parked').forces.friction).toBe('left')
+  })
+
+  it('כל שלב בונוס נמצא ליד שלב קיים, ולכל שלב לכל היותר בונוס אחד', () => {
+    const ids = missions.map((m) => m.templateId)
+    for (const bonus of bonuses) expect(ids, bonus.id).toContain(bonus.after)
+    expect(new Set(bonuses.map((b) => b.after)).size).toBe(bonuses.length)
+  })
+
+  it('נקודות: שאלה משלמת פעם אחת, ובונוס לפי הניסיון הטוב ביותר, בלי להיספר כהצלחה או כישלון', () => {
+    const points = (extra: ReturnType<typeof extraOf>) => gameState({ [EXTRA_KEY]: extra }).points
+    let extra = withAnswer(extraOf({}), 'a', 0.5)
+    expect(points(extra)).toBe(100)
+    extra = withAnswer(extra, 'a', 1)
+    expect(points(extra)).toBe(100)
+    extra = withAnswer(extra, 'b', 1)
+    expect(points(extra)).toBe(300)
+
+    const bonus = bonuses[0]!
+    extra = withBonus(extra, bonus, bonusShare([1, 1, 0.5], 3))
+    expect(extra.stages![bonus.id]).toBe(2)
+    expect(points(extra)).toBe(300 + 2083)
+    extra = withBonus(extra, bonus, 0)
+    expect(points(extra)).toBe(300 + 2083)
+    extra = withBonus(extra, bonus, 1)
+    expect(extra.stages![bonus.id]).toBe(3)
+    expect(points(extra)).toBe(2800)
+    const state = gameState({ [EXTRA_KEY]: extra })
+    expect([state.wins, state.losses]).toEqual([0, 0])
+  })
+})

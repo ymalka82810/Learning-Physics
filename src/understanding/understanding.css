@@ -1,0 +1,12 @@
+.forces-drawing { display: block; width: 100%; max-height: 300px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); direction: ltr; }
+.forces-drawing rect { fill: #d9a35b; stroke: #6e4522; stroke-width: 2; }
+.forces-drawing .ground { stroke: var(--sand); stroke-width: 4; }
+.forces-drawing .force path { stroke: var(--pen); stroke-width: 4; stroke-linecap: round; }
+.forces-drawing .force .head { fill: var(--pen); stroke-width: 1; stroke-linejoin: round; }
+.forces-drawing text { fill: var(--ink); stroke: var(--card); stroke-width: 4; paint-order: stroke; font: 600 14px var(--hand); }
+.forces li { flex-wrap: wrap; gap: 8px; }
+.directions { display: flex; gap: 4px; margin-inline-start: auto; }
+.directions .button { min-width: 42px; padding: 6px 8px; }
+.directions .button span { display: inline-block; font-size: 1.2rem; line-height: 1; }
+.guess .button[data-answer]:disabled { opacity: 1; }
+.row .count { flex: none; white-space: nowrap; }

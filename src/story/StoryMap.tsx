@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { chapters, comingSoon } from '../../content/story'
+import { bonuses } from '../../content/understanding/bonus'
+import { extraOf } from '../understanding/logic'
 import { useSession } from '../account/session'
 import { Doodle, DOODLES, type DoodleName } from '../nerdy/Doodle'
 import { Formula } from '../questions/Formula'
@@ -44,6 +46,19 @@ const layout = (() => {
   })
   return { bands, stops: bands.flatMap((b) => b.stops), height: y + TOP }
 })()
+
+/** איפה כל שלב בונוס: בצד הדרך, בין השלב שלו לשכן באותו פרק */
+const sideStops = layout.bands.flatMap(({ stops }) =>
+  bonuses.flatMap((bonus) => {
+    const at = stops.findIndex((s) => s.mission.templateId === bonus.after)
+    if (at < 0) return []
+    const stop = stops[at]!
+    const other = stops[at + 1] ?? stops[at - 1]!
+    return [{ bonus, stop, other, x: (stop.x + other.x) / 2 > 50 ? 13 : 87, y: (stop.y + other.y) / 2 }]
+  }),
+)
+/** ליד שלב בונוס אין מקום לציור */
+const crowded = new Set(sideStops.flatMap((s) => [s.stop.index, s.other.index]))
 
 /** למה הפרק נעול, וכמה תפוחים חסרים */
 function Gate({ progress, chapter }: { progress: Parameters<typeof chapterGate>[0]; chapter: Chapter }) {
@@ -125,13 +140,45 @@ export function StoryMap() {
         })}
       </svg>
       {/* ליד השלב הנוכחי כתוב השם שלו, ואין מקום לציור */}
-      {stops.map(({ index, x, y, mission }) => mission !== current && <Margin key={mission.templateId} index={index} x={x} y={y} />)}
+      {stops.map(({ index, x, y, mission }) => mission !== current && !crowded.has(index) && <Margin key={mission.templateId} index={index} x={x} y={y} />)}
       <ol>
         {stops.map(({ mission, index, place, land, x, y }) => (
           <li key={mission.templateId} data-land={land} ref={mission === current ? here : undefined} style={{ left: `${x}%`, bottom: y }}>
             <Stop mission={mission} extra={extraFor(land, place)} place={place} side={freeSide(x)} number={index + 1} stars={starsOf(progress, mission)} current={mission === current} open={isOpen(progress, mission)} />
           </li>
         ))}
+        {sideStops
+          .filter(({ stop }) => stops.includes(stop))
+          .map(({ bonus, stop, x, y }) => {
+            const stars = extraOf(progress).stages?.[bonus.id] ?? 0
+            const open = starsOf(progress, stop.mission) > 0
+            const inside = (
+              <>
+                <span aria-hidden="true">★</span>
+                <span className="sr">
+                  שלב בונוס: {bonus.title}
+                  {!open && ', עוד נעול'}
+                </span>
+                {stars > 0 && <Apples count={stars} />}
+              </>
+            )
+            return (
+              <li key={bonus.id} data-land={stop.land} style={{ left: `${x}%`, bottom: y }}>
+                {open ? (
+                  <a className="node bonus" data-state="open" href={`#/bonus/${bonus.id}`}>
+                    {inside}
+                  </a>
+                ) : (
+                  <span className="node bonus" data-state="locked">
+                    {inside}
+                  </span>
+                )}
+                <small className="bonus-name" aria-hidden="true">
+                  בונוס
+                </small>
+              </li>
+            )
+          })}
       </ol>
       {fog ? (
         <Clouds from={fog.from + BANNER} to={fog.to} />

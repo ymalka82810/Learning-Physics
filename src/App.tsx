@@ -28,6 +28,8 @@ import { DailyPage } from './practice/DailyPage'
 import { PracticePage } from './practice/PracticePage'
 import { QuestionPage } from './practice/QuestionPage'
 import { TryPage } from './practice/TryPage'
+import { BonusPage } from './understanding/BonusPage'
+import { ExtraPage } from './understanding/ExtraPage'
 import { NavBar, type NavTab } from './shared/NavBar'
 import { useRoute } from './shared/router'
 import { usePracticeTime } from './study/activity'
@@ -87,7 +89,7 @@ function SignedIn() {
   const chats = useAllChatNews(session)
   const [area = '', first, second, third] = route
   // זמן תרגול נמדד רק בתוך שלב, הסבר או שאלה, ורק למי שבכיתה
-  usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice') && !!first)
+  usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice' || area === 'bonus') && !!first)
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
   const needsClass = !session.profile.classId && !session.role
@@ -126,6 +128,8 @@ function SignedIn() {
   else if (area === 'class') page = <ClassPage />
   else if (area === 'story' && first)
     page = <MissionPage key={first} stageId={first} />
+  else if (area === 'bonus' && first) page = <BonusPage key={first} bonusId={first} />
+  else if (area === 'practice' && first === 'extra') page = <ExtraPage key={second ?? ''} skillId={second} />
   else if (area === 'practice' && first === 'daily') page = <DailyPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
@@ -134,7 +138,7 @@ function SignedIn() {
   else page = <HomePage />
 
   // הניהול נפתח מהאזור האישי, ושלב הוא חלק מהמפה
-  const active = area === 'story' ? '' : area === 'admin' ? 'me' : area
+  const active = area === 'story' || area === 'bonus' ? '' : area === 'admin' ? 'me' : area
 
   // התמונה של המשתמש בסרגל. כשכבר נמצאים באזור שלו, לחיצה עליה מחליפה בין שני המסכים
   const onSettings = active === 'me' && first === 'settings'
@@ -160,7 +164,7 @@ function SignedIn() {
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = area !== '' && area !== 'story' && area !== 'admin' && !isInfo(first) && !(area === 'practice' && first) && !chatOpen
+  const hasNote = area !== '' && area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !(area === 'practice' && first) && !chatOpen
 
   return (
     <div className="app">

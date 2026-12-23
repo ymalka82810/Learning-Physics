@@ -100,3 +100,8 @@
 }
 @keyframes pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stage) 65%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
 @keyframes here { to { transform: translateX(var(--away)); } }
+/* שלב בונוס: קטן יותר, זהוב, מחוץ לדרך */
+.map .node.bonus { width: 58px; height: 58px; font-size: 1.7rem; background: var(--mark); color: var(--on-mark); border-style: dashed; border-color: var(--edge); box-shadow: 0 4px 0 var(--edge); }
+.map .node.bonus[data-state='locked'] { width: 52px; height: 52px; background: var(--card); color: var(--soft); border: 3px dashed var(--soft); box-shadow: none; }
+.map .node.bonus .apples svg { width: 58px; }
+.map .bonus-name { margin-top: 6px; padding: 0 8px; border-radius: 8px; background: var(--card); color: var(--ink); font-family: var(--hand); line-height: 1.5; }
