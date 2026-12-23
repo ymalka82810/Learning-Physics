@@ -1,3 +1,4 @@
+import * as more from './more-sections'
 import { G } from '../../src/physics/dynamics'
 import { mission } from '../../src/story/mission'
 import * as laws from './sections'
@@ -168,6 +169,38 @@ export const slopeMissions = [
     win: 'האוכל במקום, ובכפר מתחילים לחלק ארוחה חמה.',
     fail: 'הארגז נתקע באמצע המחסן, וחוסם את המעבר.',
   }),
+  mission<{ mass: number; muk: number; mus: number; a: number }>({
+    subtopicId: 'newton-10',
+    templateId: 'newton-10-start',
+    sections: more.start,
+    title: 'להזיז את הגנרטור',
+    event: ['בכפר אין חשמל, והגנרטור תקוע בכניסה למחסן.', 'כולם דוחפים, וצריך לדעת מה יקרה ברגע שיזוז.'],
+    guess: {
+      ask: 'מה קשה יותר: להתחיל להזיז או להמשיך להזיז?',
+      options: ['להתחיל', 'להמשיך', 'אותו דבר'],
+      right: 0,
+      why: 'החיכוך הסטטי המקסימלי גדול מהקינטי.',
+    },
+    text: (n) => `הגנרטור: ${n.mass} ק״ג. מקדם סטטי ${n.mus}, קינטי ${n.muk}. דוחפים ב־${+(n.muk * n.mass * G + n.mass * n.a).toFixed(2)} ניוטון והוא זז. מה התאוצה? (g = ${G})`,
+    win: 'הגנרטור במקום, ויש אור.',
+    fail: 'הגנרטור זינק מהר מהצפוי, או לא מספיק.',
+  }),
+  mission<{ mass: number; mu: number; a: number }>({
+    subtopicId: 'newton-11',
+    templateId: 'newton-11-ride',
+    sections: more.truckRide,
+    title: 'הנסיעה למרפאה',
+    event: ['את ארגז המכשירים הרפואיים מעבירים במשאית קטנה.', 'הוא לא קשור, ורק החיכוך מחזיק אותו.'],
+    guess: {
+      ask: 'כשהמשאית מאיצה קדימה, לאן פונה החיכוך על הארגז?',
+      options: ['קדימה', 'אחורה', 'אין חיכוך'],
+      right: 0,
+      why: 'בלי כוח קדימה הארגז לא היה מאיץ. החיכוך הוא הכוח הזה.',
+    },
+    text: (n) => `ארגז של ${n.mass} ק״ג על משאית שמאיצה ב־${n.a} מטר לשנייה בריבוע. מקדם החיכוך הסטטי ${n.mu}, והוא לא מחליק. מה כוח החיכוך עליו?`,
+    win: 'המכשירים הגיעו שלמים.',
+    fail: 'הארגז זז ממקומו, ובמרפאה מודאגים.',
+  }),
   mission<{ mass: number; angle: number; sin: number; cos: number }>({
     subtopicId: 'newton-9',
     templateId: 'newton-9-hold',
@@ -192,6 +225,22 @@ export const slopeMissions = [
     win: 'המקרר על הקרקע, והתרופות שבו שלמות. נשארו רק הארגזים שבקצה הכפר.',
     fail: 'המקרר החליק, ונעצר ברגע האחרון על ערמת שמיכות.',
   }),
+  mission<{ mass: number; angle: number; sin: number; cos: number; mu: number }>({
+    subtopicId: 'newton-12',
+    templateId: 'newton-12-drag',
+    sections: more.dragUp,
+    title: 'המנוע לגג',
+    event: ['צריך להעלות מנוע לגג בית הספר, על רמפה מחוספסת.', 'מושכים לאט ובקצב קבוע.'],
+    guess: {
+      ask: 'כשגוררים במעלה, לאן פונה החיכוך?',
+      options: ['במעלה המדרון', 'במורד המדרון', 'ישר למטה'],
+      right: 1,
+      why: 'החיכוך מתנגד להחלקה, והגוף מחליק כלפי מעלה.',
+    },
+    text: (n) => `מנוע של ${n.mass} ק״ג נגרר במהירות קבועה במעלה רמפה בזווית ${n.angle} מעלות. מקדם החיכוך ${n.mu}. מה הכוח לאורך הרמפה? (g = ${G}, sin ${n.angle}° = ${n.sin}, cos ${n.angle}° = ${n.cos})`,
+    win: 'המנוע על הגג, והמשאבה עובדת.',
+    fail: 'החבל לא הספיק, ומנסים שוב.',
+  }),
   mission<{ front: number; back: number; a: number }>({
     subtopicId: 'newton-7',
     templateId: 'newton-7-tension',
@@ -215,5 +264,21 @@ export const slopeMissions = [
     },
     win: 'החבל מתאים, והתרופות האחרונות אצל הרופאים. הכפר כבר לא לבד. כל הכבוד!',
     fail: 'החבל לא התאים, והקרון האחורי נשאר מאחור.',
+  }),
+  mission<{ first: number; second: number; third: number; a: number }>({
+    subtopicId: 'newton-13',
+    templateId: 'newton-13-three',
+    sections: more.chain,
+    title: 'שיירת האספקה',
+    event: ['משלוח גדול מגיע על שלושה קרונות קשורים.', 'צריך לבדוק איזה חבל נמתח הכי חזק.'],
+    guess: {
+      ask: 'באיזה חבל המתיחות גדולה יותר?',
+      options: ['בקרוב לראש', 'בקרוב לסוף', 'שווה בשניהם'],
+      right: 0,
+      why: 'החבל הקדמי מושך יותר מסה.',
+    },
+    text: (n) => `שלושה קרונות: ${n.first} ק״ג בראש, ${n.second} ק״ג באמצע ו־${n.third} ק״ג בסוף. מושכים את הראשון ב־${(n.first + n.second + n.third) * n.a} ניוטון בלי חיכוך. מה המתיחות בחבל שבין הראשון לשני?`,
+    win: 'כל המשלוח בכפר. כל הכבוד!',
+    fail: 'החבל הלא נכון הוחלף.',
   }),
 ]
