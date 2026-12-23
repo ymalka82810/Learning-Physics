@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/LevelCard'
@@ -23,7 +23,12 @@ import { currentMission, practiceMission, sectionPart } from '../story/story'
 import { PageHead } from '../shared/PageHead'
 import './practice.css'
 import { extraOf } from '../understanding/logic'
-import { Run } from '../understanding/Run'
+import { conceptsAt, conceptsBefore } from '../understanding/by-level'
+import { Quiz } from '../understanding/Quiz'
+import type { Item } from '../understanding/types'
+import { useAnswer } from '../understanding/useAnswer'
+import type { Skins } from '../engine/vehicles'
+import '../understanding/understanding.css'
 import { understandingOf } from '../understanding/subtopic'
 
 export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wanted?: string }) {
@@ -32,16 +37,14 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   const found = findSubtopic(subtopicId)
   const progress = profile.progress[subtopicId]
   const levels = found ? openLevels(levelsOf(found.subtopic), progress) : []
-  const understanding = wanted === 'understand'
-  const items = understandingOf(subtopicId)
   // בפעם הראשונה בנושא ההסבר בא קודם. אחרי שראו אותו הוא רק כפתור
   const seenKey = `lesson/${user.uid}/${subtopicId}`
   const [seen, setSeen] = useState(() => !!progress?.answered || localStorage.getItem(seenKey) !== null)
-  const learning = wanted === 'learn' || (!understanding && !seen)
+  const learning = wanted === 'learn' || !seen
   // כשפתוחה רק רמה אחת אין מה לבחור, ונכנסים ישר לשאלות. רמה נעולה מתנהגת כאילו לא ביקשו רמה
   const difficulty = levels.find((d) => d === wanted) ?? (levels.length === 1 ? levels[0] : undefined)
   // הכתובת תמיד אומרת באיזו רמה נמצאים, כדי שרמה שנפתחת באמצע הסבב לא תקטע אותו
-  const redirect = !learning && !understanding && difficulty !== undefined && wanted !== difficulty
+  const redirect = !learning && difficulty !== undefined && wanted !== difficulty
   useEffect(() => {
     if (redirect) location.replace(`#/practice/${subtopicId}/${difficulty}`)
   }, [redirect, subtopicId, difficulty])
@@ -91,23 +94,12 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
         <>
           <div className="actions">
             <LessonButton subtopic={found.subtopic} />
-            {items.length > 0 && !understanding && (
-              <a className="button small" href={`#/practice/${subtopicId}/understand`}>
-                הבנה
-              </a>
-            )}
           </div>
-          {understanding ? (
-            <Understanding subtopicId={subtopicId} />
-          ) : !difficulty ? (
-            <ChooseLevel subtopicId={subtopicId} levels={levels} />
-          ) : difficulty === levels[0] ? (
-            // בזמן פתרון לא מציגים את הרמה, ולא עוברים בין רמות באמצע
-            <UnderstandingFirst key={subtopicId} subtopicId={subtopicId}>
-              <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
-            </UnderstandingFirst>
-          ) : (
+          {/* בזמן פתרון לא מציגים את הרמה, ולא עוברים בין רמות באמצע */}
+          {difficulty ? (
             <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
+          ) : (
+            <ChooseLevel subtopicId={subtopicId} levels={levels} />
           )}
         </>
       )}
@@ -157,57 +149,28 @@ function ChooseLevel({ subtopicId, levels }: { subtopicId: string; levels: reado
   )
 }
 
-/** ברמה הראשונה, שאלות ההבנה שעוד לא ענו עליהן באות לפני החישובים */
-function UnderstandingFirst({ subtopicId, children }: { subtopicId: string; children: ReactNode }) {
-  const session = useSession()
-  const [items] = useState(() => {
-    const seen = extraOf(session.profile.progress).extra ?? {}
-    return understandingOf(subtopicId).filter((i) => seen[i.id] === undefined)
-  })
-  const [passed, setPassed] = useState(items.length === 0)
-  if (passed) return <>{children}</>
+/** שאלת הבנה שהיא חלק מהסבב, לפני אחת מהשאלות עם החישוב */
+function Concept({ item, skins, onward }: { item: Item; skins: Skins; onward: () => void }) {
+  const { user, profile } = useSession()
+  const { answer, saveError, party, closeParty } = useAnswer()
   return (
     <>
-      <p className="muted">לפני החישובים: להבין מה קורה.</p>
-      <Run
-        items={items}
-        storageKey={`understand/${session.user.uid}/${items.map((i) => i.id).join()}`}
-        end={() => (
-          <div className="actions">
-            <button
-              className="button primary"
-              onClick={() => {
-                setPassed(true)
-                window.scrollTo(0, 0)
-              }}
-            >
-              לחישובים
-            </button>
-          </div>
-        )}
-      />
-    </>
-  )
-}
-
-/** כל שאלות ההבנה של תת הנושא, לתרגול חוזר */
-function Understanding({ subtopicId }: { subtopicId: string }) {
-  const { user } = useSession()
-  return (
-    <Run
-      items={understandingOf(subtopicId)}
-      storageKey={`understand-all/${user.uid}/${subtopicId}`}
-      end={(_, again) => (
-        <div className="actions">
-          <a className="button primary" href={`#/practice/${subtopicId}`}>
-            לחישובים
-          </a>
-          <button className="button" onClick={again}>
-            שוב
-          </button>
-        </div>
+      {saveError && (
+        <p className="feedback wrong" role="alert">
+          {saveError}
+        </p>
       )}
-    />
+      <Quiz
+        items={[item]}
+        single={onward}
+        singleLabel="ממשיכים"
+        storageKey={`understand/${user.uid}/${item.id}`}
+        skins={skins}
+        onAnswer={answer}
+        note={() => (extraOf(profile.progress).extra?.[item.id] === undefined ? '' : 'על השאלה הזאת כבר קיבלתם את הנקודות.')}
+      />
+      {party && <Celebration title="כל הכבוד!" {...party} closeLabel="להמשיך" onClose={closeParty} />}
+    </>
   )
 }
 
@@ -233,6 +196,15 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
   const [saveError, setSaveError] = useState<string | null>(null)
   const mission = useMemo(() => practiceMission(question.templateId), [question])
   const { parts } = mission.sections!
+
+  /** שאלות ההבנה של הרמה שעוד לא ענו עליהן, ומגיע תורן לפני השאלה שמספרה at */
+  function conceptsFor(at: number) {
+    const answered = extraOf(session.profile.progress).extra ?? {}
+    const own = conceptsAt(understandingOf(subtopic.id), levelsOf(subtopic), difficulty)
+    return conceptsBefore(own, at, ROUND_LENGTH).filter((i) => answered[i.id] === undefined)
+  }
+  // מי שכבר התחיל את החישוב לא נעצר באמצע. נקבע כשהשאלה נשאלת, כדי שההסבר יישאר על המסך אחרי התשובה
+  const [concepts, setConcepts] = useState(() => (saved.open?.sections?.length ? [] : conceptsFor(saved.outcomes.length)))
 
   useEffect(() => {
     if (summary) return clearRound(key)
@@ -285,7 +257,8 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
     }).catch((e) => setSaveError(`התשובה לא נשמרה. ${errorText(e) ?? ''}`))
   }
 
-  function ask() {
+  function ask(at = outcomes.length) {
+    setConcepts(conceptsFor(at))
     setQuestion(nextQuestion(subtopic, difficulty, question)!)
     setPlace({ sections: [], attempt: NEW_ATTEMPT })
     setSpent(0)
@@ -297,7 +270,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
   function restart() {
     setOutcomes([])
     setSummary(false)
-    ask()
+    ask(0)
   }
 
   if (summary) return <Summary subtopic={subtopic} difficulty={difficulty} outcomes={outcomes} onAgain={restart} />
@@ -316,56 +289,68 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
           {saveError}
         </p>
       )}
-      <SectionedQuestion
-        key={`${question.templateId}/${question.seed}`}
-        mission={mission}
-        seed={question.seed}
-        skins={skins}
-        start={place}
-        onPlace={setPlace}
-        onSection={(index, { shown }) => shown && charge(index)}
-        onReveal={charge}
-        onFinish={finish}
-        note={({ now, next, attempt }) => {
-          if (attempt.wrong.length >= TRIES) return 'נגמרו הניסיונות לנקודות בסעיף הזה. אפשר להמשיך לנסות, או לראות את הפתרון.'
-          const have = practiceHalves(progress)[difficulty] ?? 0
-          const gained = practicePoints(difficulty, have + next * 2) - practicePoints(difficulty, have + now * 2)
-          if (gained === 0) return 'את הנקודות כאן כבר קיבלתם. עכשיו משחקים בשביל הפיזיקה.'
-          return `תשובה נכונה עכשיו שווה ${formatPoints(gained)} נקודות, בסוף השאלה.${isHalf(attempt) ? '' : ' רמז או טעות מורידים חצי.'}`
-        }}
-        solutionNote={(index) => {
-          const cost = solutionCost(index)
-          return cost > 0 ? `פתיחת הפתרון תוריד ${formatPoints(cost)} נקודות.` : null
-        }}
-        aside={chargeNote}
-        after={
-          result && (
-            <>
-              <p className="ask">
-                פתרתם {result.solved} מתוך {parts.length} סעיפים.
-              </p>
-              {result.won ? (
-                <RewardNote reward={result.reward} />
-              ) : (
-                result.reward.points > 0 && <p>קיבלתם {formatPoints(result.reward.points)} נקודות.</p>
-              )}
-              {chargeNote(parts.length - 1)}
-              <div className="actions">
-                <button
-                  className="button primary"
-                  onClick={() => {
-                    if (!last) return ask()
-                    setSummary(true)
-                    window.scrollTo(0, 0)
-                  }}
-                >
-                  {last ? 'לסיכום הסבב' : 'לשאלה הבאה'}
-                </button>
-              </div>
-            </>
-          )
-        }
-      />
+      {concepts[0] ? (
+        <Concept
+          key={concepts[0].id}
+          item={concepts[0]}
+          skins={skins}
+          onward={() => {
+            setConcepts(concepts.slice(1))
+            window.scrollTo(0, 0)
+          }}
+        />
+      ) : (
+        <SectionedQuestion
+          key={`${question.templateId}/${question.seed}`}
+          mission={mission}
+          seed={question.seed}
+          skins={skins}
+          start={place}
+          onPlace={setPlace}
+          onSection={(index, { shown }) => shown && charge(index)}
+          onReveal={charge}
+          onFinish={finish}
+          note={({ now, next, attempt }) => {
+            if (attempt.wrong.length >= TRIES) return 'נגמרו הניסיונות לנקודות בסעיף הזה. אפשר להמשיך לנסות, או לראות את הפתרון.'
+            const have = practiceHalves(progress)[difficulty] ?? 0
+            const gained = practicePoints(difficulty, have + next * 2) - practicePoints(difficulty, have + now * 2)
+            if (gained === 0) return 'את הנקודות כאן כבר קיבלתם. עכשיו משחקים בשביל הפיזיקה.'
+            return `תשובה נכונה עכשיו שווה ${formatPoints(gained)} נקודות, בסוף השאלה.${isHalf(attempt) ? '' : ' רמז או טעות מורידים חצי.'}`
+          }}
+          solutionNote={(index) => {
+            const cost = solutionCost(index)
+            return cost > 0 ? `פתיחת הפתרון תוריד ${formatPoints(cost)} נקודות.` : null
+          }}
+          aside={chargeNote}
+          after={
+            result && (
+              <>
+                <p className="ask">
+                  פתרתם {result.solved} מתוך {parts.length} סעיפים.
+                </p>
+                {result.won ? (
+                  <RewardNote reward={result.reward} />
+                ) : (
+                  result.reward.points > 0 && <p>קיבלתם {formatPoints(result.reward.points)} נקודות.</p>
+                )}
+                {chargeNote(parts.length - 1)}
+                <div className="actions">
+                  <button
+                    className="button primary"
+                    onClick={() => {
+                      if (!last) return ask()
+                      setSummary(true)
+                      window.scrollTo(0, 0)
+                    }}
+                  >
+                    {last ? 'לסיכום הסבב' : 'לשאלה הבאה'}
+                  </button>
+                </div>
+              </>
+            )
+          }
+        />
+      )}
       {party && (
         <Celebration title="כל הכבוד!" {...party} closeLabel="להמשיך" onClose={() => setParty(null)} />
       )}
