@@ -34,6 +34,20 @@ export const trophies = (progress: Progress): Trophy[] =>
     return lowest === MAX_STARS ? 'gold' : lowest > 0 ? 'done' : null
   })
 
+/** מפתח לכל גביע וקלף שיש לשחקן. לפיהם יודעים מה חדש ומגיע לו טקס קבלה */
+export function earnedAwards(progress: Progress) {
+  return [
+    ...trophies(progress).flatMap((trophy, i) => (trophy ? [`trophy:${i}:done`, ...(trophy === 'gold' ? [`trophy:${i}:gold`] : [])] : [])),
+    ...CARDS.filter((card) => hasCard(progress, card)).map((card) => `card:${card.skillId}`),
+  ]
+}
+
+/** מה שעוד לא נראה. מי שקיבל גביע ישר בזהב לא מקבל טקס נפרד על הגביע הרגיל */
+export function newAwards(seen: readonly string[], earned: readonly string[]) {
+  const fresh = earned.filter((key) => !seen.includes(key))
+  return fresh.filter((key) => !(key.endsWith(':done') && fresh.includes(key.replace(':done', ':gold'))))
+}
+
 export interface ScientistCard {
   skillId: string
   /** הדמות ב־src/play/Scientists.tsx */
