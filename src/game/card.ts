@@ -73,9 +73,9 @@ export interface MyCard {
 }
 
 /** שומר שהכרטיס בכיתה יהיה תמיד מעודכן לפי ההתקדמות. מופעל פעם אחת, כל עוד מחוברים. */
-export function useMyCard({ user, profile, role }: Session): MyCard {
+export function useMyCard({ user, profile, actualRole }: Session): MyCard {
   const { uid } = user
-  useHeadCards(uid, profile, role?.role === 'head')
+  useHeadCards(uid, profile, actualRole?.role === 'head')
   const { classId } = profile
   const [card, setCard] = useState<PlayerCard | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)

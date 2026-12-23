@@ -109,7 +109,7 @@ function SignedIn() {
   usePracticeTime(session.user.uid, session.profile.classId !== null && solving)
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
-  const needsClass = !session.profile.classId && !session.role
+  const needsClass = !session.profile.classId && !session.actualRole
   // רק מה שעוד לא ראו: אצל מנהל פניות, ואצל תלמיד תשובות. ואצל שניהם הודעות לכיתה
   const siteWaiting = session.role
     ? people(inbox ?? [], session.profile.chatSeen).filter((p) => p.unread).length

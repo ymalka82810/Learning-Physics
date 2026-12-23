@@ -105,13 +105,14 @@ export function useMessages(place: ChatPlace) {
 }
 
 /** מנהל של הכיתה הזאת. בשיחה פרטית זה גם מה שמבדיל בין שני הצדדים. */
-export const isTeacher = ({ role }: Session, classId: string) =>
+export const isTeacher = ({ role }: Pick<Session, 'role'>, classId: string) =>
   role !== null && (role.role === 'head' || role.classIds.includes(classId))
 
 /** ההודעה מופיעה מיד אצל הכותב, וההבטחה מסתיימת כשהיא נשמרה בשרת. studentName: שם התלמיד בשיחה פרטית. */
 export async function send(session: Session, place: ChatPlace, draft: Draft, studentName: string) {
   const { user, profile } = session
-  const fromAdmin = isTeacher(session, place.classId)
+  // לפי התפקיד האמיתי: כללי האבטחה לא מקבלים ממנהל הודעה שמסומנת כשל תלמיד
+  const fromAdmin = isTeacher({ role: session.actualRole }, place.classId)
   const ref = doc(collection(db, roomPath(place)))
   const batch = writeBatch(db)
   const message = {
