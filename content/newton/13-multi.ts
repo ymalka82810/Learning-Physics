@@ -77,6 +77,7 @@ export const multiBody: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'שני ארגזים קשורים נגררים',
+          move: { kind: 'along', a: n.a },
           rope: true,
           bodies: [
             { text: `${n.back} kg`, forces: [] },
@@ -99,10 +100,12 @@ export const multiBody: Subtopic = {
       mistakes: (n) => [{ value: n.third * n.a, explain: 'זו המתיחות בחבל האחרון. החבל הראשון מושך שני קרונות.' }],
       scene: (n) =>
         forcesScene({
-          label: 'כוח מושך שרשרת קרונות',
+          label: 'כוח מושך שרשרת של שלושה קרונות',
+          move: { kind: 'along', a: n.a },
           rope: true,
           bodies: [
-            { text: `${n.second + n.third} kg`, forces: [] },
+            { text: `${n.third} kg`, forces: [] },
+            { text: `${n.second} kg`, forces: [] },
             { text: `${n.first} kg`, forces: [{ to: 'right', size: 1, text: `${threePull(n)} N` }] },
           ],
         }),

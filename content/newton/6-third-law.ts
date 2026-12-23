@@ -70,9 +70,11 @@ export const thirdLaw: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'משאית דוחפת מכונית, והמכונית דוחפת בחזרה',
+          touching: true,
+          move: { kind: 'along', a: 2 },
           bodies: [
-            { text: 'משאית', forces: [{ to: 'left', size: 1, text: '?', late: true }] },
-            { text: 'מכונית', forces: [{ to: 'right', size: 1, text: `${f(n.force)} N`, color: BLUE }] },
+            { text: '', look: 'truck', forces: [{ to: 'left', size: 1, text: '?', late: true }] },
+            { text: '', look: 'car', forces: [{ to: 'right', size: 1, text: `${f(n.force)} N`, color: BLUE }] },
           ],
         }),
     }),
@@ -97,10 +99,12 @@ export const thirdLaw: Subtopic = {
       ],
       scene: (n) =>
         forcesScene({
-          label: 'שני מחליקים דוחפים זה את זה, והכוחות שווים ומנוגדים',
+          floor: 'ice',
+          label: 'שני מחליקים נהדפים זה מזה, והקל מתרחק מהר יותר',
+          move: { kind: 'apart', masses: [n.m1, n.m2] },
           bodies: [
-            { text: `${n.m1} kg`, forces: [{ to: 'left', size: n.force, text: `${n.force} N` }] },
-            { text: `${n.m2} kg`, forces: [{ to: 'right', size: n.force, text: `${n.force} N` }] },
+            { text: `${n.m1} kg`, look: 'person', forces: [{ to: 'left', size: n.force, text: 'F₁ = ?' }] },
+            { text: `${n.m2} kg`, look: 'person', forces: [{ to: 'right', size: n.force, text: `${n.force} N` }] },
           ],
         }),
     }),
@@ -123,7 +127,9 @@ export const thirdLaw: Subtopic = {
       ],
       scene: (n) =>
         forcesScene({
-          label: 'שתי סירות נהדפות זו מזו',
+          floor: 'water',
+          label: 'שתי סירות נהדפות זו מזו, והקלה מתרחקת מהר יותר',
+          move: { kind: 'apart', masses: [n.m1, n.m2] },
           bodies: [
             { text: `${n.m1} kg`, forces: [{ to: 'left', size: 1, text: `a = ${n.a1}`, color: BLUE }] },
             { text: `${n.m2} kg`, forces: [{ to: 'right', size: 1, text: 'a = ?' }] },

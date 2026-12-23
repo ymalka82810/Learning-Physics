@@ -10,11 +10,12 @@ type Ride = { mass: number; a: number }
 const rideScene = (n: Ride) =>
   forcesScene({
     label: 'גוף במעלית: משקל כלפי מטה, ואחרי שעונים גם הנורמל',
+    move: { kind: 'up', a: n.a },
     bodies: [
       {
         text: `${n.mass} kg`,
         forces: [
-          { to: 'down', size: weight(n.mass), text: `${weight(n.mass)} N` },
+          { to: 'down', size: weight(n.mass), text: 'W' },
           { to: 'up', size: normalInElevator(n.mass, n.a), text: `${f(normalInElevator(n.mass, n.a))} N`, color: '#0a5cbd', late: true },
         ],
       },
@@ -131,10 +132,12 @@ export const weightAndNormal: Subtopic = {
       ],
       scene: (n) =>
         forcesScene({
-          label: 'אדם על מאזניים במעלית',
+          label: 'אדם על מאזניים במעלית שמאיצה למעלה',
+          move: { kind: 'up', a: n.a },
           bodies: [
             {
-              text: 'אדם',
+              text: '',
+              look: 'person',
               forces: [
                 { to: 'down', size: n.mass * 10, text: 'mg' },
                 { to: 'up', size: normalInElevator(n.mass, n.a), text: `N = ${f(normalInElevator(n.mass, n.a))}` },

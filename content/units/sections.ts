@@ -9,6 +9,7 @@ const meters = (n: Sign) => Math.round(n.km * 1000)
 
 export const signSections: NonNullable<Parameters<typeof mission<Sign>>[0]['sections']> = {
   intro: (n) => `שלט בצד הדרך מראה שנשארו ${n.km} ק״מ לכפר.`,
+  whole: 0,
   parts: [
     {
       ask: () => 'כמה מטרים אלה?',
@@ -57,6 +58,7 @@ const metres = (n: Trip) => ms(n) * n.minutes * 60
 
 export const speedSections: NonNullable<Parameters<typeof mission<Speed>>[0]['sections']> = {
   intro: (n) => `מד המהירות במכונית מראה ${n.v} קמ״ש.`,
+  whole: 0,
   parts: [
     part<Speed>({
       weight: 1, unit: 'מטר לשנייה', sign: 'm/s', sym: 'v', got: 'מהירות המכונית:',
@@ -95,6 +97,7 @@ export const speedSections: NonNullable<Parameters<typeof mission<Speed>>[0]['se
 
 export const tripSections: NonNullable<Parameters<typeof mission<Trip>>[0]['sections']> = {
   intro: (n) => `המשאית נוסעת במהירות קבועה של ${n.v} קמ״ש כבר ${n.minutes} דקות.`,
+  whole: 4,
   parts: [
     part<Trip>({
       weight: 1, unit: 'מטר לשנייה', sign: 'm/s', sym: 'v', got: 'המהירות:',

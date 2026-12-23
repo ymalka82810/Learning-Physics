@@ -37,10 +37,12 @@ export function QuestionCard(props: {
   worth?: (attempt: Attempt) => number
   /** משפט משלו על הנקודות, במקום זה שנבנה מ־worth */
   note?: string
+  /** בשלב עם סעיפים: האם מותר כבר לראות את כל הציור. בלעדיו, אחרי שעונים */
+  sceneOpen?: boolean
   /** בלי נקודות ובלי דיווח, כשאין חשבון */
   guest?: boolean
 }) {
-  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss } = props
+  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen } = props
   const session = useSessionState()
   // מנהלים לא שולחים פניות למנהלים
   const canReport = !guest && !(session.status === 'in' && session.role)
@@ -86,6 +88,14 @@ export function QuestionCard(props: {
   return (
     <article className="question">
       <p className="ask">{question.text}</p>
+      {question.scene && (
+        <SceneView
+          scene={question.scene}
+          revealed={sceneOpen ?? done}
+          skins={skins}
+          stopped={sceneOpen === undefined ? 'אחרי שעונים רואים את כולה.' : 'בהמשך השלב רואים את כולה.'}
+        />
+      )}
       {!done && (
         <form onSubmit={submit}>
           <label htmlFor="answer">התשובה שלך</label>
@@ -134,7 +144,6 @@ export function QuestionCard(props: {
       {formula && !done && <Formulas subtopic={subtopic} />}
 
       {done && <Solution question={question} />}
-      {question.scene && <SceneView scene={question.scene} revealed={done} skins={skins} />}
       {canReport && (
         <button className="button quiet small" onClick={() => setReporting(!reporting)} aria-expanded={reporting}>
           יש טעות בשאלה?

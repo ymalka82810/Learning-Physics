@@ -69,6 +69,7 @@ export const friction: Subtopic = {
       scene: () =>
         forcesScene({
           label: 'ארון נדחף על הרצפה, והחיכוך מתנגד',
+          move: { kind: 'along', a: 1 },
           bodies: [
             {
               text: 'ארון',
@@ -101,6 +102,7 @@ export const friction: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'ארגז נגרר ימינה, והחיכוך פועל שמאלה',
+          move: { kind: 'along', a: n.a },
           bodies: [
             {
               text: `${n.mass} kg`,

@@ -134,29 +134,98 @@ export interface Force {
   late?: boolean
 }
 
-/** גוף אחד או שניים והכוחות שפועלים עליהם. angle מטה את הרצפה, במעלות. */
+/**
+ * איך הגופים זזים אחרי שהחצים הופיעו. המצלמה נעה איתם, ולכן מה שזז על המסך הוא הרקע.
+ * along: לאורך הרצפה או המדרון, חיובי ימינה. up: במעלית. apart: שני גופים מתרחקים זה מזה, לפי המסות.
+ */
+export type Motion =
+  | { kind: 'along' | 'up'; a?: number; v?: number }
+  | { kind: 'apart'; masses: [number, number] }
+
+const MOVE_TIME = 2.5
+
+/** כמה פיקסלים הרקע זז אחרי s שניות. תאוצות קיצוניות נחתכות, כדי שגם הן ייראו */
+function travelled({ a = 0, v = 0 }: { a?: number; v?: number }, s: number) {
+  const pace = Math.sign(a) * Math.min(6, Math.max(1, Math.abs(a)))
+  return v * s + 8 * pace * s * s
+}
+
+/** סימנים ושיחים על הרצפה, שזזים אחורה כשהגוף מתקדם. מצויר במערכת שבה הרצפה היא y=0 */
+function groundMarks(c: CanvasRenderingContext2D, from: number, to: number, moved: number) {
+  const near = (step: number) => {
+    const list = []
+    for (let k = Math.ceil((from + moved) / step); k * step - moved <= to; k++) list.push(k * step - moved)
+    return list
+  }
+  c.fillStyle = '#8a6a45'
+  for (const x of near(34)) c.fillRect(x, 5, 16, 3)
+  c.fillStyle = '#4f8a4a'
+  for (const x of near(136)) {
+    c.beginPath()
+    c.arc(x - 7, 0, 7, Math.PI, 0)
+    c.arc(x + 3, 0, 10, Math.PI, 0)
+    c.arc(x + 13, 0, 6, Math.PI, 0)
+    c.fill()
+  }
+}
+
+/** גוף בציור הכוחות. בלי look הוא ארגז */
+export interface Body {
+  text: string
+  forces: Force[]
+  look?: 'car' | 'truck' | 'person'
+}
+
+const HALF_WIDTH = { car: CAR_LENGTH / 2, truck: TRUCK_LENGTH / 2, person: 12, box: 24 }
+const FLOORS = { ice: '#dff1f8', water: '#4a9bd4' }
+
+/** גוף אחד, שניים או שלושה והכוחות שפועלים עליהם. angle מטה את הרצפה, במעלות. */
 export function forcesScene(input: {
   label: string
-  bodies: { text: string; forces: Force[] }[]
+  bodies: Body[]
   angle?: number
   rope?: boolean
+  /** רצפה אחרת, במקום אדמה */
+  floor?: keyof typeof FLOORS
+  /** שני גופים שנוגעים זה בזה */
+  touching?: boolean
+  move?: Motion
+  /** מי שמפעיל את הכוח: דוחף משמאל או מושך בחבל מימין */
+  helper?: 'push' | 'pull'
   /** גוף שלא עומד על רצפה, למשל מנורה תלויה */
   hanging?: boolean
 }): Scene {
-  const { bodies, angle = 0, rope, hanging } = input
+  const { bodies, angle = 0, rope, touching, move, helper, hanging, floor } = input
   const all = bodies.flatMap((b) => b.forces)
   const largest = Math.max(...all.map((force) => force.size))
   const hidden = all.some((force) => force.late)
+  /** מתי מופיעים הכוחות שמגלים את התשובה */
+  const lateFrom = 1 + (move ? MOVE_TIME : 0)
   return {
-    duration: hidden ? 2 : 1,
-    revealUntil: 1,
+    duration: lateFrom + (hidden ? 1 : 0),
+    revealUntil: lateFrom,
     label: input.label,
-    draw(c, { w, h, t }) {
+    draw(c, { w, h, t, skins }) {
       const ground = hanging ? h : h - 52
       drawLandscape(c, w, h, ground)
       const tilt = (angle * Math.PI) / 180
-      const gap = bodies.length > 1 ? 104 : 0
-      const cx = w / 2
+      const moving = Math.min(MOVE_TIME, Math.max(0, t - 1))
+      const moved = move && move.kind !== 'apart' ? travelled(move, moving) : 0
+      const opened = move?.kind === 'apart' ? 52 * (moving / MOVE_TIME) ** 2 : 0
+      const lightness = move?.kind === 'apart' ? move.masses[1] / (move.masses[0] + move.masses[1]) : 0
+      const half = (body: Body) => HALF_WIDTH[body.look ?? 'box']
+      const gap = touching || move?.kind === 'apart' ? half(bodies[0]!) + half(bodies[1]!) + 2 : bodies.length > 2 ? 76 : 104
+      const cx = bodies.length > 2 ? w / 2 - 36 : w / 2
+      if (move?.kind === 'up') drawElevator(c, cx, ground, moved)
+      else if (!hanging && !angle) {
+        c.save()
+        c.translate(0, ground)
+        if (floor) {
+          c.fillStyle = FLOORS[floor]
+          c.fillRect(0, 0, w, h - ground)
+        } else groundMarks(c, 0, w, moved)
+        c.restore()
+      }
       const cy = hanging ? h * 0.55 : angle ? h * 0.52 : ground - 19
       const at = (x: number, y: number) =>
         [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)] as const
@@ -170,11 +239,37 @@ export function forcesScene(input: {
         c.lineTo(rx, ry)
         c.lineTo(lx, Math.max(ry, h))
         c.fill()
+        c.save()
+        c.translate(cx, cy)
+        c.rotate(tilt)
+        c.translate(0, 19)
+        groundMarks(c, -w, w, moved)
+        c.restore()
+      }
+      if (hanging) {
+        c.strokeStyle = INK
+        c.lineWidth = 3
+        c.beginPath()
+        c.moveTo(cx, 0)
+        c.lineTo(cx, cy - 19)
+        c.stroke()
+      }
+      if (helper) {
+        const x = cx + (helper === 'push' ? -40 : 112)
+        drawPerson(c, { x, ground, stride: moved / 9 })
+        c.strokeStyle = INK
+        c.lineWidth = 3
+        c.beginPath()
+        c.moveTo(x, ground - 28)
+        c.lineTo(helper === 'push' ? cx - 24 : cx + 24, helper === 'push' ? ground - 28 : cy)
+        c.stroke()
       }
       bodies.forEach((body, i) => {
-        const offset = bodies.length > 1 ? (i - 0.5) * gap : 0
+        // כשהם נהדפים, הקל מתרחק יותר
+        const pushed = opened * (i === 0 ? -lightness : 1 - lightness)
+        const offset = (i - (bodies.length - 1) / 2) * gap + (move?.kind === 'apart' ? pushed : 0)
         const [x, y] = at(offset, 0)
-        if (rope && i === 0) {
+        if (rope && i < bodies.length - 1) {
           c.strokeStyle = INK
           c.lineWidth = 3
           c.beginPath()
@@ -182,38 +277,60 @@ export function forcesScene(input: {
           c.lineTo(x + gap - 24, y)
           c.stroke()
         }
-        c.save()
-        c.translate(x, y)
-        c.rotate(tilt)
-        c.fillStyle = '#b98d48'
-        c.strokeStyle = '#6e4522'
-        c.lineWidth = 2
-        c.fillRect(-24, -19, 48, 38)
-        c.strokeRect(-24, -19, 48, 38)
-        c.restore()
+        if (body.look === 'car') drawCar(c, { x: x + CAR_LENGTH / 2, ground, skins })
+        else if (body.look === 'truck') drawTruck(c, { x: x + TRUCK_LENGTH / 2, ground, skins })
+        else if (body.look === 'person') drawPerson(c, { x, ground, stride: 0.6 })
+        else {
+          c.save()
+          c.translate(x, y)
+          c.rotate(tilt)
+          c.fillStyle = '#b98d48'
+          c.strokeStyle = '#6e4522'
+          c.lineWidth = 2
+          c.fillRect(-24, -19, 48, 38)
+          c.strokeRect(-24, -19, 48, 38)
+          c.restore()
+        }
         for (const force of body.forces) {
-          const grown = Math.min(1, Math.max(0, force.late ? t - 1 : t) * 1.4)
+          const grown = Math.min(1, Math.max(0, force.late ? t - lateFrom : t) * 1.4)
           if (grown === 0) continue
           // המשקל תמיד ישר למטה, גם במדרון. שאר הכוחות ביחס למשטח
           const turn = force.to === 'down' || force.flat ? 0 : tilt
           const [ux, uy] = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[force.to] as [number, number]
           const dx = ux * Math.cos(turn) - uy * Math.sin(turn)
           const dy = ux * Math.sin(turn) + uy * Math.cos(turn)
-          const start = ux ? 25 : force.to === 'up' ? 20 : 0
+          const start = ux ? half(body) + 1 : force.to === 'up' ? (body.look === 'person' ? 32 : 20) : 0
           const size = (22 + 34 * (force.size / largest)) * grown
           const shift = force.shift ?? 0
           const [ex, ey] = [x + shift + dx * (start + size), y + dy * (start + size)]
           const color = force.color ?? RED
           arrow(c, x + shift + dx * start, y + dy * start, ex, ey, color)
-          if (ux) label(c, written(force.text), x + dx * (start + size * 0.6), y + dy * (start + size * 0.6) - 12, color)
+          const middle = start + size * 0.6
+          // במדרון הכיתוב עומד לצד החץ, כדי לא לשבת עליו
+          if (ux && turn) label(c, written(force.text), x + dx * middle + 12 * Math.sin(turn), y + dy * middle - 12 * Math.cos(turn), color, 'left')
+          else if (ux) label(c, written(force.text), x + dx * (start + size * 0.6), y + dy * (start + size * 0.6) - 12, color)
           else label(c, written(force.text), ex + (shift < 0 ? -9 : 9), ey + (uy > 0 ? 2 : 12), color, shift < 0 ? 'right' : 'left')
         }
-        label(c, body.text, x, y + 5)
+        // שני אנשים צמודים: כל כיתוב פונה החוצה
+        const outward = body.look && move?.kind === 'apart' ? (i === 0 ? -1 : 1) : 0
+        label(c, body.text, x - outward * 8, body.look ? ground - 60 : y + 5, INK, outward < 0 ? 'right' : outward > 0 ? 'left' : 'center')
       })
     },
   }
 }
 
+/** פיר ותא של מעלית. הקומות יורדות כשהתא עולה */
+function drawElevator(c: CanvasRenderingContext2D, cx: number, ground: number, moved: number) {
+  c.fillStyle = '#c9d3da'
+  c.fillRect(cx - 104, 0, 208, ground)
+  c.fillStyle = '#8fa1ad'
+  for (let y = (moved % 58) - 58; y < ground; y += 58) c.fillRect(cx - 104, y, 208, 5)
+  c.fillStyle = '#f7fafb'
+  c.fillRect(cx - 84, 8, 168, ground - 8)
+  c.strokeStyle = INK
+  c.lineWidth = 3
+  c.strokeRect(cx - 84, 8, 168, ground - 8)
+}
 
 /** מבט מלמעלה על שני קטעים או שני כוחות בניצב. האלכסון, שהוא התשובה, מופיע רק אחרי שעונים. */
 export function planScene(input: {
@@ -247,7 +364,9 @@ export function planScene(input: {
       if (t > 2) {
         const grown = Math.min(1, t - 2)
         arrow(c, x0, y0, x0 + (x1 - x0) * grown, y0 - (y0 - y1) * grown, RED)
-        if (grown === 1) label(c, `${f(result)} ${unit}`, (x0 + x1) / 2 - 8, (y0 + y1) / 2 - 10, RED, 'right')
+        // בצד שבו אין כיתוב של אחד הניצבים
+        const side = kind === 'path' ? -1 : 1
+        if (grown === 1) label(c, `${f(result)} ${unit}`, (x0 + x1) / 2 + side * 10, (y0 + y1) / 2 + side * 10, RED, kind === 'path' ? 'right' : 'left')
       }
       c.fillStyle = INK
       c.beginPath()
@@ -300,15 +419,19 @@ export function spaceScene(input: { label: string; a: number; thrust: number; co
   }
 }
 
-/** שני ארגזים, אחד על השני. הכוח מושך את התחתון, והחיכוך ביניהם גורר את העליון */
+/** שני ארגזים, אחד על השני. הכוח מושך את התחתון, החיכוך ביניהם גורר את העליון, ושניהם מאיצים יחד */
 export function stackScene(input: { label: string; top: string; bottom: string; pull: string }): Scene {
   return {
-    duration: 1,
-    revealUntil: 1,
+    duration: 1 + MOVE_TIME,
+    revealUntil: 1 + MOVE_TIME,
     label: input.label,
     draw(c, { w, h, t }) {
       const ground = h - 46
       drawLandscape(c, w, h, ground)
+      c.save()
+      c.translate(0, ground)
+      groundMarks(c, 0, w, travelled({ a: 2 }, Math.max(0, t - 1)))
+      c.restore()
       const x = w / 2 - 20
       const grown = Math.min(1, t * 1.4)
       for (const [left, top, width, height] of [

@@ -1,4 +1,4 @@
-import { forcesScene } from '../../src/engine/scenes'
+import { forcesScene, type Motion } from '../../src/engine/scenes'
 import { clean, frictionForce, G } from '../../src/physics/dynamics'
 import { formatNumber as f } from '../../src/questions/engine'
 import { int } from '../../src/questions/random'
@@ -11,9 +11,10 @@ type Start = { mass: number; muk: number; mus: number; a: number }
 const most = (n: Box) => frictionForce(n.mus, n.mass)
 const gentle = (n: Push) => clean((most(n) * n.part) / 10)
 const hardPush = (n: Start) => clean(frictionForce(n.muk, n.mass) + n.mass * n.a)
-const scene = (mass: number, force: string) =>
+const scene = (mass: number, force: string, move?: Motion) =>
   forcesScene({
     label: 'דוחפים ארגז ימינה, והחיכוך פועל שמאלה',
+    move,
     bodies: [{ text: `${mass} kg`, forces: [{ to: 'right', size: 1, text: force }, { to: 'left', size: 1, text: 'f', color: '#0a5cbd' }] }],
   })
 const box = (rng: Parameters<typeof int>[0]): Box => ({ mass: int(rng, 10, 60, 10), mus: int(rng, 3, 7) / 10 })
@@ -95,7 +96,7 @@ export const staticFriction: Subtopic = {
         { text: 'החוק השני.', math: `a = ${f(clean(hardPush(n) - frictionForce(n.muk, n.mass)))} / ${n.mass} = ${n.a} m/s²` },
       ],
       mistakes: (n) => [{ value: clean((hardPush(n) - most(n)) / n.mass), explain: 'השתמשת במקדם הסטטי. אחרי שהגוף זז פועל החיכוך הקינטי.' }],
-      scene: (n) => scene(n.mass, `${f(hardPush(n))} N`),
+      scene: (n) => scene(n.mass, `${f(hardPush(n))} N`, { kind: 'along', a: n.a }),
     }),
   ],
 }

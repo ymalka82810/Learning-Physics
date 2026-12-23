@@ -23,6 +23,7 @@ const final = (n: Speeding) => n.v0 + n.a * n.t
 
 export const fromRest: Sections<Speeding> = {
   intro: (n) => `הרמזור התחלף לירוק. מכונית יצאה ממנוחה והגיעה למהירות ${final(n)} מטר לשנייה תוך ${n.t} שניות.`,
+  whole: 0,
   parts: [
     part<Speeding>({ weight: 1, ...ACCEL, sym: 'a', got: 'התאוצה:', ask: () => 'מה התאוצה שלה?', answer: (n) => n.a,
       hint: 'בכמה המהירות גדלה בכל שנייה?', how: 'שינוי המהירות חלקי הזמן.', math: (n) => `a = ${final(n)} / ${n.t}`,
@@ -56,6 +57,7 @@ const top = (n: TwoStage) => n.a1 * n.t1
 
 export const twoStages: Sections<TwoStage> = {
   intro: (n) => `רכבת קלה יוצאת מהתחנה ממנוחה ומאיצה ${n.t1} שניות בתאוצה של ${n.a1} מטר לשנייה בריבוע. לפני הסיבוב היא בולמת ${seconds(n.t2)}, והמהירות יורדת ב־${n.a2} מטר לשנייה בכל שנייה.`,
+  whole: 4,
   parts: [
     part<TwoStage>({ weight: 1, ...SPEED, sym: 'v₁', got: 'המהירות לפני הבלימה:', ask: () => 'מה המהירות שלה ברגע שהיא מתחילה לבלום?', answer: top,
       hint: 'כמה מהירות נוספה בכל שנייה, וכמה שניות?', how: 'תאוצה כפול זמן.', math: (n) => `v₁ = ${n.a1} · ${n.t1}` }),
@@ -126,6 +128,7 @@ const startDistance = (n: Start) => distanceWithAcceleration({ acceleration: n.a
 
 export const start: Sections<Start> = {
   intro: (n) => `מכונית יוצאת ממנוחה בתאוצה קבועה של ${n.a} מטר לשנייה בריבוע, ונוסעת כך ${n.t} שניות.`,
+  whole: 2,
   parts: [
     part<Start>({ weight: 1, ...SPEED, sym: 'v', got: 'המהירות בסוף:', ask: () => 'מה המהירות שלה בסוף הזמן הזה?', answer: (n) => n.a * n.t,
       hint: 'תאוצה כפול זמן.', how: 'תאוצה כפול זמן.', math: (n) => `v = ${n.a} · ${n.t}` }),
@@ -142,6 +145,7 @@ const stop = (n: Brake) => brakingDistance(n.v, n.a)
 
 export const brake: Sections<Brake> = {
   intro: (n) => `המשאית נוסעת במהירות ${n.v} מטר לשנייה. בבלימה המהירות יורדת ב־${n.a} מטר לשנייה בכל שנייה.`,
+  whole: 3,
   parts: [
     part<Brake>({ weight: 1, ...SECOND, sym: 't', got: 'זמן הבלימה:', ask: () => 'כמה זמן נמשכת הבלימה עד עצירה?', answer: (n) => n.v / n.a,
       hint: 'כמה פעמים צריך להוריד כדי להגיע לאפס?', how: 'מהירות חלקי הירידה בכל שנייה.', math: (n) => `t = ${n.v} / ${n.a}` }),
@@ -160,6 +164,7 @@ const time = (n: Ramp) => (n.v - n.v0) / n.a
 
 export const ramp: Sections<Ramp> = {
   intro: (n) => `מכונית נכנסת לנתיב ההאצה במהירות ${n.v0} מטר לשנייה, ומאיצה בתאוצה של ${n.a} מטר לשנייה בריבוע לאורך ${f(length(n))} מטר.`,
+  whole: 3,
   parts: [
     part<Ramp>({ weight: 3, ...SPEED, sym: 'v', got: 'מהירות ההשתלבות:', ask: () => 'באיזו מהירות היא משתלבת בתנועה?', answer: (n) => speedAfterDistance({ speed: n.v0, acceleration: n.a, distance: length(n) }),
       hint: 'הזמן לא נתון. איזו נוסחה מסתדרת בלעדיו?', how: 'v² = v₀² + 2aΔx, ואז שורש.', math: (n) => `v = √(${n.v0}² + 2 · ${n.a} · ${f(length(n))})`,

@@ -1,4 +1,4 @@
-import { forcesScene } from '../../src/engine/scenes'
+import { forcesScene, type Motion } from '../../src/engine/scenes'
 import { clean, G, horizontalHold, weight } from '../../src/physics/dynamics'
 import { formatNumber as f } from '../../src/questions/engine'
 import { int, pick } from '../../src/questions/random'
@@ -15,11 +15,12 @@ const ANGLES = [
 const along = (n: Slope) => clean(weight(n.mass) * n.sin)
 const climb = (n: Climb) => clean(along(n) + n.mass * n.a)
 const drag = (n: Drag) => clean(along(n) + n.mu * weight(n.mass) * n.cos)
-const scene = (n: Slope, force: string, flat = false) =>
+const scene = (n: Slope, force: string, more: { flat?: boolean; move?: Motion } = {}) =>
   forcesScene({
     label: `כוח נוסף על גוף במדרון של ${n.angle} מעלות`,
     angle: n.angle,
-    bodies: [{ text: '', forces: [{ to: 'down', size: 1, text: 'mg' }, { to: 'up', size: n.cos, text: 'N', color: '#0a5cbd' }, { to: 'left', size: 1, text: force, flat }] }],
+    bodies: [{ text: '', forces: [{ to: 'down', size: 1, text: 'mg' }, { to: 'up', size: n.cos, text: 'N', color: '#0a5cbd' }, { to: 'left', size: 1, text: force, flat: more.flat }] }],
+    move: more.move,
   })
 const given = (n: Slope) => `(g = ${G}, sin ${n.angle}° = ${n.sin}, cos ${n.angle}° = ${n.cos})`
 
@@ -72,7 +73,7 @@ export const slopeForces: Subtopic = {
         { text: 'החוק השני לאורך המדרון.', math: `a = ${f(clean(climb(n) - along(n)))} / ${n.mass} = ${n.a} m/s²` },
       ],
       mistakes: (n) => [{ value: clean(climb(n) / n.mass), explain: 'שכחת את הכובד, שמושך במורד.' }],
-      scene: (n) => scene(n, `${f(climb(n))} N`),
+      scene: (n) => scene(n, `${f(climb(n))} N`, { move: { kind: 'along', a: -n.a } }),
     }),
     template<Drag>({
       id: 'newton-12-drag',
@@ -88,7 +89,7 @@ export const slopeForces: Subtopic = {
         { text: 'מחברים.', math: `F = ${f(along(n))} + ${f(clean(drag(n) - along(n)))} = ${f(drag(n))} N` },
       ],
       mistakes: (n) => [{ value: clean(2 * along(n) - drag(n)), explain: 'כשהגוף עולה החיכוך פונה במורד, ולכן מחברים.' }],
-      scene: (n) => scene(n, 'F = ?'),
+      scene: (n) => scene(n, 'F = ?', { move: { kind: 'along', v: -50 } }),
     }),
     template<Slope>({
       id: 'newton-12-horizontal',
@@ -103,7 +104,7 @@ export const slopeForces: Subtopic = {
         { text: 'מבודדים את F.', math: `F = ${f(along(n))} / ${n.cos} = ${f(horizontalHold(n.mass, n.sin, n.cos))} N` },
       ],
       mistakes: (n) => [{ value: along(n), explain: 'זה הכוח הדרוש לאורך המדרון. כוח אופקי צריך להיות גדול יותר.' }],
-      scene: (n) => scene(n, 'F = ?', true),
+      scene: (n) => scene(n, 'F = ?', { flat: true }),
     }),
   ],
 }
