@@ -242,15 +242,13 @@ describe('כרטיס בכיתה', () => {
     await assertFails(deleteDoc(at('omer', 'classes/a/players/dana')))
     await assertSucceeds(deleteDoc(at('dana', 'classes/a/players/dana')))
   })
-  it('מנהל ראשי מופיע בלוח בלי להצטרף, ורק בכיתה שקיימת', async () => {
-    await env.withSecurityRulesDisabled(async (c) => {
-      await setDoc(doc(c.firestore(), 'classes/a'), { name: 'א' })
-      await setDoc(doc(c.firestore(), `users/${OWNER_UID}`), { name: 'owner', classId: null })
-      await setDoc(doc(c.firestore(), 'users/teacher'), { name: 'teacher', classId: null })
-    })
-    await assertSucceeds(setDoc(at(OWNER_UID, `classes/a/players/${OWNER_UID}`), card('owner')))
-    await assertFails(setDoc(at(OWNER_UID, `classes/missing/players/${OWNER_UID}`), card('owner')))
+  it('מי שמלמד בכיתה לא מופיע בדירוג שלה', async () => {
     await assertFails(setDoc(at('teacher', 'classes/a/players/teacher'), card('teacher')))
+    await assertFails(setDoc(at(OWNER_UID, `classes/a/players/${OWNER_UID}`), card('owner')))
+  })
+  it('המנהל הראשי מוחק כרטיס של מורה שנשמר קודם', async () => {
+    await assertFails(deleteDoc(at('teacher', 'classes/a/players/dana')))
+    await assertSucceeds(deleteDoc(at(OWNER_UID, 'classes/a/players/dana')))
   })
   it('בכרטיס מותרת רק התמונה של החשבון עצמו', async () => {
     const photo = 'https://example.com/dana.png'
