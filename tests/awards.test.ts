@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chapters } from '../content/story'
 import { skills } from '../content/understanding/skills'
-import { CARDS, dayBefore, frameOf, hasCard, streakOf, titleOf, trophies } from '../src/game/awards'
+import { CARDS, dayBefore, earnedAwards, frameOf, hasCard, newAwards, streakOf, titleOf, trophies } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
 import type { Mission } from '../src/story/mission'
 import { EXTRA_KEY } from '../src/understanding/logic'
@@ -27,6 +27,19 @@ describe('גביעי פרקים', () => {
     expect(trophies(apples(first!.missions, 1))[0]).toBe('done')
     expect(trophies(apples(first!.missions, 3))[0]).toBe('gold')
     expect(trophies(apples(first!.missions.slice(1), 3))[0]).toBeNull()
+  })
+})
+
+describe('טקס קבלה', () => {
+  it('רק על מה שעוד לא נראה', () => {
+    const earned = earnedAwards(apples(chapters[0]!.missions, 1))
+    expect(earned).toEqual(['trophy:0:done'])
+    expect(newAwards([], earned)).toEqual(['trophy:0:done'])
+    expect(newAwards(earned, earned)).toEqual([])
+    expect(newAwards(earned, earnedAwards(apples(chapters[0]!.missions, 3)))).toEqual(['trophy:0:gold'])
+  })
+  it('ישר לזהב נותן טקס אחד', () => {
+    expect(newAwards([], earnedAwards(apples(chapters[0]!.missions, 3)))).toEqual(['trophy:0:gold'])
   })
 })
 

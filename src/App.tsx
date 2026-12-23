@@ -17,6 +17,7 @@ import { HomePage } from './home/HomePage'
 import { GuestInfoPage, infoRoute } from './info/InfoPage'
 import { isInfo } from './info/pages'
 import { MePage } from './me/MePage'
+import { NewAward } from './me/NewAward'
 import { isUnread, useNews } from './messages/news'
 import { OldNewsPage } from './messages/OldNewsPage'
 import { SiteChat } from './messages/SiteChat'
@@ -249,6 +250,8 @@ function SignedIn() {
         </TasksContext>
         {hasNote && <NerdyNote key={route.join('/')} />}
       </main>
+      {/* למורה אין גביעים וקלפים, כי הוא לא משחק */}
+      {!session.role && <NewAward />}
       {!needsClass && <NavBar tabs={tabs} active={active} />}
     </div>
   )
