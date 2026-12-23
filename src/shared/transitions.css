@@ -4,16 +4,18 @@ nav { view-transition-name: nav; }
 
 /* שני המסכים זזים יחד, צמודים זה לזה. מתחילים לאט, כדי שהעין תספיק לראות את היציאה */
 ::view-transition-old(root),
-::view-transition-new(root) { animation: 0.42s cubic-bezier(0.45, 0, 0.2, 1) both; mix-blend-mode: normal; }
+::view-transition-new(root) {
+  /* כל תכונה לבד. קיצור animation בלי שם הופך בבנייה ל־none, ואז אין החלקה באתר עצמו. tests/transitions.test.ts שומר על זה */
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
 ::view-transition-old(root) { --to: 100%; animation-name: slide-out; }
 ::view-transition-new(root) { --from: -100%; animation-name: slide-in; }
 :root[data-nav='back']::view-transition-old(root) { --to: -100%; }
 :root[data-nav='back']::view-transition-new(root) { --from: 100%; }
 
-/* בין כפתורי הסרגל: המסך החדש מופיע מעל הישן */
-:root[data-nav='fade']::view-transition-old(root) { animation: none; }
-:root[data-nav='fade']::view-transition-new(root) { animation: fade-in 0.2s ease-out both; }
-@keyframes fade-in { from { opacity: 0; } }
 /* הסרגל מצויר חי גם בזמן המעבר, כדי שהסימון ימשיך לרוץ */
 ::view-transition-old(nav) { display: none; }
 ::view-transition-new(nav) { animation: none; }
