@@ -114,6 +114,33 @@ service cloud.firestore {
         allow delete: if isMe(uid);
       }
 
+      // מטלות שהמורה נותן. לא משתנות אחרי השליחה, כדי שכולם יענו על אותן שאלות
+      match /tasks/{taskId} {
+        allow read: if isAdminOf(classId) || (signedIn() && myClass() == classId);
+        allow create: if isAdminOf(classId)
+          && request.resource.data.keys().hasOnly(['title', 'items', 'due', 'createdAt'])
+          && shortText(request.resource.data.title, 80)
+          && request.resource.data.items is list
+          && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 30
+          && (request.resource.data.due == null || (request.resource.data.due is timestamp && request.resource.data.due > request.time))
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isAdminOf(classId);
+      }
+      // התשובות של תלמיד בכל המטלות. רק הוא והמורה רואים אותן
+      match /taskResults/{uid} {
+        function before() { return resource == null ? {} : resource.data.tasks; }
+        function dueOf(taskId) { return get(/databases/$(database)/documents/classes/$(classId)/tasks/$(taskId)).data.due; }
+        allow read: if isMe(uid) || isAdminOf(classId);
+        // כל שמירה משנה מטלה אחת, זו שכתובה ב־last, ורק עד שהזמן שלה נגמר. שתי דקות נוספות לשעון שלא מדויק
+        allow create, update: if isMe(uid) && myClass() == classId
+          && request.resource.data.keys().hasOnly(['tasks', 'last'])
+          && shortText(request.resource.data.last, 80)
+          && request.resource.data.tasks is map && request.resource.data.tasks.size() <= 1000
+          && request.resource.data.tasks.diff(before()).affectedKeys().hasOnly([request.resource.data.last])
+          && (dueOf(request.resource.data.last) == null || request.time < dueOf(request.resource.data.last) + duration.value(2, 'm'));
+        allow delete: if isMe(uid);
+      }
+
       // הצ'אט של כל הכיתה
       function inClass() { return isAdminOf(classId) || (signedIn() && myClass() == classId); }
       match /chat/{messageId} {
