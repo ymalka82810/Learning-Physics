@@ -1,6 +1,6 @@
 import { drawLandscape, INK, label, ruler, type Scene } from '../../src/engine/scene'
 import { graphScene, moveScene } from '../../src/engine/scenes'
-import { CAR_LENGTH, drawCar, drawTruck } from '../../src/engine/vehicles'
+import { CAR_LENGTH, drawBus, drawCar, drawTruck } from '../../src/engine/vehicles'
 import {
   areaUnder,
   averageSpeed,
@@ -26,8 +26,8 @@ const SECOND = { unit: 'שניות', sign: 's' }
 const ACCEL = { unit: 'מטר לשנייה בריבוע', sign: 'm/s²' }
 const nice = (value: number) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-6
 
-/** שני כלי רכב שיוצאים מאותו קו ונוסעים ימינה: מכונית ומשאית, או שתי מכוניות שמסומנות א ו־ב */
-export function sideBySide(o: { label: string; duration: number; meters: number; first: (t: number) => number; second: (t: number) => number; twoCars?: boolean }): Scene {
+/** שני כלי רכב שיוצאים מאותו קו ונוסעים ימינה: מכונית ומשאית (או אוטובוס), או שתי מכוניות שמסומנות א ו־ב */
+export function sideBySide(o: { label: string; duration: number; meters: number; first: (t: number) => number; second: (t: number) => number; twoCars?: boolean; bus?: boolean }): Scene {
   return {
     duration: o.duration,
     revealUntil: o.duration * 0.35,
@@ -40,7 +40,7 @@ export function sideBySide(o: { label: string; duration: number; meters: number;
       c.fillStyle = INK
       c.fillRect(0, ground - 52, w, 2)
       drawCar(c, { x: margin + o.first(t) * scale, ground: ground - 52, skins })
-      ;(o.twoCars ? drawCar : drawTruck)(c, { x: margin + o.second(t) * scale, ground, skins })
+      ;(o.twoCars ? drawCar : o.bus ? drawBus : drawTruck)(c, { x: margin + o.second(t) * scale, ground, skins })
       if (o.twoCars) {
         label(c, 'א', 12, ground - 64, INK)
         label(c, 'ב', 12, ground - 12, INK)
@@ -231,6 +231,7 @@ const chase = extraQuestion<Chase>({
   scene: (n) =>
     sideBySide({
       label: 'מכונית יוצאת ממנוחה אחרי אוטובוס שחולף על פניה',
+      bus: true,
       duration: catchTime(n),
       meters: busSpeed(n) * catchTime(n),
       first: (t) => distanceWithAcceleration({ acceleration: n.a, time: t }),
