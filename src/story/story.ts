@@ -1,5 +1,6 @@
 import { mapNumbers } from '../../content/map-numbers'
 import { practiceEvents } from '../../content/practice-events'
+import { extras } from '../../content/extra'
 import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, groupDigits } from '../questions/engine'
@@ -131,12 +132,16 @@ export const triesOf = (progress: Progress, { subtopicId, templateId }: Mission)
 /** התבנית של השלב. עם MAP_SEED אלה המספרים הקבועים שלו, ועם כל זרע אחר הם מוגרלים. בשלבים עם עלילה מלאה השאלה מנוסחת בתוך הסיפור. */
 export function missionTemplate(mission: Mission, seed = MAP_SEED): Template {
   const source = findSubtopic(mission.subtopicId)!.subtopic.templates.find((t) => t.id === mission.templateId)!
-  return { ...source, numbers: seed === MAP_SEED ? () => mapNumbers[mission.templateId]! : source.numbers, text: mission.text ?? source.text }
+  return { ...source, numbers: seed === MAP_SEED && mapNumbers[mission.templateId] ? () => mapNumbers[mission.templateId]! : source.numbers, text: mission.text ?? source.text }
 }
+
+/** האם יש לתבנית שאלה עם סעיפים: שלב במפה, או שאלה של התרגול בלבד */
+export const hasSections = (templateId: string) =>
+  missions.some((m) => m.templateId === templateId && m.sections) || extras.some((e) => e.mission.templateId === templateId)
 
 /** אותה שאלה כמו בשלב, עם אותם סעיפים ואותו ציור, בלי העלילה. לתרגול */
 export function practiceMission(templateId: string): Mission {
-  const mission = missions.find((m) => m.templateId === templateId)!
+  const mission = missions.find((m) => m.templateId === templateId) ?? extras.find((e) => e.mission.templateId === templateId)!.mission
   const event = practiceEvents[templateId]
   if (!event) return mission
   const parts = mission.sections!.parts.map((part) => {

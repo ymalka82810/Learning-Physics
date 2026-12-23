@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chapters } from '../content/story'
+import { extras } from '../content/extra'
 import { mapNumbers } from '../content/map-numbers'
 import { topics } from '../content/topics'
 import { addResult, countTry } from '../src/practice/mastery'
@@ -8,7 +9,8 @@ import { createRng } from '../src/questions/random'
 import { MAP_SEED, stageSeed, applesNeeded, chapterGate, cloudedChapter, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, findings, practiceMission, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
-const templates = subtopics.flatMap((s) => s.templates.map((t) => t.id))
+// שאלות התרגול בלבד אינן במפה
+const templates = subtopics.flatMap((s) => s.templates.map((t) => t.id)).filter((id) => !extras.some((e) => e.template.id === id))
 const sectionsShown = (m: (typeof missions)[0], numbers: Record<string, number>) =>
   m.sections!.parts.map((_, i) => findings(m, numbers, i).map((f) => f.at))
 const numbersIn = (text: string) => [...new Set(text.match(/\d+(\.\d+)?/g) ?? [])].sort()

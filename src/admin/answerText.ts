@@ -1,7 +1,7 @@
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, showAnswer } from '../questions/engine'
 import type { Question } from '../questions/types'
-import { missions, practiceMission, sectionQuestion, sectionsIntro } from '../story/story'
+import { hasSections, practiceMission, sectionQuestion, sectionsIntro } from '../story/story'
 import type { SavedAnswer } from './data'
 
 export interface AnswerLine {
@@ -27,7 +27,7 @@ const say = (value: number | null | undefined, unit: string) => (value === null 
  */
 export function answerDetails(a: SavedAnswer): AnswerDetails {
   const source = findSubtopic(a.subtopicId)?.subtopic.templates.find((t) => t.id === a.templateId)
-  const mission = missions.some((m) => m.templateId === a.templateId && m.sections) ? practiceMission(a.templateId) : null
+  const mission = hasSections(a.templateId) ? practiceMission(a.templateId) : null
   const sections = (): Question[] => (mission ? mission.sections!.parts.map((_, i) => sectionQuestion(mission, i, a.seed)) : [])
   let parts: Question[] = []
   try {

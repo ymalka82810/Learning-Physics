@@ -1,4 +1,5 @@
 import type { Chapter, Mission } from '../src/story/mission'
+import { extras } from './extra'
 import { fallStages } from './fall/stages'
 import { fallMissions } from './fall/story'
 import { newtonStages } from './newton/stages'
@@ -12,10 +13,13 @@ import { levelled } from './story-levels'
 
 const sideStages = [...unitStages, ...velocityStages, ...fallStages, ...newtonStages]
 
+/** שאלות שיש רק בתרגול, בלי שלב במפה */
+const practiceOnly = new Set(extras.map((e) => e.template.id))
+
 /** לכל תת נושא כמה שלבים, לפי סדר התבניות שלו: מהקלה לקשה. המשימה הגדולה נמצאת ביניהם. */
 function stages(big: Mission[]): Mission[] {
   return big.flatMap((mission) =>
-    findSubtopic(mission.subtopicId)!.subtopic.templates.map(
+    findSubtopic(mission.subtopicId)!.subtopic.templates.filter((t) => !practiceOnly.has(t.id)).map(
       (t) => levelled([mission, ...sideStages].find((s) => s.templateId === t.id)!),
     ),
   )

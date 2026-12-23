@@ -1,7 +1,7 @@
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, isClose } from '../questions/engine'
 import type { Question } from '../questions/types'
-import { findings, missions, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro } from '../story/story'
+import { findings, hasSections, missions, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro } from '../story/story'
 import { questionOf, type Task, type Work } from '../tasks/tasks'
 import type { AnswerDoc } from './history'
 
@@ -39,7 +39,7 @@ export function rebuild(subtopicId: string, templateId: string, seed: number, pa
   const source = findSubtopic(subtopicId)?.subtopic.templates.find((t) => t.id === templateId)
   if (!source) return null
   if (part === null) return buildQuestion(numbers ? { ...source, numbers: () => numbers } : source, seed)
-  const mission = missions.some((m) => m.templateId === templateId) ? practiceMission(templateId) : null
+  const mission = hasSections(templateId) ? practiceMission(templateId) : null
   if (!mission?.sections?.parts[part]) return null
   return sectionQuestion(mission, part, seed)
 }
