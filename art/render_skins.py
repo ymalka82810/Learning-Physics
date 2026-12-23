@@ -20,14 +20,14 @@ WIDTH = 480
 RED, BLUE = "#c4321a", "#0a5cbd"
 
 
-# הרמות מעל הראשונה: צבע ראשי, צבע לעיטורים, ברק וחספוס. הסדר כמו TIER_NAMES ב־content/items.ts
+# הרמות מעל הראשונה, כל אחת עשויה מחומר אחר: צבע ראשי, צבע לעיטורים וסוג. הסדר כמו TIER_NAMES ב־content/items.ts
 LEVELS = {
-    2: ("#a9622f", "#dc9a62", 0.8, 0.32),  # ארד
-    3: ("#aab3bd", "#eef2f6", 0.85, 0.25),  # כסף
-    4: ("#e3a81c", "#ffe27a", 0.8, 0.22),  # זהב
-    5: ("#0f9d58", "#72e3a6", 0.65, 0.15),  # אמרלד
-    6: ("#e6e1d6", "#a9b6d4", 0.6, 0.12),  # פלטינה
-    7: ("#38c6f4", "#d4f7ff", 0.55, 0.05),  # יהלום
+    2: ("#b06a35", "#e3a372", "bronze"),
+    3: ("#d9dde1", "#f6f8fa", "silver"),
+    4: ("#f5b833", "#ffdc75", "gold"),
+    5: ("#04934c", "#2fd588", "emerald"),
+    6: ("#c2bbae", "#e9e4da", "platinum"),
+    7: ("#cfeeff", "#ffffff", "diamond"),
 }
 # הרמה שמציירים עכשיו
 TIER = 1
@@ -35,20 +35,113 @@ TIER = 1
 KEEP = None
 
 
+def linear_rgb(color):
+    srgb = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
+
+
+def substance(color, kind):
+    """מתכת מלוטשת או אבן חן עם פאות."""
+    key = f"{color}-{kind}"
+    if key in bpy.data.materials:
+        return bpy.data.materials[key]
+    mat = bpy.data.materials.new(key)
+    mat.use_nodes = True
+    tree = mat.node_tree
+    shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+
+    def node(type, **settings):
+        made = tree.nodes.new(type)
+        for name, value in settings.items():
+            setattr(made, name, value)
+        return made
+
+    def math3(operation, a, b=None):
+        made = node("ShaderNodeVectorMath", operation=operation)
+        for socket, value in zip(made.inputs, (a, b)):
+            if value is None:
+                continue
+            if isinstance(value, tuple):
+                socket.default_value = value
+            else:
+                tree.links.new(value, socket)
+        return made.outputs[0]
+
+    geometry = node("ShaderNodeNewGeometry")
+    position, normal = geometry.outputs["Position"], geometry.outputs["Normal"]
+    # מטים את הנורמל לפי המקום, כדי שגם משטח שטוח ישקף רצועות אור ולא צבע אחיד
+    tilt = math3("MULTIPLY", math3("SUBTRACT", position, (0, 0, 1.3)), (0.2, 0, 0.28))
+    normal = math3("ADD", normal, tilt)
+    base = (*linear_rgb(color), 1)
+    shader.inputs["Base Color"].default_value = base
+    shader.inputs["Metallic"].default_value = 1
+    shader.inputs["Roughness"].default_value = {"bronze": 0.24, "silver": 0.05, "gold": 0.1, "platinum": 0.2}.get(kind, 0.03)
+
+    def noise(scale, stretch=(1, 1, 1)):
+        made = node("ShaderNodeTexNoise")
+        made.inputs["Scale"].default_value = scale
+        made.inputs["Detail"].default_value = 3
+        tree.links.new(math3("MULTIPLY", position, stretch), made.inputs["Vector"])
+        return made
+
+    def shade(factor, stops):
+        ramp = node("ShaderNodeValToRGB")
+        elements = ramp.color_ramp.elements
+        while len(elements) < len(stops):
+            elements.new(0.5)
+        for element, (at, value) in zip(elements, stops):
+            element.position, element.color = at, value
+        tree.links.new(factor, ramp.inputs[0])
+        return ramp.outputs[0]
+
+    def times(rgb, k):
+        return (*[min(1, c * k) for c in rgb[:3]], 1)
+
+    if kind == "bronze":  # ארד ישן: כתמים כהים וקצת ירוקת
+        stops = [(0.34, (0.06, 0.16, 0.11, 1)), (0.46, times(base, 0.55)), (0.62, base)]
+        tree.links.new(shade(noise(2.2).outputs["Fac"], stops), shader.inputs["Base Color"])
+    if kind == "platinum":  # מוברש: פסים אופקיים דקים
+        streaks = noise(1.0, (0.6, 14, 14)).outputs["Fac"]
+        tree.links.new(shade(streaks, [(0.35, times(base, 0.6)), (0.65, times(base, 1.15))]), shader.inputs["Base Color"])
+    if kind in ("emerald", "diamond"):
+        cells = node("ShaderNodeTexVoronoi")
+        cells.inputs["Scale"].default_value = 3.6
+        tree.links.new(position, cells.inputs["Vector"])
+        random = cells.outputs["Color"]
+        # לכל פאה כיוון משלה
+        normal = math3("ADD", normal, math3("MULTIPLY", math3("SUBTRACT", random, (0.5, 0.5, 0.5)), (1.3, 0.5, 1.3)))
+        split = node("ShaderNodeSeparateColor")
+        tree.links.new(random, split.inputs[0])
+        if kind == "emerald":
+            stops = [(0.1, times(base, 0.12)), (0.45, times(base, 0.6)), (0.75, base), (0.95, (0.45, 1, 0.65, 1))]
+        else:
+            stops = [(0.1, (0.18, 0.32, 0.5, 1)), (0.35, times(base, 0.8)), (0.6, (1, 1, 1, 1)), (0.75, (0.85, 0.65, 1, 1)), (0.9, (0.6, 1, 0.95, 1))]
+        tone = shade(split.outputs[0], stops)
+        tree.links.new(tone, shader.inputs["Base Color"])
+        # אור מתוך האבן
+        tree.links.new(tone, shader.inputs["Emission Color"])
+        glow = shade(split.outputs[1], [(0.55, (0, 0, 0, 1)), (0.95, (1, 1, 1, 1))])
+        strength = node("ShaderNodeMath", operation="MULTIPLY")
+        tree.links.new(glow, strength.inputs[0])
+        strength.inputs[1].default_value = 0.7 if kind == "diamond" else 0.45
+        tree.links.new(strength.outputs[0], shader.inputs["Emission Strength"])
+    tree.links.new(math3("NORMALIZE", normal), shader.inputs["Normal"])
+    return mat
+
+
 def material(color, metal=0.0, rough=0.4):
     # צבעים כהים (גלגלים, מסגרות) וזכוכית נשארים, כדי שהצורה תישאר ברורה
     if TIER > 1 and color not in (KEEP, "#1d2a35", "#eaf7fb", "#bfe3f3"):
-        main, trim, metal, rough = LEVELS[TIER]
-        color = trim if color in ("#e0a92e", "#9aa7b2", "#f4f6f7", "#fff3c0") else main
-    elif TIER > 1 and color == "#1d2a35" and KEEP:
-        color, _, metal, rough = LEVELS[TIER]
+        main, trim, kind = LEVELS[TIER]
+        return substance(trim if color in ("#e0a92e", "#9aa7b2", "#f4f6f7", "#fff3c0") else main, kind)
+    if TIER > 1 and color == "#1d2a35" and KEEP:
+        return substance(LEVELS[TIER][0], LEVELS[TIER][2])
     key = f"{color}-{metal}-{rough}"
     if key in bpy.data.materials:
         return bpy.data.materials[key]
     mat = bpy.data.materials.new(key)
     mat.use_nodes = True
-    srgb = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
+    linear = linear_rgb(color)
     shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     shader.inputs["Base Color"].default_value = (*linear, 1)
     shader.inputs["Metallic"].default_value = metal
@@ -109,7 +202,7 @@ def steam_train(color):
     cylinder((1.5, 0, 2.05), 0.17, 0.7, DARK, top=0.3)
     cylinder((1.5, 0, 2.42), 0.33, 0.1, GOLD)
     sphere((0.4, 0, 1.8), 0.27, GOLD)
-    box((-1.45, 0, 1.55), (1.15, 1.15, 1.75), paint)
+    box((-1.45, 0, 1.55), (1.15, 1.15, 1.75), GOLD if TIER > 1 else paint)
     box((-1.45, -0.56, 1.85), (0.66, 0.08, 0.6), ("#eaf7fb", 0, 0.15))
     box((-1.45, 0, 2.5), (1.45, 1.4, 0.14), DARK)
     cylinder((2.1, 0, 1.75), 0.13, 0.25, ("#fff3c0", 0, 0.2), "x")
@@ -283,6 +376,8 @@ def setup():
     scene.world.use_nodes = True
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.93, 1, 1)
     scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.8
+    if TIER > 1:
+        studio(scene.world)
     bpy.ops.object.light_add(type="SUN", rotation=(math.radians(48), 0, math.radians(18)))
     bpy.context.object.data.energy = 2.6
     bpy.context.object.data.angle = 0.2
@@ -294,6 +389,29 @@ def setup():
     camera.data.type = "ORTHO"
     camera.data.ortho_scale = 5.2
     scene.camera = camera
+
+
+def studio(world):
+    tree = world.node_tree
+    coords = tree.nodes.new("ShaderNodeTexCoord")
+    along = tree.nodes.new("ShaderNodeVectorMath")
+    along.operation = "DOT_PRODUCT"
+    along.inputs[1].default_value = (0.55, 0, 0.83)
+    tree.links.new(coords.outputs["Generated"], along.inputs[0])
+    shifted = tree.nodes.new("ShaderNodeMapRange")
+    shifted.inputs["From Min"].default_value, shifted.inputs["From Max"].default_value = -1, 1
+    tree.links.new(along.outputs["Value"], shifted.inputs["Value"])
+    ramp = tree.nodes.new("ShaderNodeValToRGB")
+    # מיקום ובהירות של כל רצועה
+    stops = [(0, 0.08), (0.24, 0.12), (0.34, 1.6), (0.42, 0.25), (0.52, 0.55), (0.62, 0.9), (0.69, 2.2), (0.76, 0.4), (0.9, 1.0), (1, 0.6)]
+    elements = ramp.color_ramp.elements
+    while len(elements) < len(stops):
+        elements.new(0.5)
+    for element, (at, v) in zip(elements, stops):
+        element.position, element.color = at, (v, v, v * 1.04, 1)
+    tree.links.new(shifted.outputs[0], ramp.inputs[0])
+    tree.links.new(ramp.outputs[0], tree.nodes["Background"].inputs[0])
+    tree.nodes["Background"].inputs[1].default_value = 1.0
 
 
 def save_cropped(png, target):
