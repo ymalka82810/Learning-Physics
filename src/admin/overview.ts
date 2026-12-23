@@ -54,12 +54,12 @@ export interface Stuck {
   reasons: string[]
 }
 
-/** מי כדאי לגשת אליו, ולמה. מי שיש לו יותר סיבות קודם */
-export function stuckStudents(students: Learner[], now: number): Stuck[] {
+/** מי כדאי לגשת אליו, ולמה. מי שיש לו יותר סיבות קודם. story: האם הסיפור מוצג לכיתה */
+export function stuckStudents(students: Learner[], now: number, story = true): Stuck[] {
   return students
     .flatMap(({ uid, name, progress, lastActive }) => {
       const reasons: string[] = []
-      for (const mission of missions) {
+      for (const mission of story ? missions : []) {
         const tries = progress[mission.subtopicId]?.tries?.[mission.templateId] ?? 0
         if (tries >= STUCK_TRIES && starsOf(progress, mission) === 0) reasons.push(`תקוע בשלב ״${mission.title}״: ${tries} ניסיונות בלי הצלחה`)
       }

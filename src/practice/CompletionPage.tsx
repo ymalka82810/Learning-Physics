@@ -2,7 +2,7 @@ import { topics } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
 import { PageHead } from '../shared/PageHead'
-import { canPractice, dayOf } from '../study/plan'
+import { dayOf, isStudied } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { mistakes } from './mastery'
 import { weakSubtopics } from './weak'
@@ -11,7 +11,7 @@ export function CompletionPage() {
   const { progress } = useSession().profile
   const plan = useStudyPlan()
   if (plan === undefined) return <Loading />
-  const weak = weakSubtopics(progress, (id) => canPractice(plan, id, dayOf(), progress))
+  const weak = weakSubtopics(progress, (id) => isStudied(plan, id, dayOf()))
   return (
     <>
       <PageHead to="practice" place="תרגול" title="השלמות" />

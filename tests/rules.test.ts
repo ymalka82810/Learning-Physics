@@ -437,6 +437,13 @@ describe('ציר לימוד', () => {
     await assertFails(updateDoc(at('teacher'), { plan, name: 'שם אחר' }))
     await assertFails(updateDoc(at('teacher'), { plan: { on: 'yes', opens: {} } }))
     await assertFails(updateDoc(at('head'), { plan: { ...plan, extra: 1 } }))
+    await assertFails(updateDoc(at('teacher'), { 'plan.story': 'no' }))
+  })
+  it('סיפור וחזרה יומית נשמרים גם בכיתה שאין לה ציר', async () => {
+    await assertSucceeds(updateDoc(at('teacher'), { 'plan.story': false }))
+    await assertSucceeds(updateDoc(at('teacher'), { 'plan.daily': false }))
+    await assertFails(updateDoc(at('dana'), { 'plan.story': true }))
+    await assertFails(updateDoc(at('teacher', 'b'), { 'plan.story': false }))
   })
   it('כל אחד שומר את החזרה היומית שלו בלבד', async () => {
     const daily = { day: '2026-12-23', questions: [], results: [2] }

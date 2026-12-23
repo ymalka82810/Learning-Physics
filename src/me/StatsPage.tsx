@@ -1,6 +1,8 @@
 import { useSession } from '../account/session'
 import { STAT_KEYS, type MyCard, type StatKey } from '../game/card'
 import { gameState } from '../game/rules'
+import { storyShown } from '../study/plan'
+import { useStudyPlan } from '../study/useStudyPlan'
 
 const STAT_NAMES: Record<StatKey, string> = {
   record: 'הצלחות וכישלונות',
@@ -11,6 +13,8 @@ const STAT_NAMES: Record<StatKey, string> = {
 
 export function StatsPage({ card }: { card: MyCard }) {
   const { profile } = useSession()
+  const plan = useStudyPlan()
+  const story = plan !== undefined && storyShown(plan)
   const game = gameState(profile.progress)
   const values: Record<StatKey, string> = {
     record: `הצלחות: ${game.wins}, כישלונות: ${game.losses}`,
@@ -21,7 +25,7 @@ export function StatsPage({ card }: { card: MyCard }) {
   return (
     <>
       <p className="muted">
-        הצלחה היא שלב שעברתם בסיפור, או שאלה בתרגול שפתרתם לפחות חצי ממנה.
+        הצלחה היא {story && 'שלב שעברתם בסיפור, או '}שאלה בתרגול שפתרתם לפחות חצי ממנה.
         {profile.classId && ' הכיתה רואה תמיד את השם והנקודות, וכאן בוחרים מה עוד להראות. מנהל הכיתה רואה תמיד את כל התשובות, מתי תרגלתם וכמה זמן.'}
       </p>
       {card.error && <p className="feedback wrong">{card.error}</p>}

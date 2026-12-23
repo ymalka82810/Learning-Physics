@@ -14,7 +14,7 @@ import { Confirm } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { useInExercise } from '../study/activity'
-import { canPractice, dayOf } from '../study/plan'
+import { dayOf, isStudied } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { byTopic, clock, COUNTS, drawExam, examQuestion, examTopics, grade, loadExam, MINUTES, storeExam, timeLeftMs, type Exam } from './exam'
 import { addResult } from './mastery'
@@ -51,13 +51,12 @@ export function ExamPage() {
 }
 
 function Setup({ onStart }: { onStart: (exam: Exam) => void }) {
-  const { profile } = useSession()
   const plan = useStudyPlan()
   const [chosen, setChosen] = useState<string[]>([])
   const [count, setCount] = useState('8')
   const [minutes, setMinutes] = useState('20')
   if (plan === undefined) return <Loading />
-  const chapters = examTopics((id) => canPractice(plan, id, dayOf(), profile.progress))
+  const chapters = examTopics((id) => isStudied(plan, id, dayOf()))
   const set = (ids: string[], on: boolean) => setChosen((old) => [...old.filter((id) => !ids.includes(id)), ...(on ? ids : [])])
   if (chapters.length === 0) return <p>עוד לא נפתחו נושאים בכיתה.</p>
   return (

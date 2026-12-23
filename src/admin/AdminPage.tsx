@@ -1,26 +1,23 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useWaiting } from '../account/requests'
 import { Loading } from '../nerdy/Loading'
-import { Picker } from '../play/Picker'
 import { go } from '../shared/router'
 import { Tabs } from '../shared/Tabs'
 import type { Role } from '../shared/types'
 import './admin.css'
 import { ClassSettings } from './ClassSettings'
-import { createClass, loadClasses, type ClassInfo } from './data'
+import { createClass, loadClasses } from './data'
 import { JoinRequests } from './JoinRequests'
 import { OverviewTab } from './OverviewTab'
 import { StudentPage } from './StudentPage'
 import { StudentsTab } from './StudentsTab'
-import { StudyPlanTab } from './StudyPlanTab'
 import { useLoaded } from './useLoaded'
-import { BackButton, PageHead } from '../shared/PageHead'
-
-/** כמה צבעים יש לכיתות ב־admin.css */
-const COLORS = 6
+import { PageHead } from '../shared/PageHead'
+import { ClassBar, COLORS } from '../teacher/ClassBar'
+import { rememberClass } from '../teacher/lastClass'
 
 /**
- * אזור הניהול. הכיתה היא חלק מהכתובת: admin/<כיתה>/<עמוד>, ולכן כל מסך שייך לכיתה אחת בלבד.
+ * התלמידים והגדרות הכיתה. הכיתה היא חלק מהכתובת: admin/<כיתה>/<עמוד>, ולכן כל מסך שייך לכיתה אחת בלבד.
  * מי שמנהל כיתה אחת נכנס ישר אליה, ומי שמנהל כמה בוחר קודם כיתה.
  */
 export function AdminPage({ role, path }: { role: Role; path: string[] }) {
@@ -30,14 +27,17 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   // אחרי אישור רשימת התלמידים נטענת מחדש
   const [approved, setApproved] = useState(0)
   const count = (classId: string) => waiting.filter((r) => r.classId === classId).length
+  const info = classes?.find((c) => c.id === wanted) ?? (!wanted && classes?.length === 1 ? classes[0] : undefined)
+  useEffect(() => {
+    if (info) rememberClass(info.id)
+  }, [info?.id])
   if (error && !classes) return <p className="feedback wrong">{error}</p>
   if (!classes) return <Loading />
   const head = role.role === 'head'
-  const info = classes.find((c) => c.id === wanted) ?? (!wanted && classes.length === 1 ? classes[0] : undefined)
   if (!info)
     return (
       <>
-        <PageHead to="me" place="האזור שלי" title={classes.length > 1 ? 'איזו כיתה לנהל?' : 'ניהול'} />
+        <PageHead to="class" place="הכיתה" title={classes.length > 1 ? 'איזו כיתה?' : 'תלמידים'} />
         {error && <p className="feedback wrong">{error}</p>}
         {classes.map((c, i) => (
           <a key={c.id} className="class-card" data-color={i % COLORS} href={`#/admin/${c.id}`}>
@@ -54,13 +54,17 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   const tabs = [
     ['students', count(info.id) > 0 ? `תלמידים (${count(info.id)})` : 'תלמידים'],
     ['overview', 'תמונת מצב'],
-    ['plan', 'ציר לימוד'],
     ...(head ? [['settings', 'הגדרות הכיתה']] : []),
   ] as [string, string][]
   return (
     <>
       {/* במסך של תלמיד חוזרים לרשימת התלמידים, ולא לכיתות */}
-      <ClassBar classes={classes} info={info} tab={tab === 'student' ? 'students' : tab} back={tab !== 'student' && (head || classes.length > 1)} />
+      <ClassBar
+        classes={classes}
+        info={info}
+        back={tab === 'student' ? undefined : head || classes.length > 1 ? { to: 'admin/classes', place: 'כל הכיתות' } : { to: 'class', place: 'הכיתה' }}
+        onPick={(id) => go(`admin/${id}/${tab === 'student' ? 'students' : tab}`)}
+      />
       <Tabs
         label={`ניהול ${info.name}`}
         tabs={tabs.map(([id, name]) => ({ path: `admin/${info.id}/${id}`, name, current: tab === id || (tab === 'student' && id === 'students') }))}
@@ -70,8 +74,6 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
         <StudentPage key={item} info={info} uid={item} />
       ) : tab === 'overview' ? (
         <OverviewTab key={info.id} info={info} />
-      ) : tab === 'plan' ? (
-        <StudyPlanTab key={info.id} info={info} />
       ) : tab === 'settings' && head ? (
         <ClassSettings key={info.id} info={info} onReplace={(action) => run(action)} />
       ) : (
@@ -81,27 +83,6 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
         </>
       )}
     </>
-  )
-}
-
-/** תמיד בראש המסך, גם בגלילה: באיזו כיתה נמצאים, בצבע שלה, ומעבר לכיתה אחרת. */
-function ClassBar({ classes, info, tab, back }: { classes: ClassInfo[]; info: ClassInfo; tab: string; back: boolean }) {
-  return (
-    <div className="class-bar" data-color={classes.indexOf(info) % COLORS}>
-      {back && <BackButton to="admin/classes" place="כל הכיתות" />}
-      <span>מנהלים את</span>
-      {classes.length > 1 ? (
-        <Picker
-          bare
-          label="הכיתה שמנהלים עכשיו"
-          value={info.id}
-          options={classes.map((c) => ({ value: c.id, name: c.name }))}
-          onChange={(id) => id !== info.id && go(`admin/${id}/${tab}`)}
-        />
-      ) : (
-        <strong>{info.name}</strong>
-      )}
-    </div>
   )
 }
 

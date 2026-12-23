@@ -3,7 +3,7 @@ import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
 import { EXTRA_POINTS, formatPoints } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
-import { canPractice, dayOf, type StudyPlan } from '../study/plan'
+import { dayOf, isStudied, type StudyPlan } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { extraOf } from './logic'
 import { Run } from './Run'
@@ -11,11 +11,10 @@ import './understanding.css'
 import type { Skill } from './types'
 import { PageHead } from '../shared/PageHead'
 
-/** רק שאלות על מה שפתוח בתרגול לפי ציר הלימוד */
-function useOpenSkills(plan: StudyPlan | null) {
-  const { progress } = useSession().profile
+/** רק שאלות על מה שפתוח לכיתה. סוג שאין בו אף שאלה כזאת לא מופיע */
+function openSkills(plan: StudyPlan | null) {
   const day = dayOf()
-  return skills.map((skill) => ({ ...skill, items: skill.items.filter((i) => canPractice(plan, i.subtopicId, day, progress)) }))
+  return skills.map((skill) => ({ ...skill, items: skill.items.filter((i) => isStudied(plan, i.subtopicId, day)) })).filter((skill) => skill.items.length > 0)
 }
 
 export function ExtraPage({ skillId }: { skillId?: string }) {
@@ -26,10 +25,10 @@ export function ExtraPage({ skillId }: { skillId?: string }) {
 
 function Loaded({ plan, skillId }: { plan: StudyPlan | null; skillId?: string }) {
   const { progress } = useSession().profile
-  const open = useOpenSkills(plan)
+  const open = openSkills(plan)
   const skill = open.find((s) => s.id === skillId)
   const answered = extraOf(progress).extra ?? {}
-  if (skill && skill.items.length > 0)
+  if (skill)
     return (
       <>
         <PageHead to="practice/types" place="שאלות הבנה" note="שאלות הבנה" title={skill.title} />
@@ -42,25 +41,19 @@ function Loaded({ plan, skillId }: { plan: StudyPlan | null; skillId?: string })
       <p className="muted">
         מה שמקשה בפיזיקה לפני החישוב. כל שאלה נותנת נקודות פעם אחת: {formatPoints(EXTRA_POINTS)} בניסיון הראשון, וחצי בשני.
       </p>
+      {open.length === 0 && <p>עוד לא נפתחו נושאים בכיתה.</p>}
       <ul className="list">
         {open.map((s) => (
           <li key={s.id}>
-            {s.items.length > 0 ? (
-              <a className="row" href={`#/practice/types/${s.id}`}>
-                <span>
-                  <strong>{s.title}</strong>
-                  <small>{s.about}</small>
-                </span>
-                <small className="count">
-                  {s.items.filter((i) => answered[i.id] !== undefined).length} מתוך {s.items.length}
-                </small>
-              </a>
-            ) : (
-              <span className="row muted">
-                <span>{s.title}</span>
-                <small>עוד לא נלמד</small>
+            <a className="row" href={`#/practice/types/${s.id}`}>
+              <span>
+                <strong>{s.title}</strong>
+                <small>{s.about}</small>
               </span>
-            )}
+              <small className="count">
+                {s.items.filter((i) => answered[i.id] !== undefined).length} מתוך {s.items.length}
+              </small>
+            </a>
           </li>
         ))}
       </ul>

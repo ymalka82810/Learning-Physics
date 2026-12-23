@@ -43,6 +43,11 @@ describe('הדבר הבא שלך', () => {
   it('תלמיד חדש מתחיל בסיפור, ולא בחזרה', () => {
     expect(nextStep(base).href).toBe(`#/story/${missions[0]!.templateId}`)
   })
+  it('מה שהמורה הסתיר או סגר לא מומלץ', () => {
+    expect(nextStep({ ...base, plan: { story: false } }).href).toBe('#/practice')
+    expect(nextStep({ ...base, progress: weak, plan: { daily: false } }).href).toBe(`#/practice/${first.id}`)
+    expect(nextStep({ ...base, progress: weak, plan: { daily: false, story: false, on: true, opens: {} } }).href).toBe('#/practice')
+  })
   it('מטלה שהוגשה או שנסגרה לא מומלצת', () => {
     const tasks = { tasks: [task('closed', NOW - 1), task('sent', NOW + 1000)], work: { sent: { results: [2], misses: [] } } }
     expect(nextStep({ ...base, tasks, daily: done }).href).toMatch(/^#\/story\//)
@@ -150,6 +155,11 @@ describe('דף נוסחאות', () => {
     expect(new Set(sheet).size).toBe(sheet.length)
     for (const s of subtopics) for (const f of s.lesson.formulas) expect(sheet).toContain(f.math)
   })
+})
+
+it('בדף הנוסחאות רק נושאים פתוחים', () => {
+  expect(formulaSheet((id) => id === first.id).flatMap((t) => t.subtopics.map((s) => s.id))).toEqual([first.id])
+  expect(formulaSheet(() => false)).toEqual([])
 })
 
 describe('השיפור שלי', () => {

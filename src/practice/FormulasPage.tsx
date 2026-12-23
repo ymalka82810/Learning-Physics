@@ -1,15 +1,23 @@
 import { Formula, TextWithUnits } from '../questions/Formula'
 import { written } from '../shared/notation'
 import { PageHead } from '../shared/PageHead'
+import { Loading } from '../nerdy/Loading'
+import { dayOf, isStudied } from '../study/plan'
+import { useStudyPlan } from '../study/useStudyPlan'
 import { formulaSheet } from './formula-sheet'
 import './practice.css'
 
 /** דף נוסחאות אחד לכל החומר, בסימונים שבחרו בהגדרות */
 export function FormulasPage() {
+  const plan = useStudyPlan()
+  if (plan === undefined) return <Loading />
+  const day = dayOf()
+  const sheet = formulaSheet((id) => isStudied(plan, id, day))
   return (
     <>
       <PageHead to="practice" place="תרגול" title="דף נוסחאות" />
-      {formulaSheet().map((topic) => (
+      {sheet.length === 0 && <p>עוד לא נפתחו נושאים בכיתה.</p>}
+      {sheet.map((topic) => (
         <section key={topic.id} className="card sheet">
           <h2>{topic.title}</h2>
           {topic.subtopics.map((s) => (

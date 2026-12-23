@@ -20,6 +20,8 @@ describe('כיוון ההחלקה בין מסכים', () => {
   it('מאזור הכיתה נכנסים קדימה להודעות, ומשם חוזרים אחורה', () => {
     expect(direction('#/class', '#/messages', false)).toBe('forward')
     expect(direction('#/class', '#/class/ranking', false)).toBe('forward')
+    expect(direction('#/class', '#/admin', false)).toBe('forward')
+    expect(direction('#/admin', '#/class', false)).toBe('back')
     expect(direction('#/messages', '#/class', false)).toBe('back')
     expect(direction('#/', '#/messages', false)).toBe('forward')
     expect(direction('#/messages/chat/a', '#/messages', false)).toBe('back')

@@ -1,32 +1,40 @@
-import { deleteField, doc, updateDoc } from 'firebase/firestore'
+import { deleteField } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { topics } from '../../content/topics'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import type { Subtopic } from '../questions/types'
-import { errorText } from '../shared/errors'
-import { db } from '../shared/firebase'
-import { addDays, dayOf, firstPlan, showDay, type StudyPlan } from '../study/plan'
+import type { ClassInfo } from '../admin/data'
+import { addDays, dailyShown, dayOf, firstOpens, showDay, type StudyPlan } from '../study/plan'
 import { useClassPlan } from '../study/useStudyPlan'
-import type { ClassInfo } from './data'
+import { TeacherArea } from './TeacherArea'
+import { usePlanSaver } from './usePlanSaver'
 
 const MODES = [
   { value: 'all', name: 'הכול פתוח' },
   { value: 'plan', name: 'לפי ציר לימוד' },
 ] as const
 
-/** המנהל קובע אילו נושאים הכיתה כבר למדה, ומתי ייפתחו הבאים. */
-export function StudyPlanTab({ info }: { info: ClassInfo }) {
+const DAILY = [
+  { value: 'on', name: 'פעילה' },
+  { value: 'off', name: 'כבויה' },
+] as const
+
+/** אזור התרגול של המורה: האם יש חזרה יומית, אילו נושאים פתוחים, ומתי ייפתחו הבאים. */
+export function PracticeArea({ classId }: { classId?: string }) {
+  return (
+    <TeacherArea title="תרגול" classId={classId} path={(id) => `practice/class/${id}`}>
+      {(info) => <Plan key={info.id} info={info} />}
+    </TeacherArea>
+  )
+}
+
+function Plan({ info }: { info: ClassInfo }) {
   const plan = useClassPlan(info.id)
-  const [error, setError] = useState<string | null>(null)
+  const { error, save } = usePlanSaver(info.id)
   if (plan === undefined) return <Loading />
 
-  // כל שינוי נשמר מיד, ורק השדה שהשתנה, כדי ששני מנהלים לא ידרסו זה את זה
-  function save(change: Record<string, unknown>) {
-    setError(null)
-    updateDoc(doc(db, 'classes', info.id), change).catch((e) => setError(`השינוי לא נשמר. ${errorText(e) ?? ''}`))
-  }
-  const turn = (on: boolean) => save(on && !plan ? { plan: firstPlan(dayOf()) } : { 'plan.on': on })
+  const turn = (on: boolean) => save({ 'plan.on': on, ...(on && !plan?.opens && { 'plan.opens': firstOpens(dayOf()) }) })
   /** null סוגר */
   const open = (subtopics: Subtopic[], day: string | null) =>
     save(Object.fromEntries(subtopics.map((s) => [`plan.opens.${s.id}`, day ?? deleteField()])))
@@ -34,6 +42,7 @@ export function StudyPlanTab({ info }: { info: ClassInfo }) {
   const on = plan?.on ?? false
   return (
     <>
+      <Picker label="חזרה יומית" value={dailyShown(plan) ? 'on' : 'off'} options={[...DAILY]} onChange={(next) => save({ 'plan.daily': next === 'on' })} />
       <Picker label="מה פתוח בתרגול" value={on ? 'plan' : 'all'} options={[...MODES]} onChange={(mode) => (mode === 'plan') !== on && turn(mode === 'plan')} />
       {error && (
         <p className="feedback wrong" role="alert">
@@ -42,8 +51,8 @@ export function StudyPlanTab({ info }: { info: ClassInfo }) {
       )}
       <p className="muted">
         {on
-          ? 'רק מה שפתוח כאן מופיע בתרגול ובחזרה היומית של הכיתה הזאת. כל שינוי נשמר מיד.'
-          : 'כל הנושאים פתוחים לכיתה הזאת בתרגול ובחזרה היומית. בציר לימוד אפשר לסגור מה שעוד לא למדתם, או לקבוע מתי ייפתח.'}
+          ? 'התלמידים רואים רק מה שפתוח כאן. נושא סגור, או כזה שייפתח בתאריך, לא מופיע אצלם בכלל. כל שינוי נשמר מיד.'
+          : 'כל הנושאים פתוחים לכיתה הזאת. בציר לימוד אפשר לסגור מה שעוד לא למדתם, או לקבוע מתי ייפתח.'}
       </p>
       {plan && on && topics.map((topic) => {
         const ready = topic.subtopics.filter((s) => s.templates.length > 0)
@@ -79,7 +88,7 @@ const STATES: { value: State; name: string }[] = [
 
 function PlanRow({ subtopic, plan, onOpen }: { subtopic: Subtopic; plan: StudyPlan; onOpen: (day: string | null) => void }) {
   const today = dayOf()
-  const day = plan.opens[subtopic.id]
+  const day = plan.opens?.[subtopic.id]
   const state: State = !day ? 'closed' : day <= today ? 'open' : 'date'
   return (
     <li className="topic">

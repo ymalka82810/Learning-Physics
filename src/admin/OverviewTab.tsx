@@ -1,4 +1,6 @@
 import { Loading } from '../nerdy/Loading'
+import { storyShown } from '../study/plan'
+import { useClassPlan } from '../study/useStudyPlan'
 import { loadClassStudents, type ClassInfo } from './data'
 import { stuckStudents, topicPictures } from './overview'
 import { useLoaded } from './useLoaded'
@@ -6,10 +8,11 @@ import { useLoaded } from './useLoaded'
 /** תמונת מצב של הכיתה: מי תקוע, ובאילו נושאים הכיתה מתקשה */
 export function OverviewTab({ info }: { info: ClassInfo }) {
   const { data: students, error } = useLoaded(() => loadClassStudents(info.id))
+  const plan = useClassPlan(info.id)
   if (error) return <p className="feedback wrong">{error}</p>
-  if (!students) return <Loading />
+  if (!students || plan === undefined) return <Loading />
   if (students.length === 0) return <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>
-  const stuck = stuckStudents(students, Date.now())
+  const stuck = stuckStudents(students, Date.now(), storyShown(plan))
   const pictures = topicPictures(students)
   const student = (uid: string) => `#/admin/${info.id}/student/${uid}`
   return (

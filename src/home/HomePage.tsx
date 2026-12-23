@@ -4,18 +4,20 @@ import { dailyState } from '../practice/daily'
 import { nextStep } from '../practice/next-step'
 import { Tile, Tiles } from '../shared/Tiles'
 import { currentMission, missions } from '../story/story'
-import { dayOf } from '../study/plan'
-import { useMisses, useTasks, waitingTasks } from '../tasks/data'
+import { dayOf, storyShown } from '../study/plan'
+import { useTasks, waitingExams, waitingTasks } from '../tasks/data'
 import { useStudyPlan } from '../study/useStudyPlan'
 
-/** מסך הבית: סיפור, תרגול ומטלות, ועל כל משבצת מה מחכה בה. */
+/** מסך הבית של התלמיד: סיפור, תרגול, מטלות ומבחנים, ועל כל משבצת מה מחכה בה. */
 export function HomePage() {
   const session = useSession()
   const { progress, daily } = session.profile
   const mine = useTasks()
   const waiting = waitingTasks(mine)
-  const misses = useMisses()
+  const exams = waitingExams(mine)
   const plan = useStudyPlan()
+  // עד שיודעים אם המורה הסתיר את הסיפור לא מציגים אותו
+  const story = plan !== undefined && storyShown(plan)
   const mission = currentMission(progress)
   // עד שציר הלימוד נטען לא יודעים אם יש חזרה יומית
   const review = plan === undefined ? null : dailyState(daily, plan, dayOf())
@@ -35,25 +37,24 @@ export function HomePage() {
       )}
       <h1>מה לומדים עכשיו?</h1>
       <Tiles>
-        <Tile href="#/story" name="סיפור" picture={<Doodle name="mountain" />}>
-          {mission ? `שלב ${missions.indexOf(mission) + 1}: ${mission.title}` : 'עברתם את כל השלבים'}
-        </Tile>
-        <Tile href="#/practice" name="תרגול" picture={<Doodle name="graph" />}>
+        {story && (
+          <Tile href="#/story" name="סיפור" picture={<Doodle name="mountain" />}>
+            {mission ? `שלב ${missions.indexOf(mission) + 1}: ${mission.title}` : 'עברתם את כל השלבים'}
+          </Tile>
+        )}
+        <Tile wide={!story} href="#/practice" name="תרגול" picture={<Doodle name="graph" />}>
           {!review ? 'שאלות לפי נושא' : review.finished ? 'החזרה היומית בוצעה' : `חזרה יומית: ${review.done} מתוך ${review.all}`}
         </Tile>
-        {/* מי שלא מקבל מטלות ולא נותן אותן לא רואה את המשבצת */}
-        {(mine !== null || session.role) && (
-          <Tile wide href="#/tasks" name="מטלות ומבחנים" picture={<Doodle name="apple" />} badge={waiting + misses.total}>
-            {mine === null
-              ? misses.total > 0
-                ? `תשובות לא נכונות של תלמידים: ${misses.total}`
-                : 'לתת מטלה לכיתה, ולראות מי עשה'
-              : waiting === 0
-                ? 'אין מטלות שמחכות לכם'
-                : waiting === 1
-                  ? 'דבר אחד מהמורה מחכה לכם'
-                  : `${waiting} מטלות ומבחנים מהמורה מחכים לכם`}
-          </Tile>
+        {/* מי שלא בכיתה לא מקבל מטלות ומבחנים */}
+        {mine !== null && (
+          <>
+            <Tile href="#/tasks" name="מטלות" picture={<Doodle name="apple" />} badge={waiting}>
+              {waiting === 0 ? 'אין מטלות שמחכות לכם' : waiting === 1 ? 'מטלה אחת מחכה לכם' : `${waiting} מטלות מחכות לכם`}
+            </Tile>
+            <Tile href="#/tasks/exams" name="מבחנים" picture={<Doodle name="pendulum" />} badge={exams}>
+              {exams === 0 ? 'אין מבחן פתוח' : exams === 1 ? 'מבחן אחד מחכה לכם' : `${exams} מבחנים מחכים לכם`}
+            </Tile>
+          </>
         )}
       </Tiles>
     </>

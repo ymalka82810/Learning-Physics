@@ -24,6 +24,7 @@ import { SiteList } from './messages/SiteList'
 import { people } from './messages/timeline'
 import { useInbox, useMyInquiries } from './messages/inquiries'
 import { Avatar, GEAR, PERSON } from './me/Avatar'
+import { Loading } from './nerdy/Loading'
 import { NerdyNote } from './nerdy/NerdyNote'
 import { hideSplash } from './nerdy/splash'
 import { CompletionPage } from './practice/CompletionPage'
@@ -39,12 +40,16 @@ import { ExtraPage } from './understanding/ExtraPage'
 import { NavBar, type NavTab } from './shared/NavBar'
 import { useRoute } from './shared/router'
 import { usePracticeTime, useSolving } from './study/activity'
+import { dailyShown, storyShown } from './study/plan'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
-import { MissesContext, TasksContext, useAllMisses, useMyTasks, waitingTasks } from './tasks/data'
+import { MissesContext, TasksContext, useAllMisses, useMyTasks, waitingExams, waitingTasks } from './tasks/data'
 import { Reminder } from './tasks/Reminder'
 import { ClassExamPage } from './tasks/ExamPage'
 import { TaskPage } from './tasks/TaskPage'
 import { TasksPage } from './tasks/TasksPage'
+import { PracticeArea } from './teacher/PracticeArea'
+import { StoryArea } from './teacher/StoryArea'
+import { TeacherHome } from './teacher/TeacherHome'
 import { MissionPage } from './story/MissionPage'
 import { StoryPage } from './story/StoryPage'
 import { PageHead } from './shared/PageHead'
@@ -89,6 +94,8 @@ function currentRoute(route: string[]) {
   if (route[0] === 'class' && (route[1] === 'chat' || route[1] === 'private')) return ['messages', ...route.slice(1)]
   // המטלות היו לשונית בניהול
   if (route[0] === 'admin' && route[2] === 'tasks') return ['tasks', 'class', route[1]!, ...route.slice(3)]
+  // ציר הלימוד היה לשונית בניהול
+  if (route[0] === 'admin' && route[2] === 'plan') return ['practice', 'class', route[1]!]
   if (route[0] === 'account') return ['me', 'settings']
   if (isInfo(route[0])) return ['me', route[0]]
   return route
@@ -124,6 +131,7 @@ function SignedIn() {
   const siteOpen = area === 'messages' && first === 'site' && (!session.role || !!second)
   const chatOpen = siteOpen || (area === 'messages' && !!second && (first === 'chat' || (first === 'private' && !!third)))
 
+  const home = session.role ? <TeacherHome /> : <HomePage />
   let page: ReactNode
   // הודעות פתוחות גם למי שעוד לא בכיתה, כי מנהל ראשי יכול לכתוב גם לו
   let messages: ReactNode
@@ -146,16 +154,22 @@ function SignedIn() {
   else if (needsClass && area === 'me') page = <MePage page={first} card={card} needsClass />
   else if (area === 'join' && first && session.profile.classId)
     // מיד אחרי ההצטרפות הקישור עוד מוצג לרגע
-    page = session.profile.joinCode === normalizeCode(first) ? <HomePage /> : <OtherClassPage />
+    page = session.profile.joinCode === normalizeCode(first) ? home : <OtherClassPage />
   else if (needsClass || (area === 'join' && first)) page = <JoinClassPage invite={area === 'join' ? first : undefined} />
-  else if (area === 'class') page = first === 'ranking' ? <ClassPage /> : <ClassHubPage unread={unread} />
+  else if (area === 'class') page = first === 'ranking' ? <ClassPage /> : <ClassHubPage unread={unread} waiting={waiting} />
+  // למורה אזור משלו: הוא קובע מה פתוח ורואה תוצאות, ולא משחק ומתרגל
+  else if (session.role && (area === 'story' || area === 'bonus')) page = <StoryArea classId={first === 'class' ? second : undefined} />
+  else if (session.role && area === 'practice') page = <PracticeArea classId={first === 'class' ? second : undefined} />
+  // מה שהמורה הסתיר לא נפתח גם מקישור ישן
+  else if (plan === undefined && (area === 'story' || area === 'bonus' || (area === 'practice' && first === 'daily'))) page = <Loading />
+  else if ((area === 'story' || area === 'bonus') && !storyShown(plan!)) page = home
   else if (area === 'story' && first)
     page = <MissionPage key={first} stageId={first} />
   else if (area === 'story') page = <StoryPage />
   else if (area === 'bonus' && first) page = <BonusPage key={first} bonusId={first} />
   else if (area === 'practice' && first === 'extra') page = <CompletionPage />
   else if (area === 'practice' && first === 'types') page = <ExtraPage key={second ?? ''} skillId={second} />
-  else if (area === 'practice' && first === 'daily') page = <DailyPage />
+  else if (area === 'practice' && first === 'daily') page = dailyShown(plan!) ? <DailyPage /> : <PracticePage />
   else if (area === 'practice' && first === 'exam') page = <ExamPage />
   else if (area === 'practice' && first === 'mistakes') page = <MistakesPage />
   else if (area === 'practice' && first === 'formulas') page = <FormulasPage />
@@ -163,17 +177,18 @@ function SignedIn() {
   else if (area === 'practice') page = <PracticePage />
   else if (area === 'tasks') page = first === 'class' ? <TasksPage classId={second} item={third} />
     : first?.startsWith('exam-') ? <ClassExamPage key={first} examId={first.slice(5)} />
+    : first === 'exams' ? <TasksPage item="exams" />
     : first ? <TaskPage key={first} taskId={first} /> : <TasksPage />
   else if (area === 'me') page = <MePage page={first} card={card} />
   else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />
-  else page = <HomePage />
+  else page = home
 
-  // לכל זוג משבצות כפתור אחד בסרגל, והניהול נפתח מהאזור האישי
-  const active = area === 'story' || area === 'bonus' || area === 'practice' || area === 'tasks' ? '' : area === 'messages' ? 'class' : area === 'admin' ? 'me' : area
+  // לכל המשבצות של אזור כפתור אחד בסרגל
+  const active = area === 'story' || area === 'bonus' || area === 'practice' || area === 'tasks' ? '' : area === 'messages' || area === 'admin' ? 'class' : area
 
   // התמונה של המשתמש בסרגל. כשכבר נמצאים באזור שלו, לחיצה עליה מחליפה בין שני המסכים
-  const onSettings = active === 'me' && first === 'settings'
-  const meLink = area === 'me' && !first ? '#/me/settings' : '#/me'
+  const onSettings = !session.role && active === 'me' && first === 'settings'
+  const meLink = !session.role && area === 'me' && !first ? '#/me/settings' : '#/me'
 
   const drawn = (path: string) => (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -181,19 +196,19 @@ function SignedIn() {
     </svg>
   )
   const tabs: NavTab[] = [
-    { id: '', name: 'לומדים', href: '#/', picture: drawn('M12 6.5C9.5 4.5 6 4 3 4.5v14c3-.5 6.5 0 9 2 2.5-2 6-2.5 9-2v-14c-3-.5-6.5 0-9 2zM12 6.5v14'), badge: waitingTasks(tasks) + misses.total },
-    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: unread },
+    { id: '', name: session.role ? 'מלמדים' : 'לומדים', href: '#/', picture: drawn('M12 6.5C9.5 4.5 6 4 3 4.5v14c3-.5 6.5 0 9 2 2.5-2 6-2.5 9-2v-14c-3-.5-6.5 0-9 2zM12 6.5v14'), badge: waitingTasks(tasks) + waitingExams(tasks) + misses.total },
+    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: unread + waiting },
     {
       id: 'me',
       name: onSettings ? 'הגדרות' : 'האזור שלי',
       href: meLink,
       picture: <Avatar photo={session.profile.photo} name={session.profile.name} icon={onSettings ? PERSON : GEAR} size="small" />,
-      badge: waiting,
+      badge: 0,
     },
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first && first !== 'class') && !chatOpen
+  const hasNote = !(session.role && (area === 'practice' || area === 'tasks')) && area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first && first !== 'class') && !chatOpen
 
   return (
     <div className="app">

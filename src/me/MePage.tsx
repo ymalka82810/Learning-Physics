@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import { items } from '../../content/items'
-import { topics } from '../../content/topics'
-import { useWaiting } from '../account/requests'
 import { useSession } from '../account/session'
 import { CARDS, hasCard, titleOf, trophies } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
 import { INFO, isInfo } from '../info/pages'
-import { isWeak } from '../practice/mastery'
+import { weakSubtopics } from '../practice/weak'
+import { dayOf, isStudied, storyShown } from '../study/plan'
+import { useStudyPlan } from '../study/useStudyPlan'
 import { MAX_STARS, missions, starsOf } from '../story/story'
 import { Avatar, GEAR, PERSON } from './Avatar'
 import { AwardsPage } from './AwardsPage'
@@ -37,7 +37,7 @@ const SUB = {
 
 /**
  * האזור האישי: שני מסכים, ״אני״ ו״הגדרות״, ולחיצה על התמונה עוברת ביניהם.
- * מי שעוד לא הצטרף לכיתה רואה רק את ההגדרות.
+ * מי שעוד לא הצטרף לכיתה, וגם מורה, רואים רק את ההגדרות.
  */
 export function MePage(props: {
   page?: string
@@ -45,8 +45,9 @@ export function MePage(props: {
   needsClass?: boolean
 }) {
   const { card, needsClass } = props
+  const { role } = useSession()
   const page = props.page && props.page in SUB ? (props.page as keyof typeof SUB) : null
-  const settings = props.page === 'settings' || needsClass
+  const settings = props.page === 'settings' || needsClass || role !== null
 
   if (!page)
     return (
@@ -79,8 +80,7 @@ export function MePage(props: {
 function Header({ settings, needsClass }: { settings: boolean; needsClass?: boolean }) {
   const { profile, role } = useSession()
   const game = gameState(profile.progress)
-  const waiting = useWaiting().length
-  const picture = <Avatar photo={profile.photo} name={profile.name} icon={settings ? PERSON : GEAR} size="big" />
+  const picture = <Avatar photo={profile.photo} name={profile.name} icon={settings && !role ? PERSON : GEAR} size="big" />
   return (
     <header className="me">
       {needsClass ? (
@@ -88,6 +88,8 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
           <BackButton to="" />
           {picture}
         </>
+      ) : role ? (
+        picture
       ) : (
         <a className="avatar-switch" href={settings ? '#/me' : '#/me/settings'} aria-label={settings ? 'לאזור שלי' : 'להגדרות'}>
           {picture}
@@ -108,11 +110,6 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
           </>
         )}
       </div>
-      {role && (
-        <a className="button small" href="#/admin">
-          ניהול{waiting > 0 && ` (${waiting})`}
-        </a>
-      )}
     </header>
   )
 }
@@ -121,9 +118,12 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
 function Home() {
   const { progress } = useSession().profile
   const game = gameState(progress)
-  const weak = topics
-    .flatMap((t) => t.subtopics)
-    .find((s) => isWeak(progress[s.id]))
+  const plan = useStudyPlan()
+  const day = dayOf()
+  // עד שיודעים מה המורה פתח לא מציגים את מה שתלוי בזה
+  const weak = plan === undefined ? undefined : weakSubtopics(progress, (id) => isStudied(plan, id, day))[0]
+  const story = plan !== undefined && storyShown(plan)
+  const cups = story ? trophies(progress) : []
   const apples = missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
   const skins = items.filter(sourceOf)
   return (
@@ -133,13 +133,13 @@ function Home() {
       </ul>
       <ul className="list">
         <MenuRow href="#/me/improvement" icon="stats" name="השיפור שלי" />
-        <MenuRow href="#/me/progress" icon="apple" name="התפוחים שלי" value={`${apples} מתוך ${missions.length * MAX_STARS}`} />
+        {story && <MenuRow href="#/me/progress" icon="apple" name="התפוחים שלי" value={`${apples} מתוך ${missions.length * MAX_STARS}`} />}
         <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" value={`${skins.filter((i) => game.items.includes(i)).length} מתוך ${skins.length}`} />
         <MenuRow
           href="#/me/awards"
           icon="stats"
-          name="הגביעים והקלפים"
-          value={`${trophies(progress).filter(Boolean).length + CARDS.filter((c) => hasCard(progress, c)).length} מתוך ${trophies(progress).length + CARDS.length}`}
+          name={story ? 'הגביעים והקלפים' : 'קלפי המדענים'}
+          value={`${cups.filter(Boolean).length + CARDS.filter((c) => hasCard(progress, c)).length} מתוך ${cups.length + CARDS.length}`}
         />
         <MenuRow href="#/me/stats" icon="stats" name="סטטיסטיקות" value={game.rate === null ? 'עוד אין' : `${game.rate}% הצלחה`} />
       </ul>

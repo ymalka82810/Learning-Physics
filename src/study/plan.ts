@@ -3,12 +3,20 @@ import type { Subtopic } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
 import { isOpen, missions } from '../story/story'
 
-/** ציר הלימוד של כיתה, נשמר במסמך שלה. בלעדיו, או כשהוא כבוי, כל הנושאים פתוחים */
+/** מה המורה פתח לכיתה, נשמר במסמך שלה. כל שדה נכתב רק כשהמורה נוגע בו */
 export interface StudyPlan {
-  on: boolean
+  /** האם התרגול לפי ציר לימוד. בלעדיו, או כשהוא כבוי, כל הנושאים פתוחים */
+  on?: boolean
   /** מאיזה יום כל תת נושא פתוח, למשל 2026-12-23. תת נושא שחסר כאן סגור */
-  opens: Record<string, string>
+  opens?: Record<string, string>
+  /** false כשהמורה הסתיר את הסיפור */
+  story?: boolean
+  /** false כשהמורה כיבה את החזרה היומית */
+  daily?: boolean
 }
+
+export const storyShown = (plan: StudyPlan | null) => plan?.story !== false
+export const dailyShown = (plan: StudyPlan | null) => plan?.daily !== false
 
 /** היום לפי השעון של המכשיר, בצורה שאפשר להשוות: 2026-12-23 */
 export function dayOf(date = new Date()) {
@@ -27,19 +35,16 @@ export const showDay = (day: string) => day.split('-').map(Number).reverse().joi
 /** כל תתי הנושאים שיש בהם שאלות, לפי הסדר */
 export const playable: Subtopic[] = topics.flatMap((t) => t.subtopics).filter((s) => s.templates.length > 0)
 
-/** האם הכיתה כבר למדה את תת הנושא */
+/** האם תת הנושא פתוח לכיתה. מה שסגור לא מוזכר אצל התלמידים בשום רשימה */
 export const isStudied = (plan: StudyPlan | null, subtopicId: string, day: string) =>
-  !plan?.on || (plan.opens[subtopicId] ?? '9999') <= day
+  !plan?.on || (plan.opens?.[subtopicId] ?? '9999') <= day
 
 /**
- * מה פתוח בתרגול: מה שהכיתה למדה, וגם תת נושא שכבר הגיעו אליו בסיפור,
- * כי מי שנכשל בשלב נשלח לתרגל אותו.
+ * לאילו תתי נושאים אפשר להיכנס: מה שפתוח לכיתה, וגם מה שכבר הגיעו אליו בסיפור,
+ * כי מי שנכשל בשלב נשלח לתרגל אותו. ברשימות משתמשים ב־isStudied.
  */
 export const canPractice = (plan: StudyPlan | null, subtopicId: string, day: string, progress: Record<string, SubtopicProgress>) =>
-  isStudied(plan, subtopicId, day) || missions.some((m) => m.subtopicId === subtopicId && isOpen(progress, m))
+  isStudied(plan, subtopicId, day) || (storyShown(plan) && missions.some((m) => m.subtopicId === subtopicId && isOpen(progress, m)))
 
 /** בהפעלה הראשונה הכול נשאר פתוח, והמנהל סוגר או דוחה מה שעוד לא נלמד */
-export const firstPlan = (day: string): StudyPlan => ({
-  on: true,
-  opens: Object.fromEntries(playable.map((s) => [s.id, day])),
-})
+export const firstOpens = (day: string): Record<string, string> => Object.fromEntries(playable.map((s) => [s.id, day]))
