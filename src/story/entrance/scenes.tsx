@@ -93,6 +93,72 @@ export const scenes: Record<string, Scene> = {
       )
     },
   },
+  'newton-10': {
+    formula: 'fₛ ≤ μₛ · N',
+    draw: (t) => {
+      const go = part(t, 1.8, 2.8)
+      const x = 190 + 60 * go * go
+      return (
+        <>
+          <Floor />
+          <path className="tint" d={`M${x - 24} ${FLOOR - 56}h48v56h-48z`} />
+          <Newton x={x - 44} lean={12} />
+          <Arrow x={x - 24} y={82} dx={30 + 40 * part(t, 0, 1.8)} />
+          <Arrow x={x + 24} y={82} dx={-(30 + 40 * part(t, 0, 1.8)) * (go > 0 ? 0.6 : 1)} color="blue" />
+        </>
+      )
+    },
+  },
+  'newton-11': {
+    formula: 'a = μₛ · g',
+    draw: (t) => {
+      const x = 110 + moved(0, 30, t)
+      return (
+        <>
+          <Floor />
+          <Truck x={x}>
+            <Apple x={x - 52} y={FLOOR - 60} />
+          </Truck>
+          <Arrow x={x - 52} y={70} dx={16 + 8 * t} color="blue" label="a" />
+        </>
+      )
+    },
+  },
+  'newton-12': {
+    formula: 'F − m · g · sinθ = m · a',
+    draw: (t) => {
+      const s = moved(0, 26, t)
+      return (
+        <>
+          <Floor />
+          <path d={`M30 ${FLOOR}L290 60V${FLOOR}`} />
+          <Newton x={60 + s} y={FLOOR - 12 - s * 0.385} lean={-10} />
+          <Arrow x={90 + s} y={FLOOR - 50 - s * 0.385} dx={50} dy={-19} label="F" />
+        </>
+      )
+    },
+  },
+  'newton-13': {
+    formula: 'T = m · a',
+    draw: (t) => {
+      const x = 60 + moved(0, 24, t)
+      return (
+        <>
+          <Floor />
+          {[0, 60, 120].map((d) => (
+            <g key={d}>
+              <path className="tint" d={`M${x + d} ${FLOOR - 34}h34v22h-34z`} />
+              <Wheel x={x + d + 8} rolled={x} />
+              <Wheel x={x + d + 26} rolled={x} />
+              {d < 120 && <path d={`M${x + d + 34} ${FLOOR - 22}h26`} />}
+            </g>
+          ))}
+          <Arrow x={x + 154} y={FLOOR - 24} dx={40} label="F" />
+          <Newton x={x + 17} y={FLOOR - 34} size={1.1} hair={-8 * t} />
+        </>
+      )
+    },
+  },
   // הולכים קדימה a וחוזרים b, והחץ מראה כמה באמת התרחקו
   'velocity-1': {
     formula: 'Δx = a − b',

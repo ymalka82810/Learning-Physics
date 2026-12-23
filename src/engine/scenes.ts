@@ -128,6 +128,8 @@ export interface Force {
   color?: string
   /** הזזה הצידה בפיקסלים, כששני כוחות פועלים באותו כיוון */
   shift?: number
+  /** כוח אופקי, גם כשהגוף על מדרון */
+  flat?: boolean
   /** מגלה את התשובה, ולכן מופיע רק אחרי שעונים */
   late?: boolean
 }
@@ -193,7 +195,7 @@ export function forcesScene(input: {
           const grown = Math.min(1, Math.max(0, force.late ? t - 1 : t) * 1.4)
           if (grown === 0) continue
           // המשקל תמיד ישר למטה, גם במדרון. שאר הכוחות ביחס למשטח
-          const turn = force.to === 'down' ? 0 : tilt
+          const turn = force.to === 'down' || force.flat ? 0 : tilt
           const [ux, uy] = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[force.to] as [number, number]
           const dx = ux * Math.cos(turn) - uy * Math.sin(turn)
           const dy = ux * Math.sin(turn) + uy * Math.cos(turn)
@@ -294,6 +296,79 @@ export function spaceScene(input: { label: string; a: number; thrust: number; co
         label(c, 'המנוע פועל', w / 2, h - 18, INK, 'left')
         label(c, `a = ${f(a)} m/s²`, w / 2 - 14, h - 18, INK, 'right')
       } else label(c, 'המנוע כבוי', w / 2, h - 18)
+    },
+  }
+}
+
+/** שני ארגזים, אחד על השני. הכוח מושך את התחתון, והחיכוך ביניהם גורר את העליון */
+export function stackScene(input: { label: string; top: string; bottom: string; pull: string }): Scene {
+  return {
+    duration: 1,
+    revealUntil: 1,
+    label: input.label,
+    draw(c, { w, h, t }) {
+      const ground = h - 46
+      drawLandscape(c, w, h, ground)
+      const x = w / 2 - 20
+      const grown = Math.min(1, t * 1.4)
+      for (const [left, top, width, height] of [
+        [x - 60, ground - 34, 120, 34],
+        [x - 28, ground - 72, 56, 38],
+      ] as const) {
+        c.fillStyle = '#b98d48'
+        c.fillRect(left, top, width, height)
+        c.strokeStyle = '#6e4522'
+        c.lineWidth = 2
+        c.strokeRect(left, top, width, height)
+      }
+      label(c, input.bottom, x, ground - 12)
+      label(c, input.top, x, ground - 48)
+      arrow(c, x + 60, ground - 17, x + 60 + 56 * grown, ground - 17, RED)
+      label(c, written(input.pull), x + 92, ground - 27, RED)
+      arrow(c, x + 28, ground - 56, x + 28 + 40 * grown, ground - 56, BLUE)
+      label(c, written('f'), x + 74, ground - 60, BLUE)
+    },
+  }
+}
+
+/** ארגז על שולחן, קשור דרך גלגלת לארגז תלוי. שניהם זזים יחד */
+export function pulleyScene(input: { label: string; table: string; hanging: string; duration: number; acceleration: number; reveal?: number }): Scene {
+  const { duration, acceleration, reveal = 0.4 } = input
+  return {
+    duration,
+    revealUntil: duration * reveal,
+    label: input.label,
+    draw(c, { w, h, t }) {
+      const ground = h - 24
+      drawLandscape(c, w, h, ground)
+      const edge = w * 0.68
+      const top = h * 0.45
+      const moved = (0.5 * acceleration * t * t) / Math.max(1e-9, 0.5 * acceleration * duration ** 2)
+      const x = 60 + (edge - 120) * moved
+      const y = top + 8 + (ground - top - 46) * moved
+      c.fillStyle = '#8a6a45'
+      c.fillRect(0, top, edge, 8)
+      c.fillRect(edge - 16, top, 10, ground - top)
+      c.strokeStyle = INK
+      c.lineWidth = 2
+      c.beginPath()
+      c.moveTo(x + 24, top - 18)
+      c.lineTo(edge + 6, top - 18)
+      c.arc(edge + 6, top - 6, 12, -Math.PI / 2, 0)
+      c.lineTo(edge + 18, y)
+      c.stroke()
+      c.beginPath()
+      c.arc(edge + 6, top - 6, 12, 0, Math.PI * 2)
+      c.stroke()
+      for (const [left, up, text] of [
+        [x - 24, top - 36, input.table],
+        [edge - 6, y, input.hanging],
+      ] as const) {
+        c.fillStyle = '#d9a35b'
+        c.fillRect(left, up, 48, 36)
+        c.strokeRect(left, up, 48, 36)
+        label(c, text, left + 24, up + 23)
+      }
     },
   }
 }
