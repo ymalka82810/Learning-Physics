@@ -24,5 +24,5 @@ export function inNotation(math: string, chosen: Notation) {
     .replaceAll('Δx', chosen.displacement)
     .replaceAll('ΣF', chosen.net)
     .replace(/(?<![A-Za-z])W(?![A-Za-z])/g, chosen.weight)
-    .replace(/(?<![A-Za-z])f(?![A-Za-zₖ])/g, chosen.friction)
+    .replace(/(?<![A-Za-z])f(?![A-Za-zₖₛ])/g, chosen.friction)
 }

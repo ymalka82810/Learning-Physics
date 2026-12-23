@@ -8,6 +8,10 @@ import { thirdLaw } from './6-third-law'
 import { connectedBodies } from './7-connected'
 import { friction } from './8-friction'
 import { inclinedPlane } from './9-slope'
+import { staticFriction } from './10-static'
+import { stacked } from './11-stacked'
+import { slopeForces } from './12-slope-forces'
+import { multiBody } from './13-multi'
 
 /** תת נושא בלי תבניות מוצג באפליקציה כ״בקרוב״. */
 export const newton: Topic = {
@@ -21,7 +25,11 @@ export const newton: Topic = {
     weightAndNormal,
     thirdLaw,
     friction,
+    staticFriction,
+    stacked,
     inclinedPlane,
+    slopeForces,
     connectedBodies,
+    multiBody,
   ],
 }

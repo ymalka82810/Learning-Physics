@@ -41,6 +41,17 @@ export function connected(input: { pull: number; front: number; back: number }) 
   return { acceleration: shared, tension: input.back * shared }
 }
 
+/** כוח אופקי שמחזיק גוף על מדרון חלק */
+export function horizontalHold(mass: number, sin: number, cos: number) {
+  return clean((weight(mass) * sin) / cos)
+}
+
+/** גוף על שולחן עם חיכוך, קשור דרך גלגלת לגוף תלוי */
+export function tableAndHanging(input: { table: number; hanging: number; coefficient: number }) {
+  const shared = clean(((input.hanging - input.coefficient * input.table) * G) / (input.table + input.hanging))
+  return { acceleration: shared, tension: clean(input.hanging * (G - shared)) }
+}
+
 /** תאוצה במורד מדרון. בלי מקדם חיכוך המדרון חלק. */
 export function slopeAcceleration(input: { sin: number; cos: number; coefficient?: number }) {
   return clean(G * (input.sin - (input.coefficient ?? 0) * input.cos))

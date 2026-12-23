@@ -20,7 +20,7 @@ export function starsOf(progress: Progress, { subtopicId, templateId }: Mission)
 }
 
 /** תת נושאים שנוספו למפה אחרי שאנשים כבר התקדמו בה */
-const ADDED = new Set(['units-1', 'fall-1', 'fall-2', 'fall-3'])
+const ADDED = new Set(['units-1', 'fall-1', 'fall-2', 'fall-3', 'newton-10', 'newton-11', 'newton-12', 'newton-13'])
 
 /** שלב שנוסף מאחורי מי שכבר עבר אותו: הוא פתוח, אבל לא חוסם. עובר אותו מי שיש לו תפוח בשלב ותיק שמעליו */
 function isSkippable(progress: Progress, mission: Mission) {

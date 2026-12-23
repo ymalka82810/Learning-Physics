@@ -17,6 +17,6 @@ describe('סבב', () => {
     expect(afterRound('velocity-1', 'easy', 3)).toBeNull()
   })
   it('אחרי הנושא האחרון אין לאן להתקדם', () => {
-    expect(afterRound('newton-7', 'hard', 5)).toBeNull()
+    expect(afterRound('newton-13', 'hard', 5)).toBeNull()
   })
 })
