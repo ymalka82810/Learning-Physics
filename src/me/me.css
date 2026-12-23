@@ -1,6 +1,6 @@
 .avatar { position: relative; display: inline-block; flex: none; }
-.avatar > img, .avatar > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--main); color: var(--on-main); font-family: var(--hand); font-weight: 700; object-fit: cover; }
-.avatar > i { position: absolute; display: grid; place-items: center; border-radius: 50%; background: var(--card); border: 2px solid var(--main); color: var(--main); }
+.avatar > img, .avatar > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--mark); color: var(--on-mark); font-family: var(--hand); font-weight: 700; object-fit: cover; }
+.avatar > i { position: absolute; display: grid; place-items: center; border-radius: 50%; background: var(--card); border: 2px solid var(--edge); color: var(--ink); }
 .avatar i svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .avatar[data-size='big'] { width: 72px; height: 72px; font-size: 32px; }
 .avatar[data-size='big'] > i { width: 32px; height: 32px; bottom: -4px; left: -8px; }
@@ -22,3 +22,5 @@ li.menu-pick { display: flex; align-items: center; gap: 12px; min-height: 56px; 
 .menu-pick .picker { margin: 0; }
 .menu-group { margin: 16px 4px 6px; font-size: 0.9rem; color: var(--soft); }
 .menu-name small { display: block; font-weight: 400; }
+/* על המריחה של הסרגל העיגול צריך להיבדל ממנה */
+nav .avatar > img, nav .avatar > span { background: var(--card); color: var(--ink); border: 1.5px solid var(--edge); }
