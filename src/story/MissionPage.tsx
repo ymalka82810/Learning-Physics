@@ -15,7 +15,7 @@ import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
 import { Sections } from './Sections'
-import { applesNeeded, chapterApples, chapterGate, finishedChapter, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, stageSeed, starsAfter, starsOf, triesOf } from './story'
+import { applesNeeded, chapterApples, chapterGate, finishedChapter, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, savedShare, stageSeed, starsAfter, starsOf, triesOf } from './story'
 import { PageHead } from '../shared/PageHead'
 
 export function MissionPage({ stageId }: { stageId: string }) {
@@ -52,6 +52,8 @@ interface Ending {
   stars: number
   before: GameState
   after: GameState
+  /** החלק מנקודות השלב לפני ואחרי */
+  shares: { before: number; after: number }
   title: string
   chapterDone: boolean
 }
@@ -112,6 +114,7 @@ function Play({ mission }: { mission: Mission }) {
       stars,
       before: gameState(before),
       after: gameState(all),
+      shares: { before: savedShare(before, mission), after: savedShare(all, mission) },
       title: chapter ? `סיימתם את ${chapter.title.split(':')[0]}!` : TITLES[stars]!,
       chapterDone: chapter !== null,
     })
@@ -241,6 +244,7 @@ function Play({ mission }: { mission: Mission }) {
           before={ending.before}
           after={ending.after}
           stars={{ before: ending.starsBefore, after: ending.stars, max: MAX_STARS }}
+          stage={{ difficulty: question.difficulty, ...ending.shares }}
           text={mission.win}
           actions={onward}
           closeLabel="לראות את הפתרון"

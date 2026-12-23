@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tierImage, tierName, type Item, type Tier } from '../../content/items'
-import { AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
+import type { Difficulty } from '../questions/types'
+import { Apple, AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
+import { APPLE_THRESHOLDS } from '../story/story'
 import './celebration.css'
 import { confetti } from './confetti'
 import { titleOf } from './awards'
-import { formatPoints, rewardBetween, type GameState } from './rules'
+import { formatPoints, ITEM_POINTS, rewardBetween, sectionPoints, type GameState } from './rules'
 
 /** מתי התפוח הראשון נוחת, וכמה זמן בין תפוח לתפוח, במילישניות */
 const FIRST_APPLE = 450
@@ -12,12 +14,17 @@ const APPLE_GAP = 500
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** חגיגה על מסך מלא: תפוחים שנוחתים, נקודות שרצות, עליית רמה וסקין חדש. */
+/**
+ * חגיגה על מסך מלא: תפוחים שנוחתים, נקודות שרצות וסקין חדש. אחרי שלב (stage) הפס הוא של השלב בלבד,
+ * ועליית רמה מקבלת מסך משלה אחרי ״להמשיך״.
+ */
 export function Celebration(props: {
   title: string
   before: GameState
   after: GameState
   stars?: { before: number; after: number; max: number }
+  /** השלב שעליו החגיגה: הקושי שלו, והחלק מנקודותיו שהושג לפני ואחרי, בין 0 ל־1 */
+  stage?: { difficulty: Difficulty; before: number; after: number }
   text?: string
   /** קונפטי גדול גם בלי רמה או סקין, למשל בסיום פרק */
   grand?: boolean
@@ -26,22 +33,40 @@ export function Celebration(props: {
   closeLabel: string
   onClose: () => void
 }) {
-  const { title, before, after, stars, text, grand, actions, closeLabel, onClose } = props
+  const { title, before, after, stars, stage, text, grand, actions, closeLabel, onClose } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const appleRow = useRef<HTMLDivElement>(null)
   const reward = rewardBetween(before, after)
   const fresh = stars ? stars.after - stars.before : 0
   const pointsAt = FIRST_APPLE + fresh * APPLE_GAP
+  // אחרי שלב, עליית הרמה מחכה למסך שני
+  const [levelScreen, setLevelScreen] = useState(false)
+  const levelWaits = !!stage && reward.level !== null && !levelScreen
   const bigAt = pointsAt + 1000
-  const big = grand || reward.level !== null || reward.items.length > 0 || reward.upgrades.length > 0
+  const big = grand || (!stage && reward.level !== null) || reward.items.length > 0 || reward.upgrades.length > 0
+  const gained = stage ? sectionPoints(stage.difficulty, stage.after) - sectionPoints(stage.difficulty, stage.before) : reward.points
+
+  useEffect(() => dialog.current?.showModal(), [])
 
   useEffect(() => {
-    dialog.current?.showModal()
     if (calm()) return
     const party = confetti(canvas.current!)
     const timers: number[] = []
     const later = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms))
+    const sides = () => {
+      party.burst(innerWidth * 0.2, innerHeight / 2, 70)
+      party.burst(innerWidth * 0.8, innerHeight / 2, 70)
+      navigator.vibrate?.([40, 60, 90])
+    }
+    const stop = () => {
+      timers.forEach(clearTimeout)
+      party.stop()
+    }
+    if (levelScreen) {
+      later(250, sides)
+      return stop
+    }
     for (let i = 0; i < fresh; i++)
       later(FIRST_APPLE + i * APPLE_GAP + 180, () => {
         const box = appleRow.current?.children[FILL_ORDER[stars!.before + i]!]?.getBoundingClientRect()
@@ -49,83 +74,136 @@ export function Celebration(props: {
         navigator.vibrate?.(35)
       })
     if (stars?.after === stars?.max && fresh > 0) later(pointsAt + 100, () => party.burst(innerWidth / 2, innerHeight / 3, 120))
-    if (big)
-      later(bigAt, () => {
-        party.burst(innerWidth * 0.2, innerHeight / 2, 70)
-        party.burst(innerWidth * 0.8, innerHeight / 2, 70)
-        navigator.vibrate?.([40, 60, 90])
-      })
-    return () => {
-      timers.forEach(clearTimeout)
-      party.stop()
-    }
-  }, [])
+    if (big) later(bigAt, sides)
+    return stop
+  }, [levelScreen])
 
   const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties
   const from = reward.level === null ? before.intoLevel / before.levelSize : 0
-  return (
-    <dialog ref={dialog} className="party" aria-label={title} onClose={onClose}>
-      <canvas ref={canvas} aria-hidden="true" />
-      <div className="party-card">
-        <h2 className="party-title">{title}</h2>
-        {stars && (
+  const levelMeter = (wait: number) => (
+    <span className="meter party-meter" style={{ ...delay(wait), '--from': `${from * 100}%` } as CSSProperties}>
+      <i style={{ width: `${(after.intoLevel / after.levelSize) * 100}%` }} />
+    </span>
+  )
+  const levelNews = (wait: number) =>
+    reward.level !== null && (
+      <p className="party-level" style={delay(wait)}>
+        עליתם לרמה <b>{reward.level}</b>
+        {titleOf(reward.level) !== titleOf(before.level) && (
           <>
-            <div className="party-apples" ref={appleRow} aria-hidden="true">
-              {Array.from({ length: stars.max }, (_, i) => {
-                const rank = rankOf(i)
-                const fresh = rank >= stars.before && rank < stars.after
-                return (
-                  <svg key={i} viewBox="-12 -14 24 25" style={fresh ? delay(FIRST_APPLE + (rank - stars.before) * APPLE_GAP) : undefined}>
-                    {/* התבנית השקועה נשארת מתחת, והתפוח נופל לתוכה */}
-                    {rank >= stars.before && <AppleShape place={i} full={false} />}
-                    {rank < stars.after && <AppleShape place={i} full className={fresh ? 'new' : undefined} />}
-                  </svg>
-                )
-              })}
-            </div>
-            <p className="sr">
-              {stars.after} מתוך {stars.max} תפוחים
-            </p>
+            <br />
+            תואר חדש: <b>{titleOf(reward.level)}</b>
           </>
         )}
-        {text && <p>{text}</p>}
-        {reward.points > 0 && (
-          <p className="party-points">
-            <CountUp to={reward.points} wait={pointsAt} /> נקודות
-          </p>
-        )}
-        <span className="meter party-meter" style={{ ...delay(pointsAt), '--from': `${from * 100}%` } as CSSProperties}>
-          <i style={{ width: `${(after.intoLevel / after.levelSize) * 100}%` }} />
-        </span>
-        {reward.level !== null && (
-          <p className="party-level" style={delay(bigAt)}>
-            עליתם לרמה <b>{reward.level}</b>
-            {titleOf(reward.level) !== titleOf(before.level) && (
-              <>
-                <br />
-                תואר חדש: <b>{titleOf(reward.level)}</b>
-              </>
-            )}
-          </p>
-        )}
-        {reward.items.map((item) => (
-          <NewSkin key={item.id} item={item} tier={after.tiers[item.id]!} style={delay(bigAt + 300)} />
-        ))}
-        {reward.upgrades.map(({ item, tier }) => (
-          <NewSkin key={item.id} item={item} tier={tier} upgrade style={delay(bigAt + 300)} />
-        ))}
-        <div className="actions">
-          {actions}
-          <button className={actions ? 'button' : 'button primary'} onClick={() => dialog.current?.close()}>
-            {closeLabel}
-          </button>
+      </p>
+    )
+  const buttons = (
+    <div className="actions">
+      {actions}
+      <button className={actions ? 'button' : 'button primary'} onClick={() => dialog.current?.close()}>
+        {closeLabel}
+      </button>
+    </div>
+  )
+  return (
+    <dialog
+      ref={dialog}
+      className="party"
+      aria-label={title}
+      onClose={onClose}
+      // מקש Escape לא מדלג על מסך הרמה
+      onCancel={(e) => {
+        if (!levelWaits) return
+        e.preventDefault()
+        setLevelScreen(true)
+      }}
+    >
+      <canvas ref={canvas} aria-hidden="true" />
+      {levelScreen ? (
+        <div className="party-card" key="level">
+          <h2 className="party-title">רמה חדשה!</h2>
+          {levelNews(0)}
+          {levelMeter(500)}
+          {buttons}
         </div>
-      </div>
+      ) : (
+        <div className="party-card">
+          <h2 className="party-title">{title}</h2>
+          {stars && (
+            <>
+              <div className="party-apples" ref={appleRow} aria-hidden="true">
+                {Array.from({ length: stars.max }, (_, i) => {
+                  const rank = rankOf(i)
+                  const fresh = rank >= stars.before && rank < stars.after
+                  return (
+                    <svg key={i} viewBox="-12 -14 24 25" style={fresh ? delay(FIRST_APPLE + (rank - stars.before) * APPLE_GAP) : undefined}>
+                      {/* התבנית השקועה נשארת מתחת, והתפוח נופל לתוכה */}
+                      {rank >= stars.before && <AppleShape place={i} full={false} />}
+                      {rank < stars.after && <AppleShape place={i} full className={fresh ? 'new' : undefined} />}
+                    </svg>
+                  )
+                })}
+              </div>
+              <p className="sr">
+                {stars.after} מתוך {stars.max} תפוחים
+              </p>
+            </>
+          )}
+          {text && <p>{text}</p>}
+          {gained > 0 && (
+            <p className="party-points">
+              <CountUp to={gained} wait={pointsAt} /> נקודות
+            </p>
+          )}
+          {stage ? <StageMeter stage={stage} style={delay(pointsAt)} /> : levelMeter(pointsAt)}
+          {!stage && levelNews(bigAt)}
+          {reward.items.map((item) => (
+            <NewSkin key={item.id} item={item} tier={after.tiers[item.id]!} bonus={!!stage} style={delay(bigAt + 300)} />
+          ))}
+          {reward.upgrades.map(({ item, tier }) => (
+            <NewSkin key={item.id} item={item} tier={tier} upgrade style={delay(bigAt + 300)} />
+          ))}
+          {levelWaits ? (
+            <div className="actions">
+              <button className="button primary" onClick={() => setLevelScreen(true)}>
+                להמשיך
+              </button>
+            </div>
+          ) : (
+            buttons
+          )}
+        </div>
+      )}
     </dialog>
   )
 }
 
-function NewSkin({ item, tier, upgrade, style }: { item: Item; tier: Tier; upgrade?: boolean; style: CSSProperties }) {
+/** פס הנקודות של השלב, ועליו כל תפוח במקום שבו מקבלים אותו */
+function StageMeter({ stage, style }: { stage: { difficulty: Difficulty; before: number; after: number }; style: CSSProperties }) {
+  const { difficulty, before, after } = stage
+  const total = sectionPoints(difficulty, 1)
+  const points = sectionPoints(difficulty, after)
+  return (
+    <>
+      <p className="party-stage-total">
+        בשלב הזה: <b dir="ltr">{formatPoints(points)}</b> מתוך <b dir="ltr">{formatPoints(total)}</b> נקודות
+      </p>
+      <div className="party-stage">
+        <span className="meter party-meter" style={{ ...style, '--from': `${before * 100}%` } as CSSProperties}>
+          <i style={{ width: `${after * 100}%` }} />
+        </span>
+        {APPLE_THRESHOLDS[difficulty].map((needed, rank) => (
+          <span className="party-mark" key={needed} style={{ insetInlineStart: `${needed * 100}%` }}>
+            <Apple place={FILL_ORDER[rank]} full={after >= needed - 1e-9} />
+            <small dir="ltr">{formatPoints(sectionPoints(difficulty, needed))}</small>
+          </span>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function NewSkin({ item, tier, upgrade, bonus, style }: { item: Item; tier: Tier; upgrade?: boolean; bonus?: boolean; style: CSSProperties }) {
   const first = Object.values(item.images ?? {})[0]
   const image = first && tierImage(first, tier)
   return (
@@ -133,6 +211,8 @@ function NewSkin({ item, tier, upgrade, style }: { item: Item; tier: Tier; upgra
       <div>{image && <img src={image} alt="" />}</div>
       <strong>{upgrade ? `${item.name} עלה לרמת ${tierName(tier)}` : `סקין חדש: ${item.name}`}</strong>
       <small>{upgrade ? 'כך הוא ייראה מעכשיו בשאלות.' : 'בוחרים אותו באזור שלי, והוא מופיע בשאלות.'}</small>
+      {/* אחרי שלב, הנקודות של הסקין לא נספרות בפס של השלב */}
+      {bonus && <small>ועוד {formatPoints(ITEM_POINTS)} נקודות על הסקין.</small>}
     </div>
   )
 }

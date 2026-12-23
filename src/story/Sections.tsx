@@ -21,6 +21,8 @@ interface Ending {
   stars: number
   before: GameState
   after: GameState
+  /** החלק מנקודות השלב לפני ואחרי */
+  shares: { before: number; after: number }
   chapterDone: string | null
 }
 
@@ -72,7 +74,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
     progress.sections = { ...old.sections, [templateId]: Math.max(best, share) }
     if (stars > 0) progress.stages = { ...old.stages, [templateId]: stars }
     const all = { ...before, [subtopicId]: progress }
-    setEnding({ passed, solved, starsBefore, stars, before: gameState(before), after: gameState(all), chapterDone: finishedChapter(before, all)?.title ?? null })
+    setEnding({ passed, solved, starsBefore, stars, before: gameState(before), after: gameState(all), shares: { before: best, after: savedShare(all, mission) }, chapterDone: finishedChapter(before, all)?.title ?? null })
     setCelebrating(passed)
     saveAnswer({
       uid: session.user.uid,
@@ -158,6 +160,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
           before={ending.before}
           after={ending.after}
           stars={{ before: ending.starsBefore, after: ending.stars, max: MAX_STARS }}
+          stage={{ difficulty, ...ending.shares }}
           text={mission.win}
           actions={actions}
           closeLabel="לראות את הפתרון"

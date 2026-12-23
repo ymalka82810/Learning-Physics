@@ -43,7 +43,7 @@ function Play({ bonus }: { bonus: Bonus }) {
   const { progress } = session.profile
   const skins = useMemo(() => activeSkins(session.profile), [session.profile])
   const [run, setRun] = useState(0)
-  const [ending, setEnding] = useState<{ before: GameState; after: GameState; starsBefore: number; stars: number } | null>(null)
+  const [ending, setEnding] = useState<{ before: GameState; after: GameState; starsBefore: number; stars: number; shares: { before: number; after: number } } | null>(null)
   const [celebrating, setCelebrating] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const key = `bonus/${uid}/${bonus.id}`
@@ -60,6 +60,7 @@ function Play({ bonus }: { bonus: Bonus }) {
       after: gameState({ ...progress, [EXTRA_KEY]: next }),
       starsBefore: old.stages?.[bonus.id] ?? 0,
       stars: next.stages![bonus.id]!,
+      shares: { before: old.sections?.[bonus.id] ?? 0, after: next.sections![bonus.id]! },
     }
     setEnding(end)
     setCelebrating(end.stars > end.starsBefore)
@@ -136,6 +137,7 @@ function Play({ bonus }: { bonus: Bonus }) {
           before={ending.before}
           after={ending.after}
           stars={{ before: ending.starsBefore, after: ending.stars, max: MAX_STARS }}
+          stage={{ difficulty: BONUS_DIFFICULTY, ...ending.shares }}
           closeLabel="להמשיך"
           onClose={() => setCelebrating(false)}
         />
