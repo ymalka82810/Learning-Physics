@@ -1,6 +1,6 @@
 .party { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: calc(20px + var(--strip)) 16px 20px; border: 0; background: none; color: var(--ink); overflow-y: auto; }
 .party[open] { display: grid; }
-.party::backdrop { background: rgb(6 22 36 / 0.72); animation: party-fade 0.25s; }
+.party::backdrop { background: rgb(0 0 0 / 0.72); animation: party-fade 0.25s; }
 .party canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .party-card { place-self: center; width: min(100%, 420px); padding: 26px 20px 18px; border-radius: 24px; background: var(--card); text-align: center; animation: party-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
 .party-title { margin: 0 0 10px; font-size: 1.9rem; }
