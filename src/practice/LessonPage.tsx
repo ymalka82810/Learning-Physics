@@ -1,14 +1,12 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { formatNumber as f } from '../questions/engine'
 import { Formula, TextWithUnits } from '../questions/Formula'
 import type { Explorer, Subtopic } from '../questions/types'
 import { written } from '../shared/notation'
-import { BackToStory } from '../story/BackToStory'
 
 /** ההסבר של תת נושא: הרעיון, הנוסחה, משחק עם המספרים ומה קורה כשמשנים. */
-export function Lesson({ subtopic }: { subtopic: Subtopic }) {
+export function Lesson({ subtopic, footer }: { subtopic: Subtopic; footer?: ReactNode }) {
   const { lesson } = subtopic
-  const first = subtopic.templates[0]
   return (
     <article>
       {lesson.idea.map((text) => (
@@ -32,14 +30,7 @@ export function Lesson({ subtopic }: { subtopic: Subtopic }) {
           </li>
         ))}
       </ul>
-      {first && (
-        <div className="actions">
-          <a className="button primary" href={`#/practice/${subtopic.id}/choose`}>
-            הבנתי, לשאלות
-          </a>
-          <BackToStory subtopicId={subtopic.id} />
-        </div>
-      )}
+      {footer}
     </article>
   )
 }
