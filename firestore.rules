@@ -35,9 +35,21 @@ service cloud.firestore {
     match /classes/{classId} {
       allow get: if isAdminOf(classId) || (signedIn() && myClass() == classId);
       allow list: if isHead();
+      // ציר הלימוד: מאיזה יום כל תת נושא פתוח בתרגול של הכיתה
+      function validPlan(data) {
+        return !('plan' in data) || (data.plan is map
+          && data.plan.keys().hasOnly(['on', 'opens'])
+          && data.plan.on is bool
+          && data.plan.opens is map && data.plan.opens.size() <= 300);
+      }
       allow create, update: if isHead()
-        && request.resource.data.keys().hasOnly(['name', 'createdAt'])
-        && shortText(request.resource.data.name, 60);
+        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'plan'])
+        && shortText(request.resource.data.name, 60)
+        && validPlan(request.resource.data);
+      // מנהל כיתה משנה בכיתה שלו רק את הציר
+      allow update: if managesClass(classId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan'])
+        && validPlan(request.resource.data);
 
       // מה שהכיתה רואה על כל תלמיד: שם ונקודות תמיד, וסטטיסטיקות רק אם בחר להראות אותן
       match /players/{uid} {
@@ -78,13 +90,14 @@ service cloud.firestore {
 
     match /users/{uid} {
       function validProfile(data) {
-        return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'newsSeen', 'lastPractice', 'createdAt', 'lastActive'])
+        return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'newsSeen', 'lastPractice', 'daily', 'createdAt', 'lastActive'])
           && shortText(data.name, 120)
           && data.email == request.auth.token.email
           && (data.photo == null || (data.photo is string && data.photo.size() <= 1000))
           && data.progress is map
           && (!('skins' in data) || (data.skins is map && data.skins.size() <= 20))
           && (!('newsSeen' in data) || data.newsSeen is timestamp)
+          && (!('daily' in data) || (data.daily is map && data.daily.keys().hasOnly(['day', 'questions', 'results'])))
           && (data.lastPractice == null || data.lastPractice is map);
       }
       // להצטרף לכיתה אפשר רק עם קוד שקיים ושייך לאותה כיתה, ורק אחרי שיצאו מהקודמת
