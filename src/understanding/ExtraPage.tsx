@@ -15,6 +15,7 @@ import { EXTRA_KEY, extraOf, withAnswer, type Credit } from './logic'
 import { Quiz } from './Quiz'
 import './understanding.css'
 import type { Item, Skill } from './types'
+import { PageHead } from '../shared/PageHead'
 
 /** רק שאלות על מה שפתוח בתרגול לפי ציר הלימוד */
 function useOpenSkills(plan: StudyPlan | null) {
@@ -37,19 +38,13 @@ function Loaded({ plan, skillId }: { plan: StudyPlan | null; skillId?: string })
   if (skill && skill.items.length > 0)
     return (
       <>
-        <p className="crumb">
-          <a href="#/practice">תרגול</a> / <a href="#/practice/extra">תרגול השלמות</a>
-        </p>
-        <h1>{skill.title}</h1>
+        <PageHead to="practice/extra" place="תרגול השלמות" note="תרגול השלמות" title={skill.title} />
         <Practice skill={skill} />
       </>
     )
   return (
     <>
-      <p className="crumb">
-        <a href="#/practice">תרגול</a>
-      </p>
-      <h1>תרגול השלמות</h1>
+      <PageHead to="practice" place="תרגול" title="תרגול השלמות" />
       <p className="muted">
         מה שמקשה בפיזיקה לפני החישוב. כל שאלה נותנת נקודות פעם אחת: {formatPoints(EXTRA_POINTS)} בניסיון הראשון, וחצי בשני.
       </p>

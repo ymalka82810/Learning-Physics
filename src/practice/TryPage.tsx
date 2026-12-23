@@ -3,6 +3,7 @@ import { findSubtopic } from '../../content/topics'
 import { missionQuestion, missions } from '../story/story'
 import { QuestionCard } from './QuestionCard'
 import { NEW_ATTEMPT } from './round'
+import { PageHead } from '../shared/PageHead'
 
 const NO_SKINS = {}
 const mission = missions[0]!
@@ -15,10 +16,7 @@ export function TryPage({ back }: { back: string }) {
   return (
     <div className="app">
       <main>
-        <p className="crumb">
-          <a href={`#/${back || 'story'}`}>חזרה</a>
-        </p>
-        <h1>{mission.title}</h1>
+        <PageHead to={back || 'story'} title={mission.title} />
         {mission.event.map((text) => (
           <p key={text}>{text}</p>
         ))}

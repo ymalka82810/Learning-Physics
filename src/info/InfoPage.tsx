@@ -3,6 +3,7 @@ import './info.css'
 import { INFO, isInfo, type InfoId } from './pages'
 import { PrivacyText } from './PrivacyText'
 import { TermsText } from './TermsText'
+import { PageHead } from '../shared/PageHead'
 
 /** קישורים לדפים. invite הוא קוד מקישור הזמנה, שעובר מדף לדף כדי לא לאבד אותו לפני הכניסה. */
 export function InfoLinks({ current, invite }: { current?: InfoId; invite?: string }) {
@@ -11,7 +12,7 @@ export function InfoLinks({ current, invite }: { current?: InfoId; invite?: stri
       {Object.entries(INFO).map(
         ([id, name]) =>
           id !== current && (
-            <a key={id} href={`#/${id}${invite ? `/${invite}` : ''}`}>
+            <a key={id} className="button small" href={`#/${id}${invite ? `/${invite}` : ''}`}>
               {name}
             </a>
           ),
@@ -35,10 +36,7 @@ export function GuestInfoPage({ page, invite }: { page: InfoId; invite?: string 
   return (
     <div className="app">
       <main>
-        <p className="crumb">
-          <a href={`#/${invite ? `join/${invite}` : ''}`}>‹ חזרה</a>
-        </p>
-        <h1>{INFO[page]}</h1>
+        <PageHead to={invite ? `join/${invite}` : ''} title={INFO[page]} />
         <InfoText page={page} invite={invite} />
       </main>
     </div>

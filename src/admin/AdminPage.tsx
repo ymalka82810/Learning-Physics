@@ -13,6 +13,7 @@ import { StudentPage } from './StudentPage'
 import { StudentsTab } from './StudentsTab'
 import { StudyPlanTab } from './StudyPlanTab'
 import { useLoaded } from './useLoaded'
+import { BackButton, PageHead } from '../shared/PageHead'
 
 /** כמה צבעים יש לכיתות ב־admin.css */
 const COLORS = 6
@@ -35,10 +36,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   if (!info)
     return (
       <>
-        <p className="crumb">
-          <a href="#/me">‹ האזור שלי</a>
-        </p>
-        <h1>{classes.length > 1 ? 'איזו כיתה לנהל?' : 'ניהול'}</h1>
+        <PageHead to="me" place="האזור שלי" title={classes.length > 1 ? 'איזו כיתה לנהל?' : 'ניהול'} />
         {error && <p className="feedback wrong">{error}</p>}
         {classes.map((c, i) => (
           <a key={c.id} className="class-card" data-color={i % COLORS} href={`#/admin/${c.id}`}>
@@ -59,12 +57,8 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   ] as [string, string][]
   return (
     <>
-      <ClassBar classes={classes} info={info} tab={tab === 'student' ? 'students' : tab} />
-      {(head || classes.length > 1) && (
-        <p className="crumb">
-          <a href="#/admin/classes">‹ כל הכיתות</a>
-        </p>
-      )}
+      {/* במסך של תלמיד חוזרים לרשימת התלמידים, ולא לכיתות */}
+      <ClassBar classes={classes} info={info} tab={tab === 'student' ? 'students' : tab} back={tab !== 'student' && (head || classes.length > 1)} />
       <Tabs
         label={`ניהול ${info.name}`}
         tabs={tabs.map(([id, name]) => ({ path: `admin/${info.id}/${id}`, name, current: tab === id || (tab === 'student' && id === 'students') }))}
@@ -87,9 +81,10 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
 }
 
 /** תמיד בראש המסך, גם בגלילה: באיזו כיתה נמצאים, בצבע שלה, ומעבר לכיתה אחרת. */
-function ClassBar({ classes, info, tab }: { classes: ClassInfo[]; info: ClassInfo; tab: string }) {
+function ClassBar({ classes, info, tab, back }: { classes: ClassInfo[]; info: ClassInfo; tab: string; back: boolean }) {
   return (
     <div className="class-bar" data-color={classes.indexOf(info) % COLORS}>
+      {back && <BackButton to="admin/classes" place="כל הכיתות" />}
       <span>מנהלים את</span>
       {classes.length > 1 ? (
         <Picker

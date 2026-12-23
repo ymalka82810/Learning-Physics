@@ -2,5 +2,4 @@
 .info ul { margin: 0 0 12px; padding-inline-start: 20px; }
 .info li + li { margin-top: 6px; }
 .info h2 { margin: 0 0 8px; }
-.info-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; }
-.info-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.info-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }

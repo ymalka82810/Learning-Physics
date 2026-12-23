@@ -16,7 +16,9 @@ export function Lesson({ subtopic }: { subtopic: Subtopic }) {
       ))}
       <Formulas subtopic={subtopic} />
       <p>
-        <a href="#/me/notation">אצלכם מסמנים אחרת? אפשר לשנות</a>
+        <a className="button small" href="#/me/notation">
+          אצלכם מסמנים אחרת? אפשר לשנות
+        </a>
       </p>
       <h2>נסו בעצמכם</h2>
       <Explore explore={lesson.explore} />

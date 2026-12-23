@@ -12,6 +12,7 @@ import { Composer } from './Composer'
 import { useKeyboardFit } from './useKeyboardFit'
 import { markChatSeen, seenAt } from './unread'
 import { Wallpaper } from './Wallpaper'
+import { BackButton } from '../shared/PageHead'
 
 const dayName = (m: Message) => m.at?.toDate().toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }) ?? ''
 
@@ -39,11 +40,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   return (
     <div className="chat" ref={screen}>
       <header>
-        <a className="chat-back" href="#/messages" aria-label="חזרה">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 12h15M13 6l6 6-6 6" />
-          </svg>
-        </a>
+        <BackButton to="messages" />
         <div>
           <h1>{title}</h1>
           <small>{note}</small>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { MenuRow } from '../me/Rows'
 import { Loading } from '../nerdy/Loading'
 import { errorText } from '../shared/errors'
 import { go } from '../shared/router'
@@ -12,15 +13,11 @@ export function JoinClassPage({ invite }: { invite?: string }) {
     <>
       <h1>שלום, {profile.name.split(' ')[0]}</h1>
       <JoinStatus key={invite} invite={invite} />
-      <p>
-        <a href="#/messages">הודעות</a>
-      </p>
-      <p>
-        <a href={`#/try${invite ? `/${invite}` : ''}`}>לנסות את השלב הראשון בינתיים</a>
-      </p>
-      <p>
-        <a href="#/me/settings">להגדרות ולחשבון</a>
-      </p>
+      <ul className="list">
+        <MenuRow href="#/messages" icon="messages" name="הודעות" />
+        <MenuRow href={`#/try${invite ? `/${invite}` : ''}`} icon="apple" name="לנסות את השלב הראשון" />
+        <MenuRow href="#/me/settings" icon="person" name="הגדרות וחשבון" />
+      </ul>
     </>
   )
 }

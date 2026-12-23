@@ -17,6 +17,7 @@ import { MenuRow } from './Rows'
 import { AccountPage, MyClassPage, NotationPage, SettingsPage } from './SettingsPage'
 import { sourceOf, SkinsPage } from './SkinsPage'
 import { StatsPage } from './StatsPage'
+import { BackButton, PageHead } from '../shared/PageHead'
 
 /** העמודים שנפתחים מתוך שני המסכים, ולאן חוזרים מכל אחד */
 const SUB = {
@@ -48,11 +49,6 @@ export function MePage(props: {
   if (!page)
     return (
       <>
-        {needsClass && (
-          <p className="crumb">
-            <a href="#/">חזרה</a>
-          </p>
-        )}
         <Header settings={settings ?? false} needsClass={needsClass} />
         {settings ? <SettingsPage card={card} needsClass={needsClass} /> : <Home />}
       </>
@@ -71,10 +67,7 @@ export function MePage(props: {
   const [title, back] = SUB[page]
   return (
     <>
-      <p className="crumb">
-        <a href={`#/${back}`}>‹ חזרה</a>
-      </p>
-      <h1>{title}</h1>
+      <PageHead to={back} title={title} />
       {content}
     </>
   )
@@ -88,7 +81,10 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
   return (
     <header className="me">
       {needsClass ? (
-        picture
+        <>
+          <BackButton to="" />
+          {picture}
+        </>
       ) : (
         <a className="avatar-switch" href={settings ? '#/me' : '#/me/settings'} aria-label={settings ? 'לאזור שלי' : 'להגדרות'}>
           {picture}

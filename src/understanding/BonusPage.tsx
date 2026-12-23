@@ -11,6 +11,7 @@ import { countAnswer } from '../study/activity'
 import { bonusShare, EXTRA_KEY, extraOf, withBonus, type Credit } from './logic'
 import { Quiz } from './Quiz'
 import type { Bonus } from './types'
+import { PageHead } from '../shared/PageHead'
 
 export function BonusPage({ bonusId }: { bonusId: string }) {
   const { profile } = useSession()
@@ -22,16 +23,15 @@ export function BonusPage({ bonusId }: { bonusId: string }) {
         <h1>{bonus ? 'שלב הבונוס עוד נעול' : 'השלב לא נמצא'}</h1>
         <p>
           {bonus && anchor && `הוא נפתח אחרי שמקבלים תפוח בשלב ״${anchor.title}״. `}
-          <a href="#/story">חזרה לסיפור</a>
         </p>
+        <a className="button" href="#/story">
+          חזרה לסיפור
+        </a>
       </>
     )
   return (
     <>
-      <p className="crumb">
-        <a href="#/story">סיפור</a> / שלב בונוס
-      </p>
-      <h1>{bonus.title}</h1>
+      <PageHead to="story" place="סיפור" note="שלב בונוס" title={bonus.title} />
       <Play bonus={bonus} />
     </>
   )

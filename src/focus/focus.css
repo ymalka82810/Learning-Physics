@@ -29,7 +29,7 @@
 .focus-toggle { position: fixed; top: calc(var(--strip) + 8px); left: calc(8px + env(safe-area-inset-left)); z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); cursor: pointer; view-transition-name: focus-toggle; }
 .focus-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* כותרות ושורות עליונות מפנות לו מקום */
-:root[data-can-focus] :is(.map-top, .me, main > h1:first-child, main > p.crumb:first-child + h1) { padding-left: 52px; }
+:root[data-can-focus] :is(.map-top, .me, .page-head, main > h1:first-child) { padding-left: 52px; }
 
 .focus-offer { width: min(100% - 32px, 400px); padding: 0; overflow: hidden; border: 0; border-radius: 24px; background: var(--card); color: var(--ink); text-align: center; }
 .focus-offer::backdrop { background: rgb(0 0 0 / 0.6); }
