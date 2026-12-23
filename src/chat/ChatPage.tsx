@@ -1,5 +1,5 @@
 import { doc, getDoc } from 'firebase/firestore'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useClassName } from '../account/classes'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
@@ -9,6 +9,7 @@ import { Bubble } from './Bubble'
 import { isTeacher, seenKey, sweepExpired, useMessages, type ChatPlace, type Message } from './chat'
 import './chat.css'
 import { Composer } from './Composer'
+import { useKeyboardFit } from './useKeyboardFit'
 import { markChatSeen, seenAt } from './unread'
 import { Wallpaper } from './Wallpaper'
 
@@ -115,7 +116,7 @@ function useStudent({ uid }: ChatPlace, teacher: boolean) {
   return student
 }
 
-/** מסמן שהצ'אט נקרא: בפתיחה, וביציאה אם הגיעו בינתיים עוד הודעות. לא על כל הודעה, כדי לחסוך כתיבות. */
+/** מסמן שהצ'אט נקרא: כשמוצגת הודעה חדשה של מישהו אחר, וגם ביציאה ובחזרה למסך. */
 function useSeen(place: ChatPlace, messages: Message[] | null) {
   const { user } = useSession()
   const last = messages?.findLast((m) => m.uid !== user.uid)?.at?.toMillis() ?? 0
@@ -130,39 +131,16 @@ function useSeen(place: ChatPlace, messages: Message[] | null) {
     marked.current = latest.current
     markChatSeen(user.uid, place).catch(console.error)
   }
-  const loaded = messages !== null
+  // בכל הודעה חדשה שמוצגת, ולא רק ביציאה: מי שסוגר את האתר מתוך הצ'אט לא תמיד מגיע ליציאה
   useEffect(() => {
-    if (loaded) mark()
-  }, [loaded])
+    if (messages !== null && !document.hidden) mark()
+  }, [last])
   useEffect(() => {
-    const hidden = () => document.hidden && mark()
-    document.addEventListener('visibilitychange', hidden)
+    const changed = () => mark()
+    document.addEventListener('visibilitychange', changed)
     return () => {
-      document.removeEventListener('visibilitychange', hidden)
+      document.removeEventListener('visibilitychange', changed)
       mark()
     }
   }, [])
-}
-
-/** מתאים את הגובה למקום שנשאר מעל המקלדת של הטלפון */
-function useKeyboardFit() {
-  const ref = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const view = window.visualViewport
-    if (!view) return
-    const place = () => {
-      // בהגדלה בשתי אצבעות החלון קטן, אבל זו לא מקלדת
-      if (view.scale > 1.01) return
-      ref.current?.style.setProperty('--view-height', `${view.height}px`)
-      ref.current?.style.setProperty('--view-top', `${view.offsetTop}px`)
-    }
-    place()
-    view.addEventListener('resize', place)
-    view.addEventListener('scroll', place)
-    return () => {
-      view.removeEventListener('resize', place)
-      view.removeEventListener('scroll', place)
-    }
-  }, [])
-  return ref
 }

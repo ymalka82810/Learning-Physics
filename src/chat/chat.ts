@@ -72,7 +72,7 @@ export const filePath = (place: ChatPlace, id: string) => `${messagePath(place, 
 export const seenKey = ({ classId, uid }: ChatPlace) => (uid ? `${classId}_${uid}` : classId)
 
 /** כל הכיתות שהמשתמש פתח בהן צ'אט, גם אם כבר יצא מהן */
-export const chatClassIds = ({ chatSeen }: Profile) => [...new Set(Object.keys(chatSeen ?? {}).map((key) => key.split('_')[0]!))]
+export const chatClassIds = ({ chatSeen }: Profile) => [...new Set(Object.keys(chatSeen ?? {}).map((key) => key.split('_')[0]!))].filter((id) => id !== 'site')
 
 /** ההודעות האחרונות, מהישנה לחדשה. more טוען עוד אחורה, ו־null אומר שאין יותר. */
 export function useMessages(place: ChatPlace) {

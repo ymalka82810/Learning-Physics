@@ -104,3 +104,5 @@
 .poll-form .actions { margin-bottom: 0; }
 .chat-closed { margin: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--card); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .recording b[data-live]::before { animation-name: none; } }
+.msg-question { margin: 2px 0 6px; padding: 8px 10px; border-inline-start: 4px solid var(--mark); border-radius: 8px; background: var(--bg); font-size: 0.9rem; }
+.msg-question p { margin: 2px 0; }

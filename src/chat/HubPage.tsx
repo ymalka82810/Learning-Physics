@@ -26,7 +26,7 @@ export function HubPage({ siteWaiting, oldNews, oldUnread }: { siteWaiting: numb
       {role && <TeacherChats />}
       <h2 className="menu-group">האתר</h2>
       <ul className="list">
-        <MenuRow href="#/messages/site" icon="weak" name={role ? 'פניות על האתר' : 'תקלה, טעות או רעיון'} badge={siteWaiting} />
+        <MenuRow href="#/messages/site" icon="weak" name={role ? 'פניות על האתר' : 'צוות האתר: תקלה או רעיון'} badge={siteWaiting} />
         {oldNews > 0 && <MenuRow href="#/messages/old" icon="messages" name="הודעות ישנות לכיתה" badge={oldUnread} />}
       </ul>
     </>
