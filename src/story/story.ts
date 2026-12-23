@@ -139,8 +139,8 @@ export function practiceMission(templateId: string): Mission {
   const mission = missions.find((m) => m.templateId === templateId)!
   const event = practiceEvents[templateId]
   if (!event) return mission
-  const parts = mission.sections!.parts.map((part, i) => {
-    const own = event.parts?.[i]
+  const parts = mission.sections!.parts.map((part) => {
+    const own = event.parts?.[part.id]
     return own ? { ...part, ask: own.ask, found: (n: Numbers) => ({ ...part.found(n), ...(own.got && { text: own.got }) }) } : part
   })
   return { ...mission, sections: { ...mission.sections!, intro: event.intro, parts } }
@@ -154,7 +154,7 @@ export const sectionsIntro = (mission: Mission, seed = MAP_SEED) =>
 export function sectionQuestion(mission: Mission, index: number, seed = MAP_SEED): Question {
   const source = missionTemplate(mission, seed)
   const { parts } = mission.sections!
-  const { ask, weight: _, found: __, ...part } = parts[index]!
+  const { ask, weight: _, found: __, id: ___, uses: ____, ...part } = parts[index]!
   return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene: source.scene }, seed)
 }
 
@@ -186,11 +186,13 @@ export function sectionShare(mission: Mission, credits: readonly number[]) {
 export const sectionStars = (difficulty: Difficulty, share: number) =>
   APPLE_THRESHOLDS[difficulty].filter((needed) => share >= needed - 1e-9).length
 
-/** מה שנמצא בסעיפים שכבר עברו */
-export function findings(mission: Mission, numbers: Numbers, count: number) {
-  return mission.sections!.parts.slice(0, count).map((p) => {
-    const { text, math } = p.found(numbers)
-    return { text, math: math && groupDigits(math) }
+/** מה שכבר נמצא ועוזר בסעיף הזה. at הוא המקום של הסעיף שבו זה נמצא */
+export function findings(mission: Mission, numbers: Numbers, index: number) {
+  const { parts } = mission.sections!
+  return (parts[index]!.uses ?? []).map((id) => {
+    const at = parts.findIndex((p) => p.id === id)
+    const { text, math } = parts[at]!.found(numbers)
+    return { at, text, math: math && groupDigits(math) }
   })
 }
 

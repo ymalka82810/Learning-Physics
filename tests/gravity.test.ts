@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { topics } from '../content/topics'
 import { G_OPTIONS, setG } from '../src/physics/dynamics'
 import { buildQuestion, checkAnswer } from '../src/questions/engine'
-import { findings, missions, sectionQuestion } from '../src/story/story'
+import { missions, sectionQuestion } from '../src/story/story'
 
 const templates = topics.flatMap((t) => t.subtopics).flatMap((s) => s.templates)
 const template = (id: string) => templates.find((t) => t.id === id)!
@@ -46,8 +46,7 @@ describe('בחירת g', () => {
       for (const mission of missions.filter((m) => m.sections)) {
         const count = mission.sections!.parts.length
         const { numbers } = sectionQuestion(mission, 0)
-        const found = findings(mission, numbers, count)
-        expect(found).toHaveLength(count)
+        const found = mission.sections!.parts.map((p) => p.found(numbers))
         expect(JSON.stringify(found)).not.toMatch(/NaN|undefined|\d\.\d{7}/)
         for (let i = 0; i < count; i++) {
           const q = sectionQuestion(mission, i)
