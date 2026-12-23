@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { items } from '../content/items'
 import { findSubtopic } from '../content/topics'
 import { activeSkins, gameState, levelOf, levelStart, rewardBetween, WIN_POINTS } from '../src/game/rules'
-import { addResult, afterSolution, markSeen, type Result } from '../src/practice/mastery'
+import { addResult, afterSolution, type Result } from '../src/practice/mastery'
 import type { SubtopicProgress } from '../src/shared/types'
 import { missions, missionTemplate } from '../src/story/story'
 
@@ -90,11 +90,6 @@ describe('נקודות על שלב עם סעיפים', () => {
   it('מי שכבר היו לו 3 תפוחים בשלב לא מפסיד, ולא מקבל פעמיים', () => {
     expect(game({ stages: { [stage.templateId]: 3 } })).toBe(5000)
     expect(game({ stages: { [stage.templateId]: 3 }, sections: { [stage.templateId]: 1 } })).toBe(5000)
-  })
-  it('סעיף שהפתרון שלו נראה נשמר פעם אחת, גם אחרי תשובות נוספות', () => {
-    const once = markSeen(undefined, 'x', 2)
-    expect(markSeen(once, 'x', 2)).toBe(once)
-    expect(addResult(markSeen(once, 'x', 0), win('easy')).seen).toEqual({ x: [2, 0] })
   })
   it('תפוחים שהושגו בסעיפים לא מוסיפים נקודות מעבר לחלק שהושג', () => {
     expect(game({ stages: { [stage.templateId]: 2 }, sections: { [stage.templateId]: 0.6 } })).toBe(3000)

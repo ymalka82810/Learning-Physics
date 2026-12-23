@@ -39,12 +39,6 @@ export function afterSolution(progress: SubtopicProgress = EMPTY, difficulty: Di
   return { ...progress, practice: { ...practice, [difficulty]: halvesAfterSolution(practice[difficulty] ?? 0) } }
 }
 
-/** הפתרון של סעיף בשלב נראה לפני שנפתר */
-export function markSeen(progress: SubtopicProgress = EMPTY, templateId: string, section: number): SubtopicProgress {
-  const seen = progress.seen?.[templateId] ?? []
-  return seen.includes(section) ? progress : { ...progress, seen: { ...progress.seen, [templateId]: [...seen, section] } }
-}
-
 export interface Mastery {
   level: 'none' | 'started' | 'improving' | 'strong'
   label: string

@@ -88,13 +88,6 @@ export function sectionShare(mission: Mission, credits: readonly number[]) {
   return parts.reduce((sum, p, i) => sum + p.weight * (credits[i] ?? 0), 0) / total
 }
 
-/** כמה שווה תשובה נכונה בסעיף: הכול, או חצי אחרי רמז, טעות, או כשהפתרון כבר נראה בניסיון קודם */
-export const sectionCredit = (seen: readonly number[], section: number, half: boolean) => (half || seen.includes(section) ? 0.5 : 1)
-
-/** כמה תפוחים עוד אפשר להשיג בשלב, אחרי הפתרונות שנראו */
-export const reachableStars = (mission: Mission, difficulty: Difficulty, seen: readonly number[]) =>
-  sectionStars(difficulty, sectionShare(mission, mission.sections!.parts.map((_, i) => sectionCredit(seen, i, false))))
-
 export const sectionStars = (difficulty: Difficulty, share: number) =>
   APPLE_THRESHOLDS[difficulty].filter((needed) => share >= needed - 1e-9).length
 

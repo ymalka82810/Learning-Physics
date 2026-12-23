@@ -24,8 +24,6 @@ export interface SubtopicProgress {
   stages?: Record<string, number>
   /** בשלבים עם סעיפים: החלק מנקודות השלב, בין 0 ל־1, שהושג בניסיון הטוב ביותר, לפי מזהה התבנית */
   sections?: Record<string, number>
-  /** הסעיפים בכל שלב שהפתרון שלהם נראה לפני שנפתרו, לפי מזהה התבנית. המספרים בשלב קבועים, ולכן בחזרה הם שווים חצי */
-  seen?: Record<string, number[]>
   /** מהגרסה הראשונה, כשהיה שלב אחד לתת נושא. לא נכתב יותר */
   stars?: number
 }

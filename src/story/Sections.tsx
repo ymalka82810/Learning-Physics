@@ -4,16 +4,16 @@ import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
 import { activeSkins, formatPoints, gameState, sectionPoints, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
-import { addResult, EMPTY, markSeen } from '../practice/mastery'
+import { addResult, EMPTY } from '../practice/mastery'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, isHalf, loadRound, NEW_ATTEMPT, saveRound, type Attempt, type Outcome } from '../practice/round'
-import { saveAnswer, saveProgress } from '../practice/save'
+import { saveAnswer } from '../practice/save'
 import { buildQuestion } from '../questions/engine'
 import { errorText } from '../shared/errors'
 import { Formula } from '../questions/Formula'
 import { Apples } from './Apples'
 import type { Mission } from './mission'
-import { findings, finishedChapter, isCurrent, MAP_SEED, MAX_STARS, missions, missionTemplate, reachableStars, savedShare, sceneIsOpen, sectionCredit, sectionQuestion, sectionShare, sectionStars, starsOf } from './story'
+import { findings, finishedChapter, isCurrent, MAP_SEED, MAX_STARS, missions, missionTemplate, savedShare, sceneIsOpen, sectionQuestion, sectionShare, sectionStars, starsOf } from './story'
 
 const LETTERS = 'אבגדהוזחטי'
 
@@ -58,22 +58,14 @@ export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () =
   /** בשלב עם סעיפים points הוא הזיכוי על הסעיף: 1, חצי או 0 */
   const credits = outcomes.map((o) => o.points)
   const share = sectionShare(mission, credits)
-  /** סעיפים שהפתרון שלהם כבר נראה. המספרים קבועים, ולכן אפשר היה להעתיק אותו */
-  const seen = before[subtopicId]?.seen?.[templateId] ?? []
-  const reachable = reachableStars(mission, source.difficulty, seen)
 
   /** הנקודות על השלב אם נפתרו בו כך וכך סעיפים, בלי לרדת ממה שכבר יש */
   const pointsWith = (reached: number) => sectionPoints(source.difficulty, Math.max(best, reached))
 
   function finish({ value, correct, half }: Finish) {
-    const done = [...outcomes, { won: correct, points: correct ? sectionCredit(seen, index, half) : 0 }]
+    const done = [...outcomes, { won: correct, points: correct ? (half ? 0.5 : 1) : 0 }]
     setOutcomes(done)
-    const old = correct ? (before[subtopicId] ?? EMPTY) : markSeen(before[subtopicId], templateId, index)
-    if (done.length < parts.length) {
-      // נשמר מיד, כדי שיציאה באמצע השלב לא תמחק את זה
-      if (!correct) saveProgress(session.user.uid, subtopicId, old).catch((e) => setSaveError(`ההתקדמות לא נשמרה. ${errorText(e) ?? ''}`))
-      return keep(done, NEW_ATTEMPT)
-    }
+    if (done.length < parts.length) return keep(done, NEW_ATTEMPT)
 
     clearRound(key)
     const reached = sectionShare(mission, done.map((o) => o.points))
@@ -81,6 +73,7 @@ export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () =
     const starsBefore = starsOf(before, mission)
     const stars = Math.max(starsBefore, earned)
     const passed = earned > 0
+    const old = before[subtopicId] ?? EMPTY
     const progress = addResult(old, { correct: passed, difficulty: source.difficulty, half: reached < 1, story: true })
     progress.sections = { ...old.sections, [templateId]: Math.max(best, reached) }
     if (stars > 0) progress.stages = { ...old.stages, [templateId]: stars }
@@ -115,15 +108,15 @@ export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () =
       <a className="button primary" href="#/">
         {nextMission ? 'להמשיך במפה' : 'לסוף המפה'}
       </a>
-      {ending.stars < reachable && (
+      {ending.stars < MAX_STARS && (
         <button className="button" onClick={onAgain}>
-          {reachable === MAX_STARS ? 'שוב, לשלושה תפוחים' : 'שוב, לעוד תפוח'}
+          שוב, לשלושה תפוחים
         </button>
       )}
     </>
   )
   /** מה תוסיף תשובה נכונה עכשיו: מלאה, או חצי אחרי רמז או טעות */
-  const gained = pointsWith(sectionShare(mission, [...credits.slice(0, index), sectionCredit(seen, index, isHalf(attempt))])) - pointsWith(share)
+  const gained = pointsWith(sectionShare(mission, [...credits.slice(0, index), isHalf(attempt) ? 0.5 : 1])) - pointsWith(share)
   const gainedTotal = ending ? ending.after.points - ending.before.points : 0
 
   return (
@@ -171,9 +164,9 @@ export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () =
         }}
         onFinish={finish}
         endOnLoss
-        solutionNote={seen.includes(index) ? null : 'אחרי שרואים את הפתרון, הסעיף הזה יהיה שווה רק חצי גם בניסיון הבא.'}
+        solutionNote="פתיחת הפתרון: בלי נקודות על הסעיף בניסיון הזה. בניסיון חוזר אפשר לקבל את כולן."
         sceneOpen={sceneIsOpen(mission, outcomes.length)}
-        note={gained > 0 ? `תשובה נכונה עכשיו מוסיפה ${formatPoints(gained)} נקודות.${seen.includes(index) ? ' כבר ראיתם את הפתרון של הסעיף, ולכן הוא שווה חצי.' : isHalf(attempt) ? '' : ' רמז או טעות מורידים חצי.'}` : 'הנקודות על הסעיף הזה לא יתווספו שוב.'}
+        note={gained > 0 ? `תשובה נכונה עכשיו מוסיפה ${formatPoints(gained)} נקודות.${isHalf(attempt) ? '' : ' רמז או טעות מורידים חצי.'}` : 'הנקודות על הסעיף הזה לא יתווספו שוב.'}
         after={
           !answered ? null : !ending ? (
             <div className="actions">

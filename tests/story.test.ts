@@ -5,7 +5,7 @@ import { topics } from '../content/topics'
 import { addResult } from '../src/practice/mastery'
 import { buildQuestion } from '../src/questions/engine'
 import { createRng } from '../src/questions/random'
-import { currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, reachableStars, sectionCredit, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
+import { currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = subtopics.flatMap((s) => s.templates.map((t) => t.id))
@@ -90,21 +90,6 @@ describe('שלבים עם סעיפים', () => {
     expect(sectionShare(stage, [0, 0, 0, 1, 0])).toBeCloseTo(3 / 9)
     expect(sectionShare(stage, [0.5, 1, 1, 1, 1])).toBeCloseTo(8.5 / 9)
     expect(sectionShare(stage, [1, 1, 1, 1, 1])).toBe(1)
-  })
-})
-
-describe('אחרי צפייה בפתרון', () => {
-  it('הסעיף שווה חצי, והאחרים לא משתנים', () => {
-    expect([sectionCredit([1], 0, false), sectionCredit([1], 1, false), sectionCredit([1], 1, true), sectionCredit([], 1, true)]).toEqual([1, 0.5, 0.5, 0.5])
-  })
-  it('שלושה תפוחים כבר לא אפשריים, אבל אפשר תמיד לעבור את השלב', () => {
-    for (const m of missions) {
-      const { difficulty } = missionTemplate(m)
-      const all = m.sections!.parts.map((_, i) => i)
-      expect(reachableStars(m, difficulty, [])).toBe(3)
-      expect(reachableStars(m, difficulty, [0])).toBeLessThan(3)
-      expect(reachableStars(m, difficulty, all)).toBeGreaterThanOrEqual(1)
-    }
   })
 })
 
