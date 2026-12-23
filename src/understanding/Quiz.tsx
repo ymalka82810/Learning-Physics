@@ -6,7 +6,7 @@ import { clearRound } from '../practice/round'
 import { ForcesBuilder, ForcesDrawing } from './ForcesBuilder'
 import { misplaced, problems, scrambled, shuffled, TRIES, type Chosen, type Credit } from './logic'
 import type { Choice, Diagram, Item, Mistake, Order } from './types'
-import { DrawGraph, GuessPlace } from './Interactive'
+import { DrawGraph, GuessPlace, TypeAnswer } from './Interactive'
 import './understanding.css'
 
 /** איפה עומדים בשאלה הנוכחית */
@@ -115,6 +115,7 @@ export function Quiz(props: {
       {item.kind === 'mistake' && <Spot key={item.id} item={item} now={now} onPick={answer} />}
       {item.kind === 'graph' && <DrawGraph key={item.id} item={item} values={now.values} done={done} onChange={(values) => keep({ credits, at, now: { ...now, values, feedback: [] } })} onCheck={answer} />}
       {item.kind === 'guess' && <GuessPlace key={item.id} item={item} skins={skins} values={now.values} done={done} onChange={(values) => keep({ credits, at, now: { ...now, values, feedback: [] } })} onCheck={answer} />}
+      {item.kind === 'number' && <TypeAnswer key={item.id} item={item} done={done} onCheck={answer} />}
       {item.kind === 'order' && <Arrange key={item.id} item={item} now={now} onChange={(picked) => keep({ credits, at, now: { ...now, picked, feedback: [] } })} onCheck={answer} />}
       <div aria-live="polite">
         {!done && now.feedback.map((text) => (
@@ -130,7 +131,7 @@ export function Quiz(props: {
               <strong>{now.credit ? 'נכון! ' : 'לא הפעם. זה ההסבר: '}</strong>
               <TextWithUnits text={item.why} />
             </div>
-            {(item.kind === 'choice' || item.kind === 'guess') && item.math && (
+            {(item.kind === 'choice' || item.kind === 'guess' || item.kind === 'number') && item.math && (
               <p className="math" dir="ltr">
                 <Formula math={item.math} />
               </p>

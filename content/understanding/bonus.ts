@@ -1,5 +1,6 @@
 import { flightScene, graphScene, moveScene } from '../../src/engine/scenes'
 import type { Bonus } from '../../src/understanding/types'
+import { events } from './events'
 
 /** שלבי בונוס: מצבים מהדרך, ״מה יקרה ולמה״. כל אחד נמצא ליד השלב שאחריו הוא נפתח. */
 export const bonuses: Bonus[] = [
@@ -329,4 +330,5 @@ export const bonuses: Bonus[] = [
       },
     ],
   },
+  ...events,
 ]
