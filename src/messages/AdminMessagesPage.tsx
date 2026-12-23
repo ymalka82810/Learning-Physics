@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { loadClasses, loadPeople, type ClassInfo, type Student } from '../admin/data'
+import { loadClasses, loadPeople, type Student } from '../admin/data'
 import { useLoaded } from '../admin/useLoaded'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
@@ -9,10 +9,10 @@ import { errorText } from '../shared/errors'
 import type { Inquiry, News } from '../shared/types'
 import { sendPersonal } from './inquiries'
 import { InquiryList } from './MessagesPage'
-import { deleteNews, sendNews } from './news'
+import { deleteNews } from './news'
 import { when } from './when'
 
-/** ההודעות של מנהל: כתיבה לתלמיד או לכיתה, פניות שמחכות לו, ומה שכבר נשלח. */
+/** פניות על האתר שמחכות למנהל, והודעות מלפני שהיה צ'אט. לכיתה ולתלמידים כותבים בצ'אט. */
 export function AdminMessagesPage({ inbox, news }: { inbox: Inquiry[] | null; news: News[] }) {
   const { role } = useSession()
   const { data, error } = useLoaded(async () => {
@@ -21,14 +21,21 @@ export function AdminMessagesPage({ inbox, news }: { inbox: Inquiry[] | null; ne
   })
   if (error) return <p className="feedback wrong">{error}</p>
   if (!inbox || !data) return <Loading />
+  // בלי כיתה אין צ'אט, ולכן להם כותבים כאן
+  const alone = data.people.filter((p) => !p.classId)
   const waiting = inbox.filter((i) => i.status !== 'answered')
   const rest = inbox.filter((i) => i.status === 'answered')
   return (
     <>
-      <details>
-        <summary className="button primary">הודעה חדשה</summary>
-        <Compose people={data.people} classes={data.classes} />
-      </details>
+      <p>
+        לכיתה או לתלמיד כותבים ב<a href="#/class">צ'אט, במסך הכיתה</a>.
+      </p>
+      {alone.length > 0 && (
+        <details>
+          <summary className="button">הודעה למי שבלי כיתה</summary>
+          <Compose people={alone} />
+        </details>
+      )}
       <h2>מחכות לתשובה</h2>
       {waiting.length === 0 && <p className="muted">אין הודעות שמחכות.</p>}
       <InquiryList inquiries={waiting} admin />
@@ -50,18 +57,13 @@ export function AdminMessagesPage({ inbox, news }: { inbox: Inquiry[] | null; ne
   )
 }
 
-function Compose({ people, classes }: { people: Student[]; classes: ClassInfo[] }) {
+function Compose({ people }: { people: Student[] }) {
   const session = useSession()
   const [to, setTo] = useState('')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
-
-  const groups = [
-    ...classes.map((c) => ({ name: c.name, people: people.filter((p) => p.classId === c.id) })),
-    { name: 'בלי כיתה', people: people.filter((p) => !classes.some((c) => c.id === p.classId)) },
-  ].filter((g) => g.people.length > 0)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -71,11 +73,9 @@ function Compose({ people, classes }: { people: Student[]; classes: ClassInfo[] 
     setBusy(true)
     setError(null)
     try {
-      const toClass = classes.find((c) => `class:${c.id}` === to)
-      const person = people.find((p) => `person:${p.uid}` === to)
-      if (toClass) await sendNews(session, toClass.id, text)
-      else if (person) await sendPersonal(session, person, text)
-      setSent(`נשלח אל ${toClass?.name ?? person?.name}.`)
+      const person = people.find((p) => p.uid === to)!
+      await sendPersonal(session, person, text)
+      setSent(`נשלח אל ${person.name}.`)
       setText('')
     } catch (e) {
       setError(errorText(e))
@@ -88,10 +88,7 @@ function Compose({ people, classes }: { people: Student[]; classes: ClassInfo[] 
       <Picker
         label="אל"
         value={to}
-        options={[
-          ...classes.map((c) => ({ value: `class:${c.id}`, name: `כל הכיתה: ${c.name}`, group: 'כיתה שלמה' })),
-          ...groups.flatMap((g) => g.people.map((p) => ({ value: `person:${p.uid}`, name: p.name, group: `בפרטי, ${g.name}` }))),
-        ]}
+        options={people.map((p) => ({ value: p.uid, name: p.name }))}
         onChange={setTo}
       />
       <label>

@@ -49,3 +49,4 @@
   .orb svg { animation: none; }
   .orb svg circle { display: none; }
 }
+.list:has(+ .board) { margin-bottom: 34px; }

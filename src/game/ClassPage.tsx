@@ -5,9 +5,10 @@ import { errorText } from '../shared/errors'
 import { useClassName } from '../account/classes'
 import { JoinClassForm } from '../account/JoinClassPage'
 import { useSession } from '../account/session'
+import { ChatRows } from '../chat/ChatRows'
 import { Loading } from '../nerdy/Loading'
 
-/** לוח המובילים של הכיתה. מנהל שלא שייך לכיתה רואה את הלוחות של הכיתות שהוא מנהל. */
+/** הצ'אט ולוח המובילים של הכיתה. מנהל שלא שייך לכיתה רואה את הלוחות של הכיתות שהוא מנהל. */
 export function ClassPage() {
   const { profile, role } = useSession()
   const className = useClassName(profile.classId)
@@ -23,6 +24,7 @@ export function ClassPage() {
   return (
     <>
       <h1>{className ?? 'הכיתה שלי'}</h1>
+      <ChatRows classId={profile.classId} />
       <Leaderboard classId={profile.classId} />
       <p>
         <a href="#/me/stats">מה הכיתה רואה עליי?</a>
@@ -52,6 +54,7 @@ function ManagedClasses() {
       {classes?.map((c) => (
         <section key={c.id}>
           <h2>{c.name}</h2>
+          <ChatRows classId={c.id} />
           <Leaderboard classId={c.id} />
         </section>
       ))}

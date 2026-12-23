@@ -1,5 +1,6 @@
 import { deleteDoc, doc, getDoc, updateDoc } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
+import { deleteMyVotes } from '../chat/chat'
 import { db } from '../shared/firebase'
 
 export const normalizeCode = (raw: string) => raw.trim().toUpperCase().replace(/[\s-]/g, '')
@@ -25,6 +26,8 @@ export async function deleteCard(classId: string, uid: string) {
 }
 
 export async function leaveClass(uid: string, classId: string) {
+  // לפני היציאה, כי אחריה כבר אין גישה לסקרים
+  await deleteMyVotes(classId, uid)
   await updateDoc(doc(db, 'users', uid), { classId: null, joinCode: null })
   // אחרי היציאה, כי כל עוד הוא בכיתה האתר יוצר את הכרטיס מחדש
   await deleteCard(classId, uid)

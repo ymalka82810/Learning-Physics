@@ -1,5 +1,6 @@
 import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup, type User } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDocs, query, where, writeBatch, type DocumentReference } from 'firebase/firestore'
+import { deleteMyChat, deleteMyVotes } from '../chat/chat'
 import { db, LOCAL } from '../shared/firebase'
 import { deleteCard } from './classes'
 
@@ -11,8 +12,11 @@ async function deleteAll(refs: DocumentReference[]) {
   }
 }
 
-/** מוחק את כל הנתונים ואז את החשבון. גוגל דורשת כניסה מחדש לפני מחיקה, ולכן היא באה ראשונה. */
-export async function deleteAccount(user: User, classId: string | null, admin: boolean) {
+/**
+ * chatClassIds: כל הכיתות שהמשתמש פתח בהן צ'אט, גם אם כבר יצא מהן.
+ * מוחק את כל הנתונים ואז את החשבון. גוגל דורשת כניסה מחדש לפני מחיקה, ולכן היא באה ראשונה.
+ */
+export async function deleteAccount(user: User, classId: string | null, admin: boolean, chatClassIds: string[]) {
   if (!LOCAL) await reauthenticateWithPopup(user, new GoogleAuthProvider())
   const inquiries = await getDocs(query(collection(db, 'inquiries'), where('uid', '==', user.uid)))
   for (const inquiry of inquiries.docs) {
@@ -39,6 +43,10 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
       // מנהל של כיתה אחת לא רואה את הרשימה, ואין לו כרטיסים בכיתות אחרות
       if ((e as { code?: string }).code !== 'permission-denied') throw e
     }
+  }
+  for (const id of new Set([...classIds, ...chatClassIds])) {
+    await deleteMyVotes(id, user.uid)
+    await deleteMyChat(id, user.uid)
   }
   const answers = await getDocs(collection(db, 'users', user.uid, 'answers'))
   await deleteAll(answers.docs.map((a) => a.ref))

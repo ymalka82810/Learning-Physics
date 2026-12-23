@@ -1,11 +1,11 @@
-import { addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
+import { collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { db } from '../shared/firebase'
 import type { News, Profile } from '../shared/types'
 
 /*
- * הודעות של מנהל לכיתה שלמה. כל אחת נשמרת פעם אחת, וכל חברי הכיתה קוראים אותה.
+ * הודעות של מנהל לכיתה שלמה, מלפני שהיה צ'אט. אפשר עדיין לקרוא ולמחוק אותן, וחדשות נכתבות בצ'אט.
  */
 const all = collection(db, 'news')
 
@@ -35,9 +35,5 @@ export function useNews({ role, profile }: Session) {
 export const isUnread = (news: News, seen: Profile['newsSeen']) => (news.at?.toMillis() ?? Infinity) > (seen?.toMillis() ?? 0)
 
 export const markNewsSeen = (uid: string) => updateDoc(doc(db, 'users', uid), { newsSeen: serverTimestamp() })
-
-export async function sendNews({ user, profile }: Session, classId: string, text: string) {
-  await addDoc(all, { classId, uid: user.uid, name: profile.name, text: text.trim(), at: serverTimestamp() })
-}
 
 export const deleteNews = (id: string) => deleteDoc(doc(db, 'news', id))

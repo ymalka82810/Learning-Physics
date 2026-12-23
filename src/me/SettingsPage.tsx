@@ -4,6 +4,7 @@ import { deleteAccount } from '../account/deleteAccount'
 import { JoinClassForm } from '../account/JoinClassPage'
 import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
+import { chatClassIds } from '../chat/chat'
 import type { MyCard } from '../game/card'
 import { G_OPTIONS } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
@@ -127,7 +128,7 @@ export function AccountPage() {
           className="button quiet danger"
           title="למחוק את החשבון לתמיד?"
           action="כן, למחוק הכול"
-          onConfirm={() => deleteAccount(user, profile.classId, role !== null)}
+          onConfirm={() => deleteAccount(user, profile.classId, role !== null, chatClassIds(profile))}
         >
           <p>הנקודות, התפוחים, הסקינים, התשובות והשיחות שלך יימחקו, ואי אפשר לשחזר אותם.</p>
           <p>ייתכן שגוגל תבקש להיכנס שוב לפני המחיקה.</p>
