@@ -1,8 +1,25 @@
 import { G } from '../physics/dynamics'
 import { formatNumber as f } from '../questions/engine'
 import { written } from '../shared/notation'
-import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene } from './scene'
+import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene, type Tried } from './scene'
 import { CAR_LENGTH, drawCar, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH } from './vehicles'
+
+/** דגל על הקרקע, במקום שאליו מגיעים לפי התשובה */
+function flag(c: CanvasRenderingContext2D, x: number, ground: number, short: boolean) {
+  c.strokeStyle = INK
+  c.lineWidth = 2
+  c.beginPath()
+  c.moveTo(x, ground + 6)
+  c.lineTo(x, ground - 30)
+  c.stroke()
+  c.fillStyle = RED
+  c.beginPath()
+  c.moveTo(x, ground - 30)
+  c.lineTo(x - 18, ground - 24)
+  c.lineTo(x, ground - 18)
+  c.fill()
+  label(c, short ? 'שלכם: קצר מדי' : 'שלכם: רחוק מדי', Math.max(56, Math.min(x, c.canvas?.clientWidth ? c.canvas.clientWidth - 56 : x)), ground - 36, RED)
+}
 
 /** תנועה לאורך קו ישר. כמה מהתנועה רואים לפני שעונים נקבע ב־reveal. */
 export function moveScene(input: {
@@ -20,7 +37,70 @@ export function moveScene(input: {
   const { who, duration, meters, position, speed, units, reveal = 0.4 } = input
   const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, person: 16, sled: 34, train: TRAIN_LENGTH }[who]
   const fastest = speed ? Math.max(speed(0), speed(duration / 2), speed(duration)) : 0
+  const start = position(0)
+  const covered = position(duration) - start
+  /** המקום על הציור של מי שנמצא meter מטרים מתחילת הסרגל */
+  const layout = (w: number, h: number) => {
+    const margin = length + 8
+    return { margin, ground: h - 46, x: (meter: number) => Math.min(w - 6, margin + meter * ((w - margin - 40) / meters)) }
+  }
+  const distance = (value: number, from: number): Tried => ({
+    unit: 'm',
+    value,
+    say: (given) => `לפי התשובה שלכם: ${given} מטר`,
+    draw(c, { w, h }, given) {
+      const { ground, x } = layout(w, h)
+      flag(c, x(from + given), ground, given < value)
+    },
+  })
+  const ghost = (c: CanvasRenderingContext2D, w: number, h: number, meter: number, text: string) => {
+    const { ground, x } = layout(w, h)
+    c.strokeStyle = RED
+    c.lineWidth = 2
+    c.setLineDash([5, 4])
+    c.strokeRect(x(meter) - (who === 'person' ? 8 : length), ground - 34, who === 'person' ? 16 : length, 34)
+    c.setLineDash([])
+    label(c, text, Math.max(70, Math.min(w - 70, x(meter) - length / 2)), ground - 40, RED)
+  }
+  const tries: Tried[] = [
+    distance(covered, start),
+    ...(start !== 0 ? [distance(position(duration), 0)] : []),
+    {
+      unit: 's',
+      value: duration,
+      say: (given) => `לפי התשובה שלכם: ${given} שניות`,
+      draw(c, { w, h, t }, given) {
+        // מקום הגוף בזמן שהתלמיד אמר. אחרי סוף האירוע הוא ממשיך באותו קצב ממוצע
+        if (t > 0) ghost(c, w, h, given <= duration ? position(given) : start + (covered * given) / duration, 'כאן לפי הזמן שלכם')
+      },
+    },
+    {
+      unit: 'mps',
+      value: covered / duration,
+      say: (given) => `לפי התשובה שלכם: ${given} מטר לשנייה`,
+      draw: (c, { w, h, t }, given) => ghost(c, w, h, start + given * t, 'לפי המהירות שלכם'),
+    },
+    ...(speed
+      ? [
+          {
+            unit: 'mps2' as const,
+            value: (speed(duration) - speed(0)) / duration,
+            say: (given: string) => `לפי התשובה שלכם: ${given} מטר לשנייה בריבוע`,
+            draw: (c: CanvasRenderingContext2D, { w, h, t }: { w: number; h: number; t: number }, given: number) =>
+              ghost(c, w, h, start + speed(0) * t + (given * t * t) / 2, 'לפי התאוצה שלכם'),
+          },
+          {
+            unit: 'mps' as const,
+            value: speed(duration),
+            say: (given: string) => `לפי התשובה שלכם: מהירות סופית של ${given} מטר לשנייה`,
+            draw: (c: CanvasRenderingContext2D, { w, h, t }: { w: number; h: number; t: number }, given: number) =>
+              ghost(c, w, h, start + speed(0) * t + ((given - speed(0)) * t * t) / (2 * duration), 'לפי המהירות שלכם'),
+          },
+        ]
+      : []),
+  ]
   return {
+    tries,
     duration,
     revealUntil: duration * reveal,
     label: input.label,
@@ -202,7 +282,34 @@ export function forcesScene(input: {
   const hidden = all.some((force) => force.late)
   /** מתי מופיעים הכוחות שמגלים את התשובה */
   const lateFrom = 1 + (move ? MOVE_TIME : 0)
+  // תאוצה: הרקע זז לפי התנועה האמיתית, ולכן מסגרת מקווקוות מתקדמת או נשארת מאחור לפי ההפרש מהתשובה
+  const real = move && move.kind !== 'apart' ? Math.abs(move.a ?? 0) : 0
+  const tries: Tried[] = real
+    ? [
+        {
+          unit: 'mps2',
+          value: real,
+          say: (given) => `לפי התשובה שלכם: ${given} מטר לשנייה בריבוע. המסגרת האדומה זזה לפיה, והגוף לפי התנועה האמיתית`,
+          draw(c, { w, h, t }, given) {
+            const ground = hanging ? h : h - 52
+            const moving = Math.min(MOVE_TIME, Math.max(0, t - 1))
+            const up = move!.kind === 'up'
+            const ahead = 8 * (given - real) * moving * moving * Math.sign((move as { a: number }).a)
+            const offset = Math.max(-(up ? 60 : w / 2 - 40), Math.min(up ? 60 : w / 2 - 40, ahead))
+            const tilt = up ? -Math.PI / 2 : (angle * Math.PI) / 180
+            const cx = bodies.length > 2 ? w / 2 - 36 : w / 2
+            const cy = hanging ? h * 0.55 : angle ? h * 0.52 : ground - 19
+            c.strokeStyle = RED
+            c.lineWidth = 2.5
+            c.setLineDash([5, 4])
+            c.strokeRect(cx + offset * Math.cos(tilt) - 26, cy + offset * Math.sin(tilt) - 21, 52, 42)
+            c.setLineDash([])
+          },
+        },
+      ]
+    : []
   return {
+    tries,
     duration: lateFrom + (hidden ? 1 : 0),
     revealUntil: lateFrom,
     label: input.label,
@@ -529,7 +636,104 @@ export function flightScene(input: {
 }): Scene {
   const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4 } = input
   const highest = from + (up * up) / (2 * G)
+  const layout = (w: number, h: number) => {
+    const ground = h - 46
+    const edge = from ? 92 : w / 2
+    return {
+      ground,
+      px: (time: number) => Math.min(w - 6, across ? edge + ((w - edge - 34) * time) / duration : edge + (from ? 24 : 0)),
+      height: (meters: number) => Math.max(8, ground - ((ground - 58) * meters) / highest),
+    }
+  }
+  /** מסלול מקווקו של מי שנזרק לפי התשובה */
+  const path = (c: CanvasRenderingContext2D, point: (time: number) => readonly [number, number], until: number) => {
+    c.strokeStyle = RED
+    c.lineWidth = 2.5
+    c.setLineDash([5, 4])
+    c.beginPath()
+    for (let i = 0; i <= 30; i++) c.lineTo(...point((until * i) / 30))
+    c.stroke()
+    c.setLineDash([])
+  }
+  const tries: Tried[] = [
+    {
+      unit: 's',
+      value: duration,
+      say: (given) => `לפי התשובה שלכם: ${given} שניות`,
+      draw(c, { w, h }, given) {
+        const { px, height } = layout(w, h)
+        const time = Math.min(given, duration)
+        const y = height(Math.max(0, from + up * time - (G * time * time) / 2))
+        c.strokeStyle = RED
+        c.lineWidth = 2
+        c.setLineDash([5, 4])
+        c.strokeRect(px(time) - 9, y - 16, 18, 18)
+        c.setLineDash([])
+        label(c, given < duration ? 'כאן לפי הזמן שלכם' : 'כבר על הקרקע', Math.max(70, Math.min(w - 70, px(time))), y - 22, RED)
+      },
+    },
+    ...(across
+      ? [
+          {
+            unit: 'm' as const,
+            value: across * duration,
+            say: (given: string) => `לפי התשובה שלכם: ${given} מטר`,
+            draw(c: CanvasRenderingContext2D, { w, h }: { w: number; h: number }, given: number) {
+              const { ground, px } = layout(w, h)
+              flag(c, px(given / across), ground, given < across * duration)
+            },
+          },
+          {
+            unit: 'mps' as const,
+            value: across,
+            say: (given: string) => `לפי התשובה שלכם: ${given} מטר לשנייה`,
+            draw(c: CanvasRenderingContext2D, { w, h }: { w: number; h: number }, given: number) {
+              const { ground, px, height } = layout(w, h)
+              const point = (time: number) => [px((time * given) / across), height(from + up * time - (G * time * time) / 2)] as const
+              path(c, point, duration)
+              flag(c, px((duration * given) / across), ground, given < across)
+            },
+          },
+        ]
+      : []),
+    ...[from, highest]
+      .filter((value, i, all) => value > 0 && all.indexOf(value) === i)
+      .map((value) => ({
+        unit: 'm' as const,
+        value,
+        say: (given: string) => `לפי התשובה שלכם: ${given} מטר`,
+        draw(c: CanvasRenderingContext2D, { w, h }: { w: number; h: number }, given: number) {
+          const y = layout(w, h).height(given)
+          c.strokeStyle = RED
+          c.lineWidth = 2
+          c.setLineDash([6, 4])
+          c.beginPath()
+          c.moveTo(0, y)
+          c.lineTo(w, y)
+          c.stroke()
+          c.setLineDash([])
+          label(c, 'הגובה שלכם', w - 8, y - 6, RED, 'right')
+        },
+      })),
+    ...(up
+      ? [
+          {
+            unit: 'mps' as const,
+            value: up,
+            say: (given: string) => `לפי התשובה שלכם: ${given} מטר לשנייה`,
+            draw(c: CanvasRenderingContext2D, { w, h }: { w: number; h: number }, given: number) {
+              const { px, height } = layout(w, h)
+              const x = px(0) + 30
+              const peak = height(from + (given * given) / (2 * G))
+              path(c, (time) => [x, height(from + given * time - (G * time * time) / 2)], given / G)
+              label(c, 'עד לכאן', x + 8, peak + 4, RED, 'left')
+            },
+          },
+        ]
+      : []),
+  ]
   return {
+    tries,
     duration,
     revealUntil: duration * reveal,
     label: input.label,

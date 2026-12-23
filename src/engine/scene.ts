@@ -3,7 +3,19 @@ import { splitUnits } from '../questions/formulaParts'
 import type { Skins } from './vehicles'
 
 /** ציור של אירוע לפי זמן. draw מצייר את המצב ברגע t, ולא זוכר דבר בין ציור לציור. */
+type View = { w: number; h: number; t: number; skins: Skins }
+
+/** גודל שהציור יודע להראות לפי תשובה של תלמיד. value הוא הערך הנכון שלו */
+export interface Tried {
+  unit: 'm' | 's' | 'mps' | 'mps2'
+  value: number
+  say: (given: string) => string
+  draw: (c: CanvasRenderingContext2D, view: View, given: number) => void
+}
+
 export interface Scene {
+  /** מה אפשר להראות לפי תשובה שגויה */
+  tries?: Tried[]
   /** משך האירוע בשניות של הסיפור */
   duration: number
   /** עד איזה רגע מותר לראות לפני שעונים, כדי שהאנימציה לא תגלה את התשובה */

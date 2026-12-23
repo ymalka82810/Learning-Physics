@@ -1,6 +1,7 @@
 import { useSessionState } from '../account/session'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, useMemo } from 'react'
 import { SceneView } from '../engine/SceneView'
+import { consequence } from '../engine/tried'
 import type { Skins } from '../engine/vehicles'
 import { formatPoints } from '../game/rules'
 import { NumberField } from '../play/NumberField'
@@ -61,6 +62,9 @@ export function QuestionCard(props: {
   const [formula, setFormula] = useState(false)
   const [reporting, setReporting] = useState(false)
   const done = phase !== 'asking'
+  /** התשובה השגויה האחרונה, מוצגת בציור */
+  const [missed, setMissed] = useState<number | null>(null)
+  const tried = useMemo(() => (missed === null || done ? null : consequence(question, missed)), [question, missed, done])
   const lost = attempt.wrong.length >= TRIES
 
   // רמז או נוסחה שנפתחו נגללים למקום שרואים
@@ -85,6 +89,7 @@ export function QuestionCard(props: {
       setFeedback(null)
       return
     }
+    setMissed(value)
     const explain = verdict.explain ?? (endOnLoss && attempt.wrong.length > 0 ? 'לא מדויק.' : 'לא מדויק. בדקו את החישוב, או פתחו רמז.')
     setFeedback(miss ? `${value < question.answer ? miss.low : miss.high} ${explain}` : explain)
     // לחיצה כפולה על אותה טעות לא מבזבזת ניסיון
@@ -108,12 +113,13 @@ export function QuestionCard(props: {
       <p className="ask">{question.text}</p>
       {question.scene && (
         <SceneView
-          scene={question.scene}
+          scene={tried?.scene ?? question.scene}
           revealed={sceneOpen ? sceneOpen[done ? 'done' : 'asking'] : done}
           skins={skins}
           stopped={sceneOpen === undefined ? 'אחרי שעונים רואים את כולה.' : 'בסעיפים הבאים רואים את כולה.'}
         />
       )}
+      {tried && <p className="feedback hint" role="status">{tried.text}</p>}
       {!done && (
         // שורת התשובה צמודה לתחתית המסך, כדי שהשאלה והנתונים יישארו מולה
         <div className="ansbar">
