@@ -31,14 +31,14 @@ export function MissionPage({ stageId }: { stageId: string }) {
         <p>
           {mission && 'מתקדמים בסיפור לפי הסדר. '}
           {short && `הפרק הזה נפתח עם ${applesNeeded(short)} תפוחים בפרק הקודם, ויש לכם ${chapterApples(profile.progress, short)}. `}
-          <a href="#/">חזרה לסיפור</a>
+          <a href="#/story">חזרה לסיפור</a>
         </p>
       </>
     )
   return (
     <>
       <p className="crumb">
-        <a href="#/">סיפור</a> / שלב {missions.indexOf(mission) + 1}
+        <a href="#/story">סיפור</a> / שלב {missions.indexOf(mission) + 1}
       </p>
       <h1>{mission.title}</h1>
       <Play mission={mission} />
@@ -173,7 +173,7 @@ function Play({ mission }: { mission: Mission }) {
   const next = missions[missions.indexOf(mission) + 1]
   const onward = ending?.won && (
     <>
-      <a className="button primary" href="#/">
+      <a className="button primary" href="#/story">
         {next ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
       </a>
       {ending.stars < MAX_STARS && (

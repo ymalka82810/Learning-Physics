@@ -16,7 +16,7 @@ export function TryPage({ back }: { back: string }) {
     <div className="app">
       <main>
         <p className="crumb">
-          <a href={`#/${back}`}>חזרה</a>
+          <a href={`#/${back || 'story'}`}>חזרה</a>
         </p>
         <h1>{mission.title}</h1>
         {mission.event.map((text) => (
@@ -33,7 +33,7 @@ export function TryPage({ back }: { back: string }) {
           after={
             <>
               <p>הסיפור רק מתחיל. נכנסים, ויוצאים עם השיירה לדרך.</p>
-              <a className="button primary" href={`#/${back}`}>
+              <a className="button primary" href={`#/${back || 'story'}`}>
                 להמשיך לסיפור
               </a>
             </>

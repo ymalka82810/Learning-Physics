@@ -112,9 +112,9 @@ export function StoryMap() {
       else here.current?.scrollIntoView({ block: 'center' })
     }
     show()
-    // אחרי הצטרפות בקישור הכתובת מתחלפת כשהמפה כבר מוצגת, והדף קופץ למעלה. חוזרים לשלב, אלא אם עוברים למסך אחר
+    // הניווט גולל כל מסך חדש למעלה אחרי שהוא מוצג. חוזרים לשלב, אלא אם עוברים למסך אחר
     const back = () => {
-      if (/^#?\/?$/.test(window.location.hash)) show()
+      if (/^#\/story\/?$/.test(window.location.hash)) show()
     }
     window.addEventListener(SHOWN, back)
     return () => window.removeEventListener(SHOWN, back)

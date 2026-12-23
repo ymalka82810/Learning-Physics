@@ -8,13 +8,25 @@ beforeAll(async () => {
 
 describe('כיוון ההחלקה בין מסכים', () => {
   it('בסרגל התחתון מחליקים לצד של הכפתור, גם כשחוזרים', () => {
-    expect(direction('#/', '#/practice', false)).toBe('forward')
+    expect(direction('#/', '#/class', false)).toBe('forward')
     expect(direction('#/me', '#/practice', false)).toBe('back')
     expect(direction('', '#/class', true)).toBe('forward')
   })
+  it('מהמשבצות נכנסים קדימה לסיפור או לתרגול, והכפתור בסרגל מחזיר אחורה', () => {
+    expect(direction('#/', '#/story', false)).toBe('forward')
+    expect(direction('#/', '#/practice', false)).toBe('forward')
+    expect(direction('#/practice', '#/', false)).toBe('back')
+  })
+  it('מאזור הכיתה נכנסים קדימה להודעות, ומשם חוזרים אחורה', () => {
+    expect(direction('#/class', '#/messages', false)).toBe('forward')
+    expect(direction('#/class', '#/class/ranking', false)).toBe('forward')
+    expect(direction('#/messages', '#/class', false)).toBe('back')
+    expect(direction('#/', '#/messages', false)).toBe('forward')
+    expect(direction('#/messages/chat/a', '#/messages', false)).toBe('back')
+  })
   it('כניסה לשלב היא קדימה, וקישור חזרה לסיפור הוא אחורה', () => {
-    expect(direction('#/', '#/story/velocity-1', false)).toBe('forward')
-    expect(direction('#/story/velocity-1', '#/', false)).toBe('back')
+    expect(direction('#/story', '#/story/velocity-1', false)).toBe('forward')
+    expect(direction('#/story/velocity-1', '#/story', false)).toBe('back')
   })
   it('בין עמודים באותה רמה קובע כפתור ״אחורה״', () => {
     expect(direction('#/me/skins', '#/me/stats', false)).toBe('forward')
