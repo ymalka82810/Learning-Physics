@@ -52,6 +52,7 @@ type Station = { v: number; t1: number; t3: number }
 type Reaction = { v: number; a: number; reaction: number }
 type Rocket = { v0: number; t: number }
 type Boats = { x: number; y: number }
+type Ratio = { m1: number; m2: number; a1: number }
 type Slope = { sin: number; cos: number; mu: number }
 
 const top = (n: Rocket) => n.v0 ** 2 / (2 * G)
@@ -104,9 +105,9 @@ export const stageLevels: Record<string, Split> = {
       ask: () => 'בכמה מטרים כל הדרך שהמונית נסעה גדולה מגודל ההעתק שלה מההתחלה ועד הסוף?',
       answer: (n) => n.far + (n.far - n.home) - n.home,
       hint: 'הדרך סופרת את ההלוך ואת החזור. ההעתק מסתכל רק על ההתחלה ועל הסוף.',
-      how: 'דרך פחות העתק.', math: (n) => `d = (${n.far} + ${n.far - n.home}) − ${n.home}`,
+      how: 'דרך פחות העתק.', math: (n) => `d = ${n.far + (n.far - n.home)} − ${n.home}`,
     }),
-    g(3, 't Δx v'), g(4, 's diff'),
+    g(3, 'Δx v'), g(4, 's diff'),
   ),
   'velocity-4-when': split(g(1, 'u'), g(2, 't')),
   'velocity-4-where': split(g(2, 'u t'), g(3, 'x')),
@@ -138,7 +139,7 @@ export const stageLevels: Record<string, Split> = {
     g(3, 'Δx₁ Δx₂ Δx₃ Δx'), g(4, 'saved'),
   ),
   'velocity-7-start': split(g(1, 'v'), g(2, 'Δx'), g(2, 'Δx₂')),
-  'velocity-7-brake': split(g(2, 't u'), g(3, 'Δx')),
+  'velocity-7-brake': split(g(2, 'u'), g(3, 't Δx')),
   'velocity-7-reaction': withExtra(
     extra<Reaction>({
       id: 'slow', unit: 'מטר', sign: 'm', got: 'דרך העצירה עם תגובה כפולה:',
@@ -196,7 +197,7 @@ export const stageLevels: Record<string, Split> = {
       hint: 'חשבו את שני השקולים והשוו.',
       how: 'מחסרים.', math: (n) => `d = ${n.x + n.y} − ${f(Math.hypot(n.x, n.y))}`,
     }),
-    g(3, 'F₁ F₂', 'בהתחלה שתיהן מושכות מזרחה, ואז השנייה מסתובבת ומושכת מערבה. מה גודל השקול אחרי הסיבוב?'),
+    g(3, 'F₂', 'בהתחלה שתיהן מושכות מזרחה, ואז השנייה מסתובבת ומושכת מערבה. מה גודל השקול אחרי הסיבוב?'),
     g(4, 'ΣF less', (asks) => `${asks['ΣF']!.replace(/מה גודל השקול\?$/, '')}בכמה ניוטון השקול עכשיו קטן מהשקול כששתיהן משכו מזרחה?`),
   ),
   'newton-2-count': split(g(1, 'n'), g(2, 'W F')),
@@ -213,13 +214,22 @@ export const stageLevels: Record<string, Split> = {
   'newton-5-scale': split(g(3, 'W ΣF a'), g(4, 'N₂')),
   'newton-6-crash': split(g(1, 'F'), g(2, 'F₂')),
   'newton-6-skaters': split(g(2, 'F₁ a₂'), g(3, 'v₂')),
-  'newton-6-ratio': split(g(3, 'F a₂'), g(4, 'v₁ v₂', (asks) => asks['v₁']!.replace('מה מהירות הראשונה בסופה?', 'מה מהירות השנייה בסופה?'))),
+  'newton-6-ratio': withExtra(
+    extra<Ratio>({
+      id: 'gap', unit: 'מטר לשנייה', sign: 'm/s', got: 'ההפרש בין המהירויות:',
+      ask: () => 'הדחיפה נמשכת 2 שניות. בכמה מטרים לשנייה מהירות השנייה גדולה ממהירות הראשונה בסופה?',
+      answer: (n) => Math.round((200 * (n.m1 * n.a1)) / n.m2 - 200 * n.a1) / 100,
+      hint: 'מצאו את המהירות של כל אחת אחרי 2 שניות, והשוו.',
+      how: 'מחסרים.', math: (n) => `d = ${f((2 * n.m1 * n.a1) / n.m2)} − ${2 * n.a1}`,
+    }),
+    g(3, 'F a₂'), g(4, 'v₁ v₂ gap'),
+  ),
   'newton-8-force': split(g(1, 'N f'), g(2, 'F')),
   'newton-8-acceleration': split(g(2, 'f ΣF a'), g(3, 'F')),
   'newton-8-skid': split(g(3, 'a t'), g(4, 'u Δx')),
   'newton-10-max': split(g(1, 'N F'), g(2, 'fₛ')),
   'newton-10-below': split(g(2, 'F fₛ'), g(3, 'F₂')),
-  'newton-10-start': split(g(3, 'F fₖ', 'דוחפים את הארגז, והוא מתחיל לזוז. מה כוח החיכוך עכשיו?'), g(4, 'a')),
+  'newton-10-start': split(g(3, 'F fₖ', 'דוחפים את הארגז. מה כוח החיכוך עכשיו?'), g(4, 'a')),
   'newton-11-limit': split(g(1, 'a'), g(2, 'u')),
   'newton-11-ride': split(g(2, 'fₛ'), g(3, 'F a')),
   'newton-11-pull': split(g(3, 'fₛ a'), g(4, 'F')),
@@ -233,7 +243,7 @@ export const stageLevels: Record<string, Split> = {
       hint: 'יוצאים ממנוחה בתאוצה קבועה.',
       how: 'חצי מהתאוצה כפול הזמן בריבוע.', math: (n) => `Δx = (${f(G * (n.sin - n.mu * n.cos))} · 3²) / 2`,
     }),
-    g(3, 'F N f a'), g(4, 'v far'),
+    g(3, 'F N f a'), g(4, 'far'),
   ),
   'newton-12-climb': split(g(1, 'F₁ F₂'), g(2, 'a')),
   'newton-12-drag': split(g(2, 'N fₖ'), g(3, 'F₁ F')),
