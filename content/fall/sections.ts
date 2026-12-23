@@ -1,3 +1,4 @@
+import { flightScene } from '../../src/engine/scenes'
 import { G } from '../../src/physics/dynamics'
 import { fallDistance, fallSpeed, fallTime, heightAfter, landingSpeed, throwHeight, throwRange } from '../../src/physics/flight'
 import { formatNumber as f, seconds } from '../../src/questions/engine'
@@ -147,6 +148,7 @@ export const aim: Sections<Throw> = {
       hint: 'הזמן גדל לפי שורש הגובה.', how: 'גובה פי 4 נותן זמן פי 2.', math: (n) => `t₂ = √(2 · ${f(4 * n.h)} / ${G})` }),
     part<Throw>({ weight: 3, ...SPEED, sym: 'u', uses: ['t₂'], got: 'מהירות הזריקה מהגג הגבוה:', ask: () => 'באיזו מהירות צריך לזרוק את התיק הנוסף כדי שינחת על המזרן?', answer: (n) => n.v0 / 2,
       hint: 'אותו מרחק, פי 2 זמן.', how: 'מרחק חלקי הזמן החדש.', math: (n) => `u = ${f(target(n))} / ${f(2 * down(n))}`,
+      scene: (n) => flightScene({ label: 'תיק נוסף נזרק מגג גבוה פי 4 אל אותו מזרן', from: 4 * n.h, across: n.v0 / 2, duration: 2 * down(n), height: `${f(4 * n.h)} m`, range: `${f(target(n))} m` }),
       mistakes: (n) => [{ value: 2 * n.v0, explain: 'יותר זמן באוויר, ולכן צריך לזרוק לאט יותר.' }] }),
   ],
 }

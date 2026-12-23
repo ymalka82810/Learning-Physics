@@ -93,6 +93,7 @@ export const staticFriction: Subtopic = {
       hint: () => 'כשהגוף זז, איזה מקדם קובע?',
       solution: (n) => [
         { text: 'החיכוך בזמן התנועה.', math: `fₖ = ${n.muk} · ${n.mass} · ${G} = ${f(frictionForce(n.muk, n.mass))} N` },
+        { text: 'הכוח שנשאר ומאיץ.', math: `ΣF = ${f(hardPush(n))} − ${f(frictionForce(n.muk, n.mass))} = ${f(clean(hardPush(n) - frictionForce(n.muk, n.mass)))} N` },
         { text: 'החוק השני.', math: `a = ${f(clean(hardPush(n) - frictionForce(n.muk, n.mass)))} / ${n.mass} = ${n.a} m/s²` },
       ],
       mistakes: (n) => [{ value: clean((hardPush(n) - most(n)) / n.mass), explain: 'השתמשת במקדם הסטטי. אחרי שהגוף זז פועל החיכוך הקינטי.' }],
