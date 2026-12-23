@@ -5,7 +5,7 @@ import { topics } from '../content/topics'
 import { addResult } from '../src/practice/mastery'
 import { buildQuestion } from '../src/questions/engine'
 import { createRng } from '../src/questions/random'
-import { applesNeeded, chapterGate, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
+import { applesNeeded, chapterGate, cloudedChapter, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = subtopics.flatMap((s) => s.templates.map((t) => t.id))
@@ -106,6 +106,15 @@ describe('התקדמות במפה', () => {
     return progress
   }
 
+  it('העננים מכסים את הפרק שאחרי זה שנמצאים בו, ונסוגים כשנכנסים אליו', () => {
+    const [one, two] = chapters as [(typeof chapters)[0], (typeof chapters)[0]]
+    expect(cloudedChapter({})).toBe(1)
+    // כל הפרק הראשון עם תפוח אחד: הפרק השני עוד נעול
+    expect(cloudedChapter(passed(one.missions))).toBe(1)
+    expect(cloudedChapter(passed(one.missions, 2))).toBe(2)
+    expect(cloudedChapter(passed([...one.missions, ...two.missions], 2))).toBe(chapters.length > 3 ? 3 : null)
+    expect(cloudedChapter(passed(missions))).toBeNull()
+  })
   it('תרגול לבדו לא מקדם במפה, ותפוח פותח את השלב הבא', () => {
     expect(currentMission({ [first.subtopicId]: practiced })).toBe(first)
     const progress = passed([first])

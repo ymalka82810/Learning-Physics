@@ -5,11 +5,12 @@ import { Doodle, DOODLES, type DoodleName } from '../nerdy/Doodle'
 import { Formula } from '../questions/Formula'
 import { SHOWN } from '../shared/router'
 import { Apples } from './Apples'
+import { BANK, Clouds } from './Clouds'
 import './map.css'
 import type { Chapter, Mission } from './mission'
 import { Happened } from './Happened'
 import { Extra, extraFor, Lock } from './Stage'
-import { applesNeeded, chapterApples, chapterGate, currentMission, frontier, isOpen, missions, starsOf } from './story'
+import { applesNeeded, chapterApples, chapterGate, cloudedChapter, currentMission, frontier, isOpen, missions, starsOf } from './story'
 
 /** המרחקים במפה, בפיקסלים, מלמטה למעלה */
 const STEP = 128
@@ -59,8 +60,8 @@ function Gate({ progress, chapter }: { progress: Parameters<typeof chapterGate>[
 const freeSide = (x: number) => (x > 50 ? 'left' : 'right')
 
 /** קו חלק שעובר בין כל השלבים שברשימה */
-function road(stops: { x: number; y: number }[]) {
-  const at = (s: { x: number; y: number }) => ({ x: s.x, y: layout.height - s.y })
+function road(stops: { x: number; y: number }[], height: number) {
+  const at = (s: { x: number; y: number }) => ({ x: s.x, y: height - s.y })
   return stops
     .map((stop, i) => {
       const p = at(stop)
@@ -81,6 +82,13 @@ export function StoryMap() {
   const ahead = frontier(progress)
   const reached = ahead ? missions.indexOf(ahead) - Number(ahead !== current) : missions.length - 1
 
+  // מה שמעבר לפרק המעונן לא מצויר בכלל, והמפה נגמרת בענן
+  const clouded = cloudedChapter(progress)
+  const bands = clouded === null ? layout.bands : layout.bands.slice(0, clouded + 1)
+  const stops = bands.flatMap((b) => b.stops)
+  const fog = clouded === null ? null : bands[clouded]!
+  const height = fog ? fog.to + BANK : layout.height
+
   useLayoutEffect(() => {
     // בסוף המפה אין שלב נוכחי, ונשארים למעלה
     const show = () => {
@@ -98,9 +106,9 @@ export function StoryMap() {
   }, [current])
 
   return (
-    <div className="map" style={{ height: layout.height }}>
-      {layout.bands.map(({ chapter, from, to }, i) => (
-        <section key={chapter.title} className="land" data-land={chapter.land} style={{ bottom: from, height: (i === layout.bands.length - 1 ? layout.height : to) - from }}>
+    <div className="map" style={{ height }}>
+      {bands.map(({ chapter, from, to }, i) => (
+        <section key={chapter.title} className="land" data-land={chapter.land} style={{ bottom: from, height: (i === bands.length - 1 ? height : to) - from }}>
           <div className="chapter">
             <h2>{chapter.title}</h2>
             <Happened chapter={chapter} />
@@ -108,26 +116,30 @@ export function StoryMap() {
           </div>
         </section>
       ))}
-      <svg className="road" viewBox={`0 0 100 ${layout.height}`} preserveAspectRatio="none" aria-hidden="true">
-        <path d={road(layout.stops)} />
+      <svg className="road" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
+        <path d={road(stops, height)} />
         {/* הדרך שעברתם, בכל פרק בצבע שלו. היא מתחילה בשלב האחרון של הפרק הקודם */}
-        {layout.bands.map(({ chapter, stops }) => {
-          const walked = layout.stops.filter((s) => s.index >= stops[0]!.index - 1 && s.index <= stops.at(-1)!.index && s.index <= reached)
-          return <path key={chapter.title} className="walked" data-land={chapter.land} d={road(walked)} />
+        {bands.map(({ chapter, stops: own }) => {
+          const walked = stops.filter((s) => s.index >= own[0]!.index - 1 && s.index <= own.at(-1)!.index && s.index <= reached)
+          return <path key={chapter.title} className="walked" data-land={chapter.land} d={road(walked, height)} />
         })}
       </svg>
       {/* ליד השלב הנוכחי כתוב השם שלו, ואין מקום לציור */}
-      {layout.stops.map(({ index, x, y, mission }) => mission !== current && <Margin key={mission.templateId} index={index} x={x} y={y} />)}
+      {stops.map(({ index, x, y, mission }) => mission !== current && <Margin key={mission.templateId} index={index} x={x} y={y} />)}
       <ol>
-        {layout.stops.map(({ mission, index, place, land, x, y }) => (
+        {stops.map(({ mission, index, place, land, x, y }) => (
           <li key={mission.templateId} data-land={land} ref={mission === current ? here : undefined} style={{ left: `${x}%`, bottom: y }}>
             <Stop mission={mission} extra={extraFor(land, place)} place={place} side={freeSide(x)} number={index + 1} stars={starsOf(progress, mission)} current={mission === current} open={isOpen(progress, mission)} />
           </li>
         ))}
       </ol>
-      <p className="map-soon">
-        {current ? 'ההמשך עוד מצויר' : 'הכפר ניצל! ההמשך עוד מצויר'}: {comingSoon.join(', ')}.
-      </p>
+      {fog ? (
+        <Clouds from={fog.from + BANNER} to={fog.to} />
+      ) : (
+        <p className="map-soon">
+          {current ? 'ההמשך עוד מצויר' : 'הכפר ניצל! ההמשך עוד מצויר'}: {comingSoon.join(', ')}.
+        </p>
+      )}
     </div>
   )
 }

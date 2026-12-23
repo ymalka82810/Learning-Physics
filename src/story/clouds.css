@@ -1,0 +1,9 @@
+/* מעל השלבים ושם השלב, ומתחת לשורה העליונה ולכפתור */
+.fog { position: absolute; inset: 0; z-index: 2; pointer-events: none; --cloud: #fff; }
+:root[data-theme='dark'] .fog { --cloud: #3b5068; }
+.fog-cloud { position: absolute; overflow: visible; translate: -50% 0; fill: var(--cloud); stroke: color-mix(in srgb, var(--soft) 55%, var(--cloud)); stroke-width: 2.5; stroke-linejoin: round; }
+.fog-bank { position: absolute; top: 0; inset-inline: 0; background: var(--cloud); }
+@media (prefers-reduced-motion: no-preference) {
+  .fog-cloud { animation: drift 7s ease-in-out var(--delay) infinite alternate; }
+}
+@keyframes drift { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
