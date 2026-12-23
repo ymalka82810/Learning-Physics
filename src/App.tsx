@@ -11,6 +11,8 @@ import { Focus } from './focus/Focus'
 import { useMyCard } from './game/card'
 import { ClassPage } from './game/ClassPage'
 import { HomePage } from './home/HomePage'
+import { GuestInfoPage, infoRoute } from './info/InfoPage'
+import { isInfo } from './info/pages'
 import { MePage } from './me/MePage'
 import { isUnread, useNews } from './messages/news'
 import { useInbox, useMyInquiries } from './messages/inquiries'
@@ -29,7 +31,8 @@ import { MissionPage } from './story/MissionPage'
 
 export function App() {
   const state = useSessionState()
-  const [area, invite] = useRoute()
+  const route = useRoute()
+  const [area, invite] = route
   const loading = state.status === 'loading'
   useEffect(() => {
     if (!loading) hideSplash()
@@ -47,9 +50,10 @@ export function App() {
     )
   // אפשר לנסות שאלה גם לפני הכניסה וגם לפני ההצטרפות לכיתה
   const out = state.status === 'out'
+  const info = infoRoute(route)
   return (
     <>
-      {area === 'try' ? <TryPage back={invite ? `join/${invite}` : ''} /> : out ? <WelcomePage /> : <SignedIn />}
+      {area === 'try' ? <TryPage back={invite ? `join/${invite}` : ''} /> : !out ? <SignedIn /> : info ? <GuestInfoPage {...info} /> : <WelcomePage />}
       {/* הכניסה עם גוגל נפתחת בחלון אחר וסוגרת את המסך המלא, ולכן מציעים שוב אחריה */}
       <Focus key={out ? 'out' : 'in'} />
     </>
@@ -61,6 +65,7 @@ function currentRoute(route: string[]) {
   if (route[0] === 'messages') return ['me', ...route]
   if (route[0] === 'admin' && route[1] === 'inbox') return ['me', 'messages', ...route.slice(2)]
   if (route[0] === 'account') return ['me', 'settings']
+  if (isInfo(route[0])) return ['me', route[0]]
   return route
 }
 
@@ -129,7 +134,7 @@ function SignedIn() {
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = area !== '' && area !== 'story' && area !== 'admin' && !((area === 'practice' || area === 'class') && first)
+  const hasNote = area !== '' && area !== 'story' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'class') && first)
 
   return (
     <div className="app">
