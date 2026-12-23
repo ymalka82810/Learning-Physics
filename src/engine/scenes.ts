@@ -61,6 +61,7 @@ export function graphScene(input: {
     duration,
     // כל הנתונים כתובים בשאלה, ולכן מותר לראות את כל הגרף
     revealUntil: duration,
+    graph: true,
     label: input.label,
     draw(c, { w, h, t }) {
       const x0 = 44

@@ -1,5 +1,5 @@
 import { useSessionState } from '../account/session'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { SceneView } from '../engine/SceneView'
 import type { Skins } from '../engine/vehicles'
 import { formatPoints } from '../game/rules'
@@ -9,6 +9,7 @@ import { checkAnswer, formatNumber, parseAnswer } from '../questions/engine'
 import { Formula } from '../questions/Formula'
 import type { Question, Subtopic } from '../questions/types'
 import { Formulas } from './LessonPage'
+import './question.css'
 import { isHalf, NEW_ATTEMPT, TRIES, type Attempt } from './round'
 
 export interface Finish {
@@ -62,6 +63,16 @@ export function QuestionCard(props: {
   const done = phase !== 'asking'
   const lost = attempt.wrong.length >= TRIES
 
+  // רמז או נוסחה שנפתחו נגללים למקום שרואים
+  const reply = useRef<HTMLDivElement>(null)
+  const sheet = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!done && attempt.hint) reply.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [attempt.hint])
+  useEffect(() => {
+    if (formula) sheet.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [formula])
+
   function submit(event: FormEvent) {
     event.preventDefault()
     const value = parseAnswer(raw)
@@ -104,17 +115,40 @@ export function QuestionCard(props: {
         />
       )}
       {!done && (
-        <form onSubmit={submit}>
-          <label htmlFor="answer">התשובה שלך</label>
-          <div className="answer">
-            <NumberField id="answer" value={raw} onChange={setRaw} />
-            <span>{question.unit}</span>
-            <button className="button primary">בדיקה</button>
+        // שורת התשובה צמודה לתחתית המסך, כדי שהשאלה והנתונים יישארו מולה
+        <div className="ansbar">
+          {/* ליד שדה התשובה, כדי שלא יהיה צריך לגלול מהשאלה כדי לקרוא */}
+          <div aria-live="polite">{feedback && <p className="feedback wrong">{feedback}</p>}</div>
+          <form onSubmit={submit}>
+            <label htmlFor="answer" className="sr">
+              התשובה שלך
+            </label>
+            <div className="answer">
+              <NumberField id="answer" value={raw} onChange={setRaw} />
+              <span>{question.unit}</span>
+              <button className="button primary">בדיקה</button>
+            </div>
+          </form>
+          <div className="actions">
+            {!attempt.hint && (
+              <button className="button small" onClick={() => onAttempt({ ...attempt, hint: true })}>
+                רמז
+              </button>
+            )}
+            <button className="button small" onClick={() => setFormula(!formula)} aria-expanded={formula}>
+              נוסחה
+            </button>
+            {/* הפתרון מסיים את השאלה, ולכן הוא מוצע רק אחרי רמז או טעות */}
+            {isHalf(attempt) && (
+              <button className="button small" onClick={show}>
+                פתרון מלא
+              </button>
+            )}
           </div>
-        </form>
+        </div>
       )}
-      <div aria-live="polite">
-        {feedback && <p className="feedback wrong">{feedback}</p>}
+      <div aria-live="polite" className="reply" ref={reply}>
+        {done && feedback && <p className="feedback wrong">{feedback}</p>}
         {phase === 'solved' && (
           <p className="feedback right">
             נכון! התשובה היא {formatNumber(question.answer)} {question.unit}.
@@ -129,28 +163,12 @@ export function QuestionCard(props: {
         {!done && isHalf(attempt) && solutionNote && <p className="muted">{solutionNote}</p>}
       </div>
 
-      {done ? (
-        after
-      ) : (
-        <div className="actions">
-          {!attempt.hint && (
-            <button className="button small" onClick={() => onAttempt({ ...attempt, hint: true })}>
-              רמז
-            </button>
-          )}
-          <button className="button small" onClick={() => setFormula(!formula)} aria-expanded={formula}>
-            נוסחה
-          </button>
-          {/* הפתרון מסיים את השאלה, ולכן הוא מוצע רק אחרי רמז או טעות */}
-          {isHalf(attempt) && (
-            <button className="button small" onClick={show}>
-              פתרון מלא
-            </button>
-          )}
+      {done && after}
+      {formula && !done && (
+        <div className="reply" ref={sheet}>
+          <Formulas subtopic={subtopic} />
         </div>
       )}
-      {formula && !done && <Formulas subtopic={subtopic} />}
-
       {done && <Solution question={question} />}
       {canReport && (
         <button className="button quiet small" onClick={() => setReporting(!reporting)} aria-expanded={reporting}>
