@@ -3,7 +3,7 @@ import { loadClasses, type ClassInfo } from '../admin/data'
 import { Leaderboard } from './Leaderboard'
 import { errorText } from '../shared/errors'
 import { useClassName } from '../account/classes'
-import { JoinClassForm } from '../account/JoinClassPage'
+import { JoinStatus } from '../account/JoinClassPage'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
 
@@ -16,8 +16,8 @@ export function ClassPage() {
     return (
       <>
         <h1>הכיתה</h1>
-        <p>כדי לראות את הכיתה ולהופיע בה, מצטרפים עם קוד.</p>
-        <JoinClassForm />
+        <p>כדי לראות את הכיתה ולהופיע בה, מצטרפים דרך קישור הזמנה.</p>
+        <JoinStatus />
       </>
     )
   return (

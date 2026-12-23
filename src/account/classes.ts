@@ -5,16 +5,6 @@ import { db } from '../shared/firebase'
 
 export const normalizeCode = (raw: string) => raw.trim().toUpperCase().replace(/[\s-]/g, '')
 
-/** מחזיר false אם אין כיתה עם הקוד הזה. */
-export async function joinClass(uid: string, rawCode: string) {
-  const code = normalizeCode(rawCode)
-  if (!/^[A-Z0-9]{6,20}$/.test(code)) return false
-  const found = await getDoc(doc(db, 'classCodes', code))
-  if (!found.exists()) return false
-  await updateDoc(doc(db, 'users', uid), { classId: found.data().classId, joinCode: code })
-  return true
-}
-
 /** מוחק את הכרטיס של המשתמש מרשימת הכיתה. */
 export async function deleteCard(classId: string, uid: string) {
   try {

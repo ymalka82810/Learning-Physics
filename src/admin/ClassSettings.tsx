@@ -34,11 +34,7 @@ function Invite({ info, onReplace }: { info: ClassInfo; onReplace: () => Promise
     <>
       <h2>הזמנת תלמידים</h2>
       <div className="card">
-        {code && (
-          <p className="muted">
-            קוד הכיתה: <code dir="ltr">{code}</code>
-          </p>
-        )}
+        <p className="muted">מי שפותח את הקישור מבקש להצטרף, ונכנס לכיתה רק אחרי אישור בעמוד ״תלמידים״.</p>
         <div className="actions">
           {code && (
             <button className="button primary" onClick={() => share().catch(console.error)}>

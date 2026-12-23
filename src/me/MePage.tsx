@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { items } from '../../content/items'
 import { topics } from '../../content/topics'
+import { useWaiting } from '../account/requests'
 import { useSession } from '../account/session'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
@@ -78,6 +79,7 @@ export function MePage(props: {
 function Header({ settings, needsClass }: { settings: boolean; needsClass?: boolean }) {
   const { profile, role } = useSession()
   const game = gameState(profile.progress)
+  const waiting = useWaiting().length
   const picture = <Avatar photo={profile.photo} name={profile.name} icon={settings ? PERSON : GEAR} size="big" />
   return (
     <header className="me">
@@ -105,7 +107,7 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
       </div>
       {role && (
         <a className="button small" href="#/admin">
-          ניהול
+          ניהול{waiting > 0 && ` (${waiting})`}
         </a>
       )}
     </header>

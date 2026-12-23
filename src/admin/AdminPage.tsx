@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useWaiting } from '../account/requests'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import { go } from '../shared/router'
@@ -7,6 +8,7 @@ import type { Role } from '../shared/types'
 import './admin.css'
 import { ClassSettings } from './ClassSettings'
 import { createClass, loadClasses, type ClassInfo } from './data'
+import { JoinRequests } from './JoinRequests'
 import { StudentPage } from './StudentPage'
 import { StudentsTab } from './StudentsTab'
 import { StudyPlanTab } from './StudyPlanTab'
@@ -22,6 +24,10 @@ const COLORS = 6
 export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   const { data: classes, error, run } = useLoaded(() => loadClasses(role))
   const [wanted, tab = 'students', item] = path
+  const waiting = useWaiting()
+  // אחרי אישור רשימת התלמידים נטענת מחדש
+  const [approved, setApproved] = useState(0)
+  const count = (classId: string) => waiting.filter((r) => r.classId === classId).length
   if (error && !classes) return <p className="feedback wrong">{error}</p>
   if (!classes) return <Loading />
   const head = role.role === 'head'
@@ -37,6 +43,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
         {classes.map((c, i) => (
           <a key={c.id} className="class-card" data-color={i % COLORS} href={`#/admin/${c.id}`}>
             <strong>{c.name}</strong>
+            {count(c.id) > 0 && <small>{count(c.id)} מחכים לאישור</small>}
             <span aria-hidden="true">‹</span>
           </a>
         ))}
@@ -46,7 +53,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
     )
 
   const tabs = [
-    ['students', 'תלמידים'],
+    ['students', count(info.id) > 0 ? `תלמידים (${count(info.id)})` : 'תלמידים'],
     ['plan', 'ציר לימוד'],
     ...(head ? [['settings', 'הגדרות הכיתה']] : []),
   ] as [string, string][]
@@ -70,7 +77,10 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
       ) : tab === 'settings' && head ? (
         <ClassSettings key={info.id} info={info} onReplace={(action) => run(action)} />
       ) : (
-        <StudentsTab key={info.id} info={info} />
+        <>
+          <JoinRequests key={info.id} classId={info.id} onApproved={() => setApproved((n) => n + 1)} />
+          <StudentsTab key={`${info.id}-${approved}`} info={info} />
+        </>
       )}
     </>
   )

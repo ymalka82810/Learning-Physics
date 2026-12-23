@@ -129,12 +129,77 @@ describe('פרטי משתמשים', () => {
 })
 
 describe('הצטרפות לכיתה', () => {
-  it('רק עם קוד נכון', async () => {
+  const ask = (uid = 'new', classId = 'a', code = 'CODEAAAA') => ({
+    classId,
+    className: classId === 'a' ? 'כיתה א' : 'כיתה ב',
+    code,
+    name: uid,
+    email: email(uid),
+    photo: null,
+    status: 'waiting',
+    at: serverTimestamp(),
+  })
+  const mine = () => doc(as('new'), 'joinRequests/new')
+  const approve = (uid: string, classId = 'a', joinCode = 'CODEAAAA') => {
+    const db = as(uid)
+    const batch = writeBatch(db)
+    batch.update(doc(db, 'users/new'), { classId, joinCode })
+    batch.delete(doc(db, 'joinRequests/new'))
+    return batch.commit()
+  }
+
+  it('תלמיד לא נכנס לבד, גם עם קוד נכון', async () => {
     const me = doc(as('new'), 'users/new')
     await assertFails(updateDoc(me, { classId: 'a' }))
-    await assertFails(updateDoc(me, { classId: 'a', joinCode: 'WRONGONE' }))
+    await assertFails(updateDoc(me, { classId: 'a', joinCode: 'CODEAAAA' }))
+    await assertSucceeds(setDoc(mine(), ask()))
+    await assertFails(updateDoc(me, { classId: 'a', joinCode: 'CODEAAAA' }))
+  })
+  it('מנהל נכנס לבד לכיתה שלו, עם קוד נכון', async () => {
+    const me = doc(as('head'), 'users/head')
     await assertFails(updateDoc(me, { classId: 'a', joinCode: 'CODEBBBB' }))
     await assertSucceeds(updateDoc(me, { classId: 'a', joinCode: 'CODEAAAA' }))
+  })
+  it('מבקשים רק בשם עצמך, עם קוד שקיים ושייך לכיתה', async () => {
+    await assertFails(setDoc(mine(), ask('new', 'a', 'WRONGONE')))
+    await assertFails(setDoc(mine(), ask('new', 'a', 'CODEBBBB')))
+    await assertFails(setDoc(mine(), { ...ask(), name: 'מישהו אחר' }))
+    await assertFails(setDoc(mine(), { ...ask(), email: 'someone@example.com' }))
+    await assertFails(setDoc(mine(), { ...ask(), status: 'rejected' }))
+    await assertFails(setDoc(doc(as('new'), 'joinRequests/dana'), ask()))
+    await assertFails(setDoc(doc(as('dana'), 'joinRequests/dana'), ask('dana', 'b', 'CODEBBBB')))
+    await assertSucceeds(getDoc(mine()))
+    await assertSucceeds(setDoc(mine(), ask()))
+    await assertSucceeds(deleteDoc(mine()))
+  })
+  it('רק מנהלי הכיתה רואים את הבקשה', async () => {
+    await setDoc(mine(), ask())
+    const all = (uid: string) => collection(as(uid), 'joinRequests')
+    await assertSucceeds(getDocs(query(all('teacher'), where('classId', 'in', ['a']))))
+    await assertSucceeds(getDocs(all('head')))
+    await assertFails(getDocs(all('teacher')))
+    await assertFails(getDocs(query(all('dana'), where('classId', 'in', ['a']))))
+    await assertFails(getDoc(doc(as('dana'), 'joinRequests/new')))
+  })
+  it('המנהל מאשר, ורק לכיתה שביקשו', async () => {
+    await assertFails(approve('teacher'))
+    await setDoc(mine(), ask())
+    await assertFails(approve('dana'))
+    await assertFails(approve('teacher', 'b', 'CODEBBBB'))
+    await assertFails(updateDoc(doc(as('teacher'), 'users/new'), { classId: 'a', joinCode: 'CODEAAAA', name: 'אחר' }))
+    await assertSucceeds(approve('teacher'))
+  })
+  it('מנהל של כיתה אחת לא מטפל בבקשה לכיתה אחרת', async () => {
+    await setDoc(mine(), ask('new', 'b', 'CODEBBBB'))
+    await assertFails(approve('teacher', 'b', 'CODEBBBB'))
+    await assertFails(updateDoc(doc(as('teacher'), 'joinRequests/new'), { status: 'rejected' }))
+  })
+  it('דחייה נשארת, ואפשר לאשר אחריה', async () => {
+    await setDoc(mine(), ask())
+    await assertFails(updateDoc(mine(), { status: 'rejected' }))
+    await assertSucceeds(updateDoc(doc(as('teacher'), 'joinRequests/new'), { status: 'rejected' }))
+    await assertFails(setDoc(mine(), ask()))
+    await assertSucceeds(approve('teacher'))
   })
   it('תלמיד לא יכול לראות את רשימת הקודים או הכיתות', async () => {
     await assertFails(getDocs(collection(as('new'), 'classCodes')))
@@ -282,7 +347,18 @@ describe('יציאה מכיתה', () => {
     await assertFails(updateDoc(me(), { classId: 'b', joinCode: 'CODEBBBB' }))
     await assertFails(updateDoc(me(), { classId: null }))
     await assertSucceeds(updateDoc(me(), { classId: null, joinCode: null }))
-    await assertSucceeds(updateDoc(me(), { classId: 'b', joinCode: 'CODEBBBB' }))
+    await assertSucceeds(
+      setDoc(doc(as('dana'), 'joinRequests/dana'), {
+        classId: 'b',
+        className: 'כיתה ב',
+        code: 'CODEBBBB',
+        name: 'dana',
+        email: email('dana'),
+        photo: null,
+        status: 'waiting',
+        at: serverTimestamp(),
+      }),
+    )
   })
 })
 
