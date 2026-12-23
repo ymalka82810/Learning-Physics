@@ -15,11 +15,13 @@ import { useInbox, useMyInquiries } from './messages/inquiries'
 import { SettingsPage } from './me/SettingsPage'
 import { NerdyNote } from './nerdy/NerdyNote'
 import { hideSplash } from './nerdy/splash'
+import { DailyPage } from './practice/DailyPage'
 import { PracticePage } from './practice/PracticePage'
 import { QuestionPage } from './practice/QuestionPage'
 import { TryPage } from './practice/TryPage'
 import { useRoute } from './shared/router'
 import { Badge } from './shared/Tabs'
+import { PlanContext, useClassPlan } from './study/useStudyPlan'
 import { MissionPage } from './story/MissionPage'
 
 export function App() {
@@ -66,6 +68,7 @@ function SignedIn() {
   const inbox = useInbox(session)
   const news = useNews(session)
   const card = useMyCard(session)
+  const plan = useClassPlan(session.profile.classId)
   const [area = '', first, second] = route
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
@@ -93,6 +96,7 @@ function SignedIn() {
   else if (area === 'class') page = <ClassPage />
   else if (area === 'story' && first)
     page = <MissionPage key={first} stageId={first} />
+  else if (area === 'practice' && first === 'daily') page = <DailyPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
   else if (area === 'me') page = <MePage page={first} item={second} card={card} inquiries={session.role ? inbox : mine} news={news} unread={unread} />
@@ -115,7 +119,7 @@ function SignedIn() {
   return (
     <div className="app">
       <main>
-        {page}
+        <PlanContext value={plan}>{page}</PlanContext>
         {hasNote && <NerdyNote key={route.join('/')} />}
       </main>
       {!needsClass && (

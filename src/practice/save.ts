@@ -1,7 +1,7 @@
 import { collection, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import type { Question } from '../questions/types'
 import { db } from '../shared/firebase'
-import type { SubtopicProgress } from '../shared/types'
+import type { Daily, SubtopicProgress } from '../shared/types'
 
 /** שומר רק את ההתקדמות, כשפתרון נראה בלי שהייתה תשובה חדשה */
 export const saveProgress = (uid: string, subtopicId: string, progress: SubtopicProgress) =>
@@ -17,8 +17,10 @@ export async function saveAnswer(input: {
   value: number | null
   correct: boolean
   hintUsed: boolean
+  /** מצב החזרה היומית אחרי התשובה, כשהשאלה שייכת לה */
+  daily?: Daily
 }) {
-  const { uid, progress, subtopicId, question, value, correct, hintUsed } = input
+  const { uid, progress, subtopicId, question, value, correct, hintUsed, daily } = input
   const user = doc(db, 'users', uid)
   const batch = writeBatch(db)
   batch.set(doc(collection(user, 'answers')), {
@@ -36,6 +38,7 @@ export async function saveAnswer(input: {
   batch.update(user, {
     [`progress.${subtopicId}`]: progress,
     lastPractice: { subtopicId, difficulty: question.difficulty },
+    ...(daily && { daily }),
     lastActive: serverTimestamp(),
   })
   await batch.commit()
