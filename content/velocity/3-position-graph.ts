@@ -49,7 +49,7 @@ export const positionGraph: Subtopic = {
     template<Line>({
       id: 'velocity-3-slope',
       difficulty: 'easy',
-      numbers: (rng) => ({ x0: int(rng, 5, 30, 5), speed: int(rng, 2, 9), time: int(rng, 4, 10) }),
+      numbers: (rng) => ({ x0: int(rng, 5, 30, 5), speed: int(rng, 2, 7), time: int(rng, 4, 10) }),
       text: (n) =>
         `הגרף מראה את המקום של קורקינט. בהתחלה הוא היה במקום ${n.x0} מטר, ואחרי ${n.time} שניות במקום ${end(n)} מטר. מה המהירות שלו?`,
       unit: 'מטר לשנייה',
@@ -96,7 +96,7 @@ export const positionGraph: Subtopic = {
         const back = int(rng, 2, 6)
         const speed = int(rng, 3, 9)
         const home = int(rng, 10, 30, 10)
-        const t1 = int(rng, 4, 10)
+        const t1 = int(rng, 6, 10)
         const t2 = t1 + int(rng, 3, 6)
         return { home, far: home + speed * back, t1, t2, t3: t2 + back }
       },

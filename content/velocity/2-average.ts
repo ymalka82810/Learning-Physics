@@ -85,7 +85,7 @@ export const average: Subtopic = {
       numbers: (rng) => {
         const t1 = int(rng, 20, 80, 10)
         const v2 = int(rng, 8, 14)
-        return { t1, t2: 100 - t1, v2, v1: v2 + int(rng, 5, 15, 5) }
+        return { t1, t2: 100 - t1, v2, v1: v2 + int(rng, 5, 10, 5) }
       },
       text: (n) =>
         `אוטובוס נסע ${n.t1} שניות במהירות ${n.v1} מטר לשנייה בכביש פתוח, ואז נכנס לעיר ונסע עוד ${n.t2} שניות במהירות ${n.v2} מטר לשנייה. מה המהירות הממוצעת בכל הנסיעה?`,
@@ -117,8 +117,8 @@ export const average: Subtopic = {
       id: 'velocity-2-halves',
       difficulty: 'hard',
       numbers: (rng) => {
-        const [a, b] = pick(rng, [[60, 30], [60, 20], [90, 45], [120, 60], [120, 40], [90, 30]] as const)
-        return { v1: a, v2: b, half: a * int(rng, 1, 3) }
+        const [a, b] = pick(rng, [[60, 30], [60, 20], [60, 40], [90, 45], [90, 30]] as const)
+        return { v1: a, v2: b, half: a * (a / b > 2 ? 1 : int(rng, 1, 2)) }
       },
       text: (n) =>
         `משאית נסעה ${n.half} ק״מ במהירות ${n.v1} קמ״ש, ואז פקק: את ${n.half} הק״מ הבאים היא עברה במהירות ${n.v2} קמ״ש. מה המהירות הממוצעת בכל הדרך?`,

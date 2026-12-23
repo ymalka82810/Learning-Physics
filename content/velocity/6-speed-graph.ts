@@ -48,7 +48,7 @@ export const speedGraph: Subtopic = {
     template<Flat>({
       id: 'velocity-6-rectangle',
       difficulty: 'easy',
-      numbers: (rng) => ({ v: int(rng, 5, 30), t: int(rng, 4, 20, 2) }),
+      numbers: (rng) => ({ v: int(rng, 5, 15), t: int(rng, 4, 20, 2) }),
       text: (n) =>
         `בגרף רואים משאית שנוסעת במהירות קבועה של ${n.v} מטר לשנייה במשך ${n.t} שניות. איזו דרך היא עברה?`,
       unit: 'מטר',
@@ -64,7 +64,10 @@ export const speedGraph: Subtopic = {
     template<Rise>({
       id: 'velocity-6-rise',
       difficulty: 'medium',
-      numbers: (rng) => ({ v: int(rng, 6, 20, 2), t1: int(rng, 2, 8), t2: int(rng, 3, 10) }),
+      numbers: (rng) => {
+        const t1 = int(rng, 3, 8)
+        return { v: int(rng, 6, Math.min(20, 4 * t1), 2), t1, t2: int(rng, 3, 10) }
+      },
       text: (n) =>
         `אופנוע יוצא ממנוחה ומגיע ל־${n.v} מטר לשנייה תוך ${n.t1} שניות. אחר כך הוא ממשיך במהירות הזאת עוד ${n.t2} שניות. איזו דרך הוא עבר בסך הכול?`,
       unit: 'מטר',
@@ -84,7 +87,7 @@ export const speedGraph: Subtopic = {
     template<Full>({
       id: 'velocity-6-station',
       difficulty: 'hard',
-      numbers: (rng) => ({ v: int(rng, 10, 24, 2), t1: int(rng, 4, 10), t2: int(rng, 10, 30, 5), t3: int(rng, 3, 8) }),
+      numbers: (rng) => ({ v: int(rng, 10, 20, 2), t1: int(rng, 10, 20, 2), t2: int(rng, 10, 40, 5), t3: int(rng, 10, 20, 2) }),
       text: (n) =>
         `רכבת נוסעת בין שתי תחנות. היא מאיצה ממנוחה ל־${n.v} מטר לשנייה תוך ${n.t1} שניות, נוסעת כך ${n.t2} שניות, ובולמת עד עצירה תוך ${n.t3} שניות. מה המרחק בין התחנות?`,
       unit: 'מטר',

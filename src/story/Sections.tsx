@@ -13,7 +13,7 @@ import { errorText } from '../shared/errors'
 import { Formula } from '../questions/Formula'
 import { Apples } from './Apples'
 import type { Mission } from './mission'
-import { findings, finishedChapter, MAX_STARS, missions, missionTemplate, savedShare, sceneIsOpen, sectionQuestion, sectionShare, sectionStars, starsOf } from './story'
+import { findings, finishedChapter, isCurrent, MAP_SEED, MAX_STARS, missions, missionTemplate, savedShare, sceneIsOpen, sectionQuestion, sectionShare, sectionStars, starsOf } from './story'
 
 const LETTERS = 'אבגדהוזחטי'
 
@@ -29,7 +29,7 @@ interface Ending {
  * שלב עם סעיפים. לכל סעיף שני ניסיונות, ואחרי שהוא נגמר רואים את הפתרון וממשיכים.
  * ההתקדמות נשמרת בסוף הסעיף האחרון, והמקום באמצע נשמר בלשונית.
  */
-export function Sections({ mission, seed, onAgain }: { mission: Mission; seed: number; onAgain: () => void }) {
+export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () => void }) {
   const session = useSession()
   const { subtopicId, templateId } = mission
   const { parts, intro } = mission.sections!
@@ -39,18 +39,18 @@ export function Sections({ mission, seed, onAgain }: { mission: Mission; seed: n
   const key = `story/${session.user.uid}/${templateId}`
   const [saved] = useState(() => loadRound(key))
   /** מה קרה בכל סעיף שנגמר */
-  const [outcomes, setOutcomes] = useState<Outcome[]>(saved.open?.seed === seed ? saved.outcomes : [])
+  const [outcomes, setOutcomes] = useState<Outcome[]>(isCurrent(saved) ? saved.outcomes : [])
   const [index, setIndex] = useState(() => Math.min(outcomes.length, parts.length - 1))
-  const [attempt, setAttempt] = useState<Attempt>(saved.open?.seed === seed ? saved.open : NEW_ATTEMPT)
+  const [attempt, setAttempt] = useState<Attempt>(isCurrent(saved) ? saved.open : NEW_ATTEMPT)
   const [ending, setEnding] = useState<Ending | null>(null)
   const [celebrating, setCelebrating] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
-  const question = useMemo(() => sectionQuestion(mission, seed, index), [mission, seed, index])
-  const opening = useMemo(() => buildQuestion({ ...source, text: intro }, seed).text, [source, intro, seed])
+  const question = useMemo(() => sectionQuestion(mission, index), [mission, index])
+  const opening = useMemo(() => buildQuestion({ ...source, text: intro }, MAP_SEED).text, [source, intro])
 
   const keep = (done: Outcome[], current: Attempt) =>
-    saveRound(key, { outcomes: done, open: { templateId, seed, wrong: current.wrong, hint: current.hint } })
+    saveRound(key, { outcomes: done, open: { templateId, seed: MAP_SEED, wrong: current.wrong, hint: current.hint } })
 
   const before = session.profile.progress
   const best = savedShare(before, mission)
@@ -153,7 +153,7 @@ export function Sections({ mission, seed, onAgain }: { mission: Mission; seed: n
         </section>
       )}
       <QuestionCard
-        key={`${seed}/${index}`}
+        key={index}
         question={question}
         subtopic={subtopic}
         skins={skins}

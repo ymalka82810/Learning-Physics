@@ -10,13 +10,12 @@ import { addResult } from '../practice/mastery'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
 import { saveAnswer } from '../practice/save'
-import { buildQuestion } from '../questions/engine'
 import { errorText } from '../shared/errors'
 import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
 import { Sections } from './Sections'
-import { finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
+import { finishedChapter, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, starsAfter, starsOf } from './story'
 
 export function MissionPage({ stageId }: { stageId: string }) {
   const { profile } = useSession()
@@ -63,14 +62,19 @@ function Play({ mission }: { mission: Mission }) {
   const skins = useMemo(() => activeSkins(session.profile), [session.profile])
   const source = useMemo(() => missionTemplate(mission), [mission])
   const key = `story/${session.user.uid}/${source.id}`
-  const [open] = useState(() => loadRound(key).open)
+  const [open] = useState(() => {
+    const saved = loadRound(key)
+    return isCurrent(saved) ? saved.open : null
+  })
   // מי שרענן באמצע החישוב חוזר ישר לשאלה שלו
   const [started, setStarted] = useState(open !== null)
   // מי שפתח את האתר ישר בשלב כבר ראה את מסך הפתיחה, ומי שביקש פחות תנועה נכנס מיד
   const [entering, setEntering] = useState(
     () => !open && !splashShown() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
-  const [question, setQuestion] = useState(() => (open ? buildQuestion(source, open.seed) : missionQuestion(source)))
+  const question = useMemo(() => missionQuestion(mission), [mission])
+  /** עולה בכל ניסיון חדש, כדי שהשלב יתחיל מההתחלה */
+  const [round, setRound] = useState(0)
   const [attempt, setAttempt] = useState<Attempt>(open ?? NEW_ATTEMPT)
   const [ending, setEnding] = useState<Ending | null>(null)
   const [celebrating, setCelebrating] = useState(false)
@@ -121,7 +125,7 @@ function Play({ mission }: { mission: Mission }) {
   }
 
   function again() {
-    setQuestion(missionQuestion(source, question))
+    setRound(round + 1)
     setAttempt(NEW_ATTEMPT)
     setEnding(null)
     setCelebrating(false)
@@ -160,7 +164,7 @@ function Play({ mission }: { mission: Mission }) {
       </>
     )
 
-  if (mission.sections) return <Sections key={question.seed} mission={mission} seed={question.seed} onAgain={again} />
+  if (mission.sections) return <Sections key={round} mission={mission} onAgain={again} />
 
   const next = missions[missions.indexOf(mission) + 1]
   const onward = ending?.won && (
@@ -183,7 +187,7 @@ function Play({ mission }: { mission: Mission }) {
         </p>
       )}
       <QuestionCard
-        key={question.seed}
+        key={round}
         question={question}
         subtopic={subtopic}
         skins={skins}

@@ -43,7 +43,7 @@ export const freeFall: Subtopic = {
     template<Drop>({
       id: 'fall-1-speed',
       difficulty: 'easy',
-      numbers: (rng) => ({ t: int(rng, 2, 12) / 2 }),
+      numbers: (rng) => ({ t: int(rng, 2, 8) / 2 }),
       text: (n) =>
         `אבן ניתקת ממצוק ונופלת ממנוחה במשך ${seconds(n.t)}. מה המהירות שלה בסוף הנפילה? מתעלמים מהאוויר. (g = ${G})`,
       unit: 'מטר לשנייה',
@@ -59,7 +59,7 @@ export const freeFall: Subtopic = {
     template<Drop>({
       id: 'fall-1-height',
       difficulty: 'medium',
-      numbers: (rng) => ({ t: int(rng, 1, 6) }),
+      numbers: (rng) => ({ t: int(rng, 5, 15) / 5 }),
       text: (n) =>
         `כדי למדוד את העומק של באר, מפילים לתוכה אבן ממנוחה. היא פוגעת במים אחרי ${seconds(n.t)}. מה העומק עד המים? מתעלמים מהאוויר. (g = ${G})`,
       unit: 'מטר',
@@ -79,7 +79,7 @@ export const freeFall: Subtopic = {
     template<Height>({
       id: 'fall-1-impact',
       difficulty: 'hard',
-      numbers: (rng) => ({ h: fallDistance(int(rng, 1, 6)) }),
+      numbers: (rng) => ({ h: fallDistance(int(rng, 5, 15) / 5) }),
       text: (n) =>
         `פטיש נשמט ממנוחה מפיגום בגובה ${n.h} מטר. באיזו מהירות הוא פוגע בקרקע? מתעלמים מהאוויר. (g = ${G})`,
       unit: 'מטר לשנייה',

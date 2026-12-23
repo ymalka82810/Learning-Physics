@@ -25,22 +25,18 @@ describe('הציורים בשלבי המפה', () => {
 
   it.each(missions.map((m) => [m.templateId, m] as const))('%s: ציור בכל סעיף, בלי לגלות תשובה שעוד לא נמצאה', (_, mission) => {
     const { parts, intro } = mission.sections!
-    const seeds = 20
-    const leaks = new Map<string, number>()
-    for (let seed = 0; seed < seeds; seed++)
-      for (let i = 0; i < parts.length; i++) {
-        const { scene, numbers } = sectionQuestion(mission, seed, i)
-        expect(scene).toBeDefined()
-        const shown = written(scene!, sceneIsOpen(mission, i) ? scene!.duration : scene!.revealUntil)
-        const known = new Set([intro(numbers), ...parts.slice(0, i + 1).map((p) => p.ask(numbers))].flatMap(numbersIn))
-        for (const found of parts.slice(0, i)) known.add(numbersIn(formatNumber(found.answer(numbers)))[0]!)
-        parts.slice(i).forEach((later, j) => {
-          const [answer] = numbersIn(formatNumber(later.answer(numbers)))
-          const key = `סעיף ${i + 1} מגלה את התשובה של סעיף ${i + j + 1}`
-          if (shown.has(answer!) && !known.has(answer!)) leaks.set(key, (leaks.get(key) ?? 0) + 1)
-        })
-      }
-    // מד מהירות שרץ עובר לפעמים במקרה על התשובה. גילוי אמיתי חוזר ברוב המספרים
-    expect([...leaks].filter(([, times]) => times > seeds / 4)).toEqual([])
+    const leaks: string[] = []
+    for (let i = 0; i < parts.length; i++) {
+      const { scene, numbers } = sectionQuestion(mission, i)
+      expect(scene).toBeDefined()
+      const shown = written(scene!, sceneIsOpen(mission, i) ? scene!.duration : scene!.revealUntil)
+      const known = new Set([intro(numbers), ...parts.slice(0, i + 1).map((p) => p.ask(numbers))].flatMap(numbersIn))
+      for (const found of parts.slice(0, i)) known.add(numbersIn(formatNumber(found.answer(numbers)))[0]!)
+      parts.slice(i).forEach((later, j) => {
+        const [answer] = numbersIn(formatNumber(later.answer(numbers)))
+        if (shown.has(answer!) && !known.has(answer!)) leaks.push(`סעיף ${i + 1} מגלה את התשובה של סעיף ${i + j + 1}: ${answer}`)
+      })
+    }
+    expect(leaks).toEqual([])
   })
 })

@@ -45,7 +45,7 @@ export const verticalThrow: Subtopic = {
     template<Up>({
       id: 'fall-2-top',
       difficulty: 'easy',
-      numbers: (rng) => ({ v0: int(rng, 5, 45) }),
+      numbers: (rng) => ({ v0: int(rng, 5, 20) }),
       text: (n) =>
         `זורקים כדור ישר למעלה במהירות ${n.v0} מטר לשנייה. אחרי כמה זמן הוא מגיע לשיא? מתעלמים מהאוויר. (g = ${G})`,
       unit: 'שניות',
@@ -64,7 +64,7 @@ export const verticalThrow: Subtopic = {
     template<Up>({
       id: 'fall-2-height',
       difficulty: 'medium',
-      numbers: (rng) => ({ v0: int(rng, 6, 40, 2) }),
+      numbers: (rng) => ({ v0: int(rng, 6, 24, 2) }),
       text: (n) =>
         `זורקים כדור ישר למעלה במהירות ${n.v0} מטר לשנייה. לאיזה גובה מעל נקודת הזריקה הוא מגיע? מתעלמים מהאוויר. (g = ${G})`,
       unit: 'מטר',

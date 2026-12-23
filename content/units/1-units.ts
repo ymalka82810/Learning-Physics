@@ -10,6 +10,7 @@ type Trip = { v: number; minutes: number }
 
 /** מהירויות בקמ״ש שיוצאות מספר שלם במטר לשנייה */
 const SPEEDS = [18, 36, 54, 72, 90, 108]
+const TRUCK_SPEEDS = [36, 54, 72, 90]
 const ms = (n: Speed) => Math.round(toMetersPerSecond(n.v))
 const trip = (n: Trip) => ms(n) * n.minutes * 60
 
@@ -101,7 +102,7 @@ export const unitConversion: Subtopic = {
     template<Trip>({
       id: 'units-1-trip',
       difficulty: 'hard',
-      numbers: (rng) => ({ v: pick(rng, SPEEDS), minutes: int(rng, 2, 9) }),
+      numbers: (rng) => ({ v: pick(rng, TRUCK_SPEEDS), minutes: int(rng, 2, 9) }),
       text: (n) => `משאית נוסעת במהירות קבועה של ${n.v} קמ״ש במשך ${n.minutes} דקות. כמה מטרים היא עוברת?`,
       unit: 'מטר',
       answer: trip,

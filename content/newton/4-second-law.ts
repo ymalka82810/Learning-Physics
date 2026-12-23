@@ -22,7 +22,7 @@ function resisted(rng: Rng): Resisted {
 
 function start(rng: Rng): Start {
   const time = int(rng, 2, 6)
-  return { mass: int(rng, 20, 60, 10), time, speed: time * int(rng, 1, 4), resistance: int(rng, 20, 80, 20) }
+  return { mass: int(rng, 20, 60, 10), time, speed: time * int(rng, 1, Math.min(4, Math.floor(12 / time))), resistance: int(rng, 20, 80, 20) }
 }
 
 /** כשהכוח המושך הוא התשובה, pullUnknown מציג במקומו F כדי שהציור לא יגלה אותה. */
