@@ -262,6 +262,15 @@ export const stageLevels: Record<string, Split> = {
   'newton-3-belt': split(g(3, 'a'), g(4, 't'), g(4, 'u')),
   'newton-4-bounce': split(g(3, 'v'), g(4, 'a'), g(4, 'N')),
   'newton-1-hanging-in-truck': split(g(3, 'a'), g(4, 'T')),
+  'newton-9-ramp': split(g(2, 'L'), g(2, 'a'), g(3, 'v')),
+  'newton-11-not-to-slide': split(g(3, 'aₘₐₓ'), g(3, 'F₁'), g(4, 'F₂')),
+  'newton-7-atwood': split(g(2, 'a'), g(2, 'T'), g(3, 'x')),
+  'newton-8-measure-friction': split(g(3, 'a'), g(3, 'μ'), g(4, 'T')),
+  'newton-8-push-and-let-go': split(g(3, 'v'), g(3, 'x₁'), g(4, 'x')),
+  'newton-12-hold-and-release': split(g(3, 'F'), g(3, 'N'), g(4, 'x')),
+  'newton-7-detach': split(g(3, 'a'), g(4, 'v'), g(4, 'x')),
+  'newton-11-stuck-on-cart': split(g(3, 'a'), g(4, 'N'), g(4, 'F')),
+  'newton-12-pushing-down': split(g(3, 'a₁'), g(4, 'a'), g(4, 'N')),
 }
 
 export function levelled(mission: Mission): Mission {

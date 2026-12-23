@@ -40,6 +40,12 @@ describe('שאלות תרגול בסגנון הספר', () => {
     ['newton-5-planets', { m: 20, x: 9 }, [200, 32, 9]],
     ['newton-4-through-wall', { g: 10, cm: 10, a: 200, b: 100 }, [150000, 1500]],
     ['newton-5-lift-trip', { m: 80, a: 1, t1: 4, t2: 5, t3: 2 }, [880, 640, 32]],
+    ['newton-10-push-harder', { m: 10, s: 0.5, k: 0.4, F1: 30, F2: 60 }, [50, 30, 2]],
+    ['newton-8-slide-to-stop', { v: 12, k: 0.4 }, [4, 3, 18]],
+    ['newton-8-angled-pull', { m: 10, F: 50, k: 0.2 }, [70, 14, 2.6]],
+    ['newton-9-up-and-back', { v: 9.6 }, [4.8, 2.4, 4.8]],
+    ['newton-10-wall', { m: 2, mu: 0.5, F2: 20 }, [20, 40, 5]],
+    ['newton-13-touching', { a: 3, b: 2, F: 20 }, [4, 8, 12]],
   ] as const)('%s: תשובות ידועות', (id, numbers, answers) => {
     const mission = practiceMission(id)
     const got = mission.sections!.parts.map((p) => p.answer(numbers))
@@ -80,6 +86,15 @@ describe('שאלות תרגול בסגנון הספר', () => {
     ['newton-3-belt', [8, 0.3, 2.4]],
     ['newton-4-bounce', [10, 200, 105]],
     ['newton-1-hanging-in-truck', [7.5, 20]],
+    ['newton-9-ramp', [5, 3.6, 6]],
+    ['newton-11-not-to-slide', [4, 36, 18]],
+    ['newton-7-atwood', [2, 24, 4]],
+    ['newton-8-measure-friction', [2, 0.2, 16]],
+    ['newton-8-push-and-let-go', [12, 18, 54]],
+    ['newton-12-hold-and-release', [60, 100, 12]],
+    ['newton-7-detach', [2, 4, 12]],
+    ['newton-11-stuck-on-cart', [20, 40, 200]],
+    ['newton-12-pushing-down', [4, 3.2, 2.4]],
   ] as const)('%s: תשובות ידועות', (id, answers) => {
     const mission = practiceMission(id)
     expect(mission.sections!.parts.length).toBe(answers.length)

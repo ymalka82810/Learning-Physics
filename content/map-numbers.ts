@@ -116,4 +116,13 @@ export const mapNumbers: Record<string, Numbers> = {
   'newton-3-belt': { M: 1000, a: 8, d: 0.36 },
   'newton-4-bounce': { h: 5, dt: 0.1, m: 0.5 },
   'newton-1-hanging-in-truck': { m: 1.6 },
+  'newton-9-ramp': { h: 3, mu: 0.3 },
+  'newton-11-not-to-slide': { top: 3, bottom: 6, mu: 0.4 },
+  'newton-7-atwood': { a: 2, b: 3, t: 2 },
+  'newton-8-measure-friction': { M: 4, m: 2, h: 1, t: 1 },
+  'newton-8-push-and-let-go': { m: 5, mu: 0.2, F: 30, t: 3 },
+  'newton-12-hold-and-release': { m: 8, t: 2 },
+  'newton-7-detach': { M: 2, d: 1, t: 2, T: 3 },
+  'newton-11-stuck-on-cart': { mu: 0.5, m: 2, M: 8 },
+  'newton-12-pushing-down': { m1: 3, mu1: 0.25, m2: 2, mu2: 0.5 },
 }
