@@ -21,9 +21,7 @@ export function AboutText() {
       </section>
       <section className="card">
         <h2>מי בונה אותו</h2>
-        <p>
-          יוחאי ושותף, בזמנם החופשי. הקוד <a href="https://github.com/ymalka82810/Learning-Physics">גלוי לכולם ב־GitHub</a>.
-        </p>
+        <p>יוחאי ויאיר, בזמנם החופשי.</p>
       </section>
       <section className="card">
         <h2>מצאתם טעות? יש לכם רעיון?</h2>
