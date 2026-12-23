@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneView } from '../engine/SceneView'
 import type { Scene } from '../engine/scene'
 import { loadSkins, type Skins } from '../engine/vehicles'
-import { formatNumber } from '../questions/engine'
+import { NumberField } from '../play/NumberField'
+import { formatNumber, isClose, parseAnswer } from '../questions/engine'
 import { closeGuess, graphProblems } from './logic'
-import type { Graph, Guess } from './types'
+import type { Calc, Graph, Guess } from './types'
 
 interface Props<T> {
   item: T
@@ -139,5 +140,39 @@ function Still({ scene, skins }: { scene: Scene; skins: Skins }) {
     <figure className="scene">
       <canvas ref={canvas} role="img" aria-label={scene.label} />
     </figure>
+  )
+}
+
+/** חישוב באירוע גדול */
+export function TypeAnswer({ item, done, onCheck }: { item: Calc; done: boolean; onCheck: Props<Calc>['onCheck'] }) {
+  const [raw, setRaw] = useState('')
+  const [problem, setProblem] = useState(false)
+  if (done)
+    return (
+      <p className="feedback hint">
+        התשובה: {formatNumber(item.answer)} {item.unit}
+      </p>
+    )
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        const value = parseAnswer(raw)
+        setProblem(value === null)
+        if (value === null) return
+        const right = isClose(value, item.answer)
+        onCheck(right, { feedback: right ? [] : [value < item.answer ? 'קטן מדי.' : 'גדול מדי.'] })
+      }}
+    >
+      <label htmlFor={item.id} className="sr">
+        התשובה שלך
+      </label>
+      <div className="answer">
+        <NumberField id={item.id} value={raw} onChange={setRaw} />
+        <span>{item.unit}</span>
+        <button className="button primary">בדיקה</button>
+      </div>
+      {problem && <p className="feedback wrong">כתבו מספר בלבד, למשל 12 או 2.5.</p>}
+    </form>
   )
 }

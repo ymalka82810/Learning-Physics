@@ -92,7 +92,19 @@ export interface Guess {
   scene: () => Scene
 }
 
-export type Item = Choice | Diagram | Mistake | Order | Graph | Guess
+/** חישוב אחד מתוך אירוע גדול: מקלידים מספר */
+export interface Calc {
+  kind: 'number'
+  id: string
+  subtopicId: string
+  ask: string
+  unit: string
+  answer: number
+  why: string
+  math: string
+}
+
+export type Item = Choice | Diagram | Mistake | Order | Graph | Guess | Calc
 
 /** נושא בתרגול ההשלמות: קושי אחד שתלמידים נתקלים בו */
 export interface Skill {

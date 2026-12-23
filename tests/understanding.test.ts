@@ -147,3 +147,15 @@ describe('לצייר גרף ולנחש', () => {
     expect(closeGuess(60, 90, 66)).toBe(false)
   })
 })
+
+describe('אירוע גדול', () => {
+  const calcs = items.flatMap((i) => (i.kind === 'number' ? [i] : []))
+  it('בשורת החישוב של כל שאלה מופיעה התשובה, והקטעים מסתדרים בחשבון', () => {
+    expect(calcs.length).toBeGreaterThan(0)
+    for (const item of calcs) {
+      const values = sides(item.math.replaceAll('²', '**2').replace(/\*\*2$/, '**2'))
+      if (!item.math.includes('sin') && !item.math.includes('²')) for (const value of values) expect(value, item.id).toBeCloseTo(values[0]!)
+      expect(item.math, item.id).toContain(String(item.answer))
+    }
+  })
+})
