@@ -1,0 +1,29 @@
+/* מסך שאלה: שורת התשובה צמודה לתחתית, והסרגל התחתון חוזר אחרי שעונים */
+.ansbar { position: fixed; inset: auto 0 0; z-index: 2; padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: var(--card); border-top: 2px solid var(--line); }
+.ansbar > * { max-width: 690px; margin-inline: auto; }
+.ansbar .answer { margin: 0 auto; flex-wrap: nowrap; }
+.ansbar .answer input { flex: 1 1 60px; min-width: 0; width: auto; }
+.ansbar .actions { margin: 8px auto 0; }
+.ansbar .feedback { margin: 0 auto 8px; padding: 8px 12px; max-height: 96px; overflow-y: auto; font-size: 0.95rem; line-height: 1.45; }
+.app:has(.ansbar) nav { display: none; }
+.app:has(.ansbar) main { padding-top: 12px; padding-bottom: 240px; }
+.app:has(.ansbar) h1 { font-size: 1.2rem; margin-bottom: 6px; }
+.app:has(.ansbar) .tabs { margin-bottom: 8px; }
+.app:has(.ansbar) .ask { font-size: 1.08rem; line-height: 1.5; margin-bottom: 8px; }
+.app:has(.ansbar) .round { margin-bottom: 8px; }
+.app:has(.ansbar) .scene canvas { height: clamp(170px, 48vw, 280px); }
+.question .reply { scroll-margin-bottom: 170px; }
+
+/* בזמן ההקלדה שורת התשובה עולה אל מתחת לשאלה, והציור מתקפל. גרף נשאר, כי קוראים ממנו נתונים */
+.app:has(.keypad[data-open]) .ansbar { position: static; margin: 0 -16px 8px; border-bottom: 2px solid var(--line); }
+.app:has(.keypad[data-open]) .ansbar .actions { display: none; }
+.app:has(.keypad[data-open]) .question .scene:not([data-graph]) { display: none; }
+.app:has(.keypad[data-open]) .scene[data-graph] canvas { height: 150px; }
+.app:has(.keypad[data-open]) .scene[data-graph] :is(figcaption, p) { display: none; }
+
+/* טלפון שוכב: הכפתורים באותה שורה עם שדה התשובה, כדי שיישאר מקום לשאלה */
+@media (max-height: 500px) {
+  .ansbar { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; }
+  .ansbar > [aria-live] { grid-column: 1 / -1; width: 100%; }
+  .ansbar .actions { margin: 0; }
+}

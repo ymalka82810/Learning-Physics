@@ -23,6 +23,8 @@ export function SceneView({ scene, revealed, skins, stopped }: { scene: Scene; r
     const ratio = window.devicePixelRatio || 1
     const w = el.clientWidth
     const h = el.clientHeight
+    // מוסתר בזמן ההקלדה
+    if (!w || !h) return
     if (el.width !== Math.round(w * ratio) || el.height !== Math.round(h * ratio)) {
       el.width = Math.round(w * ratio)
       el.height = Math.round(h * ratio)
@@ -83,7 +85,7 @@ export function SceneView({ scene, revealed, skins, stopped }: { scene: Scene; r
   }
 
   return (
-    <figure className="scene">
+    <figure className="scene" data-graph={scene.graph || undefined}>
       <canvas ref={canvas} role="img" aria-label={scene.label} />
       <figcaption>
         <button className="button small icon" onClick={toggle} aria-label={playing ? 'עצירה' : 'הפעלה'}>

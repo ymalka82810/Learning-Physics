@@ -10,6 +10,8 @@ export interface Scene {
   revealUntil: number
   /** כשהזמן בסיפור אינו בשניות. האירוע מוקרן אז בכשש שניות */
   timeUnit?: string
+  /** גרף שקוראים ממנו נתונים, ולכן הוא נשאר על המסך גם בזמן ההקלדה */
+  graph?: boolean
   /** תיאור לקוראי מסך */
   label: string
   draw: (c: CanvasRenderingContext2D, view: { w: number; h: number; t: number; skins: Skins }) => void
