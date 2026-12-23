@@ -32,11 +32,12 @@ export const distance: Subtopic = {
     ],
     formulas: [
       { math: 's = a + b', text: 'דרך: מחברים את כל הקטעים' },
-      { math: 'Δx = a − b', text: 'העתק: קטע חזרה מחסרים' },
+      { math: 'Δx = x₂ − x₁', text: 'העתק: המקום בסוף פחות המקום בהתחלה' },
     ],
     symbols: [
       { sign: 's', meaning: 'הדרך', unit: 'מטרים' },
       { sign: 'Δx', meaning: 'ההעתק', unit: 'מטרים' },
+      { sign: 'x₁, x₂', meaning: 'המקום בהתחלה והמקום בסוף (המקום ההתחלתי והסופי)', unit: 'מטרים' },
       { sign: 'a, b', meaning: 'הקטע קדימה והקטע חזרה', unit: 'מטרים' },
     ],
     changes: [
@@ -50,7 +51,7 @@ export const distance: Subtopic = {
         b: { name: 'חזרתם אחורה', unit: 'מטר', min: 0, max: 40, step: 10, start: 10 },
       },
       result: { name: 'ההעתק', unit: 'מטר', value: (n) => n.a - n.b },
-      math: (n) => `Δx = ${n.a} − ${n.b} = ${n.a - n.b} m`,
+      math: (n) => `Δx = (${n.a} − ${n.b}) − 0 = ${n.a - n.b} m`,
     }),
   },
   templates: [
@@ -79,7 +80,7 @@ export const distance: Subtopic = {
       answer: (n) => n.there - n.back,
       hint: () => 'שכחו לרגע מהדרך. כמה רחוק הוא עומד עכשיו מהמסעדה?',
       solution: (n) => [
-        { text: 'החזרה מקרבת אותו להתחלה, ולכן מחסרים אותה.', math: `Δx = ${n.there} − ${n.back} = ${n.there - n.back} m` },
+        { text: 'המקום בהתחלה הוא 0. החזרה מקרבת אותו להתחלה, ולכן מחסרים אותה מהמקום שבסוף.', math: `Δx = (${n.there} − ${n.back}) − 0 = ${n.there - n.back} m` },
       ],
       mistakes: (n) => [{ value: n.there + n.back, explain: 'זו הדרך. ההעתק הוא רק המרחק בין ההתחלה לסוף, ולכן את החזרה מחסרים.' }],
       scene: walkScene,
