@@ -161,7 +161,7 @@ export const scenes: Record<string, Scene> = {
   },
   // הולכים קדימה a וחוזרים b, והחץ מראה כמה באמת התרחקו
   'velocity-1': {
-    formula: 'Δx = a − b',
+    formula: 'Δx = x₂ − x₁',
     draw: (t) => {
       const [start, a, b] = [40, 220, 100]
       const [there, back] = [a * part(t, 0.1, 1.4), b * part(t, 1.4, 2)]
