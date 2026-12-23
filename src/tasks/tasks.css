@@ -54,3 +54,28 @@ label.file { margin: 0; }
 .numbers .button { min-width: 46px; padding: 6px; }
 .numbers .button[data-answered] { border-color: var(--right); background: var(--right-bg); color: var(--ink); }
 .numbers .button[aria-pressed='true'] { background: var(--mark); color: var(--on-mark); }
+/* שאלה בסעיפים ובניית גרף */
+.list li[data-part] { margin-inline-start: 18px; }
+.item-text .scene { margin: 8px 0; }
+.part-context { margin-bottom: 14px; padding: 10px 14px; border-inline-start: 4px solid var(--edge); border-radius: 8px; background: var(--card); }
+.part-context p { margin: 6px 0; }
+.quantity > .picker { grid-column: 1 / -1; }
+.graph-form { margin: 10px 0; }
+.points { display: grid; grid-template-columns: 1fr 1fr 48px; gap: 8px; margin-bottom: 10px; }
+.points .point { display: contents; }
+.points input:not([type]) { width: 100%; min-width: 0; }
+.ranges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 12px 12px; }
+.ranges label { display: block; }
+.ranges input:not([type]) { width: 100%; min-width: 0; }
+/* תמונת מצב למורה */
+.insights h2 { margin-top: 0; }
+.insights dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; text-align: center; }
+.insights dt { color: var(--soft); font-size: 0.85rem; }
+.insights dd { margin: 0; font-size: 1.6rem; font-weight: 700; }
+.bands { list-style: none; margin: 0 0 12px; padding: 0; }
+.bands li { display: grid; grid-template-columns: 6.5em 1fr 2em; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 0.9rem; }
+.insights .meter, .question-stats .meter { display: block; width: 100%; height: 10px; overflow: hidden; border-radius: 6px; background: var(--line); }
+.insights .meter i, .question-stats .meter i { display: block; height: 100%; background: var(--main); }
+.question-stats { margin-top: 8px; }
+.question-stats small { display: block; }
+.question-stats .common { color: var(--wrong); }

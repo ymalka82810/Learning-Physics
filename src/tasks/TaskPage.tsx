@@ -10,6 +10,8 @@ import { PageHead } from '../shared/PageHead'
 import { saveWork, useTasks } from './data'
 import { isClosed, useNow } from './deadline'
 import { gradeOf, pointsOf, rightCount } from './grade'
+import { PartContext } from './PartContext'
+import { numberOf } from './parts'
 import { helpOff, labelOf, questionOf, type Task, type Work } from './tasks'
 import './tasks.css'
 
@@ -71,6 +73,7 @@ function Questions({ classId, task, saved }: { classId: string; task: Task; save
               <i style={{ width: `${(work.results.length / total) * 100}%` }} />
             </span>
           </div>
+          <PartContext key={`context-${at}`} items={task.items} at={at} />
           <OneQuestion
             key={at}
             task={task}
@@ -185,7 +188,7 @@ function Summary({ task, work }: { task: Task; work: Work }) {
           return (
             <li key={i} className="row">
               <span>
-                {i + 1}. {question?.text ?? 'שאלה שהוסרה'}
+                {numberOf(task.items, i)}. {question?.text ?? 'שאלה שהוסרה'}
                 {question && <small>התשובה: {labelOf(question, question.answer)}</small>}
               </span>
               <small>{RESULTS[pointsOf(task, work, i)!]}</small>
