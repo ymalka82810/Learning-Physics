@@ -25,7 +25,7 @@ export interface Outcome {
 export interface SavedRound {
   outcomes: Outcome[]
   /** השאלה שעוד לא נגמרה, או null אם צריך לבחור חדשה */
-  open: (Attempt & { templateId: string; seed: number }) | null
+  open: (Attempt & { templateId: string; seed: number; /** בסיפור: כמה ניסיונות היו לפני זה */ run?: number }) | null
 }
 
 export const roundKey = (uid: string, subtopicId: string, difficulty: Difficulty) => `round/${uid}/${subtopicId}/${difficulty}`

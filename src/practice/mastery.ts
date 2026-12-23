@@ -39,6 +39,12 @@ export function afterSolution(progress: SubtopicProgress = EMPTY, difficulty: Di
   return { ...progress, practice: { ...practice, [difficulty]: halvesAfterSolution(practice[difficulty] ?? 0) } }
 }
 
+/** הניסיון שמספרו run בשלב התחיל להיספר. קריאה חוזרת באותו ניסיון לא משנה כלום */
+export const countTry = (progress: SubtopicProgress = EMPTY, templateId: string, run: number): SubtopicProgress => ({
+  ...progress,
+  tries: { ...progress.tries, [templateId]: Math.max(progress.tries?.[templateId] ?? 0, run + 1) },
+})
+
 export interface Mastery {
   level: 'none' | 'started' | 'improving' | 'strong'
   label: string
