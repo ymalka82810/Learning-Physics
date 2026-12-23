@@ -35,7 +35,7 @@ import { BonusPage } from './understanding/BonusPage'
 import { ExtraPage } from './understanding/ExtraPage'
 import { NavBar, type NavTab } from './shared/NavBar'
 import { useRoute } from './shared/router'
-import { usePracticeTime } from './study/activity'
+import { usePracticeTime, useSolving } from './study/activity'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
 import { MissesContext, TasksContext, useAllMisses, useMyTasks, waitingTasks } from './tasks/data'
 import { Reminder } from './tasks/Reminder'
@@ -104,8 +104,9 @@ function SignedIn() {
   const requests = useJoinRequests(session.role)
   const waiting = requests.filter((r) => r.status === 'waiting').length
   const [area = '', first, second, third] = route
-  // זמן תרגול נמדד רק בתוך שלב, הסבר או שאלה, ורק למי שבכיתה
-  usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice' || area === 'bonus' || (area === 'tasks' && first !== 'class')) && !!first)
+  // זמן תרגול נמדד רק כשיש שאלה על המסך, ורק למי שבכיתה
+  const solving = useSolving()
+  usePracticeTime(session.user.uid, session.profile.classId !== null && solving)
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
   const needsClass = !session.profile.classId && !session.role

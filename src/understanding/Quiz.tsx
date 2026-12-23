@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useInExercise } from '../study/activity'
 import { SceneView } from '../engine/SceneView'
 import type { Skins } from '../engine/vehicles'
 import { Formula, TextWithUnits } from '../questions/Formula'
@@ -68,6 +69,7 @@ export function Quiz(props: {
     return parsed && parsed.at < items.length ? parsed : { credits: [], at: 0, now: START }
   })
   const [finished, setFinished] = useState(false)
+  useInExercise(!finished)
   const { credits, at, now } = state
   const item = items[at]!
   const done = now.credit !== null

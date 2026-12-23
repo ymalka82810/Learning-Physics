@@ -10,6 +10,7 @@ import { checkAnswer, parseAnswer, roundAnswer, showAnswer } from '../questions/
 import { Formula } from '../questions/Formula'
 import type { Question, Subtopic } from '../questions/types'
 import { Formulas } from './LessonPage'
+import { useInExercise } from '../study/activity'
 import './question.css'
 import { isHalf, NEW_ATTEMPT, TRIES, type Attempt } from './round'
 
@@ -53,6 +54,7 @@ export function QuestionCard(props: {
 }) {
   const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen, onReveal, solutionNote } = props
   const session = useSessionState()
+  useInExercise()
   // מנהלים לא שולחים פניות למנהלים
   const canReport = !guest && subtopic !== undefined && !(session.status === 'in' && session.role)
   const [raw, setRaw] = useState('')

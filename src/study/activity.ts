@@ -1,5 +1,5 @@
 import { doc, increment, setDoc } from 'firebase/firestore'
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { db } from '../shared/firebase'
 import type { DayActivity, HourActivity } from '../shared/types'
 import { addDays, dayOf } from './plan'
@@ -23,6 +23,30 @@ export const IDLE_MS = 3 * 60_000
 const TICK_MS = 15_000
 /** שומרים כל שתי דקות, ולא כל רגע, כדי לא לבזבז כתיבות */
 const SAVE_EVERY = 2
+
+/* זמן נספר רק כשיש שאלה על המסך. כל מסך שאלה מודיע על עצמו, ולא מנחשים לפי הכתובת */
+let exercises = 0
+const watchers = new Set<() => void>()
+const changed = () => watchers.forEach((notify) => notify())
+
+/** נקרא ממסך של שאלה: כל עוד הוא מוצג, הזמן הוא זמן תרגול */
+export function useInExercise(on = true) {
+  useEffect(() => {
+    if (!on) return
+    exercises++
+    changed()
+    return () => {
+      exercises--
+      changed()
+    }
+  }, [on])
+}
+
+const subscribe = (notify: () => void) => {
+  watchers.add(notify)
+  return () => void watchers.delete(notify)
+}
+export const useSolving = () => useSyncExternalStore(subscribe, () => exercises > 0)
 
 /** סופר את הזמן שבו מתרגלים באמת: המסך מוצג, ונגעו בו לאחרונה */
 export function usePracticeTime(uid: string, on: boolean) {
