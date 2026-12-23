@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
+import { CARDS, hasCard } from '../game/awards'
+import { CardView } from '../me/AwardsPage'
 import { activeSkins, EXTRA_POINTS, formatPoints, gameState, type GameState } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { saveProgress } from '../practice/save'
@@ -87,6 +89,7 @@ function Practice({ skill }: { skill: Skill }) {
     const seen = extraOf(progress).extra ?? {}
     return [...skill.items].sort((a, b) => Number(seen[a.id] !== undefined) - Number(seen[b.id] !== undefined))
   })
+  const card = CARDS.find((c) => c.skillId === skill.id)
   const [round, setRound] = useState(0)
   const [party, setParty] = useState<{ before: GameState; after: GameState } | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -117,6 +120,7 @@ function Practice({ skill }: { skill: Skill }) {
         note={(item) => (extraOf(progress).extra?.[item.id] === undefined ? '' : 'על השאלה הזאת כבר קיבלתם את הנקודות. עכשיו לתרגול.')}
         end={(credits) => (
           <section>
+            {card && hasCard(progress, card) && <CardView card={card} />}
             <p className="ask">
               עניתם נכון על {credits.filter((c) => c > 0).length} מתוך {credits.length} שאלות.
             </p>

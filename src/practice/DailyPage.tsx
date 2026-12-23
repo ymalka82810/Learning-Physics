@@ -3,6 +3,7 @@ import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
 import { LevelCard } from '../game/LevelCard'
+import { streakOf } from '../game/awards'
 import { activeSkins, dailyPoints, formatPoints, gameState, rewardBetween, type GameState, type Reward } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { buildQuestion } from '../questions/engine'
@@ -26,7 +27,9 @@ export function DailyPage() {
   const [daily, setDaily] = useState<Daily | null>(null)
   const fresh = useMemo<Daily | null>(() => {
     if (plan === undefined) return null
-    return profile.daily?.day === day ? profile.daily : { day, questions: drawDaily(user.uid, day, plan), results: [] }
+    if (profile.daily?.day === day) return profile.daily
+    const streak = streakOf(profile.daily, day)
+    return { day, questions: drawDaily(user.uid, day, plan), results: [], ...(streak > 0 && { streak }) }
   }, [plan, profile.daily, day, user.uid])
   const now = daily ?? fresh
   useEffect(() => {
@@ -39,6 +42,7 @@ export function DailyPage() {
         <a href="#/practice">תרגול</a>
       </p>
       <h1>החזרה היומית</h1>
+      {now && streakOf(now, day) > 1 && <p className="streak"><strong>{streakOf(now, day)} ימים ברצף</strong></p>}
       {!now ? (
         <Loading />
       ) : now.questions.length === 0 ? (

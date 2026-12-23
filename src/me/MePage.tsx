@@ -3,6 +3,7 @@ import { items } from '../../content/items'
 import { topics } from '../../content/topics'
 import { useWaiting } from '../account/requests'
 import { useSession } from '../account/session'
+import { CARDS, hasCard, titleOf, trophies } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
@@ -10,6 +11,7 @@ import { INFO, isInfo } from '../info/pages'
 import { mastery } from '../practice/mastery'
 import { MAX_STARS, missions, starsOf } from '../story/story'
 import { Avatar, GEAR, PERSON } from './Avatar'
+import { AwardsPage } from './AwardsPage'
 import { ProgressPage } from './ProgressPage'
 import { MenuRow } from './Rows'
 import { AccountPage, MyClassPage, NotationPage, SettingsPage } from './SettingsPage'
@@ -21,6 +23,7 @@ const SUB = {
   progress: ['התפוחים שלי', 'me'],
   skins: ['הסקינים שלי', 'me'],
   stats: ['סטטיסטיקות', 'me'],
+  awards: ['הגביעים והקלפים', 'me'],
   notation: ['סימונים בנוסחאות', 'me/settings'],
   class: ['הכיתה שלי', 'me/settings'],
   account: ['יציאה ומחיקה', 'me/settings'],
@@ -59,6 +62,7 @@ export function MePage(props: {
   if (page === 'progress') content = <ProgressPage />
   else if (page === 'stats') content = <StatsPage card={card} />
   else if (page === 'skins') content = <SkinsPage />
+  else if (page === 'awards') content = <AwardsPage />
   else if (page === 'notation') content = <NotationPage />
   else if (page === 'class') content = <MyClassPage />
   else if (isInfo(page)) content = <InfoText page={page} />
@@ -97,7 +101,7 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
         ) : (
           <>
             <small>
-              רמה {game.level} · {formatPoints(game.points)} נקודות
+              {titleOf(game.level)} · רמה {game.level} · {formatPoints(game.points)} נקודות
             </small>
             <span className="meter">
               <i style={{ width: `${(game.intoLevel / game.levelSize) * 100}%` }} />
@@ -131,6 +135,12 @@ function Home() {
       <ul className="list">
         <MenuRow href="#/me/progress" icon="apple" name="התפוחים שלי" value={`${apples} מתוך ${missions.length * MAX_STARS}`} />
         <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" value={`${skins.filter((i) => game.items.includes(i)).length} מתוך ${skins.length}`} />
+        <MenuRow
+          href="#/me/awards"
+          icon="stats"
+          name="הגביעים והקלפים"
+          value={`${trophies(progress).filter(Boolean).length + CARDS.filter((c) => hasCard(progress, c)).length} מתוך ${trophies(progress).length + CARDS.length}`}
+        />
         <MenuRow href="#/me/stats" icon="stats" name="סטטיסטיקות" value={game.rate === null ? 'עוד אין' : `${game.rate}% הצלחה`} />
       </ul>
     </>

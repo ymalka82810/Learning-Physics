@@ -1,0 +1,41 @@
+.awards {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+.awards > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+.awards .cup {
+  width: 64px;
+  height: 64px;
+  fill: #f2bc35;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.awards [data-trophy='done'] .cup { fill: #b9c4cd; }
+.awards [data-trophy='none'] .cup { fill: none; stroke-dasharray: 4 3; opacity: 0.5; }
+.scientist-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem 0.5rem;
+  border: 2px solid currentColor;
+  border-radius: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  height: 100%;
+  text-align: center;
+}
+.scientist-card .figure { width: 84px; height: 96px; }
+.hidden-card { border-style: dashed; justify-content: center; min-height: 150px; }
+.hidden-card span { font-size: 2.5rem; opacity: 0.4; }

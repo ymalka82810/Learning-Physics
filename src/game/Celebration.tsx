@@ -3,6 +3,7 @@ import { tierImage, type Item, type Tier } from '../../content/items'
 import { AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
 import './celebration.css'
 import { confetti } from './confetti'
+import { titleOf } from './awards'
 import { formatPoints, rewardBetween, type GameState } from './rules'
 
 /** מתי התפוח הראשון נוחת, וכמה זמן בין תפוח לתפוח, במילישניות */
@@ -99,6 +100,12 @@ export function Celebration(props: {
         {reward.level !== null && (
           <p className="party-level" style={delay(bigAt)}>
             עליתם לרמה <b>{reward.level}</b>
+            {titleOf(reward.level) !== titleOf(before.level) && (
+              <>
+                <br />
+                תואר חדש: <b>{titleOf(reward.level)}</b>
+              </>
+            )}
           </p>
         )}
         {reward.items.map((item) => (
