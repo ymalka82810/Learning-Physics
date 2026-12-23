@@ -4,8 +4,10 @@ import { written } from '../shared/notation'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene, type Tried } from './scene'
 import { CAR_LENGTH, drawCar, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH } from './vehicles'
 
+const verdict = (short: boolean) => (short ? 'שלכם: קצר מדי' : 'שלכם: רחוק מדי')
+
 /** דגל על הקרקע, במקום שאליו מגיעים לפי התשובה */
-function flag(c: CanvasRenderingContext2D, x: number, ground: number, short: boolean) {
+function flag(c: CanvasRenderingContext2D, x: number, ground: number, text: string) {
   c.strokeStyle = INK
   c.lineWidth = 2
   c.beginPath()
@@ -18,7 +20,7 @@ function flag(c: CanvasRenderingContext2D, x: number, ground: number, short: boo
   c.lineTo(x - 18, ground - 24)
   c.lineTo(x, ground - 18)
   c.fill()
-  label(c, short ? 'שלכם: קצר מדי' : 'שלכם: רחוק מדי', Math.max(56, Math.min(x, c.canvas?.clientWidth ? c.canvas.clientWidth - 56 : x)), ground - 36, RED)
+  label(c, text, Math.max(56, Math.min(x, c.canvas?.clientWidth ? c.canvas.clientWidth - 56 : x)), ground - 36, RED)
 }
 
 /** תנועה לאורך קו ישר. כמה מהתנועה רואים לפני שעונים נקבע ב־reveal. */
@@ -50,7 +52,11 @@ export function moveScene(input: {
     say: (given) => `לפי התשובה שלכם: ${given} מטר`,
     draw(c, { w, h }, given) {
       const { ground, x } = layout(w, h)
-      flag(c, x(from + given), ground, given < value)
+      flag(c, x(from + given), ground, verdict(given < value))
+    },
+    mark(c, { w, h }, meters) {
+      const { ground, x } = layout(w, h)
+      flag(c, x(from + meters), ground, `${f(meters)} m`)
     },
   })
   const ghost = (c: CanvasRenderingContext2D, w: number, h: number, meter: number, text: string) => {
@@ -633,15 +639,19 @@ export function flightScene(input: {
   height?: string
   range?: string
   reveal?: number
+  /** כמה מטרים אופקית נכנסים בציור, עם סרגל. בלעדיו הנחיתה תמיד בקצה, ואי אפשר לנחש לפיה */
+  span?: number
 }): Scene {
-  const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4 } = input
+  const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4, span } = input
+  /** כמה מהרוחב תופסת התנועה עד הנחיתה */
+  const reach = span ? (across * duration) / span : 1
   const highest = from + (up * up) / (2 * G)
   const layout = (w: number, h: number) => {
     const ground = h - 46
     const edge = from ? 92 : w / 2
     return {
       ground,
-      px: (time: number) => Math.min(w - 6, across ? edge + ((w - edge - 34) * time) / duration : edge + (from ? 24 : 0)),
+      px: (time: number) => Math.min(w - 6, across ? edge + ((w - edge - 34) * reach * time) / duration : edge + (from ? 24 : 0)),
       height: (meters: number) => Math.max(8, ground - ((ground - 58) * meters) / highest),
     }
   }
@@ -680,7 +690,11 @@ export function flightScene(input: {
             say: (given: string) => `לפי התשובה שלכם: ${given} מטר`,
             draw(c: CanvasRenderingContext2D, { w, h }: { w: number; h: number }, given: number) {
               const { ground, px } = layout(w, h)
-              flag(c, px(given / across), ground, given < across * duration)
+              flag(c, px(given / across), ground, verdict(given < across * duration))
+            },
+            mark(c: CanvasRenderingContext2D, { w, h }: { w: number; h: number }, meters: number) {
+              const { ground, px } = layout(w, h)
+              flag(c, px(meters / across), ground, `${f(meters)} m`)
             },
           },
           {
@@ -691,7 +705,7 @@ export function flightScene(input: {
               const { ground, px, height } = layout(w, h)
               const point = (time: number) => [px((time * given) / across), height(from + up * time - (G * time * time) / 2)] as const
               path(c, point, duration)
-              flag(c, px((duration * given) / across), ground, given < across)
+              flag(c, px((duration * given) / across), ground, verdict(given < across))
             },
           },
         ]
@@ -741,7 +755,7 @@ export function flightScene(input: {
       const ground = h - 46
       drawLandscape(c, w, h, ground)
       const edge = from ? 92 : w / 2
-      const px = (time: number) => (across ? edge + ((w - edge - 34) * time) / duration : edge + (from ? 24 : 0))
+      const px = (time: number) => (across ? edge + ((w - edge - 34) * reach * time) / duration : edge + (from ? 24 : 0))
       const py = (time: number) => ground - ((ground - 58) * (from + up * time - (G * time * time) / 2)) / highest
       if (from) {
         c.fillStyle = '#8a6a45'
@@ -757,6 +771,7 @@ export function flightScene(input: {
         measure(c, x, from ? py(0) + 8 : 58, x, ground)
         label(c, written(height), x + 9, (py(from ? 0 : up / G) + ground) / 2 + 5, INK, 'left')
       }
+      if (span) ruler(c, { x0: edge, pxPerMeter: (w - edge - 34) / span, meters: span, y: ground + 6 })
       if (range) {
         measure(c, edge, ground + 14, px(duration), ground + 14)
         label(c, written(range), (edge + px(duration)) / 2, ground + 36)

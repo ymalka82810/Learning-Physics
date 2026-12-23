@@ -6,6 +6,7 @@ import { clearRound } from '../practice/round'
 import { ForcesBuilder, ForcesDrawing } from './ForcesBuilder'
 import { misplaced, problems, scrambled, shuffled, TRIES, type Chosen, type Credit } from './logic'
 import type { Choice, Diagram, Item, Mistake, Order } from './types'
+import { DrawGraph, GuessPlace } from './Interactive'
 import './understanding.css'
 
 /** איפה עומדים בשאלה הנוכחית */
@@ -19,6 +20,8 @@ interface Now {
   feedback: string[]
   /** בהרכבת פתרון: השורות שנבחרו עד עכשיו, לפי הסדר */
   picked?: number[]
+  /** בציור גרף: הערך בכל רגע. בניחוש: המקום של הדגל */
+  values?: (number | null)[]
 }
 const START: Now = { wrong: [], tries: 0, credit: null, chosen: {}, feedback: [] }
 
@@ -110,6 +113,8 @@ export function Quiz(props: {
       {item.kind === 'choice' && <Options key={item.id} item={item} now={now} onPick={answer} />}
       {item.kind === 'diagram' && <Build key={item.id} item={item} now={now} onChange={(chosen) => keep({ credits, at, now: { ...now, chosen } })} onCheck={answer} />}
       {item.kind === 'mistake' && <Spot key={item.id} item={item} now={now} onPick={answer} />}
+      {item.kind === 'graph' && <DrawGraph key={item.id} item={item} values={now.values} done={done} onChange={(values) => keep({ credits, at, now: { ...now, values, feedback: [] } })} onCheck={answer} />}
+      {item.kind === 'guess' && <GuessPlace key={item.id} item={item} skins={skins} values={now.values} done={done} onChange={(values) => keep({ credits, at, now: { ...now, values, feedback: [] } })} onCheck={answer} />}
       {item.kind === 'order' && <Arrange key={item.id} item={item} now={now} onChange={(picked) => keep({ credits, at, now: { ...now, picked, feedback: [] } })} onCheck={answer} />}
       <div aria-live="polite">
         {!done && now.feedback.map((text) => (
@@ -125,7 +130,7 @@ export function Quiz(props: {
               <strong>{now.credit ? 'נכון! ' : 'לא הפעם. זה ההסבר: '}</strong>
               <TextWithUnits text={item.why} />
             </div>
-            {item.kind === 'choice' && item.math && (
+            {(item.kind === 'choice' || item.kind === 'guess') && item.math && (
               <p className="math" dir="ltr">
                 <Formula math={item.math} />
               </p>

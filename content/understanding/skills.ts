@@ -1,5 +1,6 @@
 import { flightScene, graphScene, moveScene } from '../../src/engine/scenes'
 import type { Skill } from '../../src/understanding/types'
+import { drawSkills } from './draw'
 import { solutionSkills } from './solutions'
 
 /** תרגול ההשלמות: לכל קושי שתלמידים נתקלים בו בפיזיקה, כמה שאלות. */
@@ -607,4 +608,5 @@ export const skills: Skill[] = [
     ],
   },
   ...solutionSkills,
+  ...drawSkills,
 ]

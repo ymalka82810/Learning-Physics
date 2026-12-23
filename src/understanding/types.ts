@@ -62,7 +62,37 @@ export interface Order {
   why: string
 }
 
-export type Item = Choice | Diagram | Mistake | Order
+/** ״לצייר גרף״: בכל רגע בוחרים את הערך, ומהנקודות נבנה הקו */
+export interface Graph {
+  kind: 'graph'
+  id: string
+  subtopicId: string
+  ask: string
+  /** שם הציר האנכי, למשל x [m] */
+  value: string
+  times: number[]
+  /** הערכים שאפשר לבחור */
+  levels: number[]
+  /** הערך הנכון בכל רגע */
+  answer: number[]
+  why: string
+}
+
+/** ״לנחש ואז לראות״: מזיזים דגל על הציור למקום שנראה נכון, ואחר כך מריצים */
+export interface Guess {
+  kind: 'guess'
+  id: string
+  subtopicId: string
+  ask: string
+  /** קצה הסרגל שבו בוחרים, במטרים */
+  max: number
+  answer: number
+  why: string
+  math?: string
+  scene: () => Scene
+}
+
+export type Item = Choice | Diagram | Mistake | Order | Graph | Guess
 
 /** נושא בתרגול ההשלמות: קושי אחד שתלמידים נתקלים בו */
 export interface Skill {

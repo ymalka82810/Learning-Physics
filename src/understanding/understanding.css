@@ -26,3 +26,12 @@
 }
 .solution-order:empty { display: none; }
 .solution-order .button { width: 100%; }
+
+/* לצייר גרף: נקודות ללחיצה על רשת */
+.draw-graph { display: block; width: 100%; max-width: 420px; margin: 0 auto; background: #fff; border-radius: 12px; fill: #0d2438; font-size: 12px; }
+.draw-graph .axis { fill: none; stroke: #0d2438; stroke-width: 2; }
+.draw-graph polyline { fill: none; stroke: #0a5cbd; stroke-width: 3.5; stroke-linejoin: round; pointer-events: none; }
+.draw-graph .spot { fill: #d5e0e8; stroke: transparent; stroke-width: 8; cursor: pointer; }
+.draw-graph .spot[data-on='true'] { fill: #0a5cbd; }
+.guess-place { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.5rem 0; }
+.guess-place input { width: 100%; }
