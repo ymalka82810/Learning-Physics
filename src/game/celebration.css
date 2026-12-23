@@ -12,7 +12,7 @@
 .party-points b { display: inline-block; font-size: 2rem; color: var(--main); font-variant-numeric: tabular-nums; }
 .party .party-meter { height: 12px; margin: 8px 0 14px; border-radius: 6px; }
 .party .party-meter i { border-radius: 6px; background: #f2b632; animation: party-fill 0.9s ease-out var(--delay) backwards; }
-.party-level { margin: 14px 0; padding: 10px; border-radius: 16px; background: var(--main); color: var(--on-main); font-size: 1.35rem; font-weight: 600; animation: party-pop 0.6s cubic-bezier(0.2, 1.7, 0.4, 1) var(--delay) backwards; }
+.party-level { margin: 14px 0; padding: 10px; border-radius: 16px; background: var(--mark); color: var(--on-mark); font-size: 1.35rem; font-weight: 600; animation: party-pop 0.6s cubic-bezier(0.2, 1.7, 0.4, 1) var(--delay) backwards; }
 .party-level b { font-size: 2rem; }
 .party-skin { display: grid; justify-items: center; gap: 2px; margin: 14px 0; animation: party-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) var(--delay) backwards; }
 .party-skin > div { position: relative; display: grid; place-items: center; width: 100%; height: 130px; overflow: hidden; border-radius: 16px; background: var(--sky); }

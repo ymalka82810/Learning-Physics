@@ -4,8 +4,14 @@
   --ink: #0d2438;
   --soft: #4d6476;
   --line: #cfdee7;
-  --main: #0a5cbd;
-  --on-main: #ffffff;
+  /* קישורים וטקסט מסומן: עיפרון חום */
+  --main: #7a4300;
+  /* מה שלוחצים עליו ומה שנבחר: טוש זוהר, עם קו מתאר וצל בדיו */
+  --mark: #ffc53a;
+  --on-mark: #23200f;
+  --edge: #23200f;
+  /* העט הכחול שבציורים ובנוסחאות. לא לכפתורים */
+  --pen: #0a5cbd;
   --right: #14703f;
   --right-bg: #e0f4e8;
   --wrong: #a82a14;
@@ -27,7 +33,10 @@
   --soft: #bfb383;
   --line: #3a3728;
   --main: #ffcf4a;
-  --on-main: #1f1800;
+  --mark: #ffcf4a;
+  --on-mark: #1f1800;
+  --edge: #8c6c14;
+  --pen: #ffcf4a;
   --right: #8fdca8;
   --right-bg: #12301f;
   --wrong: #ff9f8a;
@@ -46,9 +55,11 @@
   --ink: #23200f;
   --soft: #5c5430;
   --line: #e0cf78;
-  --main: #0a4f9e;
+  --pen: #0a4f9e;
   --grid: #e9d977;
 }
+/* משבצות של מחברת */
+:root { --paper: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* במקום ההבהוב הכחול של הדפדפן: מה שלוחצים עליו שוקע, ומסומן בקו מקווקו כמו בעיפרון */
 button, a, summary, label.check { touch-action: manipulation; }
@@ -56,8 +67,7 @@ button, a, summary, label.check { touch-action: manipulation; }
 :where(button, a, summary, .node):active:not(:disabled) { scale: 0.95; outline-color: var(--wrong); }
 body {
   margin: 0;
-  /* משבצות של מחברת */
-  background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg);
+  background: var(--paper), var(--bg);
   color: var(--ink);
   font: 400 17px/1.6 'Rubik Variable', Rubik, Arial, sans-serif;
 }
@@ -87,7 +97,7 @@ nav {
 .me .button { position: relative; }
 .tabs { display: flex; gap: 1px; margin-bottom: 18px; padding: 4px; border-radius: 14px; background: var(--line); overflow-x: auto; }
 .tabs > * { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 4px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 0.84rem; white-space: nowrap; text-decoration: none; cursor: pointer; }
-.tabs > [aria-current], .tabs > [aria-pressed='true'] { background: var(--card); color: var(--main); font-weight: 600; }
+.tabs > [aria-current], .tabs > [aria-pressed='true'] { background: var(--mark); color: var(--on-mark); font-weight: 600; }
 
 nav a {
   position: relative;
@@ -105,7 +115,12 @@ nav a {
   white-space: nowrap;
 }
 nav svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-nav a[aria-current] { color: var(--main); font-weight: 600; }
+nav a[aria-current] { color: var(--ink); font-weight: 600; }
+/* מריחה של טוש מאחורי הציור */
+nav a[aria-current]::before { content: ''; position: absolute; top: 7px; left: 50%; width: 46px; height: 26px; translate: -50% 0; rotate: -3deg; border-radius: 12px 5px 14px 6px; background: var(--mark); }
+nav a[aria-current] > * { position: relative; }
+nav a[aria-current] > svg { color: var(--on-mark); }
+nav a[aria-current] > .badge { position: absolute; }
 .badge {
   position: absolute;
   top: 5px;
@@ -128,8 +143,9 @@ nav a[aria-current] { color: var(--main); font-weight: 600; }
   justify-content: center;
   min-height: 46px;
   padding: 8px 18px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border: 1.5px solid var(--soft);
+  /* פינות לא שוות, כמו מסגרת שציירו ביד */
+  border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px;
   background: var(--card);
   color: var(--ink);
   font: inherit;
@@ -138,7 +154,10 @@ nav a[aria-current] { color: var(--main); font-weight: 600; }
   cursor: pointer;
 }
 .button:hover { border-color: var(--main); }
-.button.primary, .button[aria-pressed='true'] { background: var(--main); border-color: var(--main); color: var(--on-main); }
+.button.primary, .button[aria-pressed='true'] { background: var(--mark); border-color: var(--edge); color: var(--on-mark); }
+/* הכפתור הראשי בולט מהדף, ובלחיצה שוקע */
+.button.primary { margin-bottom: 4px; border-width: 2px; box-shadow: 0 4px 0 var(--edge); font-family: var(--hand); font-weight: 700; }
+.button.primary:active:not(:disabled) { translate: 0 4px; box-shadow: 0 0 0 var(--edge); }
 .button.small { min-height: 42px; padding: 6px 14px; font-size: 0.92rem; }
 .button.big { min-height: 54px; font-size: 1.1rem; }
 .button.quiet { border-color: transparent; background: none; color: var(--main); }
@@ -224,7 +243,7 @@ form > label[for='answer'] { margin-bottom: 6px; }
 /* כל צעד בכרטיס משלו, עם מספר בעיגול, והחישוב ממורכז מתחתיו */
 .solution .steps { list-style: none; padding: 0; counter-reset: step; }
 .solution li { counter-increment: step; display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: start; margin: 0 0 12px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
-.solution li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--main); color: var(--on-main); font-weight: 600; }
+.solution li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--mark); color: var(--on-mark); font-weight: 600; }
 .solution li .math { grid-column: 1 / -1; margin: 0; border: 0; background: var(--bg); text-align: center; }
 /* סיום שלב: הסיפור, התפוחים, הנקודות והכפתורים בכרטיס אחד */
 .result { text-align: center; }

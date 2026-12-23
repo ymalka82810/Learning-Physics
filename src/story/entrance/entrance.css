@@ -9,25 +9,25 @@
 .entrance-stamp { padding: 2px 18px; border: 3px double var(--wrong); border-radius: 10px; color: var(--wrong); font: 600 1.15rem/1.5 var(--hand); transform: rotate(-5deg); animation: entrance-stamp 0.35s cubic-bezier(0.5, 0, 0.9, 0.5) 0.3s backwards; }
 .entrance-stamp b { font-size: 1.7rem; }
 .entrance-title { margin: 14px 0 6px; font: 700 2rem/1.25 var(--hand); text-wrap: balance; animation: entrance-write-rtl 0.7s linear 0.65s backwards; }
-.entrance-formula { margin: 4px 0 14px; color: var(--main); font: 600 1.7rem/1.6 var(--hand); }
+.entrance-formula { margin: 4px 0 14px; color: var(--pen); font: 600 1.7rem/1.6 var(--hand); }
 .entrance-formula > span { display: inline-block; animation: entrance-write-ltr 1s steps(var(--letters)) 1.3s backwards; }
 
 .entrance-scene { width: min(100%, 560px); flex: 0 1 auto; min-height: 0; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .entrance-scene text { fill: currentColor; stroke: none; font: 600 15px var(--hand); text-anchor: middle; }
 .entrance-scene .red { color: var(--wrong); stroke: var(--wrong); stroke-width: 2.8; }
-.entrance-scene .blue { color: var(--main); stroke: var(--main); stroke-width: 2.8; }
+.entrance-scene .blue { color: var(--pen); stroke: var(--pen); stroke-width: 2.8; }
 .entrance-scene .green { color: var(--right); stroke: var(--right); stroke-width: 2.8; }
 .entrance-scene .dashed { stroke: var(--soft); stroke-dasharray: 4 6; }
 .entrance-scene .dots { stroke-width: 4; }
-.entrance-scene .dot { fill: var(--main); stroke: none; }
+.entrance-scene .dot { fill: var(--pen); stroke: none; }
 .entrance-scene .paper { fill: var(--card); }
 .entrance-scene .ink { fill: var(--ink); stroke: none; }
 .entrance-scene .tint { fill: var(--sky); }
 .entrance-scene .warm { fill: var(--sand); }
-.entrance-scene .fill { fill: var(--main); fill-opacity: 0.22; stroke: none; }
+.entrance-scene .fill { fill: var(--pen); fill-opacity: 0.22; stroke: none; }
 .entrance-scene .apple { fill: #d23c22; stroke: none; }
 .entrance-scene .newton { stroke-width: 1.6; }
-.entrance-scene .coat { fill: var(--main); }
+.entrance-scene .coat { fill: var(--pen); }
 .entrance-scene .wig { fill: var(--line); }
 .entrance-scene .face { fill: #f3cfae; }
 

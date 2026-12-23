@@ -19,9 +19,9 @@
 .happened .roof { fill: #c4523a; }
 .happened .window, .happened .lamp, .happened .bolt { fill: #ffd84a; }
 .happened .cloud { fill: color-mix(in srgb, #6f8fc4 55%, var(--card)); }
-.happened .rain { stroke: var(--main); stroke-dasharray: 4 5; }
+.happened .rain { stroke: var(--pen); stroke-dasharray: 4 5; }
 .happened .rock { fill: #9a8a78; }
-.happened .truck { stroke: var(--main); stroke-width: 2.4; }
+.happened .truck { stroke: var(--pen); stroke-width: 2.4; }
 .happened .trunk { fill: #a9793f; }
 .happened .leaves { fill: #4f9a5f; }
 .happened .wind, .happened .flakes, .happened .smoke { stroke: var(--soft); }
@@ -93,7 +93,7 @@
 .map-margin .doodle { width: 104px; }
 .map-soon { position: absolute; top: 90px; inset-inline: 24px; margin: 0; font-family: var(--hand); text-align: center; }
 .map-top { position: sticky; top: var(--strip); z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -22px -16px 0; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
-.map-play { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; z-index: 3; width: min(calc(100% - 32px), 420px); transform: translateX(-50%); box-shadow: 0 6px 20px rgb(0 0 0 / 0.3); }
+.map-play { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; z-index: 3; width: min(calc(100% - 32px), 420px); transform: translateX(-50%); }
 @media (prefers-reduced-motion: no-preference) {
   .map .node[data-state='current'] { animation: pulse 1.8s ease-out infinite; }
   .map-here { animation: here 1.3s ease-in-out infinite alternate; }
