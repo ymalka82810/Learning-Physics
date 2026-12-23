@@ -54,4 +54,3 @@ label.file { margin: 0; }
 .numbers .button { min-width: 46px; padding: 6px; }
 .numbers .button[data-answered] { border-color: var(--right); background: var(--right-bg); color: var(--ink); }
 .numbers .button[aria-pressed='true'] { background: var(--mark); color: var(--on-mark); }
-.classes { display: grid; margin-bottom: 8px; }

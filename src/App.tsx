@@ -38,7 +38,7 @@ import { TryPage } from './practice/TryPage'
 import { BonusPage } from './understanding/BonusPage'
 import { ExtraPage } from './understanding/ExtraPage'
 import { NavBar, type NavTab } from './shared/NavBar'
-import { useRoute } from './shared/router'
+import { go, useRoute } from './shared/router'
 import { usePracticeTime, useSolving } from './study/activity'
 import { dailyShown, storyShown } from './study/plan'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
@@ -50,6 +50,8 @@ import { TasksPage } from './tasks/TasksPage'
 import { PracticeArea } from './teacher/PracticeArea'
 import { StoryArea } from './teacher/StoryArea'
 import { TeacherHome } from './teacher/TeacherHome'
+import { ClassBar } from './teacher/ClassBar'
+import { TeacherContext, useTeacherClasses } from './teacher/current'
 import { MissionPage } from './story/MissionPage'
 import { StoryPage } from './story/StoryPage'
 import { PageHead } from './shared/PageHead'
@@ -113,8 +115,16 @@ function SignedIn() {
   const misses = useAllMisses(session)
   const chats = useAllChatNews(session)
   const requests = useJoinRequests(session.role)
-  const waiting = requests.filter((r) => r.status === 'waiting').length
   const [area = '', first, second, third] = route
+  // כיתה שכתובה בכתובת נעשית הכיתה של המורה
+  const teacher = useTeacherClasses(session.role, area === 'admin' ? first : first === 'class' || (area === 'messages' && (first === 'chat' || first === 'private')) ? second : undefined)
+  const classId = teacher.info?.id
+  // כמה דברים מחכים למורה בכל כיתה: בקשות הצטרפות, הודעות ותשובות לא נכונות
+  const waitingIn = (id: string) => requests.filter((r) => r.classId === id && r.status === 'waiting').length
+  const chatIn = (id: string) => (chats.room[id] ?? 0) + (chats.waiting[id]?.length ?? 0)
+  const perClass = Object.fromEntries((teacher.classes ?? []).map((c) => [c.id, waitingIn(c.id) + chatIn(c.id) + (misses.fresh[c.id] ?? 0)]))
+  const elsewhere = Object.entries(perClass).reduce((sum, [id, n]) => (id === classId ? sum : sum + n), 0)
+  const waiting = classId ? waitingIn(classId) : 0
   // זמן תרגול נמדד רק כשיש שאלה על המסך, ורק למי שבכיתה
   const solving = useSolving()
   usePracticeTime(session.user.uid, session.profile.classId !== null && solving)
@@ -125,8 +135,11 @@ function SignedIn() {
   const siteWaiting = session.role
     ? people(inbox ?? [], session.profile.chatSeen).filter((p) => p.unread).length
     : (mine?.filter((i) => !i.ownerSeen).length ?? 0)
-  const oldUnread = news.filter((n) => n.uid !== session.user.uid && isUnread(n, session.profile.newsSeen)).length
-  const unread = chats.total + siteWaiting + oldUnread
+  // אצל מורה רק מה ששייך לכיתה שבראש המסך, ולכיתה שבה הוא עצמו לומד
+  const shownNews = session.role ? news.filter((n) => n.classId === classId || n.classId === session.profile.classId) : news
+  const oldUnread = shownNews.filter((n) => n.uid !== session.user.uid && isUnread(n, session.profile.newsSeen)).length
+  const chatUnread = session.role ? [...new Set([classId, session.profile.classId])].reduce((sum, id) => sum + (id ? chatIn(id) : 0), 0) : chats.total
+  const unread = chatUnread + siteWaiting + oldUnread
   // הפניות על האתר: תלמיד נכנס ישר לשיחה שלו, ומנהל בוחר אדם מרשימה
   const siteOpen = area === 'messages' && first === 'site' && (!session.role || !!second)
   const chatOpen = siteOpen || (area === 'messages' && !!second && (first === 'chat' || (first === 'private' && !!third)))
@@ -145,10 +158,10 @@ function SignedIn() {
     messages = (
       <>
         <PageHead to="messages" place="כל ההודעות" title={first === 'old' ? 'הודעות ישנות לכיתה' : 'פניות על האתר'} />
-        {first === 'old' ? <OldNewsPage news={news} /> : <SiteList inbox={inbox} />}
+        {first === 'old' ? <OldNewsPage news={shownNews} /> : <SiteList inbox={inbox} />}
       </>
     )
-  else messages = <HubPage siteWaiting={siteWaiting} oldNews={news.length} oldUnread={oldUnread} />
+  else messages = <HubPage siteWaiting={siteWaiting} oldNews={shownNews.length} oldUnread={oldUnread} />
 
   if (area === 'messages') page = messages
   else if (needsClass && area === 'me') page = <MePage page={first} card={card} needsClass />
@@ -156,10 +169,10 @@ function SignedIn() {
     // מיד אחרי ההצטרפות הקישור עוד מוצג לרגע
     page = session.profile.joinCode === normalizeCode(first) ? home : <OtherClassPage />
   else if (needsClass || (area === 'join' && first)) page = <JoinClassPage invite={area === 'join' ? first : undefined} />
-  else if (area === 'class') page = first === 'ranking' ? <ClassPage /> : <ClassHubPage unread={unread} waiting={waiting} />
+  else if (area === 'class') page = first === 'ranking' ? <ClassPage /> : <ClassHubPage unread={unread} waiting={waiting} elsewhere={elsewhere} />
   // למורה אזור משלו: הוא קובע מה פתוח ורואה תוצאות, ולא משחק ומתרגל
-  else if (session.role && (area === 'story' || area === 'bonus')) page = <StoryArea classId={first === 'class' ? second : undefined} />
-  else if (session.role && area === 'practice') page = <PracticeArea classId={first === 'class' ? second : undefined} />
+  else if (session.role && (area === 'story' || area === 'bonus')) page = <StoryArea />
+  else if (session.role && area === 'practice') page = <PracticeArea />
   // מה שהמורה הסתיר לא נפתח גם מקישור ישן
   else if (plan === undefined && (area === 'story' || area === 'bonus' || (area === 'practice' && first === 'daily'))) page = <Loading />
   else if ((area === 'story' || area === 'bonus') && !storyShown(plan!)) page = home
@@ -175,7 +188,7 @@ function SignedIn() {
   else if (area === 'practice' && first === 'formulas') page = <FormulasPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
-  else if (area === 'tasks') page = first === 'class' ? <TasksPage classId={second} item={third} />
+  else if (area === 'tasks') page = first === 'class' ? <TasksPage item={third} />
     : first?.startsWith('exam-') ? <ClassExamPage key={first} examId={first.slice(5)} />
     : first === 'exams' ? <TasksPage item="exams" />
     : first ? <TaskPage key={first} taskId={first} /> : <TasksPage />
@@ -196,8 +209,8 @@ function SignedIn() {
     </svg>
   )
   const tabs: NavTab[] = [
-    { id: '', name: session.role ? 'מלמדים' : 'לומדים', href: '#/', picture: drawn('M12 6.5C9.5 4.5 6 4 3 4.5v14c3-.5 6.5 0 9 2 2.5-2 6-2.5 9-2v-14c-3-.5-6.5 0-9 2zM12 6.5v14'), badge: waitingTasks(tasks) + waitingExams(tasks) + misses.total },
-    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: unread + waiting },
+    { id: '', name: session.role ? 'מלמדים' : 'לומדים', href: '#/', picture: drawn('M12 6.5C9.5 4.5 6 4 3 4.5v14c3-.5 6.5 0 9 2 2.5-2 6-2.5 9-2v-14c-3-.5-6.5 0-9 2zM12 6.5v14'), badge: waitingTasks(tasks) + waitingExams(tasks) + (classId ? (misses.fresh[classId] ?? 0) : 0) },
+    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: unread + waiting + elsewhere },
     {
       id: 'me',
       name: onSettings ? 'הגדרות' : 'האזור שלי',
@@ -213,6 +226,14 @@ function SignedIn() {
   return (
     <div className="app">
       <main>
+        <TeacherContext value={teacher}>
+        {/* בצ'אט הפתוח כל המסך הוא שלו, ושם כתוב עם מי מדברים */}
+        {session.role && !chatOpen && (
+          <ClassBar
+            count={perClass}
+            onPick={area === 'admin' && first !== 'classes' ? (id) => go(`admin/${id}/${second && second !== 'student' ? second : 'students'}`) : undefined}
+          />
+        )}
         <PlanContext value={plan}>
           <TasksContext value={tasks}>
             <MissesContext value={misses}>
@@ -222,6 +243,7 @@ function SignedIn() {
             </MissesContext>
           </TasksContext>
         </PlanContext>
+        </TeacherContext>
         <TasksContext value={tasks}>
           <Reminder openTask={area === 'tasks' ? first : undefined} />
         </TasksContext>

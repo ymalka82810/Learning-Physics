@@ -8,7 +8,7 @@ import { TeacherArea } from './TeacherArea'
 
 /** מסך הבית של המורה: מה שהתלמידים עושים, הוא מכין, פותח ובודק. */
 export function TeacherHome() {
-  return <TeacherArea title="מה מלמדים עכשיו?">{(info) => <Areas key={info.id} info={info} />}</TeacherArea>
+  return <TeacherArea title="מה מלמדים עכשיו?" home>{(info) => <Areas key={info.id} info={info} />}</TeacherArea>
 }
 
 function Areas({ info }: { info: ClassInfo }) {

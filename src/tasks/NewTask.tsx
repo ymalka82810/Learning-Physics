@@ -30,22 +30,22 @@ interface Draft {
   opensTime?: string
 }
 
-export const draftKey = (classId: string, exam: boolean) => `${exam ? 'exam' : 'task'}-draft/${classId}`
+/** טיוטה אחת לכל סוג, ולא לכל כיתה: כך מטלה ששוכפלה אפשר לשלוח גם אחרי שמחליפים כיתה */
+export const draftKey = (exam: boolean) => (exam ? 'exam-draft' : 'task-draft')
 /** במבחן הרמזים והנוסחאות כבויים, עד שהמורה מדליק */
 export const emptyDraft = (exam: boolean): Draft => ({ title: '', day: '', time: '20:00', items: [], ...(exam && { noHints: true, noFormulas: true, minutes: 45 }) })
 
 const moment = (day: string | undefined, time: string | undefined, or: string) => (day ? new Date(`${day}T${time || or}`) : null)
 
-/** המורה מרכיב מטלה או מבחן: מוסיף שאלות, ושולח לכיתה אחת או לכמה. מה שהוכן נשמר בלשונית עד השליחה. */
-export function NewTask({ info, classes, exam = false }: { info: ClassInfo; classes: ClassInfo[]; exam?: boolean }) {
-  const key = draftKey(info.id, exam)
+/** המורה מרכיב מטלה או מבחן: מוסיף שאלות, ושולח לכיתה שכתובה בראש המסך. מה שהוכן נשמר בלשונית עד השליחה. */
+export function NewTask({ info, exam = false }: { info: ClassInfo; exam?: boolean }) {
+  const key = draftKey(exam)
   const word = exam ? 'מבחן' : 'מטלה'
   const back = `tasks/class/${info.id}${exam ? '/exams' : ''}`
   const [draft, setDraft] = useState<Draft>(() => {
     const saved = sessionStorage.getItem(key)
     return saved ? (JSON.parse(saved) as Draft) : emptyDraft(exam)
   })
-  const [to, setTo] = useState([info.id])
   /** איזה טופס פתוח. מספר הוא שאלה שעורכים */
   const [adding, setAdding] = useState<'own' | 'site' | number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -72,8 +72,8 @@ export function NewTask({ info, classes, exam = false }: { info: ClassInfo; clas
     setError(null)
     try {
       const data = { title: draft.title.trim() || `${word} ${showDay(today)}`, items, due, ...(draft.noHints && { noHints: true as const }), ...(draft.noFormulas && { noFormulas: true as const }) }
-      if (exam) await giveExam(to, { ...data, opens, minutes: draft.minutes ?? 45 })
-      else await giveTask(to, data)
+      if (exam) await giveExam([info.id], { ...data, opens, minutes: draft.minutes ?? 45 })
+      else await giveTask([info.id], data)
       sessionStorage.removeItem(key)
       go(back)
     } catch (e) {
@@ -191,24 +191,13 @@ export function NewTask({ info, classes, exam = false }: { info: ClassInfo; clas
                   לאפשר נוסחאות
                 </label>
               </div>
-              {classes.length > 1 && (
-                <fieldset className="classes">
-                  <legend>לאילו כיתות לשלוח</legend>
-                  {classes.map((c) => (
-                    <label key={c.id} className="check">
-                      <input type="checkbox" checked={to.includes(c.id)} onChange={(e) => setTo(e.target.checked ? [...to, c.id] : to.filter((id) => id !== c.id))} />
-                      {c.name}
-                    </label>
-                  ))}
-                </fieldset>
-              )}
               {error && (
                 <p className="feedback wrong" role="alert">
                   {error}
                 </p>
               )}
-              <button className="button primary" disabled={busy || to.length === 0} onClick={() => void send()}>
-                {busy ? 'שולחים…' : to.length === 1 ? `לשלוח ל${classes.find((c) => c.id === to[0])?.name ?? info.name}` : `לשלוח ל־${to.length} כיתות`}
+              <button className="button primary" disabled={busy} onClick={() => void send()}>
+                {busy ? 'שולחים…' : `לשלוח ל${info.name}`}
               </button>
             </section>
           )}

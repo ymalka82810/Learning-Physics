@@ -3,7 +3,7 @@ import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
 import { PageHead } from '../shared/PageHead'
 import { TeacherArea } from '../teacher/TeacherArea'
-import { useMisses, useTasks, type MyTasks } from './data'
+import { useTasks, type MyTasks } from './data'
 import { isClosed, showDue, timeLeft, useNow } from './deadline'
 import { TasksTab } from './TasksTab'
 import { loadPaper } from './examData'
@@ -20,10 +20,10 @@ const isList = (item?: string): item is keyof typeof LISTS => item !== undefined
  * אזור המטלות ואזור המבחנים. המורה מכין ורואה תוצאות, והתלמיד עושה.
  * הכתובות: tasks ו־tasks/exams, ואצל המורה tasks/class/<כיתה>, ומתחתיה exams, grades, new או מטלה.
  */
-export function TasksPage({ classId, item }: { classId?: string; item?: string }) {
+export function TasksPage({ item }: { item?: string }) {
   const { role } = useSession()
   const mine = useTasks()
-  if (role) return <Teacher classId={classId} item={item} mine={mine} />
+  if (role) return <Teacher item={item} mine={mine} />
   const exams = item === 'exams'
   return (
     <>
@@ -38,16 +38,14 @@ function Received({ mine, exams }: { mine: MyTasks | undefined; exams: boolean }
   return exams ? <MyExams exams={mine.exams} sheets={mine.sheets} /> : <Student tasks={mine.tasks} work={mine.work} />
 }
 
-function Teacher({ classId, item, mine }: { classId?: string; item?: string; mine: MyTasks | null | undefined }) {
-  const { fresh } = useMisses()
+function Teacher({ item, mine }: { item?: string; mine: MyTasks | null | undefined }) {
   // מטלה חדשה ומטלה שנפתחה הן מסכים משלהן, עם כותרת וחזרה משלהן
   const one = item !== undefined && !isList(item)
-  const path = (id: string) => `tasks/class/${id}${isList(item) ? `/${item}` : ''}`
   return (
-    <TeacherArea title={isList(item) ? LISTS[item] : 'מטלות'} classId={classId} path={path} bare={one} count={item === undefined ? fresh : undefined}>
-      {(info, classes) => (
+    <TeacherArea title={isList(item) ? LISTS[item] : 'מטלות'} bare={one}>
+      {(info) => (
         <>
-          <TasksTab key={`${info.id}/${item}`} info={info} classes={classes} item={item} />
+          <TasksTab key={`${info.id}/${item}`} info={info} item={item} />
           {/* מורה שלומד גם בכיתה של מורה אחר */}
           {mine && !one && item !== 'grades' && (
             <>

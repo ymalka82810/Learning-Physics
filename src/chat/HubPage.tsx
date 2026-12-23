@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { loadClasses, loadClassStudents, type ClassInfo } from '../admin/data'
+import { loadClassStudents, type ClassInfo } from '../admin/data'
 import { useLoaded } from '../admin/useLoaded'
 import { useClassName } from '../account/classes'
 import { useSession } from '../account/session'
@@ -8,6 +8,7 @@ import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import { go } from '../shared/router'
 import { OWNER_UID } from '../shared/owner'
+import { useTeacher } from '../teacher/current'
 import { isTeacher } from './chat'
 import { useChatNews } from './unread'
 
@@ -49,11 +50,10 @@ function StudentChats({ classId }: { classId: string }) {
 }
 
 function TeacherChats() {
-  const { role } = useSession()
-  const { data: classes, error } = useLoaded(() => loadClasses(role!))
+  const { info, classes, error } = useTeacher()
   if (error) return <p className="feedback wrong">{error}</p>
   if (!classes) return <Loading />
-  return classes.map((c) => <ClassChats key={c.id} info={c} />)
+  return info && <ClassChats key={info.id} info={info} />
 }
 
 /** הצ'אט של כיתה אחת למנהל: כל הכיתה, השיחות הפרטיות שכבר יש, ובחירת תלמיד לשיחה חדשה. */
@@ -69,7 +69,7 @@ function ClassChats({ info }: { info: ClassInfo }) {
   const threads = (news.threads[info.id] ?? [])
     .filter((t) => people.some((p) => p.uid === t.uid))
     .sort((a, b) => Number(waiting.includes(b.uid)) - Number(waiting.includes(a.uid)) || (b.at?.toMillis() ?? Infinity) - (a.at?.toMillis() ?? Infinity))
-  // רק כמה אחרונות, כדי שכיתה אחת לא תדחוף את האחרות מהמסך. מי שמחכה לתשובה תמיד מוצג
+  // רק כמה אחרונות, כדי שהרשימה לא תהיה ארוכה. מי שמחכה לתשובה תמיד מוצג
   const shown = all ? threads : threads.slice(0, Math.max(5, waiting.length))
   const fresh = people.filter((p) => !threads.some((t) => t.uid === p.uid))
   return (

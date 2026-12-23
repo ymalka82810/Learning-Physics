@@ -32,7 +32,7 @@ export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: 
   const [theme, setTheme] = useTheme()
   const [notation] = useNotation()
   const [gravity, setGravity] = useGravity()
-  const { user, profile } = useSession()
+  const { user, profile, role } = useSession()
   const className = useClassName(profile.classId)
   return (
     <>
@@ -70,7 +70,8 @@ export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: 
       <ul className="list">
         {!needsClass && (
           <>
-            <MenuRow href="#/me/class" icon="class" name="הכיתה שלי" value={profile.classId ? (className ?? 'טוען…') : 'לא בכיתה'} />
+            {/* הכיתה שמורה לומד בה, לא זו שהוא מלמד. למורה שלא לומד בשום כיתה אין כאן מה להציג */}
+            {(profile.classId || !role) && <MenuRow href="#/me/class" icon="class" name={role ? 'הכיתה שאני לומד בה' : 'הכיתה שלי'} value={profile.classId ? (className ?? 'טוען…') : 'לא בכיתה'} />}
             {profile.classId && (
               <MenuRow href="#/me/stats" icon="eye" name="מה הכיתה רואה עליי" value={card.shown.length === 0 ? 'שם ונקודות' : `ועוד ${card.shown.length}`} />
             )}
