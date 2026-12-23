@@ -37,6 +37,10 @@ import { NavBar, type NavTab } from './shared/NavBar'
 import { useRoute } from './shared/router'
 import { usePracticeTime } from './study/activity'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
+import { MissesContext, TasksContext, useAllMisses, useMyTasks, waitingTasks } from './tasks/data'
+import { Reminder } from './tasks/Reminder'
+import { TaskPage } from './tasks/TaskPage'
+import { TasksPage } from './tasks/TasksPage'
 import { MissionPage } from './story/MissionPage'
 import { StoryPage } from './story/StoryPage'
 import { PageHead } from './shared/PageHead'
@@ -92,12 +96,14 @@ function SignedIn() {
   const news = useNews(session)
   const card = useMyCard(session)
   const plan = useClassPlan(session.profile.classId)
+  const tasks = useMyTasks(session)
+  const misses = useAllMisses(session)
   const chats = useAllChatNews(session)
   const requests = useJoinRequests(session.role)
   const waiting = requests.filter((r) => r.status === 'waiting').length
   const [area = '', first, second, third] = route
   // זמן תרגול נמדד רק בתוך שלב, הסבר או שאלה, ורק למי שבכיתה
-  usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice' || area === 'bonus') && !!first)
+  usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice' || area === 'bonus' || area === 'tasks') && !!first)
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
   const needsClass = !session.profile.classId && !session.role
@@ -145,12 +151,13 @@ function SignedIn() {
   else if (area === 'practice' && first === 'daily') page = <DailyPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
+  else if (area === 'tasks') page = first ? <TaskPage key={first} taskId={first} /> : <TasksPage />
   else if (area === 'me') page = <MePage page={first} card={card} />
   else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />
   else page = <HomePage />
 
   // לכל זוג משבצות כפתור אחד בסרגל, והניהול נפתח מהאזור האישי
-  const active = area === 'story' || area === 'bonus' || area === 'practice' ? '' : area === 'messages' ? 'class' : area === 'admin' ? 'me' : area
+  const active = area === 'story' || area === 'bonus' || area === 'practice' || area === 'tasks' ? '' : area === 'messages' ? 'class' : area === 'admin' ? 'me' : area
 
   // התמונה של המשתמש בסרגל. כשכבר נמצאים באזור שלו, לחיצה עליה מחליפה בין שני המסכים
   const onSettings = active === 'me' && first === 'settings'
@@ -162,7 +169,7 @@ function SignedIn() {
     </svg>
   )
   const tabs: NavTab[] = [
-    { id: '', name: 'לומדים', href: '#/', picture: drawn('M12 6.5C9.5 4.5 6 4 3 4.5v14c3-.5 6.5 0 9 2 2.5-2 6-2.5 9-2v-14c-3-.5-6.5 0-9 2zM12 6.5v14'), badge: 0 },
+    { id: '', name: 'לומדים', href: '#/', picture: drawn('M12 6.5C9.5 4.5 6 4 3 4.5v14c3-.5 6.5 0 9 2 2.5-2 6-2.5 9-2v-14c-3-.5-6.5 0-9 2zM12 6.5v14'), badge: waitingTasks(tasks) + misses.total },
     { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: unread },
     {
       id: 'me',
@@ -174,16 +181,23 @@ function SignedIn() {
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !(area === 'practice' && first) && !chatOpen
+  const hasNote = area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first) && !chatOpen
 
   return (
     <div className="app">
       <main>
         <PlanContext value={plan}>
-          <ChatNewsContext value={chats}>
-            <RequestsContext value={requests}>{page}</RequestsContext>
-          </ChatNewsContext>
+          <TasksContext value={tasks}>
+            <MissesContext value={misses}>
+            <ChatNewsContext value={chats}>
+              <RequestsContext value={requests}>{page}</RequestsContext>
+            </ChatNewsContext>
+            </MissesContext>
+          </TasksContext>
         </PlanContext>
+        <TasksContext value={tasks}>
+          <Reminder openTask={area === 'tasks' ? first : undefined} />
+        </TasksContext>
         {hasNote && <NerdyNote key={route.join('/')} />}
       </main>
       {!needsClass && <NavBar tabs={tabs} active={active} />}

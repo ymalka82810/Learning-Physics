@@ -79,6 +79,11 @@ export interface Topic {
   subtopics: Subtopic[]
 }
 
+export interface Choice {
+  value: number
+  label: string
+}
+
 /** שאלה מוכנה להצגה, אחרי שנבחרו המספרים. */
 export interface Question {
   templateId: string
@@ -86,8 +91,13 @@ export interface Question {
   difficulty: Difficulty
   numbers: Numbers
   text: string
+  /** תרגיל או נתונים שמוצגים מתחת לטקסט, כל אחד בשורה. יש רק בשאלה שמורה הקליד */
+  math?: string[]
+  /** שאלה אמריקאית: התשובות לבחירה, לפי סדר ההצגה. בלעדיהן מקלידים מספר */
+  choices?: Choice[]
   unit: string
   answer: number
+  /** ריק בשאלה שמורה הקליד, ואז אין כפתור רמז */
   hint: string
   solution: Step[]
   mistakes: Mistake[]

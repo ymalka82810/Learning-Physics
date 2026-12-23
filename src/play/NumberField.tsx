@@ -8,7 +8,7 @@ const plain = (shown: string) => shown.replaceAll(',', '')
  * שדה מספר עם המקלדת של האתר: היא עולה מתחתית המסך כשנוגעים בשדה, במקום המקלדת של הטלפון.
  * value נשמר בלי פסיקים, והם נוספים רק בתצוגה.
  */
-export function NumberField({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
+export function NumberField({ id, value, onChange, done }: { /** כשהשדה הוא לא תשובה לבדיקה */ done?: string; id: string; value: string; onChange: (value: string) => void }) {
   const input = useRef<HTMLInputElement>(null)
   /** איפה הסמן צריך להיות אחרי השינוי, בספירה בלי פסיקים */
   const caret = useRef<number | null>(null)
@@ -87,7 +87,7 @@ export function NumberField({ id, value, onChange }: { id: string; value: string
           erase()
         }}
       />
-      <Keypad open={open} onPress={press} onErase={erase} onClose={() => setOpen(false)} />
+      <Keypad done={done} open={open} onPress={press} onErase={erase} onClose={() => setOpen(false)} />
     </>
   )
 }

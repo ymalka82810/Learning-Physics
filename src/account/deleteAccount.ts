@@ -2,6 +2,7 @@ import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup, type User } fr
 import { collection, deleteDoc, doc, getDocs, query, where, writeBatch, type DocumentReference } from 'firebase/firestore'
 import { deleteMyChat, deleteMyVotes } from '../chat/chat'
 import { db, LOCAL } from '../shared/firebase'
+import { deleteMyWork } from '../tasks/data'
 import { deleteCard } from './classes'
 
 async function deleteAll(refs: DocumentReference[]) {
@@ -47,6 +48,7 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
   for (const id of new Set([...classIds, ...chatClassIds])) {
     await deleteMyVotes(id, user.uid)
     await deleteMyChat(id, user.uid)
+    await deleteMyWork(id, user.uid)
   }
   const answers = await getDocs(collection(db, 'users', user.uid, 'answers'))
   await deleteAll(answers.docs.map((a) => a.ref))

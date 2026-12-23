@@ -41,6 +41,19 @@ function words(math: string) {
 
 const inner = (word: string) => (word.startsWith('(') && word.endsWith(')') ? word.slice(1, -1) : word)
 
+/** סוגריים שיש בתוכם חלוקה, כמו "(1 / 2 + 3)²". גם שם החלוקה מוצגת כשבר */
+function bracketed(word: string) {
+  const found = /^\((.* \/ .*)\)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)$/.exec(word)
+  if (!found) return null
+  // "(a / b)·(c / d)" הם שני זוגות, ולא אחד
+  let depth = 0
+  for (const char of found[1]!) {
+    if (char === '(') depth++
+    if (char === ')' && --depth < 0) return null
+  }
+  return found
+}
+
 /** הופך שורת חישוב כמו "t = 300 / (20 + 10)" לחלקים, כדי להציג שבר אמיתי ולא קו נטוי. */
 export function parseFormula(math: string): Part[] {
   const list = words(math)
@@ -50,6 +63,9 @@ export function parseFormula(math: string): Part[] {
     if (list[i + 1] === '/' && list[i + 2]) {
       parts.push({ kind: 'fraction', top: parseFormula(inner(word)), bottom: parseFormula(inner(list[i + 2]!)) })
       i += 2
+    } else if (bracketed(word)) {
+      const [, inside, power] = bracketed(word)!
+      parts.push({ kind: 'text', text: '(' }, ...parseFormula(inside!), { kind: 'text', text: `)${power}` })
     } else if (word.startsWith('√(') && word.endsWith(')')) parts.push({ kind: 'root', inside: parseFormula(word.slice(2, -1)) })
     else parts.push(...splitUnits(word).map((piece): Part => (typeof piece === 'string' ? { kind: 'text', text: piece } : piece)))
   }
