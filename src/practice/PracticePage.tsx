@@ -7,6 +7,7 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import type { Subtopic } from '../questions/types'
 import { currentMission, missions } from '../story/story'
 import './practice.css'
+import { weakSubtopics } from './CompletionPage'
 import { dailyState } from './daily'
 import { mastery } from './mastery'
 
@@ -24,13 +25,8 @@ export function PracticePage() {
   const all = topics.flatMap((t) => t.subtopics)
   const mission = currentMission(progress)
   const here = all.find((s) => s.id === mission?.subtopicId && open(s))
-  const weak = all.find(
-    (s) => s !== here && open(s) && (progress[s.id]?.recent.length ?? 0) > 0 && mastery(progress[s.id]).ratio < 0.5,
-  )
-  const suggested = [
-    ...(here ? [{ subtopic: here, why: `כאן אתם בסיפור, שלב ${missions.indexOf(mission!) + 1}` }] : []),
-    ...(weak ? [{ subtopic: weak, why: 'כדאי לחזק' }] : []),
-  ]
+  const weak = weakSubtopics(progress, (id) => canPractice(plan, id, dayOf(), progress)).length
+  const suggested = here ? [{ subtopic: here, why: `כאן אתם בסיפור, שלב ${missions.indexOf(mission!) + 1}` }] : []
   return (
     <>
       <h1>תרגול</h1>
@@ -39,10 +35,18 @@ export function PracticePage() {
         <li>
           <a className="row" href="#/practice/extra">
             <span>
-              <strong>תרגול השלמות</strong>
+              <strong>השלמות</strong>
+              <small>{weak > 0 ? 'הנושאים שיש בהם הכי הרבה טעויות' : 'אין כרגע מה להשלים'}</small>
+            </span>
+            {weak > 0 && <small className="count">{weak === 1 ? 'נושא אחד' : `${weak} נושאים`}</small>}
+          </a>
+        </li>
+        <li>
+          <a className="row" href="#/practice/types">
+            <span>
+              <strong>שאלות הבנה לפי סוג</strong>
               <small>מה יקרה ולמה, תרשימי כוחות, גרפים ועוד</small>
             </span>
-            <span aria-hidden="true">‹</span>
           </a>
         </li>
       </ul>

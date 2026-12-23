@@ -3,7 +3,7 @@ import { topics } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/LevelCard'
 import { gameState } from '../game/rules'
-import { mastery } from '../practice/mastery'
+import { isWeak } from '../practice/mastery'
 import { MAX_STARS, starsOf } from '../story/story'
 
 /** איפה עומדים: רמה, תפוחים בכל פרק, ומה כדאי לחזק. */
@@ -11,10 +11,7 @@ export function ProgressPage() {
   const { progress } = useSession().profile
   const weak = topics
     .flatMap((t) => t.subtopics)
-    .filter((s) => {
-      const { recent } = progress[s.id] ?? { recent: '' }
-      return recent.length > 0 && mastery(progress[s.id]).ratio < 0.5
-    })
+    .filter((s) => isWeak(progress[s.id]))
   return (
     <>
       <LevelCard game={gameState(progress)} />

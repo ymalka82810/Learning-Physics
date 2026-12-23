@@ -6,6 +6,8 @@ import { gameState } from '../src/game/rules'
 import { missions } from '../src/story/story'
 import { bonusShare, closeGuess, EXTRA_KEY, extraOf, graphProblems, misplaced, problems, scrambled, shuffled, withAnswer, withBonus } from '../src/understanding/logic'
 import type { Diagram, Item } from '../src/understanding/types'
+import { storyQuestions } from '../content/story-questions'
+import { addUnderstood, isWeak } from '../src/practice/mastery'
 
 const items: Item[] = [...skills.flatMap((s) => s.items), ...bonuses.flatMap((b) => b.items)]
 const diagram = (id: string) => items.find((i) => i.id === id) as Diagram
@@ -157,5 +159,32 @@ describe('אירוע גדול', () => {
       if (!item.math.includes('sin') && !item.math.includes('²')) for (const value of values) expect(value, item.id).toBeCloseTo(values[0]!)
       expect(item.math, item.id).toContain(String(item.answer))
     }
+  })
+})
+
+describe('שאלות ההבנה בתוך שלבי המפה', () => {
+  it('כל שאלה קיימת, ומופיעה לפני אחד הסעיפים של השלב', () => {
+    for (const [missionId, { itemId, after }] of Object.entries(storyQuestions)) {
+      const mission = missions.find((m) => m.templateId === missionId)!
+      expect(mission, missionId).toBeDefined()
+      expect(after, missionId).toBeLessThan(mission.sections!.parts.length)
+      expect(skills.flatMap((s) => s.items).some((i) => i.id === itemId), itemId).toBe(true)
+    }
+  })
+})
+
+describe('השלמות', () => {
+  const p = (recent: string, understood?: string) => ({ answered: recent.length, correct: 0, recent, understood })
+  it('דורשת לפחות שתי טעויות, שהן לפחות 40% מהתשובות', () => {
+    expect(isWeak(p(''))).toBe(false)
+    expect(isWeak(p('0'))).toBe(false)
+    expect(isWeak(p('00'))).toBe(true)
+    expect(isWeak(p('11100'))).toBe(true)
+    expect(isWeak(p('111100'))).toBe(false)
+  })
+  it('סופרת גם טעויות בשאלות ההבנה', () => {
+    expect(isWeak(p('0', '0'))).toBe(true)
+    expect(addUnderstood(undefined, false)).toMatchObject({ answered: 0, understood: '0' })
+    expect(addUnderstood(p('', '1111111111'), false).understood).toBe('1111111110')
   })
 })

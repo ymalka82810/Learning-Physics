@@ -24,6 +24,8 @@ export interface SubtopicProgress {
   correct: number
   /** עשר התשובות האחרונות, למשל "1101". האחרונה מימין. */
   recent: string
+  /** עשר שאלות ההבנה האחרונות על תת הנושא: 1 כשענו נכון בניסיון הראשון. לא נספר כתשובות ולא בנקודות */
+  understood?: string
   /** ניצחונות מלאים, וניצחונות בעזרה (אחרי רמז או בניסיון השני), לפי קושי. חסר אצל מי שתרגל לפני שהיו נקודות */
   wins?: Partial<Record<Difficulty, number>>
   hintedWins?: Partial<Record<Difficulty, number>>
