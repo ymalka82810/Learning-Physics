@@ -283,6 +283,26 @@ def fire_truck(_):
         cylinder((x, -0.75, 0.46), 0.26, 0.06, STEEL, "y")
 
 
+def double_decker(_):
+    body, white = (RED, 0.1, 0.35), ("#f4f6f7", 0, 0.4)
+    glass = ("#bfe3f3", 0, 0.1)
+    box((0, 0, 1.45), (4.4, 1.3, 2.3), body, 0.22)
+    box((0, 0, 2.66), (4.2, 1.34, 0.14), white, 0.05)
+    box((0, -0.67, 1.45), (4.3, 0.03, 0.14), white, 0.01)
+    for z, xs in ((2.08, (-1.7, -0.9, -0.1, 0.7, 1.55)), (0.98, (-1.7, -0.9, -0.1, 0.7))):
+        for x in xs:
+            box((x, -0.67, z), (0.62, 0.05, 0.6), glass, 0.05)
+    # דלת ושמשה קדמית
+    box((1.6, -0.67, 0.92), (0.55, 0.05, 1.05), glass, 0.04)
+    box((2.2, 0, 2.08), (0.05, 1.1, 0.6), glass, 0.04)
+    box((2.2, 0, 1.05), (0.05, 1.1, 0.7), glass, 0.04)
+    cylinder((2.2, -0.45, 0.55), 0.11, 0.08, ("#fff3c0", 0, 0.2), "x")
+    for x in (-1.45, 1.15):
+        cylinder((x, -0.62, 0.45), 0.45, 0.3, DARK, "y")
+        cylinder((x, -0.78, 0.45), 0.26, 0.06, STEEL, "y")
+        cylinder((x, -0.82, 0.45), 0.08, 0.06, GOLD, "y")
+
+
 def bow(_):
     # קשת עומדת על כן, מתוחה עם חץ שפונה ימינה
     arc = [(-0.2 + 1.15 * math.cos(a), 1.55 + 1.45 * math.sin(a)) for a in np.linspace(-1.25, 1.25, 22)]
@@ -355,6 +375,7 @@ SKINS = {
     "treasure-sled": (treasure_sled, None),
     "race-car": (race_car, None),
     "fire-truck": (fire_truck, None),
+    "double-decker": (double_decker, None),
     "bow": (bow, None),
     "ball": (ball, None),
     "elevator": (elevator, None),

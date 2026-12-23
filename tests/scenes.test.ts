@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { formatNumber } from '../src/questions/engine'
+import type { Scene } from '../src/engine/scene'
+import { buildQuestion, formatNumber } from '../src/questions/engine'
 import { MAP_SEED, missions, sceneIsOpen, sectionQuestion } from '../src/story/story'
 import { allUnderstanding } from '../src/understanding/subtopic'
+import { BUS_LENGTH } from '../src/engine/vehicles'
+import { extras } from '../content/extra'
 import { numbersIn, textOn, writtenOn } from './scene-text'
 
 describe('הציורים בשלבי המפה', () => {
@@ -85,5 +88,34 @@ describe('ההדגמה מתאימה למצב שהסעיף מתאר', () => {
   it('בסירות, לפני הזווית הישרה הכוחות מנוגדים', () => {
     expect(demo('newton-1-corner', 1).label).toContain('מערבה')
     expect(demo('newton-1-corner', 0).label).toContain('צפונה')
+  })
+})
+
+describe('כשכתוב אוטובוס מצויר אוטובוס', () => {
+  beforeAll(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null })
+  })
+
+  /** רוחבי הצורות המעוגלות שבציור. גוף האוטובוס הוא היחיד ברוחב BUS_LENGTH */
+  const widths = ({ draw, duration }: Scene) => {
+    const seen: number[] = []
+    const known: Record<string, unknown> = {
+      roundRect: (_x: number, _y: number, width: number) => seen.push(width),
+      measureText: () => ({ width: 10 }),
+      createLinearGradient: () => ({ addColorStop() {} }),
+    }
+    const c = new Proxy({}, { get: (_, key) => known[String(key)] ?? (() => {}), set: () => true }) as CanvasRenderingContext2D
+    draw(c, { w: 340, h: 200, t: duration / 2, skins: {} })
+    return seen
+  }
+
+  it('בשלב במפה', () => {
+    const mission = missions.find((m) => m.templateId === 'velocity-2-two-parts')!
+    expect(widths(sectionQuestion(mission, 0).scene!)).toContain(BUS_LENGTH)
+  })
+
+  it('במרדף בתרגול', () => {
+    const { template } = extras.find((e) => e.template.id === 'velocity-7-chase')!
+    expect(widths(buildQuestion(template, 1).scene!)).toContain(BUS_LENGTH)
   })
 })

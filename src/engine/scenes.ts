@@ -2,7 +2,7 @@ import { G } from '../physics/dynamics'
 import { formatNumber as f } from '../questions/engine'
 import { written } from '../shared/notation'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene, type Tried } from './scene'
-import { CAR_LENGTH, drawCar, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH, type Skins } from './vehicles'
+import { BUS_LENGTH, CAR_LENGTH, drawBus, drawCar, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH, type Skins } from './vehicles'
 
 const verdict = (short: boolean) => (short ? 'שלכם: קצר מדי' : 'שלכם: רחוק מדי')
 
@@ -25,7 +25,7 @@ function flag(c: CanvasRenderingContext2D, x: number, ground: number, text: stri
 
 /** תנועה לאורך קו ישר. כמה מהתנועה רואים לפני שעונים נקבע ב־reveal. */
 export function moveScene(input: {
-  who: 'car' | 'truck' | 'person' | 'sled' | 'train'
+  who: 'car' | 'truck' | 'bus' | 'person' | 'sled' | 'train'
   label: string
   duration: number
   meters: number
@@ -39,7 +39,7 @@ export function moveScene(input: {
   other?: { position: (t: number) => number; names: [mine: string, theirs: string]; who?: 'car' | 'truck' }
 }): Scene {
   const { who, duration, meters, position, speed, units, reveal = 0.4, other } = input
-  const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, person: 16, sled: 34, train: TRAIN_LENGTH }[who]
+  const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, bus: BUS_LENGTH, person: 16, sled: 34, train: TRAIN_LENGTH }[who]
   const fastest = speed ? Math.max(speed(0), speed(duration / 2), speed(duration)) : 0
   const start = position(0)
   const covered = position(duration) - start
@@ -137,6 +137,7 @@ export function moveScene(input: {
       }
       if (who === 'car') drawCar(c, { x, ground, skins })
       if (who === 'truck') drawTruck(c, { x, ground, skins })
+      if (who === 'bus') drawBus(c, { x, ground, skins })
       if (who === 'sled') drawSled(c, { x, ground, skins })
       if (who === 'train') drawTrain(c, { x, rail: ground, facing: 'right', variant: 'red', skins })
       if (who === 'person') drawPerson(c, { x, ground, stride: position(t) === position(t + 0.01) ? 0 : (t / duration) * 60 })
