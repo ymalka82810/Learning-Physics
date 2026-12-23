@@ -38,6 +38,7 @@ import { usePracticeTime } from './study/activity'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
 import { MissionPage } from './story/MissionPage'
 import { StoryPage } from './story/StoryPage'
+import { PageHead } from './shared/PageHead'
 
 export function App() {
   const state = useSessionState()
@@ -121,10 +122,7 @@ function SignedIn() {
   else if (first === 'site' || first === 'old')
     messages = (
       <>
-        <p className="crumb">
-          <a href="#/messages">‹ כל ההודעות</a>
-        </p>
-        <h1>{first === 'old' ? 'הודעות ישנות לכיתה' : 'פניות על האתר'}</h1>
+        <PageHead to="messages" place="כל ההודעות" title={first === 'old' ? 'הודעות ישנות לכיתה' : 'פניות על האתר'} />
         {first === 'old' ? <OldNewsPage news={news} /> : <SiteList inbox={inbox} />}
       </>
     )

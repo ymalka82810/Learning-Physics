@@ -25,7 +25,9 @@ export function ClassPage() {
       <h1>{className ?? 'הכיתה שלי'}</h1>
       <Leaderboard classId={profile.classId} />
       <p>
-        <a href="#/me/stats">מה הכיתה רואה עליי?</a>
+        <a className="button small" href="#/me/stats">
+          מה הכיתה רואה עליי?
+        </a>
       </p>
       {!role && <p className="muted">מנהל הכיתה רואה גם את התשובות שלכם, מתי תרגלתם וכמה זמן.</p>}
     </>

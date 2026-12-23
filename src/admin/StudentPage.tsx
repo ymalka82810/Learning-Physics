@@ -10,6 +10,7 @@ import { Bars } from './Bars'
 import { loadAnswers, loadClassStudents, loadDays, type ClassInfo } from './data'
 import { Tiles } from './Tiles'
 import { useLoaded } from './useLoaded'
+import { PageHead } from '../shared/PageHead'
 
 const DAYS = 14
 const ANSWERS = 20
@@ -36,10 +37,7 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
   const topics = Object.entries(student.progress).filter(([, p]) => p.answered > 0)
   return (
     <>
-      <p className="crumb">
-        <a href={`#/admin/${info.id}/students`}>‹ כל התלמידים</a>
-      </p>
-      <h1>{student.name}</h1>
+      <PageHead to={`admin/${info.id}/students`} place="כל התלמידים" title={student.name} />
       <p className="muted">נראה באתר: {lastSeen(student.lastActive)}</p>
       <p>
         <a className="button small" href={`#/messages/private/${info.id}/${uid}`}>

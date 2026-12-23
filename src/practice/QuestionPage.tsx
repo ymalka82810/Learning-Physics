@@ -20,6 +20,7 @@ import { canPractice, dayOf } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { Loading } from '../nerdy/Loading'
 import { currentMission, practiceMission, sectionPart } from '../story/story'
+import { PageHead } from '../shared/PageHead'
 
 export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wanted?: string }) {
   const { profile } = useSession()
@@ -33,10 +34,10 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
     return (
       <>
         <h1>{found?.subtopic.title ?? 'הנושא לא נמצא'}</h1>
-        <p>
-          {found && 'השאלות בנושא הזה עוד בהכנה. '}
-          <a href="#/practice">חזרה לתרגול</a>
-        </p>
+        {found && <p>השאלות בנושא הזה עוד בהכנה.</p>}
+        <a className="button" href="#/practice">
+          חזרה לתרגול
+        </a>
       </>
     )
   if (plan === undefined) return <Loading />
@@ -52,10 +53,7 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
     )
   return (
     <>
-      <p className="crumb">
-        <a href="#/practice">תרגול</a> / {found.topic.title}
-      </p>
-      <h1>{found.subtopic.title}</h1>
+      <PageHead to="practice" place="תרגול" note={found.topic.title} title={found.subtopic.title} />
       <Tabs
         label="הסבר או רמת קושי"
         tabs={[

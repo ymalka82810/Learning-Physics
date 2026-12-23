@@ -17,6 +17,7 @@ import { QuestionCard, type Finish } from './QuestionCard'
 import { RewardNote } from './RewardNote'
 import { clearRound, isHalf, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from './round'
 import { saveAnswer } from './save'
+import { PageHead } from '../shared/PageHead'
 
 /** החזרה היומית: שלוש שאלות משלושה נושאים שהכיתה למדה, פעם ביום. */
 export function DailyPage() {
@@ -38,10 +39,7 @@ export function DailyPage() {
 
   return (
     <>
-      <p className="crumb">
-        <a href="#/practice">תרגול</a>
-      </p>
-      <h1>החזרה היומית</h1>
+      <PageHead to="practice" place="תרגול" title="החזרה היומית" />
       {now && streakOf(now, day) > 1 && <p className="streak"><strong>{streakOf(now, day)} ימים ברצף</strong></p>}
       {!now ? (
         <Loading />

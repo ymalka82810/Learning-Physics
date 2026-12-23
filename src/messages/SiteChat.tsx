@@ -11,6 +11,7 @@ import { errorText } from '../shared/errors'
 import type { Inquiry } from '../shared/types'
 import { markSeen, sendInquiry, sendPersonal, sendReply, setStatus, useReplies } from './inquiries'
 import { people, timeline, type SiteMessage } from './timeline'
+import { BackButton } from '../shared/PageHead'
 
 /**
  * השיחה על האתר, כמו כל צ'אט. uid: מי שפנה. inquiries: הפניות שלו, מהחדשה לישנה.
@@ -85,11 +86,7 @@ export function SiteChat({ uid, inquiries, admin }: { uid: string; inquiries: In
   return (
     <div className="chat" ref={screen}>
       <header>
-        <a className="chat-back" href={admin ? '#/messages/site' : '#/messages'} aria-label="חזרה">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 12h15M13 6l6 6-6 6" />
-          </svg>
-        </a>
+        <BackButton to={admin ? 'messages/site' : 'messages'} />
         <div>
           <h1>{name}</h1>
           <small>{admin ? 'על האתר' : 'תקלה, טעות בשאלה או רעיון'}</small>

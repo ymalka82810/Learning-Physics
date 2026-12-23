@@ -16,6 +16,7 @@ import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
 import { Sections } from './Sections'
 import { applesNeeded, chapterApples, chapterGate, finishedChapter, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, stageSeed, starsAfter, starsOf, triesOf } from './story'
+import { PageHead } from '../shared/PageHead'
 
 export function MissionPage({ stageId }: { stageId: string }) {
   const { profile } = useSession()
@@ -31,16 +32,15 @@ export function MissionPage({ stageId }: { stageId: string }) {
         <p>
           {mission && 'מתקדמים בסיפור לפי הסדר. '}
           {short && `הפרק הזה נפתח עם ${applesNeeded(short)} תפוחים בפרק הקודם, ויש לכם ${chapterApples(profile.progress, short)}. `}
-          <a href="#/story">חזרה לסיפור</a>
         </p>
+        <a className="button" href="#/story">
+          חזרה לסיפור
+        </a>
       </>
     )
   return (
     <>
-      <p className="crumb">
-        <a href="#/story">סיפור</a> / שלב {missions.indexOf(mission) + 1}
-      </p>
-      <h1>{mission.title}</h1>
+      <PageHead to="story" place="סיפור" note={`שלב ${missions.indexOf(mission) + 1}`} title={mission.title} />
       <Play mission={mission} />
     </>
   )
