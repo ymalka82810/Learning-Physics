@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { openLevels } from '../src/practice/open-levels'
+import { topics } from '../content/topics'
+import { allUnderstanding, understandingOf } from '../src/understanding/subtopic'
+import { conceptsAt, conceptsBefore } from '../src/understanding/by-level'
+import { levelsOf, openLevels } from '../src/practice/open-levels'
 import { afterRound, isHalf } from '../src/practice/round'
 
 describe('סבב', () => {
@@ -37,5 +40,18 @@ describe('רמות שנפתחות', () => {
   })
   it('מי שכבר הצליח ברמה גבוהה לא ננעל ממנה', () => {
     expect(openLevels(levels, solved({ hard: 1 }))).toEqual(['easy', 'medium', 'hard'])
+  })
+})
+
+describe('שאלות הבנה בתוך רמות התרגול', () => {
+  const subtopics = topics.flatMap((t) => t.subtopics)
+  it('כל שאלה שייכת לרמה אחת, ומופיעה פעם אחת בסבב שלה', () => {
+    const shown = subtopics.flatMap((s) =>
+      levelsOf(s).flatMap((level) => {
+        const own = conceptsAt(understandingOf(s.id), levelsOf(s), level)
+        return [0, 1, 2].flatMap((at) => conceptsBefore(own, at, 3))
+      }),
+    )
+    expect(shown.map((i) => i.id).sort()).toEqual(allUnderstanding.map((i) => i.id).sort())
   })
 })

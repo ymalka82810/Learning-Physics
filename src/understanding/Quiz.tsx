@@ -59,10 +59,11 @@ export function Quiz(props: {
   onDone?: (credits: Credit[]) => void
   /** מוצג אחרי השאלה האחרונה */
   end?: (credits: Credit[]) => ReactNode
-  /** שאלה אחת בתוך שלב: בלי מונה, והכפתור שאחריה ממשיך את השלב */
+  /** שאלה אחת בתוך שלב או בתוך סבב תרגול: בלי מונה, והכפתור שאחריה ממשיך */
   single?: () => void
+  singleLabel?: string
 }) {
-  const { items, storageKey, skins, onAnswer, onDone, note, end, single } = props
+  const { items, storageKey, skins, onAnswer, onDone, note, end, single, singleLabel = 'ממשיכים לסעיף' } = props
   const [state, setState] = useState<Saved>(() => {
     const saved = sessionStorage.getItem(storageKey)
     const parsed = saved ? (JSON.parse(saved) as Saved) : null
@@ -144,7 +145,7 @@ export function Quiz(props: {
             )}
             <div className="actions">
               <button className="button primary" onClick={single ?? onward}>
-                {single ? 'ממשיכים לסעיף' : at + 1 < items.length ? 'לשאלה הבאה' : 'לסיכום'}
+                {single ? singleLabel : at + 1 < items.length ? 'לשאלה הבאה' : 'לסיכום'}
               </button>
             </div>
           </>
