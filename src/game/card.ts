@@ -1,9 +1,9 @@
-import { collection, deleteDoc, doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
-import type { Session } from '../account/session'
+import { readRole, type Session } from '../account/session'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
-import type { Profile } from '../shared/types'
+import type { Profile, Role, SavedRole } from '../shared/types'
 import { gameState } from './rules'
 
 /** הסטטיסטיקות שכל אחד בוחר אם להראות לכיתה */
@@ -75,8 +75,13 @@ export interface MyCard {
 /** שומר שהכרטיס בכיתה יהיה תמיד מעודכן לפי ההתקדמות. מופעל פעם אחת, כל עוד מחוברים. */
 export function useMyCard({ user, profile, actualRole }: Session): MyCard {
   const { uid } = user
-  useHeadCards(uid, profile, actualRole?.role === 'head')
-  const { classId } = profile
+  useStaleCards(uid, profile.classId, actualRole?.role === 'head')
+  // הכיתה שבה מופיעים בדירוג: זו שלומדים בה, אם לא מלמדים בה
+  const teaching = profile.classId !== null && teachesClass(actualRole, profile.classId)
+  const classId = teaching ? null : profile.classId
+  useEffect(() => {
+    if (teaching) deleteDoc(cardRef(profile.classId!, uid)).catch((e) => console.warn('card', e))
+  }, [teaching, profile.classId, uid])
   const [card, setCard] = useState<PlayerCard | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
 
@@ -125,37 +130,39 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
   }
 }
 
+/** מורה של הכיתה, ולכן לא בדירוג שלה. ניהול האתר לא משנה לעניין הזה. */
+export const teachesClass = (role: Role | null, classId: string) =>
+  role?.role === 'class' && role.classIds.includes(classId)
+
 /**
- * מנהל ראשי שלא הצטרף לכיתה מופיע בלוח של כל כיתה, בלי צעדים נוספים.
- * מי שהצטרף לכיתה מופיע רק בה, והכרטיסים שלו בכיתות האחרות נמחקים.
+ * מורים לא מופיעים בדירוג. כרטיס של מורה שנשמר קודם נמחק כשמנהל האתר מחובר,
+ * כי רק הוא רואה מי מלמד איזו כיתה. מורה שנכנס מוחק גם בעצמו את הכרטיס שלו, ב־useMyCard.
+ * נמחקים גם הכרטיסים שלו עצמו בכיתות שהוא לא לומד בהן, שנשמרו כשהופיע בכל לוח.
  */
-function useHeadCards(uid: string, profile: Profile, head: boolean) {
+function useStaleCards(uid: string, ownClass: string | null, head: boolean) {
   useEffect(() => {
     if (!head) return
     // כישלון כאן (למשל כללי אבטחה שעוד לא פורסמו) לא עוצר שום דבר אחר באתר
     const skip = (e: unknown) => console.warn('card', e)
-    return onSnapshot(
-      collection(db, 'classes'),
-      (classes) => {
-        for (const { id } of classes.docs) {
-          if (id === profile.classId) continue
-          const ref = cardRef(id, uid)
-          if (profile.classId) {
-            deleteDoc(ref).catch(skip)
-            continue
-          }
-          getDoc(ref)
-            .then((s) => {
-              const old = s.data() as PlayerCard | undefined
-              const wanted = buildCard(profile, STAT_KEYS.filter((key) => old?.stats[key] !== undefined))
-              if (!old || !sameCard(old, wanted)) return setDoc(ref, wanted)
-            })
-            .catch(skip)
-        }
-      },
-      skip,
-    )
-  }, [uid, head, profile])
+    const remove = (classId: string, of: string) => void deleteDoc(cardRef(classId, of)).catch(skip)
+    const stops = [
+      onSnapshot(
+        collection(db, 'classes'),
+        (classes) => classes.docs.forEach((c) => c.id !== ownClass && remove(c.id, uid)),
+        skip,
+      ),
+      onSnapshot(
+        collection(db, 'roles'),
+        (roles) =>
+          roles.docs.forEach((d) => {
+            const role = readRole(d.data() as SavedRole)
+            if (role?.role === 'class') role.classIds.forEach((classId) => remove(classId, d.id))
+          }),
+        skip,
+      ),
+    ]
+    return () => stops.forEach((stop) => stop())
+  }, [uid, ownClass, head])
 }
 
 /** כל חברי הכיתה, מהגבוה לנמוך בנקודות. */
