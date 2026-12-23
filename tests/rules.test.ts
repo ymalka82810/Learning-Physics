@@ -433,6 +433,7 @@ describe('ציר לימוד', () => {
   it('כל אחד שומר את החזרה היומית שלו בלבד', async () => {
     const daily = { day: '2026-12-23', questions: [], results: [2] }
     await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { daily }))
+    await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { daily: { ...daily, streak: 3 } }))
     await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { daily }))
     await assertFails(updateDoc(doc(as('dana'), 'users/dana'), { daily: { ...daily, more: 1 } }))
   })

@@ -70,11 +70,43 @@ const people: Record<string, ReactNode> = {
       </g>
     </>
   ),
+  // מארי קירי: מבחנה זוהרת
+  curie: (
+    <>
+      <path className="coat dark" d="M13 29l-4 19h22l-4-19z" />
+      <path className="hair brown" d="M12 20c-2-13 18-13 16 0l-2-3H14z" />
+      <circle className="face" cx="20" cy="21" r="7" />
+      <path d="M17 20v1M23 20v1M17 25q3 2 6 0" />
+      <path className="globe" d="M34 26v6l-5 10h15l-5-10v-6z" />
+    </>
+  ),
+  // קפלר: כוכב לכת במסלול אליפטי
+  kepler: (
+    <>
+      <path className="coat brown" d="M13 29l-4 19h22l-4-19z" />
+      <circle className="face" cx="20" cy="20" r="7" />
+      <path className="hair brown" d="M13 17c2-9 12-9 14 0-5-3-9-3-14 0zM16 25q4 7 8 0z" />
+      <path d="M17 20v1M23 20v1" />
+      <ellipse cx="40" cy="28" rx="12" ry="7" fill="none" />
+      <circle className="apple" cx="35" cy="28" r="3" />
+      <circle className="globe" cx="51" cy="27" r="2.5" />
+    </>
+  ),
+  // הוק: קפיץ
+  hooke: (
+    <>
+      <path className="coat green" d="M13 29l-4 19h22l-4-19z" />
+      <circle className="face" cx="20" cy="20" r="7" />
+      <path className="hair grey" d="M13 19c-2-11 16-11 14 0l-3-4h-8z" />
+      <path d="M17 20v1M23 20v1M26 34h9M35 8h12M41 8v4l-5 2 10 4-10 4 10 4-5 2v4" fill="none" />
+      <rect className="coat blue" x="35" y="32" width="12" height="9" />
+    </>
+  ),
 }
 
 const names = Object.keys(people)
 
-function Figure({ who }: { who: string }) {
+export function Figure({ who }: { who: string }) {
   return (
     <svg viewBox="-2 -6 56 64" className="figure">
       <g className="legs">

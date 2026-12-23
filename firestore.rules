@@ -219,7 +219,7 @@ service cloud.firestore {
           && (!('skins' in data) || (data.skins is map && data.skins.size() <= 20))
           && (!('newsSeen' in data) || data.newsSeen is timestamp)
           && (!('chatSeen' in data) || (data.chatSeen is map && data.chatSeen.size() <= 1000))
-          && (!('daily' in data) || (data.daily is map && data.daily.keys().hasOnly(['day', 'questions', 'results'])))
+          && (!('daily' in data) || (data.daily is map && data.daily.keys().hasOnly(['day', 'questions', 'results', 'streak'])))
           && (data.lastPractice == null || data.lastPractice is map);
       }
       // להצטרף לכיתה אפשר רק אחרי שיצאו מהקודמת

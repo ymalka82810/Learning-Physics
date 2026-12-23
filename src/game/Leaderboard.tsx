@@ -4,6 +4,7 @@ import { Loading } from '../nerdy/Loading'
 import { Formula } from '../questions/Formula'
 import { usePlayers, type Player } from './card'
 import './leaderboard.css'
+import { frameOf, titleOf } from './awards'
 import { formatPoints, levelOf } from './rules'
 
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
@@ -43,6 +44,7 @@ export function Leaderboard({ classId }: { classId: string }) {
                     </strong>
                     <b>{formatPoints(p.points)}</b>
                     <small>נקודות, רמה {levelOf(p.points)}</small>
+                    <small>{titleOf(levelOf(p.points))}</small>
                     <SharedStats player={p} />
                   </>
                 )}
@@ -86,7 +88,9 @@ function Row({ player, place, me }: { player: Player; place: number; me: boolean
       </span>
       <span className="score">
         <strong>{formatPoints(player.points)}</strong>
-        <small>רמה {levelOf(player.points)}</small>
+        <small>
+          רמה {levelOf(player.points)}, {titleOf(levelOf(player.points))}
+        </small>
       </span>
     </li>
   )
@@ -95,7 +99,7 @@ function Row({ player, place, me }: { player: Player; place: number; me: boolean
 /** כדור בדולח עם התמונה. מי שאין לו תמונה מקבל את האות הראשונה של השם, ובמקום פנוי הכדור ריק. */
 function Orb({ player }: { player?: Player }) {
   return (
-    <span className="orb" aria-hidden="true">
+    <span className="orb" aria-hidden="true" data-frame={player && frameOf(levelOf(player.points))}>
       <span className="glass">
         {player?.name.slice(0, 1)}
         {player?.photo && <img src={player.photo} alt="" referrerPolicy="no-referrer" />}

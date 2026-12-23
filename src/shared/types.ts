@@ -59,6 +59,8 @@ export interface Daily {
   questions: DailyQuestion[]
   /** התוצאות עד עכשיו, בחצאים: 2 נכון, 1 אחרי רמז או טעות, 0 לא נפתר */
   results: number[]
+  /** כמה ימים ברצף גמרו את החזרה לפני היום הזה. חסר כשאין רצף */
+  streak?: number
 }
 
 export interface Profile {
