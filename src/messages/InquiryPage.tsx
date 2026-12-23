@@ -43,7 +43,7 @@ function Conversation({ inquiry, admin }: { inquiry: Inquiry; admin?: boolean })
   return (
     <>
       <p className="crumb">
-        <a href="#/me/messages">כל ההודעות</a>
+        <a href="#/messages/site">כל הפניות</a>
       </p>
       <h2>{admin && inquiry.from ? `שיחה עם ${inquiry.name}` : TYPE_NAMES[inquiry.type]}</h2>
       {inquiry.from ? null : admin ? (

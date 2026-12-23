@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { doodles, fillers, formulas } from '../src/chat/doodles'
+import { isExpired, KEEP_DAYS } from '../src/chat/expiry'
+import { readFileSync } from 'node:fs'
 import { splitLinks, showSeconds } from '../src/chat/text'
 import { drawingPlaces, formulaPlaces } from '../src/chat/wallpaperPlaces'
 
@@ -19,6 +21,19 @@ describe("טקסט בצ'אט", () => {
   })
   it('מציג דקות ושניות', () => {
     expect([showSeconds(5), showSeconds(75.8), showSeconds(180)]).toEqual(['0:05', '1:15', '3:00'])
+  })
+})
+
+describe('מחיקה אחרי שבועיים', () => {
+  const day = 86_400_000
+  it('רק תמונות והקלטות, ורק אחרי 14 יום', () => {
+    expect(isExpired('image', 0, 14 * day + 1)).toBe(true)
+    expect(isExpired('voice', 0, 13 * day)).toBe(false)
+    expect(isExpired('text', 0, 100 * day)).toBe(false)
+    expect(isExpired('image', undefined)).toBe(false)
+  })
+  it('אותו מספר ימים בכללי האבטחה', () => {
+    expect(readFileSync('firestore.rules', 'utf8')).toContain(`duration.value(${KEEP_DAYS}, 'd')`)
   })
 })
 

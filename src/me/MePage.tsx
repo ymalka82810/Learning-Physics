@@ -6,12 +6,8 @@ import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
 import { INFO, isInfo } from '../info/pages'
-import { InquiryPage } from '../messages/InquiryPage'
-import { AdminMessagesPage } from '../messages/AdminMessagesPage'
-import { MessagesPage } from '../messages/MessagesPage'
 import { mastery } from '../practice/mastery'
 import { MAX_STARS, missions, starsOf } from '../story/story'
-import type { Inquiry, News } from '../shared/types'
 import { Avatar, GEAR, PERSON } from './Avatar'
 import { ProgressPage } from './ProgressPage'
 import { MenuRow } from './Rows'
@@ -21,7 +17,6 @@ import { StatsPage } from './StatsPage'
 
 /** העמודים שנפתחים מתוך שני המסכים, ולאן חוזרים מכל אחד */
 const SUB = {
-  messages: ['הודעות', 'me'],
   progress: ['התפוחים שלי', 'me'],
   skins: ['הסקינים שלי', 'me'],
   stats: ['סטטיסטיקות', 'me'],
@@ -39,17 +34,10 @@ const SUB = {
  */
 export function MePage(props: {
   page?: string
-  item?: string
   card: MyCard
-  /** השיחות של התלמיד, ואצל מנהל כל הפניות אליו */
-  inquiries: Inquiry[] | null
-  news: News[]
-  /** כמה הודעות חדשות מחכות */
-  unread: number
   needsClass?: boolean
 }) {
-  const { item, card, inquiries, news, unread, needsClass } = props
-  const { role } = useSession()
+  const { card, needsClass } = props
   const page = props.page && props.page in SUB ? (props.page as keyof typeof SUB) : null
   const settings = props.page === 'settings' || needsClass
 
@@ -62,7 +50,7 @@ export function MePage(props: {
           </p>
         )}
         <Header settings={settings ?? false} needsClass={needsClass} />
-        {settings ? <SettingsPage card={card} needsClass={needsClass} /> : <Home inquiries={unread} />}
+        {settings ? <SettingsPage card={card} needsClass={needsClass} /> : <Home />}
       </>
     )
 
@@ -72,24 +60,16 @@ export function MePage(props: {
   else if (page === 'skins') content = <SkinsPage />
   else if (page === 'notation') content = <NotationPage />
   else if (page === 'class') content = <MyClassPage />
-  else if (page === 'account') content = <AccountPage />
   else if (isInfo(page)) content = <InfoText page={page} />
-  else if (item) content = <InquiryPage key={item} inquiry={inquiries?.find((i) => i.id === item)} loading={!inquiries} admin={role !== null} />
-  else if (role) content = <AdminMessagesPage inbox={inquiries} news={news} />
-  else content = <MessagesPage inquiries={inquiries} news={news} />
+  else content = <AccountPage />
 
   const [title, back] = SUB[page]
   return (
     <>
-      {/* בתוך שיחה יש כבר קישור חזרה לכל ההודעות */}
-      {!item && (
-        <>
-          <p className="crumb">
-            <a href={`#/${back}`}>‹ חזרה</a>
-          </p>
-          <h1>{title}</h1>
-        </>
-      )}
+      <p className="crumb">
+        <a href={`#/${back}`}>‹ חזרה</a>
+      </p>
+      <h1>{title}</h1>
       {content}
     </>
   )
@@ -133,7 +113,7 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
 }
 
 /** המסך הראשון: מה חדש, מה כדאי לעשות, ומה כבר השגתם */
-function Home({ inquiries }: { inquiries: number }) {
+function Home() {
   const { progress } = useSession().profile
   const game = gameState(progress)
   const weak = topics
@@ -144,7 +124,6 @@ function Home({ inquiries }: { inquiries: number }) {
   return (
     <>
       <ul className="list">
-        <MenuRow href="#/me/messages" icon="messages" name="הודעות" badge={inquiries} />
         {weak && <MenuRow href={`#/practice/${weak.id}/learn`} icon="weak" name="כדאי לחזק" value={weak.title} />}
       </ul>
       <ul className="list">

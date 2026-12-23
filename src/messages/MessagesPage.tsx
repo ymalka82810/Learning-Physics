@@ -1,45 +1,15 @@
-import { useEffect, useState } from 'react'
-import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
-import type { Inquiry, News } from '../shared/types'
+import type { Inquiry } from '../shared/types'
 import { InquiryForm } from './InquiryForm'
 import { STATUS_NAMES, TYPE_NAMES } from './inquiries'
-import { isUnread, markNewsSeen } from './news'
-import { when } from './when'
 
-/** פניות של תלמיד על האתר, והודעות לכיתה מלפני שהיה צ'אט. שיחה עם המורה היא בצ'אט. */
-export function MessagesPage({ inquiries, news }: { inquiries: Inquiry[] | null; news: News[] }) {
-  const { user, profile } = useSession()
-  // מה שהיה חדש בכניסה לעמוד נשאר מסומן כל עוד הוא פתוח
-  const [seenBefore] = useState(profile.newsSeen)
-  const unread = news.some((n) => isUnread(n, profile.newsSeen))
-  useEffect(() => {
-    if (unread) markNewsSeen(user.uid).catch(console.error)
-  }, [unread, user.uid])
-
+/** פניות של תלמיד על האתר. שיחה עם המורה היא בצ'אט. */
+export function MessagesPage({ inquiries }: { inquiries: Inquiry[] | null }) {
   return (
     <>
-      {news.length > 0 && <h2>לכל הכיתה</h2>}
-      {news.map((n) => (
-        <div key={n.id} className="card">
-          <p className="row">
-            <small>
-              {n.name}, {when(n.at)}
-            </small>
-            {isUnread(n, seenBefore) && <span className="tag">חדשה</span>}
-          </p>
-          <p className="message">{n.text}</p>
-        </div>
-      ))}
-      <h2>השיחות שלי עם המנהלים</h2>
       {!inquiries && <Loading />}
       <p>
         {inquiries?.length === 0 && 'מצאתם טעות או תקלה, או שיש לכם רעיון? כותבים כאן, והתשובה מגיעה לכאן. '}
-        {profile.classId && (
-          <>
-            שאלה בפיזיקה? <a href={`#/class/private/${profile.classId}/${user.uid}`}>כותבים למורה בצ'אט</a>.
-          </>
-        )}
       </p>
       <InquiryList inquiries={inquiries ?? []} />
       <details>
@@ -62,7 +32,7 @@ export function InquiryList({ inquiries, admin }: { inquiries: Inquiry[]; admin?
     <ul className="list">
       {inquiries.map((i) => (
         <li key={i.id}>
-          <a className="row" href={`#/me/messages/${i.id}`}>
+          <a className="row" href={`#/messages/site/${i.id}`}>
             <span>
               <strong>{i.text.length > 70 ? `${i.text.slice(0, 70)}…` : i.text}</strong>
               <small>

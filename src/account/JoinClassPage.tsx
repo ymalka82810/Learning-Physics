@@ -13,6 +13,9 @@ export function JoinClassPage({ invite }: { invite?: string }) {
       <p>כדי להתחיל, פתחו את קישור ההזמנה לכיתה, או כתבו כאן את הקוד שקיבלתם. עושים את זה פעם אחת.</p>
       <JoinClassForm key={invite} invite={invite} />
       <p>
+        <a href="#/messages">הודעות</a>
+      </p>
+      <p>
         <a href={`#/try${invite ? `/${invite}` : ''}`}>לנסות את השלב הראשון לפני שמצטרפים</a>
       </p>
       <p>

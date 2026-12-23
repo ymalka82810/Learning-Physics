@@ -119,6 +119,7 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
       {(picked || preparing) && (
         <div className="composer-picture">
           {picked ? <img src={picked.url} alt="התמונה שתישלח" /> : <span>מקטינים את התמונה…</span>}
+          {picked && <small>תמונות והקלטות נמחקות אחרי שבועיים</small>}
           {picked && (
             <button type="button" className="button small" onClick={() => setPicked(null)}>
               בלי התמונה
@@ -235,7 +236,7 @@ function Recording({ onDone, onError }: { onDone: (result: Awaited<ReturnType<Re
       <button type="button" className="composer-side" aria-label="ביטול ההקלטה" onClick={() => onDone(null)}>
         <Icon name="trash" />
       </button>
-      <span role="status">{seconds === null ? 'מחכים למיקרופון…' : full ? 'ההקלטה מוכנה, זה האורך המרבי' : 'מקליטים'}</span>
+      <span role="status">{seconds === null ? 'מחכים למיקרופון…' : full ? 'ההקלטה מוכנה, זה האורך המרבי' : 'מקליטים. נמחק אחרי שבועיים'}</span>
       {seconds !== null && (
         <b data-live={!full || undefined}>
           {showSeconds(seconds)}

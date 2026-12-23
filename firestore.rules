@@ -44,6 +44,10 @@ service cloud.firestore {
             && data.options is list && data.options.size() >= 2 && data.options.size() <= 10
             && data.options.join('').size() <= 1000));
     }
+    // תמונות והקלטות נשמרות שבועיים. אותו מספר מופיע ב־src/chat/expiry.ts
+    function expired(message) {
+      return message.kind in ['image', 'voice'] && message.at < request.time - duration.value(14, 'd');
+    }
     // הקובץ נשמר יחד עם ההודעה שלו, מוקטן, כי מסמך מוגבל למגה אחד
     function validFile(data, message) {
       return isMe(message.uid) && message.at == request.time
@@ -120,12 +124,13 @@ service cloud.firestore {
         allow update: if isAdminOf(classId) && resource.data.kind == 'poll'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
           && request.resource.data.closed is bool;
-        allow delete: if isMe(resource.data.uid) || isAdminOf(classId);
+        // אין שרת שמוחק לבד, ולכן מי שבכיתה מוחק את מה שפג
+        allow delete: if isMe(resource.data.uid) || isAdminOf(classId) || (inClass() && expired(resource.data));
 
         match /files/file {
-          allow read: if inClass();
+          allow read: if inClass() && !expired(message());
           allow create: if validFile(request.resource.data, getAfter(/databases/$(database)/documents/classes/$(classId)/chat/$(messageId)).data);
-          allow delete: if isMe(message().uid) || isAdminOf(classId);
+          allow delete: if isMe(message().uid) || isAdminOf(classId) || (inClass() && expired(message()));
         }
         // הצבעה אחת לכל אחד, וכולם רואים מי הצביע, כמו בוואטסאפ
         match /votes/{uid} {
@@ -156,11 +161,12 @@ service cloud.firestore {
         match /chat/{messageId} {
           allow read: if mine();
           allow create: if open() && validMessage(request.resource.data, classId, false);
+          function message() { return get(/databases/$(database)/documents/classes/$(classId)/private/$(uid)/chat/$(messageId)).data; }
           // התלמיד מוחק את כל השיחה כשהוא מוחק את החשבון
           allow delete: if mine();
 
           match /files/file {
-            allow read: if mine();
+            allow read: if mine() && !expired(message());
             allow create: if validFile(request.resource.data, getAfter(/databases/$(database)/documents/classes/$(classId)/private/$(uid)/chat/$(messageId)).data);
             allow delete: if mine();
           }

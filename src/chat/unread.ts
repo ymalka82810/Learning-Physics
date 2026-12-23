@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { db } from '../shared/firebase'
 import type { Profile, Time } from '../shared/types'
-import { isTeacher, seenKey, type ChatPlace } from './chat'
+import { isTeacher, seenKey, sweepExpired, type ChatPlace } from './chat'
 
 /** יותר מזה לא סופרים, כדי לא לקרוא מאות הודעות בכל כניסה */
 const MOST = 20
@@ -86,6 +86,22 @@ export function useAllChatNews(session: Session): ChatNews {
     })
     return () => stops.forEach((stop) => stop())
   }, [uid, rooms])
+
+  // פעם ביום בכל מכשיר: מוחקים תמונות והקלטות שפגו, גם בשיחות שלא פותחים
+  const places = classIds
+    .flatMap((id) => [
+      ...(profile.classId === id || isTeacher(session, id) ? [{ classId: id }] : []),
+      ...(threads[id] ?? []).map((t) => ({ classId: id, uid: t.uid })),
+    ])
+  const sweepKeys = places.map(seenKey).join()
+  useEffect(() => {
+    for (const place of places) {
+      const key = `swept:${seenKey(place)}`
+      const today = new Date().toDateString()
+      if (localStorage.getItem(key) === today) continue
+      sweepExpired(place).then(() => localStorage.setItem(key, today), console.warn)
+    }
+  }, [sweepKeys])
 
   // רק הכיתות של עכשיו: אחרי יציאה מכיתה נשארים כאן מספרים ישנים שלה
   const news: ChatNews = { room: {}, waiting: {}, threads: {}, total: 0 }
