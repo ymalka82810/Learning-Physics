@@ -185,6 +185,30 @@ service cloud.firestore {
       allow delete: if isHead();
     }
 
+    // בקשה להצטרף לכיתה, אחת לכל משתמש. רק מי שביקש ומנהלי אותה כיתה רואים אותה
+    match /joinRequests/{uid} {
+      function valid(data) {
+        return data.keys().hasOnly(['classId', 'className', 'code', 'name', 'email', 'photo', 'status', 'at'])
+          && data.status == 'waiting' && data.at == request.time
+          && data.code is string
+          && get(/databases/$(database)/documents/classCodes/$(data.code)).data.classId == data.classId
+          && get(/databases/$(database)/documents/classCodes/$(data.code)).data.className == data.className
+          && data.email == request.auth.token.email
+          && data.name == userOf(uid).name
+          && data.photo == userOf(uid).photo
+          && userOf(uid).classId == null;
+      }
+      allow read: if isMe(uid) || (signedIn() && isAdminOf(resource.data.classId));
+      allow create: if isMe(uid) && valid(request.resource.data);
+      // דחייה נשארת: אי אפשר לכתוב עליה בקשה חדשה לאותה כיתה
+      allow update: if isMe(uid) && valid(request.resource.data)
+        && (resource.data.status == 'waiting' || resource.data.classId != request.resource.data.classId);
+      allow update: if signedIn() && isAdminOf(resource.data.classId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'rejected';
+      allow delete: if isMe(uid) || (signedIn() && isAdminOf(resource.data.classId));
+    }
+
     match /users/{uid} {
       function validProfile(data) {
         return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'newsSeen', 'lastPractice', 'chatSeen', 'daily', 'createdAt', 'lastActive'])
@@ -198,7 +222,7 @@ service cloud.firestore {
           && (!('daily' in data) || (data.daily is map && data.daily.keys().hasOnly(['day', 'questions', 'results'])))
           && (data.lastPractice == null || data.lastPractice is map);
       }
-      // להצטרף לכיתה אפשר רק עם קוד שקיים ושייך לאותה כיתה, ורק אחרי שיצאו מהקודמת
+      // להצטרף לכיתה אפשר רק אחרי שיצאו מהקודמת
       function codeMatches(data) {
         return data.joinCode is string && data.classId is string
           && get(/databases/$(database)/documents/classCodes/$(data.joinCode)).data.classId == data.classId;
@@ -210,7 +234,18 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['classId', 'joinCode'])
           || (request.resource.data.classId == null && request.resource.data.joinCode == null)
-          || (resource.data.classId == null && codeMatches(request.resource.data)));
+          // עם קוד נכנס לבד רק מנהל של הכיתה. תלמיד מבקש, והמנהל מאשר
+          || (resource.data.classId == null && codeMatches(request.resource.data)
+            && isAdminOf(request.resource.data.classId)));
+      // אישור בקשת הצטרפות: המנהל מכניס את מי שביקש, ולא נוגע בשום דבר אחר
+      function joinRequest() { return get(/databases/$(database)/documents/joinRequests/$(uid)).data; }
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['classId', 'joinCode'])
+        && resource.data.classId == null
+        && isAdminOf(request.resource.data.classId)
+        && exists(/databases/$(database)/documents/joinRequests/$(uid))
+        && request.resource.data.classId == joinRequest().classId
+        && request.resource.data.joinCode == joinRequest().code;
       allow delete: if isMe(uid);
 
       // הפעילות בכל יום, לפי שעות. מסמך אחד ליום, למשל 2026-12-23

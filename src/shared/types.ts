@@ -81,6 +81,21 @@ export interface Profile {
   lastActive: Time
 }
 
+/** בקשה להצטרף לכיתה, במסמך joinRequests/<המשתמש>. נמחקת כשמאשרים או מבטלים */
+export interface JoinRequest {
+  /** מזהה המסמך. מתמלא בקריאה */
+  uid?: string
+  classId: string
+  className: string
+  /** הקוד שבקישור שדרכו הגיעו */
+  code: string
+  name: string
+  email: string
+  photo: string | null
+  status: 'waiting' | 'rejected'
+  at: Time
+}
+
 /** personal היא שיחה שמנהל פתח, והשאר פניות של תלמידים */
 export type InquiryType = 'mistake' | 'physics' | 'bug' | 'idea' | 'personal'
 export type InquiryStatus = 'new' | 'working' | 'answered'
