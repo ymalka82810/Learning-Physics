@@ -8,8 +8,9 @@ export const canFocus = document.fullscreenEnabled === true
 
 export const isFocused = () => document.fullscreenElement !== null
 
-/** מסמן את הדף, כדי שהעיצוב יפנה את הרצועה שבגובה המצלמה. */
+/** מסמן את הדף, כדי שהעיצוב יפנה את הרצועה שבגובה המצלמה ומקום לכפתור המסך המלא. */
 export function startFocus() {
+  document.documentElement.toggleAttribute('data-can-focus', canFocus)
   document.addEventListener('fullscreenchange', () => {
     document.documentElement.toggleAttribute('data-focus', isFocused())
   })

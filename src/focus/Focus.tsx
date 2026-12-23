@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { splashGone } from '../nerdy/splash'
 import { Chase } from './Chase'
-import { canFocus, enterFocus, isFocused, useFocused } from './focus'
+import { canFocus, enterFocus, isFocused, leaveFocus, useFocused } from './focus'
 
 /** מי שסירב לא נשאל שוב עד הפתיחה הבאה של האתר */
 let declined = false
@@ -27,8 +27,26 @@ export function Focus() {
           <Chase />
         </div>
       )}
+      {canFocus && <Toggle focused={focused} />}
       {offering && <Offer onClose={() => setOffering(false)} />}
     </>
+  )
+}
+
+/** מסך מלא בלחיצה, ויציאה ממנו בלחיצה נוספת. בפינה השמאלית העליונה של כל מסך. */
+function Toggle({ focused }: { focused: boolean }) {
+  return (
+    <button
+      type="button"
+      className="focus-toggle"
+      aria-label={focused ? 'יציאה ממסך מלא' : 'מסך מלא'}
+      title={focused ? 'יציאה ממסך מלא' : 'מסך מלא'}
+      onClick={() => (focused ? leaveFocus() : enterFocus()).catch((e: unknown) => console.warn('focus', e))}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={focused ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
+      </svg>
+    </button>
   )
 }
 
