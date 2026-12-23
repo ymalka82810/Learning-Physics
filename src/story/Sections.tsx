@@ -61,7 +61,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
     )
   }
 
-  function finish({ question, value, hintUsed, share, solved }: SectionsResult) {
+  function finish({ question, value, hintUsed, share, solved, parts: sectionAnswers }: SectionsResult) {
     clearRound(key)
     const earned = sectionStars(difficulty, share)
     const starsBefore = starsOf(before, mission)
@@ -82,6 +82,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
       value,
       correct: passed,
       hintUsed,
+      parts: sectionAnswers,
     }).catch((e) => setSaveError(`ההתקדמות לא נשמרה. ${errorText(e) ?? ''}`))
   }
 

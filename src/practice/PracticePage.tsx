@@ -7,7 +7,7 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import type { Subtopic } from '../questions/types'
 import { currentMission, missions } from '../story/story'
 import './practice.css'
-import { weakSubtopics } from './CompletionPage'
+import { weakSubtopics } from './weak'
 import { dailyState } from './daily'
 import { mastery } from './mastery'
 
@@ -31,6 +31,22 @@ export function PracticePage() {
     <>
       <h1>תרגול</h1>
       <DailyCard plan={plan} day={day} />
+      <ul className="list">
+        {[
+          ['exam', 'הכנה למבחן', 'כמה נושאים, מול השעון, בלי עזרה'],
+          ['mistakes', 'הטעויות שלי', 'מה עניתם, למה זה לא נכון, ואיך פותרים'],
+          ['formulas', 'דף נוסחאות', 'כל החומר במקום אחד'],
+        ].map(([path, name, about]) => (
+          <li key={path}>
+            <a className="row" href={`#/practice/${path}`}>
+              <span>
+                <strong>{name}</strong>
+                <small>{about}</small>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
       <ul className="list">
         <li>
           <a className="row" href="#/practice/extra">

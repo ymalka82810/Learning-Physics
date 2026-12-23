@@ -311,6 +311,14 @@ describe('תשובות', () => {
     await assertFails(addDoc(collection(as('omer'), 'users/dana/answers'), answer()))
     await assertFails(updateDoc(doc(as('dana'), 'users/dana/answers/1'), { correct: false }))
   })
+  it('אפשר לצרף את הסעיפים ואת מזהה המבחן, במידה', async () => {
+    const answers = collection(as('dana'), 'users/dana/answers')
+    const part = { value: null, expected: 10, correct: false, hint: false }
+    await assertSucceeds(addDoc(answers, { ...answer(), parts: [part, part], exam: 'e1' }))
+    await assertFails(addDoc(answers, { ...answer(), parts: Array(11).fill(part) }))
+    await assertFails(addDoc(answers, { ...answer(), parts: 'x' }))
+    await assertFails(addDoc(answers, { ...answer(), exam: 'x'.repeat(41) }))
+  })
 })
 
 describe('פניות', () => {

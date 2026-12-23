@@ -1,6 +1,7 @@
 import { useSession } from '../account/session'
 import { Doodle } from '../nerdy/Doodle'
 import { dailyState } from '../practice/daily'
+import { nextStep } from '../practice/next-step'
 import { Tile, Tiles } from '../shared/Tiles'
 import { currentMission, missions } from '../story/story'
 import { dayOf } from '../study/plan'
@@ -18,8 +19,20 @@ export function HomePage() {
   const mission = currentMission(progress)
   // עד שציר הלימוד נטען לא יודעים אם יש חזרה יומית
   const review = plan === undefined ? null : dailyState(daily, plan, dayOf())
+  // ממתינים למטלות ולציר, כדי שההמלצה לא תתחלף מול העיניים
+  const next = mine === undefined || plan === undefined ? null : nextStep({ tasks: mine, daily, progress, plan, now: Date.now() })
   return (
     <>
+      {next && (
+        <section className="card next-step">
+          <small>הדבר הבא שלך</small>
+          <h2>{next.title}</h2>
+          <p>{next.why}</p>
+          <a className="button primary" href={next.href}>
+            {next.action}
+          </a>
+        </section>
+      )}
       <h1>מה לומדים עכשיו?</h1>
       <Tiles>
         <Tile href="#/story" name="סיפור" picture={<Doodle name="mountain" />}>

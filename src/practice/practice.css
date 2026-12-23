@@ -12,3 +12,32 @@
 dialog.lesson { width: min(560px, calc(100vw - 24px)); max-height: 86dvh; padding: 16px; border: 2px solid var(--ink); border-radius: 16px; background: var(--bg); color: var(--ink); overflow-y: auto; }
 dialog.lesson::backdrop { background: rgb(0 0 0 / 0.5); }
 dialog.lesson > article > .actions:last-child { position: sticky; bottom: -16px; margin-bottom: 0; padding-block: 10px; background: var(--bg); }
+
+/* הטעויות שלי: שורה שנפתחת לשאלה עם הפתרון */
+.plain-row { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.mistake { padding: 4px 16px 16px; border-top: 1px solid var(--line); }
+/* שורת התשובה כאן נשארת במקומה, כי יש מעליה הרבה תוכן */
+.mistake .ansbar { position: static; margin: 0; padding-inline: 0; }
+.app:has(.mistake .ansbar) nav { display: flex; }
+.app:has(.mistake .ansbar) main { padding-bottom: 120px; }
+
+/* מבחן לדוגמה */
+.exam-topics { border-width: 1px; margin-inline: 0; }
+.exam-topics legend { font-weight: 600; padding-inline: 6px; }
+.exam-topics label.check { display: flex; }
+.exam-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 8px 0; background: var(--bg); }
+.exam-bar strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; direction: ltr; }
+.exam-bar strong[data-low='true'] { color: var(--wrong); }
+.exam-numbers { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.exam-numbers button { min-width: 42px; }
+.exam-numbers button[data-answered='true'] { background: var(--hint-bg); }
+.exam-numbers button[aria-current] { outline: 3px solid var(--main); }
+
+/* דף נוסחאות: צפוף, כדי לראות הרבה יחד */
+.sheet h2 { margin-top: 0; }
+.sheet-part { border-top: 1px solid var(--line); padding-top: 4px; }
+.sheet-part h3 { font-size: 0.95rem; margin: 6px 0; }
+.sheet-part h3 a { color: inherit; text-decoration: none; }
+.sheet-math { font-size: 1.3rem; text-align: center; margin: 8px 0 2px; }
+.sheet-part .muted { text-align: center; margin: 0 0 8px; }
+.sheet summary { cursor: pointer; min-height: 42px; align-content: center; }

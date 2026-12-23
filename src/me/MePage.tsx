@@ -12,6 +12,7 @@ import { isWeak } from '../practice/mastery'
 import { MAX_STARS, missions, starsOf } from '../story/story'
 import { Avatar, GEAR, PERSON } from './Avatar'
 import { AwardsPage } from './AwardsPage'
+import { ImprovementPage } from './ImprovementPage'
 import { ProgressPage } from './ProgressPage'
 import { MenuRow } from './Rows'
 import { AccountPage, MyClassPage, NotationPage, SettingsPage } from './SettingsPage'
@@ -21,6 +22,7 @@ import { BackButton, PageHead } from '../shared/PageHead'
 
 /** העמודים שנפתחים מתוך שני המסכים, ולאן חוזרים מכל אחד */
 const SUB = {
+  improvement: ['השיפור שלי', 'me'],
   progress: ['התפוחים שלי', 'me'],
   skins: ['הסקינים שלי', 'me'],
   stats: ['סטטיסטיקות', 'me'],
@@ -55,7 +57,8 @@ export function MePage(props: {
     )
 
   let content: ReactNode
-  if (page === 'progress') content = <ProgressPage />
+  if (page === 'improvement') content = <ImprovementPage />
+  else if (page === 'progress') content = <ProgressPage />
   else if (page === 'stats') content = <StatsPage card={card} />
   else if (page === 'skins') content = <SkinsPage />
   else if (page === 'awards') content = <AwardsPage />
@@ -129,6 +132,7 @@ function Home() {
         {weak && <MenuRow href={`#/practice/${weak.id}/learn`} icon="weak" name="כדאי לחזק" value={weak.title} />}
       </ul>
       <ul className="list">
+        <MenuRow href="#/me/improvement" icon="stats" name="השיפור שלי" />
         <MenuRow href="#/me/progress" icon="apple" name="התפוחים שלי" value={`${apples} מתוך ${missions.length * MAX_STARS}`} />
         <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" value={`${skins.filter((i) => game.items.includes(i)).length} מתוך ${skins.length}`} />
         <MenuRow

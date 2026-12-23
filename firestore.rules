@@ -292,7 +292,9 @@ service cloud.firestore {
         allow read: if isMe(uid)
           || isAdminOf(get(/databases/$(database)/documents/users/$(uid)).data.classId);
         allow create: if isMe(uid)
-          && request.resource.data.keys().hasOnly(['templateId', 'subtopicId', 'difficulty', 'seed', 'numbers', 'value', 'expected', 'correct', 'hintUsed', 'at'])
+          && request.resource.data.keys().hasOnly(['templateId', 'subtopicId', 'difficulty', 'seed', 'numbers', 'value', 'expected', 'correct', 'hintUsed', 'parts', 'exam', 'at'])
+          && request.resource.data.get('parts', []) is list && request.resource.data.get('parts', []).size() <= 10
+          && shortText(request.resource.data.get('exam', '-'), 40)
           && shortText(request.resource.data.templateId, 80)
           && shortText(request.resource.data.subtopicId, 80)
           && request.resource.data.numbers is map
