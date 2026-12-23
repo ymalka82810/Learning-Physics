@@ -1,4 +1,5 @@
 import { mapNumbers } from '../../content/map-numbers'
+import { practiceEvents } from '../../content/practice-events'
 import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, groupDigits } from '../questions/engine'
@@ -116,19 +117,39 @@ export function stageSeed(mission: Mission, run: number) {
 /** כמה ניסיונות כבר היו בשלב */
 export const triesOf = (progress: Progress, { subtopicId, templateId }: Mission) => progress[subtopicId]?.tries?.[templateId] ?? 0
 
-/** התבנית של השלב, עם המספרים של הזרע. בשלבים עם עלילה מלאה השאלה מנוסחת בתוך הסיפור. */
+/** התבנית של השלב. עם MAP_SEED אלה המספרים הקבועים שלו, ועם כל זרע אחר הם מוגרלים. בשלבים עם עלילה מלאה השאלה מנוסחת בתוך הסיפור. */
 export function missionTemplate(mission: Mission, seed = MAP_SEED): Template {
   const source = findSubtopic(mission.subtopicId)!.subtopic.templates.find((t) => t.id === mission.templateId)!
   return { ...source, numbers: seed === MAP_SEED ? () => mapNumbers[mission.templateId]! : source.numbers, text: mission.text ?? source.text }
 }
 
-/** סעיף של שלב, כשאלה מוכנה, עם הגרף או ההדגמה של השלב */
+/** אותה שאלה כמו בשלב, עם אותם סעיפים ואותו ציור, בלי העלילה. לתרגול */
+export function practiceMission(templateId: string): Mission {
+  const mission = missions.find((m) => m.templateId === templateId)!
+  const event = practiceEvents[templateId]
+  if (!event) return mission
+  const parts = mission.sections!.parts.map((part, i) => {
+    const own = event.parts?.[i]
+    return own ? { ...part, ask: own.ask, found: (n: Numbers) => ({ ...part.found(n), ...(own.got && { text: own.got }) }) } : part
+  })
+  return { ...mission, sections: { ...mission.sections!, intro: event.intro, parts } }
+}
+
+/** הפתיח של שאלה עם סעיפים: האירוע והנתונים */
+export const sectionsIntro = (mission: Mission, seed = MAP_SEED) =>
+  buildQuestion({ ...missionTemplate(mission, seed), text: mission.sections!.intro }, seed).text
+
+/** סעיף אחד, כשאלה מוכנה, עם הגרף או ההדגמה של השלב */
 export function sectionQuestion(mission: Mission, index: number, seed = MAP_SEED): Question {
   const source = missionTemplate(mission, seed)
   const { parts } = mission.sections!
   const { ask, weight: _, found: __, ...part } = parts[index]!
   return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene: source.scene }, seed)
 }
+
+/** איזה חלק מהשאלה הוא הסעיף, לפי המשקלים */
+export const sectionPart = (mission: Mission, index: number) =>
+  sectionShare(mission, mission.sections!.parts.map((_, i) => (i === index ? 1 : 0)))
 
 /** האם מותר לראות את כל הציור, או שהסוף שלו מגלה תשובה של סעיף שעוד לא נגמר */
 export const sceneIsOpen = ({ sections }: Mission, finished: number) => finished >= (sections!.whole ?? sections!.parts.length)

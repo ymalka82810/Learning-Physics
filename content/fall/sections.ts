@@ -15,7 +15,7 @@ type Throw = { v0: number; h: number }
 const METER = { unit: 'מטר', sign: 'm' }
 const SPEED = { unit: 'מטר לשנייה', sign: 'm/s' }
 const SECOND = { unit: 'שניות', sign: 's' }
-const air = () => `מתעלמים מהאוויר. (g = ${G})`
+export const air = () => `מתעלמים מהאוויר. (g = ${G})`
 
 export const speed: Sections<Drop> = {
   intro: (n) => `אבן ניתקת ממצוק ונופלת ממנוחה במשך ${seconds(n.t)}. ${air()}`,

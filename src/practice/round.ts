@@ -1,8 +1,11 @@
 import { topics } from '../../content/topics'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty } from '../questions/types'
 
-/** כמה שאלות יש בסבב */
-export const ROUND_LENGTH = 5
+/** כמה שאלות יש בסבב. בכל שאלה כמה סעיפים */
+export const ROUND_LENGTH = 3
+
+/** שאלה עם סעיפים נחשבת ניצחון כשהושגה לפחות חצי מהשאלה, לפי משקלי הסעיפים */
+export const isWin = (share: number) => share >= 0.5 - 1e-9
 
 /** מה קרה בשאלה עד עכשיו */
 export interface Attempt {
@@ -25,7 +28,18 @@ export interface Outcome {
 export interface SavedRound {
   outcomes: Outcome[]
   /** השאלה שעוד לא נגמרה, או null אם צריך לבחור חדשה */
-  open: (Attempt & { templateId: string; seed: number; /** בסיפור: כמה ניסיונות היו לפני זה */ run?: number }) | null
+  open: OpenQuestion | null
+}
+
+export interface OpenQuestion extends Attempt {
+  templateId: string
+  seed: number
+  /** בסיפור: כמה ניסיונות היו לפני זה */
+  run?: number
+  /** בתרגול: הסעיפים שכבר נגמרו בשאלה הזאת */
+  sections?: Outcome[]
+  /** בתרגול: כמה נקודות ירדו בשאלה הזאת על פתיחת פתרונות */
+  spent?: number
 }
 
 export const roundKey = (uid: string, subtopicId: string, difficulty: Difficulty) => `round/${uid}/${subtopicId}/${difficulty}`
@@ -42,7 +56,7 @@ const openSubtopics = () => topics.flatMap((t) => t.subtopics).filter((s) => s.t
 /** מה כדאי לעשות אחרי סבב. null פירושו עוד סבב באותה רמה. */
 export function afterRound(subtopicId: string, difficulty: Difficulty, wins: number): { label: string; path: string } | null {
   if (wins <= ROUND_LENGTH / 2) return { label: 'לחזור להסבר', path: `practice/${subtopicId}/learn` }
-  if (wins < ROUND_LENGTH - 1) return null
+  if (wins < ROUND_LENGTH) return null
   const all = openSubtopics()
   const at = all.findIndex((s) => s.id === subtopicId)
   const harder = DIFFICULTIES.slice(DIFFICULTIES.indexOf(difficulty) + 1).find((d) =>
