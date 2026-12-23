@@ -136,7 +136,7 @@ const bullet = extraQuestion<Bullet>({
     part<Bullet>({ weight: 2, ...ACCEL, sym: 'a', got: 'התאוטה:', ask: () => 'מה גודל התאוטה בתוך הקיר?', answer: bulletSlow,
       hint: 'הזמן לא נתון.', how: 'הפרש ריבועי המהירויות חלקי פעמיים הדרך, במטרים.', math: (n) => `a = (${n.a}² − ${n.b}²) / (2 · ${f(n.cm / 100)})` }),
     part<Bullet>({ weight: 3, ...FORCE, sym: 'F', uses: ['a'], got: 'הכוח:', ask: () => 'איזה כוח מפעיל עליו הקיר?', answer: (n) => clean((n.g / 1000) * bulletSlow(n)),
-      hint: 'גרמים הופכים לקילוגרמים.', how: 'מסה בקילוגרמים כפול תאוטה.', math: (n) => `F = ${f(n.g / 1000)} · ${f(bulletSlow(n))}`,
+      hint: 'גרמים הופכים לקילוגרמים.', how: 'מסה בקילוגרמים כפול תאוטה.', math: (n) => `F = ${n.g / 1000} · ${f(bulletSlow(n))}`,
       mistakes: (n) => [{ value: clean(n.g * bulletSlow(n)), explain: 'המסה בגרמים. צריך לחלק ב־1000.' }] }),
   ],
   scene: (n) =>

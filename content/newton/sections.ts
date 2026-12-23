@@ -1,6 +1,7 @@
 import { connected, frictionForce, G, normalInElevator, slopeAcceleration, weight } from '../../src/physics/dynamics'
 import { brakingDistance } from '../../src/physics/kinematics'
 import { formatNumber as f } from '../../src/questions/engine'
+import { forcesScene } from '../../src/engine/scenes'
 import type { mission } from '../../src/story/mission'
 import { part } from '../section'
 
@@ -29,7 +30,9 @@ export const opposite: Sections<Two> = {
       hint: 'כוחות מנוגדים. מה נשאר?', how: 'כוחות מנוגדים מחסרים.', math: (n) => `ΣF = ${n.right} − ${n.left}`,
       mistakes: (n) => [{ value: n.right + n.left, explain: 'מחברים רק כוחות באותו כיוון.' }] }),
     part<Two>({ weight: 2, ...FORCE, sym: 'ΣF₂', got: 'השקול כששניהם מושכים ימינה:', ask: () => 'השכן השמאלי עובר לצד השני, ועכשיו שניהם מושכים ימינה. מה השקול?', answer: (n) => n.right + n.left,
-      hint: 'עכשיו הכוחות באותו כיוון.', how: 'כוחות באותו כיוון מחברים.', math: (n) => `ΣF₂ = ${n.right} + ${n.left}` }),
+      hint: 'עכשיו הכוחות באותו כיוון.', how: 'כוחות באותו כיוון מחברים.', math: (n) => `ΣF₂ = ${n.right} + ${n.left}`,
+      scene: (n) => forcesScene({ label: 'ספה ששני שכנים מושכים לאותו כיוון', move: { kind: 'along', a: 2 },
+        bodies: [{ text: '', forces: [{ to: 'right', size: n.right + n.left, text: `${n.right} + ${n.left} N` }] }] }) }),
   ],
 }
 
@@ -42,7 +45,12 @@ export const three: Sections<Three> = {
       hint: 'החול דוחף לכיוון ההפוך.', how: 'מחסרים את ההתנגדות.', math: (n) => `ΣF = ${n.a + n.b} − ${n.left}`,
       mistakes: (n) => [{ value: n.a + n.b + n.left, explain: 'את ההתנגדות מחסרים.' }] }),
     part<Three>({ weight: 2, ...FORCE, sym: 'ΣF₂', uses: ['ΣF'], got: 'השקול עם שלושה דוחפים:', ask: (n) => `חברה שלישית מצטרפת, ודוחפת קדימה גם היא בכוח של ${n.a} ניוטון. מה השקול עכשיו?`, answer: (n) => 2 * n.a + n.b - n.left,
-      hint: 'מה נוסף לשקול שהיה קודם?', how: 'מוסיפים לשקול את הדחיפה החדשה, כי היא באותו כיוון.', math: (n) => `ΣF₂ = ${n.a + n.b - n.left} + ${n.a}` }),
+      hint: 'מה נוסף לשקול שהיה קודם?', how: 'מוסיפים לשקול את הדחיפה החדשה, כי היא באותו כיוון.', math: (n) => `ΣF₂ = ${n.a + n.b - n.left} + ${n.a}`,
+      scene: (n) => forcesScene({ label: 'רכב בחול: שלושה דוחפים קדימה, והחול מתנגד', move: { kind: 'along', a: 2 },
+        bodies: [{ text: '', look: 'car', forces: [
+          { to: 'right', size: 2 * n.a + n.b, text: `${n.a} + ${n.b} + ${n.a} N`, color: '#0a5cbd' },
+          { to: 'left', size: n.left, text: `${n.left} N` },
+        ] }] }) }),
   ],
 }
 
@@ -54,7 +62,9 @@ export const corner: Sections<Corner> = {
     part<Corner>({ weight: 1, ...FORCE, sym: 'F₁', got: 'שתיהן לאותו כיוון:', ask: () => 'בהתחלה שתיהן מושכות מזרחה. מה השקול?', answer: (n) => n.x + n.y,
       hint: 'אותו כיוון.', how: 'מחברים.', math: (n) => `F₁ = ${n.x} + ${n.y}` }),
     part<Corner>({ weight: 1, ...FORCE, sym: 'F₂', got: 'בכיוונים מנוגדים:', ask: () => 'הסירה השנייה מסתובבת ומושכת מערבה, והראשונה עדיין מזרחה. מה גודל השקול עכשיו?', answer: (n) => Math.abs(n.x - n.y),
-      hint: 'כיוונים מנוגדים.', how: 'הגדול פחות הקטן.', math: (n) => `F₂ = ${Math.max(n.x, n.y)} − ${Math.min(n.x, n.y)}` }),
+      hint: 'כיוונים מנוגדים.', how: 'הגדול פחות הקטן.', math: (n) => `F₂ = ${Math.max(n.x, n.y)} − ${Math.min(n.x, n.y)}`,
+      scene: (n) => forcesScene({ label: 'אסדה שסירה אחת מושכת מזרחה והשנייה מערבה', floor: 'water',
+        bodies: [{ text: '', forces: [{ to: 'right', size: n.x, text: `${n.x} N` }, { to: 'left', size: n.y, text: `${n.y} N`, color: '#0a5cbd' }] }] }) }),
     part<Corner>({ weight: 3, ...FORCE, sym: 'ΣF', got: 'השקול בזווית ישרה:', ask: () => 'לבסוף השנייה פונה ומושכת צפונה, והראשונה עדיין מזרחה. מה גודל השקול?', answer: hyp,
       hint: 'משולש ישר זווית.', how: 'משפט פיתגורס.', math: (n) => `ΣF = √(${n.x}² + ${n.y}²)`,
       mistakes: (n) => [{ value: n.x + n.y, explain: 'כשיש זווית ישרה לא מחברים ישירות.' }] }),
@@ -116,7 +126,12 @@ export const pushLift: Sections<Push> = {
       hint: 'מה שדוחף מעלה שווה למה שדוחף מטה.', how: 'מה שדוחף למטה פחות המשיכה.', math: (n) => `N = ${v(load(n))} − ${n.up}`,
       mistakes: (n) => [{ value: load(n) + n.up, explain: 'החבל מושך למעלה, ולכן מקטין את הנורמל.' }] }),
     part<Push>({ weight: 2, ...FORCE, sym: 'N₂', uses: ['W'], got: 'הנורמל בלי ההישענות:', ask: () => 'העובד שנשען קם והולך, והעובדת ממשיכה למשוך. מה הנורמל עכשיו?', answer: (n) => weight(n.mass) - n.up,
-      hint: 'אחד הכוחות נעלם.', how: 'משקל פחות משיכה.', math: (n) => `N₂ = ${v(weight(n.mass))} − ${n.up}` }),
+      hint: 'אחד הכוחות נעלם.', how: 'משקל פחות משיכה.', math: (n) => `N₂ = ${v(weight(n.mass))} − ${n.up}`,
+      scene: (n) => forcesScene({ label: 'אותו ארגז בלי העובד שנשען: רק המשיכה נשארה', bodies: [{ text: 'ארגז', forces: [
+        { to: 'down', size: weight(n.mass), text: 'mg' },
+        { to: 'up', size: n.up, text: `${n.up} N`, shift: -12 },
+        { to: 'up', size: weight(n.mass) - n.up, text: 'N', shift: 12, late: true },
+      ] }] }) }),
   ],
 }
 
@@ -250,7 +265,11 @@ export const up: Sections<Ride> = {
       hint: 'גם להחזיק וגם להאיץ.', how: 'משקל ועוד הכוח שמאיץ.', math: (n) => `N = ${v(weight(n.mass))} + ${n.mass * n.a}`,
       mistakes: (n) => [{ value: normalInElevator(n.mass, -n.a), explain: 'זה מתאים למעלית שמאיצה כלפי מטה.' }] }),
     part<Ride>({ weight: 3, ...FORCE, sym: 'N₂', uses: ['W', 'ΣF'], got: 'הנורמל כשמאיצים מטה:', ask: () => 'בדרך חזרה המעלית מתחילה לרדת, ומאיצה כלפי מטה באותה תאוצה. באיזה כוח הרצפה דוחפת את הארגז עכשיו?', answer: (n) => normalInElevator(n.mass, -n.a),
-      hint: 'עכשיו השקול כלפי מטה.', how: 'משקל פחות הכוח שמאיץ.', math: (n) => `N₂ = ${v(weight(n.mass))} − ${n.mass * n.a}` }),
+      hint: 'עכשיו השקול כלפי מטה.', how: 'משקל פחות הכוח שמאיץ.', math: (n) => `N₂ = ${v(weight(n.mass))} − ${n.mass * n.a}`,
+      scene: (n) => forcesScene({ label: 'גוף במעלית שמאיצה כלפי מטה', move: { kind: 'up', a: -n.a }, bodies: [{ text: `${n.mass} kg`, forces: [
+        { to: 'down', size: weight(n.mass), text: 'W' },
+        { to: 'up', size: normalInElevator(n.mass, -n.a), text: 'N', color: '#0a5cbd', late: true },
+      ] }] }) }),
   ],
 }
 

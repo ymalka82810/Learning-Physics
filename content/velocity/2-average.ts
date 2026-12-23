@@ -105,7 +105,7 @@ export const average: Subtopic = {
       ],
       scene: (n) =>
         moveScene({
-          who: 'truck',
+          who: 'bus',
           label: 'אוטובוס נוסע מהר בכביש ולאט בעיר',
           duration: n.t1 + n.t2,
           meters: n.v1 * n.t1 + n.v2 * n.t2,

@@ -122,6 +122,7 @@ function wheels(c: CanvasRenderingContext2D, xs: number[], ground: number, radiu
 
 export const CAR_LENGTH = 60
 export const TRUCK_LENGTH = 72
+export const BUS_LENGTH = 76
 
 /** נוסעת ימינה, והחזית שלה ב־x. */
 export function drawCar(c: CanvasRenderingContext2D, at: { x: number; ground: number; skins: Skins }) {
@@ -158,6 +159,22 @@ export function drawTruck(c: CanvasRenderingContext2D, at: { x: number; ground: 
   c.fillStyle = '#eaf7fb'
   c.fillRect(left + 58, ground - 29, 10, 9)
   wheels(c, [left + 11, left + 25, left + 60], ground, 6.5)
+}
+
+/** נוסע ימינה, והחזית שלו ב־x. */
+export function drawBus(c: CanvasRenderingContext2D, at: { x: number; ground: number; skins: Skins }) {
+  const { x, ground, skins } = at
+  const left = x - BUS_LENGTH
+  const image = skinImage(skins, 'bus', 'plain')
+  if (image) return drawImage(c, image, { left, bottom: ground, length: BUS_LENGTH, flip: false })
+  c.fillStyle = '#e8a23a'
+  c.beginPath()
+  c.roundRect(left, ground - 37, BUS_LENGTH, 30, [6, 10, 3, 3])
+  c.fill()
+  c.fillStyle = '#eaf7fb'
+  for (const offset of [5, 18, 31, 44]) c.fillRect(left + offset, ground - 32, 10, 11)
+  c.fillRect(left + 61, ground - 32, 11, 16)
+  wheels(c, [left + 15, left + 60], ground, 6.5)
 }
 
 /** x הוא מרכז הדמות. */
