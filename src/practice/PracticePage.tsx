@@ -35,6 +35,17 @@ export function PracticePage() {
     <>
       <h1>תרגול</h1>
       <DailyCard plan={plan} day={day} />
+      <ul className="list">
+        <li>
+          <a className="row" href="#/practice/extra">
+            <span>
+              <strong>תרגול השלמות</strong>
+              <small>מה יקרה ולמה, תרשימי כוחות, גרפים ועוד</small>
+            </span>
+            <span aria-hidden="true">‹</span>
+          </a>
+        </li>
+      </ul>
       {suggested.length > 0 && (
         <>
           <h2>מתאים לך עכשיו</h2>

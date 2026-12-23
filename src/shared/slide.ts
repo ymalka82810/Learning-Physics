@@ -1,7 +1,7 @@
 export type Way = 'forward' | 'back'
 
 /** סדר הכפתורים בסרגל התחתון, מימין לשמאל. עמודים שנפתחים מתוך אזור שייכים אליו */
-const AREAS = [['', 'story'], ['practice'], ['class'], ['messages'], ['me', 'admin', 'account']]
+const AREAS = [['', 'story', 'bonus'], ['practice'], ['class'], ['messages'], ['me', 'admin', 'account']]
 
 const parts = (hash: string) => hash.replace(/^#\/?/, '').split('/').filter(Boolean)
 

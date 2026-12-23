@@ -4,7 +4,14 @@ import type { Scene } from './scene'
 import { loadSkins, type Skins } from './vehicles'
 
 /** מציג אירוע עם הפעלה, עצירה, הילוך איטי וגרירה בזמן. לפני שעונים, האירוע נעצר ב־revealUntil. */
-export function SceneView({ scene, revealed, skins, stopped }: { scene: Scene; revealed: boolean; skins: Skins; stopped: string }) {
+export function SceneView({ scene, revealed, skins, stopped, full }: {
+  scene: Scene
+  revealed: boolean
+  skins: Skins
+  stopped: string
+  /** להראות מיד את הסוף, בלי להפעיל. לגרף שקוראים ממנו כדי לענות */
+  full?: boolean
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const time = useRef(0)
   const [shown, setShown] = useState(0)
@@ -35,11 +42,11 @@ export function SceneView({ scene, revealed, skins, stopped }: { scene: Scene; r
   }
 
   useEffect(() => {
-    time.current = 0
-    setShown(0)
+    time.current = full ? scene.duration : 0
+    setShown(time.current)
     paint.current()
     // בשאלה חדשה האנימציה מתחילה לבד, אלא אם המשתמש ביקש מהמכשיר להפחית תנועה
-    setPlaying(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    setPlaying(!full && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [scene])
 
   useEffect(() => {

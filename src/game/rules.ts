@@ -1,4 +1,5 @@
 import { items, type Item } from '../../content/items'
+import { bonuses } from '../../content/understanding/bonus'
 import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
 import type { Profile, SubtopicProgress } from '../shared/types'
@@ -23,6 +24,12 @@ export const PAID_PRACTICE = 5
  * אין תקרה, כי ממילא יש רק שלוש שאלות ביום
  */
 export const DAILY_POINTS = 500
+
+/** תשובה בניסיון הראשון בתרגול ההשלמות. בניסיון השני חצי. כל שאלה משלמת פעם אחת */
+export const EXTRA_POINTS = 200
+
+/** שלב בונוס שווה כמו שלב בינוני במפה */
+export const BONUS_DIFFICULTY: Difficulty = 'medium'
 
 /** כמה ניצחונות בתת נושא נותנים את הסקין שלו */
 export const WINS_FOR_ITEM = 5
@@ -86,7 +93,9 @@ export function practiceHalves(progress: SubtopicProgress): Partial<Record<Diffi
 function allPoints(progress: Record<string, SubtopicProgress>) {
   let points = 0
   for (const { mission, difficulty } of STAGES) points += sectionPoints(difficulty, savedShare(progress, mission))
+  for (const bonus of bonuses) points += sectionPoints(BONUS_DIFFICULTY, progress.understanding?.sections?.[bonus.id] ?? 0)
   for (const subtopic of Object.values(progress)) {
+    for (const halves of Object.values(subtopic.extra ?? {})) points += Math.round((EXTRA_POINTS * halves) / 2)
     points += dailyPoints(subtopic.daily ?? 0)
     const halves = practiceHalves(subtopic)
     for (const difficulty of DIFFICULTIES) points += practicePoints(difficulty, halves[difficulty] ?? 0)

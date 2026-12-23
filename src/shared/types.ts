@@ -40,6 +40,8 @@ export interface SubtopicProgress {
   sections?: Record<string, number>
   /** כמה ניסיונות היו בכל שלב, לפי מזהה התבנית. לפיו נקבעים המספרים בניסיון הבא. ניסיון נספר מהסעיף הראשון שנגמר, כי אז רואים פתרון */
   tries?: Record<string, number>
+  /** בתרגול ההשלמות (במפתח understanding): הזיכוי על כל שאלה, בחצאים, מהפעם הראשונה */
+  extra?: Record<string, number>
   /** מהגרסה הראשונה, כשהיה שלב אחד לתת נושא. לא נכתב יותר */
   stars?: number
 }
