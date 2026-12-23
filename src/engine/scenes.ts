@@ -2,7 +2,7 @@ import { G } from '../physics/dynamics'
 import { formatNumber as f } from '../questions/engine'
 import { written } from '../shared/notation'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene, type Tried } from './scene'
-import { BUS_LENGTH, CAR_LENGTH, drawBus, drawCar, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH, type Skins } from './vehicles'
+import { BUS_LENGTH, CAR_LENGTH, drawBus, drawCar, drawDrone, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH, type Skins } from './vehicles'
 
 const verdict = (short: boolean) => (short ? 'שלכם: קצר מדי' : 'שלכם: רחוק מדי')
 
@@ -725,8 +725,10 @@ export function flightScene(input: {
   dropped?: boolean
   /** יוצאים מכדור פורח שעולה במהירות ההתחלתית, ולא ממצוק */
   balloon?: boolean
+  /** רחפן שטס אופקית ומשחרר, במקום אדם על מצוק */
+  drone?: boolean
 }): Scene {
-  const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4, span, dropped, balloon } = input
+  const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4, span, dropped, balloon, drone } = input
   /** כמה מהרוחב תופסת התנועה עד הנחיתה */
   const reach = span ? (across * duration) / span : 1
   const peak = from + (up * up) / (2 * G)
@@ -845,6 +847,8 @@ export function flightScene(input: {
       const px = (time: number) => (across ? edge + ((w - edge - 34) * reach * time) / duration : edge + (from ? 24 : 0))
       const py = (time: number) => ground - ((ground - top) * (from + up * time - (G * time * time) / 2)) / highest
       if (balloon) drawBalloon(c, edge + 24, py(0) - (ground - top) * ((up * t) / highest))
+      // הרחפן ממשיך לטוס באותה מהירות, ולכן הוא תמיד מעל החבילה
+      else if (drone) drawDrone(c, { x: px(t), y: py(0) - 16 })
       else if (from) {
         c.fillStyle = '#8a6a45'
         c.fillRect(0, py(0), edge, ground - py(0))

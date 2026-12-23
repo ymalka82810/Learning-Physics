@@ -1,5 +1,5 @@
 /** הכלים שמופיעים בשאלות. לכל סוג אפשר לבחור סקין אחד. */
-export type VehicleKind = 'train' | 'sled' | 'car' | 'truck' | 'bus' | 'launcher' | 'ball' | 'elevator' | 'box'
+export type VehicleKind = 'train' | 'sled' | 'car' | 'truck' | 'bus' | 'plane' | 'launcher' | 'ball' | 'elevator' | 'box'
 
 export const KIND_NAMES: Record<VehicleKind, string> = {
   train: 'רכבת',
@@ -7,6 +7,7 @@ export const KIND_NAMES: Record<VehicleKind, string> = {
   car: 'מכונית',
   truck: 'משאית',
   bus: 'אוטובוס',
+  plane: 'מטוס',
   launcher: 'כלי שיגור',
   ball: 'גוף נופל',
   elevator: 'מעלית',
@@ -68,6 +69,7 @@ export const items: Item[] = [
     images: { plain: 'skins/fire-truck.webp' },
   },
   { id: 'double-decker', kind: 'bus', name: 'אוטובוס קומותיים', subtopicId: 'velocity-5', images: { plain: 'skins/double-decker.webp' } },
+  { id: 'biplane', kind: 'plane', name: 'מטוס דו־כנפי', subtopicId: 'fall-2', images: { plain: 'skins/biplane.webp' } },
   { id: 'bow', kind: 'launcher', name: 'חץ וקשת', subtopicId: 'fall-3', images: { plain: 'skins/bow.webp' } },
   { id: 'ball', kind: 'ball', name: 'כדור משחק', subtopicId: 'fall-1', images: { plain: 'skins/ball.webp' } },
   { id: 'elevator', kind: 'elevator', name: 'מעלית ישנה', subtopicId: 'newton-5', images: { plain: 'skins/elevator.webp' } },

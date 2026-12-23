@@ -303,6 +303,30 @@ def double_decker(_):
         cylinder((x, -0.82, 0.45), 0.08, 0.06, GOLD, "y")
 
 
+def biplane(_):
+    body, white = (RED, 0.1, 0.35), ("#f4f6f7", 0, 0.4)
+    cylinder((-0.1, 0, 1.2), 0.5, 2.6, body, "x")
+    cylinder((1.4, 0, 1.2), 0.5, 0.4, STEEL, "x", top=0.42)
+    cylinder((-1.9, 0, 1.2), 0.14, 1.0, body, "x", top=0.5)
+    sphere((1.65, 0, 1.2), 0.16, GOLD)
+    # מדחף
+    box((1.72, -0.06, 1.2), (0.08, 0.12, 1.5), DARK_WOOD, 0.03)
+    # שתי כנפיים ותומכים ביניהן
+    for z in (0.68, 2.15):
+        box((0.35, 0, z), (1.15, 2.6, 0.13), white, 0.05)
+    for x in (0.0, 0.7):
+        rod((x, -0.9, 0.7), (x, -0.9, 2.12), 0.05, DARK)
+    # זנב
+    box((-2.15, 0, 1.75), (0.55, 0.1, 0.85), body, 0.08)
+    box((-2.1, 0, 1.25), (0.6, 1.3, 0.09), white, 0.03)
+    # תא הטייס
+    sphere((-0.45, 0, 1.75), 0.24, ("#f4f6f7", 0, 0.3))
+    box((-0.05, 0, 1.75), (0.08, 0.5, 0.25), ("#bfe3f3", 0, 0.1), 0.02)
+    for y in (-0.55, 0.55):
+        rod((0.45, y * 0.6, 0.8), (0.55, y, 0.25), 0.05, DARK)
+        cylinder((0.55, y, 0.25), 0.25, 0.14, DARK, "y")
+
+
 def bow(_):
     # קשת עומדת על כן, מתוחה עם חץ שפונה ימינה
     arc = [(-0.2 + 1.15 * math.cos(a), 1.55 + 1.45 * math.sin(a)) for a in np.linspace(-1.25, 1.25, 22)]
@@ -376,6 +400,7 @@ SKINS = {
     "race-car": (race_car, None),
     "fire-truck": (fire_truck, None),
     "double-decker": (double_decker, None),
+    "biplane": (biplane, None),
     "bow": (bow, None),
     "ball": (ball, None),
     "elevator": (elevator, None),

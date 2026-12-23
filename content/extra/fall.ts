@@ -4,7 +4,7 @@ import { fallDistance, fallSpeed, fallTime } from '../../src/physics/flight'
 import { formatNumber as f, seconds } from '../../src/questions/engine'
 import { pick } from '../../src/questions/random'
 import { part } from '../section'
-import { pathScene } from './book-scenes'
+import { pathScene, airdropScene } from './book-scenes'
 import { extraQuestion } from './question'
 
 /*
@@ -304,9 +304,9 @@ const plane = extraQuestion<Plane>({
   scene: (n) => {
     const T = fallTime(n.h)
     const v = planeSpeed(n)
-    return pathScene({
-      label: 'מטוס משחרר חבילה מעל משאית נוסעת', duration: T, width: v * T * 1.1, height: n.h,
-      bodies: [(t) => [v * t, n.h - fallDistance(t)], (t) => [(v - n.u) * T + n.u * t, 0]],
+    return airdropScene({
+      label: 'מטוס משחרר חבילה מעל משאית נוסעת', duration: T, height: n.h,
+      plane: (t) => v * t, drop: (t) => n.h - fallDistance(t), truck: (t) => (v - n.u) * T + n.u * t,
     })
   },
 })

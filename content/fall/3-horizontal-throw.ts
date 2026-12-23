@@ -8,7 +8,7 @@ import { explorer, template, type Subtopic } from '../../src/questions/types'
 type Throw = { v0: number; h: number }
 
 const launch = (rng: Rng): Throw => ({ v0: int(rng, 3, 12), h: fallDistance(int(rng, 1, 3)) })
-const scene = (n: Throw, shown: { height?: string; range?: string }) =>
+const scene = (n: Throw, shown: { height?: string; range?: string; drone?: boolean; label?: string }) =>
   flightScene({ label: 'חבילה נזרקת אופקית ממצוק ונופלת בחצי פרבולה', from: n.h, across: n.v0, duration: fallTime(n.h), ...shown })
 
 /** מהירויות אופקית ואנכית שנותנות יחד מספר שלם */
@@ -149,7 +149,7 @@ export const horizontalThrow: Subtopic = {
         { value: fallSpeed(n.h), explain: 'זו רק המהירות כלפי מטה. החבילה גם מתקדמת קדימה.' },
         { value: n.v0, explain: 'זו רק המהירות קדימה. בזמן הנפילה נוספה מהירות כלפי מטה.' },
       ],
-      scene: (n) => scene(n, { height: `${n.h} m` }),
+      scene: (n) => scene(n, { height: `${n.h} m`, drone: true, label: 'רחפן טס אופקית ומשחרר חבילה' }),
     }),
   ],
 }

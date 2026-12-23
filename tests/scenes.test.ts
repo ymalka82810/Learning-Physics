@@ -119,3 +119,17 @@ describe('כשכתוב אוטובוס מצויר אוטובוס', () => {
     expect(widths(buildQuestion(template, 1).scene!)).toContain(BUS_LENGTH)
   })
 })
+
+describe('מה שטס בשאלה מצויר, ולא אדם על צוק', () => {
+  beforeAll(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null })
+  })
+
+  it.each([
+    ['fall-3-plane', 'מטוס'],
+    ['fall-3-impact', 'רחפן'],
+  ])('%s', (id, what) => {
+    const scene = sectionQuestion(missions.find((m) => m.templateId === id)!, 0).scene!
+    expect(scene.label).toContain(what)
+  })
+})

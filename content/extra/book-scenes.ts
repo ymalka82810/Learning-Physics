@@ -1,4 +1,5 @@
 import { drawLandscape, INK, type Scene } from '../../src/engine/scene'
+import { drawPlane, drawTruck, TRUCK_LENGTH } from '../../src/engine/vehicles'
 
 type Point = readonly [number, number]
 
@@ -45,6 +46,48 @@ export function pathScene(o: {
         for (let k = 0; (k * o.duration) / 10 < t; k++) dot((k * o.duration) / 10, 4, 0.35)
         dot(t, 9, 1)
       })
+    },
+  }
+}
+
+/**
+ * מטוס שטס אופקית ומשחרר חבילה, ומתחתיו משאית שנוסעת לאותו כיוון. החבילה פוגשת את המשאית בסוף.
+ * at: מקום החבילה והמשאית במטרים ברגע t, מנקודת השחרור.
+ */
+export function airdropScene(o: {
+  label: string
+  duration: number
+  height: number
+  plane: (t: number) => number
+  drop: (t: number) => number
+  truck: (t: number) => number
+}): Scene {
+  return {
+    duration: o.duration,
+    revealUntil: o.duration * 0.35,
+    label: o.label,
+    draw(c, { w, h, t, skins }) {
+      const ground = h - 28
+      const top = 46
+      drawLandscape(c, w, h, ground)
+      const end = o.plane(o.duration)
+      const px = (x: number) => 46 + (x / Math.max(1e-9, end)) * (w - 100)
+      const py = (y: number) => ground - (y / o.height) * (ground - top)
+      drawTruck(c, { x: px(o.truck(t)) + TRUCK_LENGTH / 2, ground, skins })
+      drawPlane(c, { x: px(o.plane(t)), y: py(o.height), skins })
+      const parcel = (time: number, size: number) => {
+        c.fillStyle = '#c4321a'
+        c.fillRect(px(o.plane(time)) - size / 2, py(o.drop(time)) - size / 2, size, size)
+      }
+      // סימנים כל פרק זמן שווה
+      for (let k = 1; (k * o.duration) / 10 < t; k++) parcel((k * o.duration) / 10, 5)
+      // בסוף החבילה נחה על גג המשאית, ולא בתוכה
+      c.fillStyle = '#c4321a'
+      c.strokeStyle = INK
+      c.lineWidth = 2
+      const y = Math.min(py(o.drop(t)), ground - 42)
+      c.fillRect(px(o.plane(t)) - 7, y - 12, 14, 12)
+      c.strokeRect(px(o.plane(t)) - 7, y - 12, 14, 12)
     },
   }
 }
