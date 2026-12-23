@@ -6,12 +6,14 @@ import { Confirm } from '../shared/Confirm'
 import { Tabs } from '../shared/Tabs'
 import type { Role } from '../shared/types'
 import { createClass, loadClasses, loadStudents, replaceCode, type ClassInfo, type Student } from './data'
+import { StudyPlanTab } from './StudyPlanTab'
 import { useLoaded } from './useLoaded'
 import { Loading } from '../nerdy/Loading'
 
 export function AdminPage({ role, tab = 'progress' }: { role: Role; tab?: string }) {
   const tabs = [
     ['progress', 'התקדמות הכיתה'],
+    ['plan', 'ציר לימוד'],
     ...(role.role === 'head' ? [['classes', 'כיתות']] : []),
   ] as [string, string][]
   return (
@@ -22,6 +24,7 @@ export function AdminPage({ role, tab = 'progress' }: { role: Role; tab?: string
       <h1>ניהול</h1>
       <Tabs label="אזורי ניהול" tabs={tabs.map(([id, name]) => ({ path: `admin/${id}`, name, current: tab === id }))} />
       {tab === 'progress' && <ClassProgress role={role} />}
+      {tab === 'plan' && <StudyPlanTab role={role} />}
       {tab === 'classes' && role.role === 'head' && <Classes />}
     </>
   )

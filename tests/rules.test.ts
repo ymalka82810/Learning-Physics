@@ -332,3 +332,27 @@ describe('מנהלים והודעות', () => {
     await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { newsSeen: serverTimestamp() }))
   })
 })
+
+describe('ציר לימוד', () => {
+  const plan = { on: true, opens: { 'velocity-1': '2026-12-23' } }
+  const at = (uid: string, classId = 'a') => doc(as(uid), `classes/${classId}`)
+  it('רק המנהלים של הכיתה קובעים, והכיתה קוראת', async () => {
+    await assertSucceeds(updateDoc(at('teacher'), { plan }))
+    await assertSucceeds(updateDoc(at('teacher'), { 'plan.opens.velocity-2': '2027-01-01' }))
+    await assertSucceeds(updateDoc(at('head'), { 'plan.on': false }))
+    await assertSucceeds(getDoc(at('dana')))
+    await assertFails(updateDoc(at('dana'), { plan }))
+    await assertFails(updateDoc(at('teacher', 'b'), { plan }))
+  })
+  it('מנהל כיתה לא משנה שום דבר אחר, והציר חייב להיות תקין', async () => {
+    await assertFails(updateDoc(at('teacher'), { plan, name: 'שם אחר' }))
+    await assertFails(updateDoc(at('teacher'), { plan: { on: 'yes', opens: {} } }))
+    await assertFails(updateDoc(at('head'), { plan: { ...plan, extra: 1 } }))
+  })
+  it('כל אחד שומר את החזרה היומית שלו בלבד', async () => {
+    const daily = { day: '2026-12-23', questions: [], results: [2] }
+    await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { daily }))
+    await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { daily }))
+    await assertFails(updateDoc(doc(as('dana'), 'users/dana'), { daily: { ...daily, more: 1 } }))
+  })
+})

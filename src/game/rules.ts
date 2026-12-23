@@ -18,6 +18,12 @@ export const PRACTICE_FACTOR = 0.2
 /** כמה תשובות נכונות נותנות נקודות בתרגול, בכל תת נושא ובכל קושי. אחריהן מתרגלים בלי נקודות */
 export const PAID_PRACTICE = 5
 
+/**
+ * תשובה נכונה בחזרה היומית. אותו סכום בכל קושי, כי השאלות מוגרלות ולא נבחרות.
+ * אין תקרה, כי ממילא יש רק שלוש שאלות ביום
+ */
+export const DAILY_POINTS = 500
+
 /** כמה ניצחונות בתת נושא נותנים את הסקין שלו */
 export const WINS_FOR_ITEM = 5
 
@@ -39,6 +45,9 @@ export const stagePoints = (difficulty: Difficulty, stars: number) => Math.round
 /** הנקודות על התרגול בקושי אחד. תשובה מלאה היא שני חצאים, ותשובה אחרי רמז או טעות היא חצי אחד */
 export const practicePoints = (difficulty: Difficulty, halves: number) =>
   Math.round((WIN_POINTS[difficulty] * PRACTICE_FACTOR * Math.min(halves, PAID_PRACTICE * 2)) / 2)
+
+/** הנקודות על החזרה היומית, לפי החצאים שנצברו בה */
+export const dailyPoints = (halves: number) => (DAILY_POINTS * halves) / 2
 
 /** כמה חצאים נשארים בתרגול אחרי פתיחת פתרון: יורד חצי תשובה, ולא מתחת לאפס. מי שעבר את התקרה יורד ממנה */
 export const halvesAfterSolution = (halves: number) => Math.max(0, Math.min(halves, PAID_PRACTICE * 2) - 1)
@@ -75,6 +84,7 @@ function allPoints(progress: Record<string, SubtopicProgress>) {
   let points = 0
   for (const { mission, difficulty } of STAGES) points += sectionPoints(difficulty, savedShare(progress, mission))
   for (const subtopic of Object.values(progress)) {
+    points += dailyPoints(subtopic.daily ?? 0)
     const halves = practiceHalves(subtopic)
     for (const difficulty of DIFFICULTIES) points += practicePoints(difficulty, halves[difficulty] ?? 0)
   }
