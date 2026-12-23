@@ -8,7 +8,7 @@ import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
 
 /** תת הנושא שנותן את הסקין, או undefined כשעוד אין בו שאלות */
-const sourceOf = (item: Item) => {
+export const sourceOf = (item: Item) => {
   const subtopic = item.subtopicId ? findSubtopic(item.subtopicId)?.subtopic : undefined
   return subtopic?.templates.length ? subtopic : undefined
 }

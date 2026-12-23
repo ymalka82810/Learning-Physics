@@ -4,51 +4,83 @@ import { deleteAccount } from '../account/deleteAccount'
 import { JoinClassForm } from '../account/JoinClassPage'
 import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
-import { Confirm } from '../shared/Confirm'
-import { auth } from '../shared/firebase'
-import { NOTATION, QUANTITIES } from '../questions/notation'
+import type { MyCard } from '../game/card'
+import { G_OPTIONS } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
 import { Formula } from '../questions/Formula'
+import { NOTATION, QUANTITIES } from '../questions/notation'
+import { Confirm } from '../shared/Confirm'
+import { auth } from '../shared/firebase'
 import { useGravity } from '../shared/gravity'
-import { G_OPTIONS } from '../physics/dynamics'
 import { useNotation } from '../shared/notation'
 import { useTheme, type Theme } from '../shared/theme'
+import { Icon, MenuRow } from './Rows'
 
-const THEMES: [Theme, string][] = [
-  ['yellow', 'צהוב'],
-  ['light', 'בהיר'],
-  ['dark', 'שחור'],
-  ['auto', 'כמו במכשיר'],
+const THEMES: { value: Theme; name: string }[] = [
+  { value: 'yellow', name: 'צהוב' },
+  { value: 'light', name: 'בהיר' },
+  { value: 'dark', name: 'שחור' },
+  { value: 'auto', name: 'כמו במכשיר' },
 ]
 
-export function SettingsPage() {
+/** מסך ההגדרות: בחירה קצרה נעשית בשורה עצמה, וכל השאר נפתח בעמוד משלו */
+export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: boolean }) {
   const [theme, setTheme] = useTheme()
-  const [notation, setNotation] = useNotation()
+  const [notation] = useNotation()
   const [gravity, setGravity] = useGravity()
-  const { user, profile, role } = useSession()
+  const { profile } = useSession()
   const className = useClassName(profile.classId)
   return (
     <>
-      <h2 id="theme">צבעי האתר</h2>
-      <div className="tabs" role="group" aria-labelledby="theme">
-        {THEMES.map(([id, name]) => (
-          <button key={id} aria-pressed={theme === id} onClick={() => setTheme(id)}>
-            {name}
-          </button>
-        ))}
-      </div>
+      <h2 className="menu-group">תצוגה</h2>
+      <ul className="list">
+        <li className="menu-pick">
+          <Icon name="theme" />
+          <span className="menu-name">צבעי האתר</span>
+          <Picker bare label="צבעי האתר" value={theme} options={THEMES} onChange={setTheme} />
+        </li>
+      </ul>
 
-      <h2 id="gravity">תאוצת הכובד, g</h2>
-      <p className="muted">השאלות, הפתרונות והאנימציות מחושבים לפי הערך שתבחרו. במטר לשנייה בריבוע.</p>
-      <div className="tabs" role="group" aria-labelledby="gravity">
-        {G_OPTIONS.map((g) => (
-          <button key={g} aria-pressed={gravity === g} onClick={() => setGravity(g)}>
-            {g}
-          </button>
-        ))}
-      </div>
+      <h2 className="menu-group">פיזיקה</h2>
+      <ul className="list">
+        <li className="menu-pick">
+          <Icon name="gravity" />
+          <span className="menu-name">
+            תאוצת הכובד
+            <small>במטר לשנייה בריבוע</small>
+          </span>
+          <Picker
+            bare
+            dir="ltr"
+            label="תאוצת הכובד, g"
+            value={String(gravity)}
+            options={G_OPTIONS.map((g) => ({ value: String(g), name: `g = ${g}` }))}
+            onChange={(g) => setGravity(G_OPTIONS.find((o) => String(o) === g)!)}
+          />
+        </li>
+        <MenuRow href="#/me/notation" icon="notation" name="סימונים בנוסחאות" value={<bdi>{QUANTITIES.map((q) => notation[q]).join(', ')}</bdi>} />
+      </ul>
 
-      <h2>סימונים בנוסחאות</h2>
+      <h2 className="menu-group">{needsClass ? 'חשבון' : 'כיתה וחשבון'}</h2>
+      <ul className="list">
+        {!needsClass && (
+          <>
+            <MenuRow href="#/me/class" icon="class" name="הכיתה שלי" value={profile.classId ? (className ?? 'טוען…') : 'לא בכיתה'} />
+            {profile.classId && (
+              <MenuRow href="#/me/stats" icon="eye" name="מה הכיתה רואה עליי" value={card.shown.length === 0 ? 'שם ונקודות' : `ועוד ${card.shown.length}`} />
+            )}
+          </>
+        )}
+        <MenuRow href="#/me/account" icon="account" name="יציאה ומחיקת חשבון" />
+      </ul>
+    </>
+  )
+}
+
+export function NotationPage() {
+  const [notation, setNotation] = useNotation()
+  return (
+    <>
       <p className="muted">ברירת המחדל היא הסימון הנפוץ. אם במקום שבו אתם לומדים מסמנים אחרת, בחרו כאן.</p>
       <ul className="list">
         {QUANTITIES.map((q) => (
@@ -63,18 +95,26 @@ export function SettingsPage() {
           </li>
         ))}
       </ul>
+    </>
+  )
+}
 
-      <h2>הכיתה שלי</h2>
-      {profile.classId ? (
-        <div className="row">
-          <span>{className ?? 'טוען…'}</span>
-          <LeaveClass />
-        </div>
-      ) : (
-        <JoinClassForm />
-      )}
+export function MyClassPage() {
+  const { profile } = useSession()
+  const className = useClassName(profile.classId)
+  if (!profile.classId) return <JoinClassForm />
+  return (
+    <div className="card row">
+      <span>{className ?? 'טוען…'}</span>
+      <LeaveClass />
+    </div>
+  )
+}
 
-      <h2>החשבון</h2>
+export function AccountPage() {
+  const { user, profile, role } = useSession()
+  return (
+    <>
       <p className="muted">
         נכנסתם עם <span dir="ltr">{profile.email}</span>
       </p>

@@ -12,7 +12,7 @@ import { HomePage } from './home/HomePage'
 import { MePage } from './me/MePage'
 import { isUnread, useNews } from './messages/news'
 import { useInbox, useMyInquiries } from './messages/inquiries'
-import { SettingsPage } from './me/SettingsPage'
+import { Avatar, GEAR, PERSON } from './me/Avatar'
 import { NerdyNote } from './nerdy/NerdyNote'
 import { hideSplash } from './nerdy/splash'
 import { DailyPage } from './practice/DailyPage'
@@ -80,15 +80,7 @@ function SignedIn() {
 
   let page: ReactNode
   if (needsClass && area === 'me')
-    page = (
-      <>
-        <p className="crumb">
-          <a href="#/">חזרה</a>
-        </p>
-        <h1>הגדרות</h1>
-        <SettingsPage />
-      </>
-    )
+    page = <MePage page={first} card={card} inquiries={mine} news={news} unread={unread} needsClass />
   else if (area === 'join' && first && session.profile.classId)
     // מיד אחרי ההצטרפות הקישור עוד מוצג לרגע
     page = session.profile.joinCode === normalizeCode(first) ? <HomePage /> : <OtherClassPage />
@@ -113,6 +105,10 @@ function SignedIn() {
   // הניהול נפתח מהאזור האישי, ושלב הוא חלק מהמפה
   const active = area === 'story' ? '' : area === 'admin' ? 'me' : area
 
+  // התמונה של המשתמש בסרגל. כשכבר נמצאים באזור שלו, לחיצה עליה מחליפה בין שני המסכים
+  const onSettings = active === 'me' && first === 'settings'
+  const meLink = area === 'me' && !first ? '#/me/settings' : '#/me'
+
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה
   const hasNote = area !== '' && area !== 'story' && area !== 'admin' && !(area === 'practice' && first)
 
@@ -125,11 +121,15 @@ function SignedIn() {
       {!needsClass && (
         <nav aria-label="ניווט ראשי">
           {tabs.map((t) => (
-            <a key={t.id} href={`#/${t.id}`} aria-current={active === t.id ? 'page' : undefined}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={t.icon} />
-              </svg>
-              <span>{t.name}</span>
+            <a key={t.id} href={t.id === 'me' ? meLink : `#/${t.id}`} aria-current={active === t.id ? 'page' : undefined}>
+              {t.id === 'me' ? (
+                <Avatar photo={session.profile.photo} name={session.profile.name} icon={onSettings ? PERSON : GEAR} size="small" />
+              ) : (
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={t.icon} />
+                </svg>
+              )}
+              <span>{t.id === 'me' && onSettings ? 'הגדרות' : t.name}</span>
               <Badge count={t.badge} />
             </a>
           ))}

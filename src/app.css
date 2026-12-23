@@ -195,7 +195,6 @@ a.row:hover { background: color-mix(in srgb, var(--main) 7%, transparent); }
 :root[data-theme='dark'] .skin[data-owned='false'] img { filter: brightness(0) invert(1); }
 .tag { flex: none; display: inline-block; padding: 2px 10px; border-radius: 20px; background: var(--hint-bg); color: var(--hint); font-size: 0.82rem; font-weight: 500; }
 .tag[data-status='answered'] { background: var(--right-bg); color: var(--right); }
-.photo { width: 52px; height: 52px; border-radius: 50%; }
 .mastery { flex: none; width: 108px; text-align: end; }
 .meter { display: block; height: 7px; margin-top: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--sand); }
