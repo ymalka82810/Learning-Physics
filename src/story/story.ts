@@ -1,6 +1,6 @@
 import { mapNumbers } from '../../content/map-numbers'
 import { practiceEvents } from '../../content/practice-events'
-import { extras } from '../../content/extra'
+import { extras, stageExtras } from '../../content/extra'
 import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, groupDigits } from '../questions/engine'
@@ -27,11 +27,7 @@ export function starsOf(progress: Progress, { subtopicId, templateId }: Mission)
 const ADDED = new Set(['units-1', 'fall-1', 'fall-2', 'fall-3', 'newton-10', 'newton-11', 'newton-12', 'newton-13'])
 
 /** שלבים בודדים שנוספו לתת נושאים קיימים */
-export const ADDED_STAGES = new Set([
-  'velocity-2-pace', 'velocity-2-equal', 'velocity-5-tree', 'velocity-6-ambulance',
-  'velocity-7-cover', 'velocity-7-third', 'velocity-7-must', 'velocity-7-headstart',
-  'velocity-7-trains', 'velocity-7-police', 'velocity-7-roadworks', 'velocity-7-gap',
-])
+export const ADDED_STAGES = new Set(stageExtras.map((e) => e.template.id))
 
 const isAdded = (m: Mission) => ADDED.has(m.subtopicId) || ADDED_STAGES.has(m.templateId)
 
@@ -84,7 +80,7 @@ export function currentMission(progress: Progress) {
   if (!next) return null
   const short = chapterGate(progress, chapters.find((c) => c.missions.includes(next))!)
   if (!short) return next
-  return short.missions.reduce((low, m) => (starsOf(progress, m) < starsOf(progress, low) ? m : low))
+  return short.missions.filter((m) => !m.bonus).reduce((low, m) => (starsOf(progress, m) < starsOf(progress, low) ? m : low))
 }
 
 /**

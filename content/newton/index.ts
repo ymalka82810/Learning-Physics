@@ -1,4 +1,5 @@
 import type { Topic } from '../../src/questions/types'
+import { withExtras } from '../extra/with-extras'
 import { netForce } from './1-net-force'
 import { forceDiagram } from './2-force-diagram'
 import { firstLaw } from './3-first-law'
@@ -31,5 +32,5 @@ export const newton: Topic = {
     slopeForces,
     connectedBodies,
     multiBody,
-  ],
+  ].map(withExtras),
 }

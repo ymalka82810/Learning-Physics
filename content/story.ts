@@ -1,7 +1,5 @@
 import type { Chapter, Mission } from '../src/story/mission'
-import { extras } from './extra'
-import { storyBonus } from './extra/story-bonus'
-import { storyVariants } from './extra/story-variants'
+import { extras, stageExtras } from './extra'
 import { fallStages } from './fall/stages'
 import { fallMissions } from './fall/story'
 import { newtonStages } from './newton/stages'
@@ -13,7 +11,7 @@ import { velocityStages } from './velocity/stages'
 import { speedingMissions, steadyMissions } from './velocity/story'
 import { levelled } from './story-levels'
 
-const sideStages = [...unitStages, ...velocityStages, ...fallStages, ...newtonStages, ...[...storyVariants, ...storyBonus].map((e) => e.mission)]
+const sideStages = [...unitStages, ...velocityStages, ...fallStages, ...newtonStages, ...stageExtras.map((e) => e.mission)]
 
 /** שאלות שיש רק בתרגול, בלי שלב במפה */
 const practiceOnly = new Set(extras.map((e) => e.template.id))
