@@ -6,36 +6,17 @@ import { Picker } from '../play/Picker'
 import type { Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
-import type { Role } from '../shared/types'
 import { addDays, dayOf, firstPlan, showDay, type StudyPlan } from '../study/plan'
 import { useClassPlan } from '../study/useStudyPlan'
-import { loadClasses, type ClassInfo } from './data'
-import { useLoaded } from './useLoaded'
+import type { ClassInfo } from './data'
+
+const MODES = [
+  { value: 'all', name: 'הכול פתוח' },
+  { value: 'plan', name: 'לפי ציר לימוד' },
+] as const
 
 /** המנהל קובע אילו נושאים הכיתה כבר למדה, ומתי ייפתחו הבאים. */
-export function StudyPlanTab({ role }: { role: Role }) {
-  const { data, error } = useLoaded(() => loadClasses(role))
-  const [chosen, setChosen] = useState('')
-  if (error) return <p className="feedback wrong">{error}</p>
-  if (!data) return <Loading />
-  const current = data.find((c) => c.id === chosen) ?? data[0]
-  if (!current)
-    return (
-      <p>
-        קודם <a href="#/admin/classes">פותחים כיתה</a>, ואז קובעים לה ציר לימוד.
-      </p>
-    )
-  return (
-    <>
-      {data.length > 1 && (
-        <Picker label="כיתה" value={current.id} options={data.map((c) => ({ value: c.id, name: c.name }))} onChange={setChosen} />
-      )}
-      <PlanEditor key={current.id} info={current} />
-    </>
-  )
-}
-
-function PlanEditor({ info }: { info: ClassInfo }) {
+export function StudyPlanTab({ info }: { info: ClassInfo }) {
   const plan = useClassPlan(info.id)
   const [error, setError] = useState<string | null>(null)
   if (plan === undefined) return <Loading />
@@ -53,14 +34,7 @@ function PlanEditor({ info }: { info: ClassInfo }) {
   const on = plan?.on ?? false
   return (
     <>
-      <div className="tabs" role="group" aria-label={`מה פתוח בתרגול של ${info.name}`}>
-        <button aria-pressed={!on} onClick={() => on && turn(false)}>
-          הכול פתוח
-        </button>
-        <button aria-pressed={on} onClick={() => !on && turn(true)}>
-          לפי ציר לימוד
-        </button>
-      </div>
+      <Picker label="מה פתוח בתרגול" value={on ? 'plan' : 'all'} options={[...MODES]} onChange={(mode) => (mode === 'plan') !== on && turn(mode === 'plan')} />
       {error && (
         <p className="feedback wrong" role="alert">
           {error}
@@ -68,8 +42,8 @@ function PlanEditor({ info }: { info: ClassInfo }) {
       )}
       <p className="muted">
         {on
-          ? 'רק מה שפתוח כאן מופיע בתרגול ובחזרה היומית של הכיתה. כל שינוי נשמר מיד.'
-          : 'כל הנושאים פתוחים לכיתה בתרגול ובחזרה היומית. בציר לימוד אפשר לסגור מה שעוד לא למדתם, או לקבוע מתי ייפתח.'}
+          ? 'רק מה שפתוח כאן מופיע בתרגול ובחזרה היומית של הכיתה הזאת. כל שינוי נשמר מיד.'
+          : 'כל הנושאים פתוחים לכיתה הזאת בתרגול ובחזרה היומית. בציר לימוד אפשר לסגור מה שעוד לא למדתם, או לקבוע מתי ייפתח.'}
       </p>
       {plan && on && topics.map((topic) => {
         const ready = topic.subtopics.filter((s) => s.templates.length > 0)

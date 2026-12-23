@@ -21,6 +21,7 @@ import { QuestionPage } from './practice/QuestionPage'
 import { TryPage } from './practice/TryPage'
 import { useRoute } from './shared/router'
 import { Badge } from './shared/Tabs'
+import { usePracticeTime } from './study/activity'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
 import { MissionPage } from './story/MissionPage'
 
@@ -70,6 +71,8 @@ function SignedIn() {
   const card = useMyCard(session)
   const plan = useClassPlan(session.profile.classId)
   const [area = '', first, second] = route
+  // זמן תרגול נמדד רק בתוך שלב, הסבר או שאלה, ורק למי שבכיתה
+  usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice') && !!first)
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
   const needsClass = !session.profile.classId && !session.role
@@ -92,7 +95,7 @@ function SignedIn() {
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
   else if (area === 'me') page = <MePage page={first} item={second} card={card} inquiries={session.role ? inbox : mine} news={news} unread={unread} />
-  else if (area === 'admin' && session.role) page = <AdminPage role={session.role} tab={first} />
+  else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />
   else page = <HomePage />
 
   const tabs = [

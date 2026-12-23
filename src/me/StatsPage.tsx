@@ -22,7 +22,7 @@ export function StatsPage({ card }: { card: MyCard }) {
     <>
       <p className="muted">
         הצלחה היא שלב שעברתם בסיפור, או שאלה בתרגול שפתרתם לפחות חצי ממנה.
-        {profile.classId && ' הכיתה רואה תמיד את השם והנקודות, וכאן בוחרים מה עוד להראות. מנהל הכיתה רואה את כל התשובות.'}
+        {profile.classId && ' הכיתה רואה תמיד את השם והנקודות, וכאן בוחרים מה עוד להראות. מנהל הכיתה רואה תמיד את כל התשובות, מתי תרגלתם וכמה זמן.'}
       </p>
       {card.error && <p className="feedback wrong">{card.error}</p>}
       <ul className="list">

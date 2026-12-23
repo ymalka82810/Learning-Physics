@@ -63,6 +63,7 @@ export function JoinClassForm({ invite = '' }: { invite?: string }) {
           onChange={(e) => setCode(e.target.value)}
         />
       </label>
+      <p className="muted">מנהל הכיתה יראה את ההתקדמות והתשובות שלכם, מתי תרגלתם וכמה זמן.</p>
       {error && (
         <p className="feedback wrong" role="alert">
           {error}

@@ -1,6 +1,7 @@
 import { collection, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import type { Question } from '../questions/types'
 import { db } from '../shared/firebase'
+import { countAnswer } from '../study/activity'
 import type { Daily, SubtopicProgress } from '../shared/types'
 
 /** שומר רק את ההתקדמות, כשפתרון נראה בלי שהייתה תשובה חדשה */
@@ -42,4 +43,5 @@ export async function saveAnswer(input: {
     lastActive: serverTimestamp(),
   })
   await batch.commit()
+  countAnswer(uid, correct)
 }

@@ -1,7 +1,9 @@
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch, type Timestamp } from 'firebase/firestore'
+import type { Difficulty } from '../questions/types'
 import { auth, db } from '../shared/firebase'
 import { OWNER_UID } from '../shared/owner'
-import type { Profile, Role } from '../shared/types'
+import { readRole } from '../account/session'
+import type { DayActivity, Profile, Role, SavedRole, Time } from '../shared/types'
 
 export interface Student extends Profile {
   uid: string
@@ -11,13 +13,41 @@ export interface ClassInfo {
   name: string
   codes: string[]
 }
+/** תשובה שמורה. בשלב או בשאלה עם סעיפים נשמרת שורה אחת, כשהשאלה נגמרת */
+export interface SavedAnswer {
+  id: string
+  subtopicId: string
+  difficulty: Difficulty
+  correct: boolean
+  hintUsed: boolean
+  at: Time
+}
+export interface Person {
+  uid: string
+  name: string
+}
 
 export async function loadStudents(role: Role): Promise<Student[]> {
   const users = collection(db, 'users')
-  const found = await getDocs(role.role === 'head' ? users : query(users, where('classId', '==', role.classId)))
-  return found.docs
-    .map((d) => ({ uid: d.id, ...(d.data() as Profile) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'he'))
+  const found = await getDocs(role.role === 'head' ? users : query(users, where('classId', 'in', role.classIds)))
+  return toStudents(found.docs)
+}
+
+const toStudents = (docs: { id: string; data: () => unknown }[]): Student[] =>
+  docs.map((d) => ({ uid: d.id, ...(d.data() as Profile) })).sort((a, b) => a.name.localeCompare(b.name, 'he'))
+
+export const loadClassStudents = async (classId: string) =>
+  toStudents((await getDocs(query(collection(db, 'users'), where('classId', '==', classId)))).docs)
+
+/** הפעילות של תלמיד מהיום from והלאה, לפי יום */
+export async function loadDays(uid: string, from: string): Promise<Record<string, DayActivity>> {
+  const found = await getDocs(query(collection(db, 'users', uid, 'days'), where(documentId(), '>=', from)))
+  return Object.fromEntries(found.docs.map((d) => [d.id, (d.data().hours ?? {}) as DayActivity]))
+}
+
+export async function loadAnswers(uid: string, count: number): Promise<SavedAnswer[]> {
+  const found = await getDocs(query(collection(db, 'users', uid, 'answers'), orderBy('at', 'desc'), limit(count)))
+  return found.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SavedAnswer, 'id'>) }))
 }
 
 /** מי שמנהל יכול לכתוב לו: כל המשתמשים שלו, חוץ ממנהלים. */
@@ -30,22 +60,28 @@ export async function loadPeople(role: Role): Promise<Student[]> {
   return people.filter((p) => p.uid !== OWNER_UID && p.uid !== auth.currentUser?.uid && !roles.includes(p.uid))
 }
 
-/** מנהל כיתה מקבל רק את הכיתה שלו, בלי הקודים. */
+/** הכיתות שמנהלים, מהוותיקה לחדשה. מנהל כיתה מקבל רק את שלו, בלי הקודים. */
 export async function loadClasses(role: Role): Promise<ClassInfo[]> {
   if (role.role === 'class') {
-    const own = await getDoc(doc(db, 'classes', role.classId))
-    return own.exists() ? [{ id: own.id, name: own.data().name as string, codes: [] }] : []
+    const own = await Promise.all(role.classIds.map((id) => getDoc(doc(db, 'classes', id))))
+    return own
+      .filter((c) => c.exists())
+      .sort(byAge)
+      .map((c) => ({ id: c.id, name: c.data()!.name as string, codes: [] }))
   }
   const [classes, codes] = await Promise.all([
     getDocs(collection(db, 'classes')),
     getDocs(collection(db, 'classCodes')),
   ])
-  return classes.docs.map((c) => ({
+  return classes.docs.sort(byAge).map((c) => ({
     id: c.id,
     name: c.data().name as string,
     codes: codes.docs.filter((code) => code.data().classId === c.id).map((code) => code.id),
   }))
 }
+
+type Dated = { data: () => { createdAt?: Timestamp | null } | undefined }
+const byAge = (a: Dated, b: Dated) => (a.data()?.createdAt?.toMillis() ?? Infinity) - (b.data()?.createdAt?.toMillis() ?? Infinity)
 
 /** בלי אותיות וספרות שקל להתבלבל ביניהן, כמו O ו־0 */
 function newCode() {
@@ -67,4 +103,27 @@ export async function replaceCode(info: ClassInfo) {
   batch.set(doc(db, 'classCodes', newCode()), { classId: info.id, className: info.name })
   for (const code of info.codes) batch.delete(doc(db, 'classCodes', code))
   await batch.commit()
+}
+
+/** מי מנהל את הכיתה, ומי אפשר למנות: כל מי שנכנס לאתר, חוץ ממנהלים ראשיים. למנהל ראשי בלבד. */
+export async function loadManagers(classId: string): Promise<{ managers: Person[]; others: Person[] }> {
+  const [people, roles] = await Promise.all([loadStudents({ role: 'head' }), getDocs(collection(db, 'roles'))])
+  const byUid = new Map(roles.docs.map((d) => [d.id, readRole(d.data() as SavedRole)]))
+  const free = people.filter((p) => p.uid !== OWNER_UID && byUid.get(p.uid)?.role !== 'head')
+  const manages = ({ uid }: Person) => {
+    const role = byUid.get(uid)
+    return role?.role === 'class' && role.classIds.includes(classId)
+  }
+  return { managers: free.filter(manages), others: free.filter((p) => !manages(p)) }
+}
+
+/** ממנה מנהל לכיתה או מבטל, בלי לגעת בכיתות האחרות שלו. */
+export async function setManager(uid: string, classId: string, on: boolean) {
+  const ref = doc(db, 'roles', uid)
+  const role = readRole((await getDoc(ref)).data() as SavedRole | undefined)
+  if (role?.role === 'head') return
+  const rest = (role?.classIds ?? []).filter((id) => id !== classId)
+  const classIds = on ? [...rest, classId] : rest
+  if (classIds.length > 0) await setDoc(ref, { role: 'class', classIds })
+  else await deleteDoc(ref)
 }

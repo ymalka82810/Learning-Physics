@@ -49,8 +49,8 @@ function useInquiries(source: Query | null, key: string) {
 export const useMyInquiries = (uid: string) => useInquiries(query(all, where('uid', '==', uid)), uid)
 
 export function useInbox({ role }: Session) {
-  const source = !role ? null : role.role === 'head' ? all : query(all, where('classId', '==', role.classId))
-  return useInquiries(source, role ? (role.role === 'head' ? 'head' : role.classId) : 'none')
+  const source = !role ? null : role.role === 'head' ? all : query(all, where('classId', 'in', role.classIds))
+  return useInquiries(source, role ? (role.role === 'head' ? 'head' : role.classIds.join()) : 'none')
 }
 
 export function useReplies(inquiryId: string) {

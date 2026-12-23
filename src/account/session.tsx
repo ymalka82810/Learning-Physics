@@ -10,7 +10,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { auth, db, LOCAL } from '../shared/firebase'
 import { errorText } from '../shared/errors'
 import { OWNER_UID } from '../shared/owner'
-import type { Profile, Role } from '../shared/types'
+import type { Profile, Role, SavedRole } from '../shared/types'
 
 export interface Session {
   user: User
@@ -21,6 +21,13 @@ export interface Session {
 type State = { status: 'loading' } | { status: 'out' } | { status: 'error'; message: string } | ({ status: 'in' } & Session)
 
 const OWNER_ROLE: Role = { role: 'head' }
+
+export function readRole(saved: SavedRole | undefined): Role | null {
+  if (!saved) return null
+  if (saved.role === 'head') return OWNER_ROLE
+  const classIds = saved.classIds ?? (saved.classId ? [saved.classId] : [])
+  return classIds.length > 0 ? { role: 'class', classIds } : null
+}
 
 const SessionContext = createContext<State>({ status: 'loading' })
 
@@ -97,7 +104,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!active) return
         stops.push(
           onSnapshot(doc(db, 'users', user.uid), (s) => setProfile((s.data() as Profile | undefined) ?? null), fail),
-          onSnapshot(doc(db, 'roles', user.uid), (s) => setRole((s.data() as Role | undefined) ?? null), fail),
+          onSnapshot(doc(db, 'roles', user.uid), (s) => setRole(readRole(s.data() as SavedRole | undefined)), fail),
         )
       })
       .catch(fail)
