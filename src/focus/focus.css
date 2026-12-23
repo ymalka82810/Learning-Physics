@@ -1,10 +1,10 @@
 /* גובה הרצועה הוא גובה המצלמה, ובמכשיר בלי מצלמה במסך עדיין יש מקום לניוטון */
 :root { --strip: 0px; }
-:root[data-focus] { --strip: max(env(safe-area-inset-top), 34px); scroll-padding-top: var(--strip); }
+:root[data-focus] { --strip: max(calc(env(safe-area-inset-top) + 8px), 48px); scroll-padding-top: var(--strip); }
 :root[data-focus] body { padding: var(--strip) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .focus-strip { position: fixed; inset: 0 0 auto; z-index: 5; height: var(--strip); }
 
-.chase { display: flex; align-items: flex-end; container-type: inline-size; height: 100%; overflow: hidden; background: var(--card); border-bottom: 2px solid var(--soft); }
+.chase { display: flex; align-items: flex-end; container-type: inline-size; height: 100%; padding-top: 8px; overflow: hidden; background: var(--card); border-bottom: 2px solid var(--soft); }
 .chase svg { flex: none; height: min(100%, 48px); aspect-ratio: 5 / 2; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; animation: chase-run 13s linear infinite; }
 .chase .coat { fill: var(--pen); }
 .chase .wig { fill: var(--line); }
