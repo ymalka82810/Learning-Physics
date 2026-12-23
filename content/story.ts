@@ -8,6 +8,7 @@ import { unitStages } from './units/stages'
 import { unitMissions } from './units/story'
 import { velocityStages } from './velocity/stages'
 import { speedingMissions, steadyMissions } from './velocity/story'
+import { levelled } from './story-levels'
 
 const sideStages = [...unitStages, ...velocityStages, ...fallStages, ...newtonStages]
 
@@ -15,7 +16,7 @@ const sideStages = [...unitStages, ...velocityStages, ...fallStages, ...newtonSt
 function stages(big: Mission[]): Mission[] {
   return big.flatMap((mission) =>
     findSubtopic(mission.subtopicId)!.subtopic.templates.map(
-      (t) => [mission, ...sideStages].find((s) => s.templateId === t.id)!,
+      (t) => levelled([mission, ...sideStages].find((s) => s.templateId === t.id)!),
     ),
   )
 }
