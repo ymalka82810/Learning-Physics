@@ -5,10 +5,12 @@ import { topics } from '../content/topics'
 import { addResult, countTry } from '../src/practice/mastery'
 import { buildQuestion } from '../src/questions/engine'
 import { createRng } from '../src/questions/random'
-import { MAP_SEED, stageSeed, applesNeeded, chapterGate, cloudedChapter, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
+import { MAP_SEED, stageSeed, applesNeeded, chapterGate, cloudedChapter, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, findings, practiceMission, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = subtopics.flatMap((s) => s.templates.map((t) => t.id))
+const sectionsShown = (m: (typeof missions)[0], numbers: Record<string, number>) =>
+  m.sections!.parts.map((_, i) => findings(m, numbers, i).map((f) => f.at))
 const numbersIn = (text: string) => [...new Set(text.match(/\d+(\.\d+)?/g) ?? [])].sort()
 
 describe('המפה', () => {
@@ -84,9 +86,9 @@ describe('מספרים בניסיון חוזר', () => {
 describe('שלבים עם סעיפים', () => {
   const sectioned = missions.filter((m) => m.sections)
 
-  it.each(sectioned.map((m) => [m.templateId, m] as const))('%s: שלושה סעיפים ומעלה, ולכל אחד תשובה תקינה', (_, mission) => {
+  it.each(sectioned.map((m) => [m.templateId, m] as const))('%s: כמה סעיפים, ולכל אחד תשובה תקינה', (_, mission) => {
     const count = mission.sections!.parts.length
-    expect(count).toBeGreaterThanOrEqual(3)
+    expect(count).toBeGreaterThanOrEqual(2)
     for (let seed = 0; seed < 300; seed++) for (let i = 0; i < count; i++) {
       const q = sectionQuestion(mission, i, seed)
       expect(Number.isFinite(q.answer) && q.answer > 0).toBe(true)
@@ -94,6 +96,24 @@ describe('שלבים עם סעיפים', () => {
       expect(Math.abs(q.answer * 100 - Math.round(q.answer * 100))).toBeLessThan(1e-6)
       expect([q.text, q.hint, ...q.solution.map((s) => s.text + s.math)].join()).not.toMatch(/NaN|undefined/)
     }
+  })
+
+  it('תוצאה קודמת מוצגת רק בסעיף שהיא עוזרת בו', () => {
+    for (const { templateId, sections } of sectioned) {
+      const ids = sections!.parts.map((p) => p.id)
+      expect(new Set(ids).size, templateId).toBe(ids.length)
+      sections!.parts.forEach((p, i) => {
+        for (const id of p.uses ?? []) expect(ids.slice(0, i), `${templateId} ${p.id}`).toContain(id)
+      })
+    }
+    const path = missions.find((m) => m.templateId === 'velocity-1-displacement')!
+    const { numbers } = sectionQuestion(path, 0)
+    expect(sectionsShown(path, numbers)).toEqual([[], [], [1], [0, 2]])
+  })
+  it('סעיף הוא פשוט שאלה, בלי כותרת על הסוג שלו', () => {
+    for (const { templateId } of sectioned)
+      for (const m of [missions.find((x) => x.templateId === templateId)!, practiceMission(templateId)])
+        m.sections!.parts.forEach((_, i) => expect(sectionQuestion(m, i).text, templateId).not.toMatch(/שאלה הפוכה|שאלה מהצד/))
   })
 
   it('תשובות ידועות', () => {
@@ -105,9 +125,9 @@ describe('שלבים עם סעיפים', () => {
     }
     const sign = answers('units-1-distance')
     const km = sign.n.km!
-    expect(sign.got).toEqual([Math.round(km * 1000), (Math.round(km * 1000) - 600) / 1000, Math.round(km * 1000) / 10])
+    expect(sign.got).toEqual([Math.round(km * 1000), (Math.round(km * 1000) - 600) / 1000])
     const fixed = { v: 20, a: 5, reaction: 1.5 }
-    expect(at('velocity-7-reaction').sections!.parts.map((p) => p.answer(fixed))).toEqual([30, 4, 40, 40, 70])
+    expect(at('velocity-7-reaction').sections!.parts.map((p) => p.answer(fixed))).toEqual([30, 4, 40, 70])
   })
 
   it('צהוב, ירוק ואדום לפי החלק מהנקודות, והאדום רק על הכול', () => {
@@ -116,10 +136,10 @@ describe('שלבים עם סעיפים', () => {
   })
   it('החלק שהושג לפי משקלי הסעיפים, וחצי אחרי עזרה', () => {
     const stage = missions.find((m) => m.templateId === 'velocity-7-reaction')!
-    expect(sectionShare(stage, [1, 1])).toBeCloseTo(2 / 9)
-    expect(sectionShare(stage, [0, 0, 0, 1, 0])).toBeCloseTo(3 / 9)
-    expect(sectionShare(stage, [0.5, 1, 1, 1, 1])).toBeCloseTo(8.5 / 9)
-    expect(sectionShare(stage, [1, 1, 1, 1, 1])).toBe(1)
+    expect(sectionShare(stage, [1, 1])).toBeCloseTo(2 / 6)
+    expect(sectionShare(stage, [0, 0, 0, 1])).toBeCloseTo(2 / 6)
+    expect(sectionShare(stage, [0.5, 1, 1, 1])).toBeCloseTo(5.5 / 6)
+    expect(sectionShare(stage, [1, 1, 1, 1])).toBe(1)
   })
 })
 

@@ -33,7 +33,7 @@ export interface SectionsResult {
 }
 
 /**
- * שאלה שלמה עם סעיפים, באותה מתכונת במפה ובתרגול: פתיח, ציור בכל סעיף, מה כבר מצאנו, ופתרון אחרי כל סעיף.
+ * שאלה שלמה עם סעיפים, באותה מתכונת במפה ובתרגול: פתיח, ציור בכל סעיף, תוצאות קודמות שעוזרות בסעיף, ופתרון אחרי כל סעיף.
  * לכל סעיף שני ניסיונות. לא שומרת כלום בעצמה.
  */
 export function SectionedQuestion(props: {
@@ -61,15 +61,18 @@ export function SectionedQuestion(props: {
   /** מוצג אחרי הסעיף האחרון, מעל הפתרון */
   after: ReactNode
 }) {
-  const { mission, seed, skins, start, onPlace, onSection, onReveal, onFinish, endOnLoss, note, solutionNote, aside, after } = props
+  const { mission, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, note, solutionNote, aside, after } = props
   const { parts } = mission.sections!
   const { subtopic } = findSubtopic(mission.subtopicId)!
+  // מקום שנשמר כשבשאלה היו יותר סעיפים כבר לא מתאים, ומתחילים אותה מההתחלה
+  const start = props.start && props.start.sections.length < parts.length ? props.start : undefined
   const [sections, setSections] = useState<Outcome[]>(start?.sections ?? [])
   const [index, setIndex] = useState(() => Math.min(sections.length, parts.length - 1))
   const [attempt, setAttempt] = useState<Attempt>(start?.attempt ?? NEW_ATTEMPT)
 
   const question = useMemo(() => sectionQuestion(mission, index, seed), [mission, index, seed])
   const intro = useMemo(() => sectionsIntro(mission, seed), [mission, seed])
+  const known = useMemo(() => findings(mission, question.numbers, index), [mission, question, index])
   const solved = sections.filter((s) => s.won).length
   const credits = sections.map((s) => s.points)
 
@@ -109,13 +112,13 @@ export function SectionedQuestion(props: {
           <i style={{ width: `${(sections.length / parts.length) * 100}%` }} />
         </span>
       </div>
-      {index > 0 && (
+      {known.length > 0 && (
         <section className="card">
           <strong>מה כבר מצאנו</strong>
           <ul className="found">
-            {findings(mission, question.numbers, index).map((step, i) => (
-              <li key={i}>
-                {LETTERS[i]}. {step.text}{' '}
+            {known.map((step) => (
+              <li key={step.at}>
+                {LETTERS[step.at]}. {step.text}{' '}
                 {step.math && (
                   <span className="math" dir="ltr">
                     <Formula math={step.math} />

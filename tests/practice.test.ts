@@ -19,7 +19,7 @@ describe('שאלות התרגול, עם סעיפים כמו בסיפור', () =>
   it.each(templates.map((t) => [t.id, t] as const))('%s: כל הסעיפים תקינים גם עם מספרים מוגרלים', (id, source) => {
     const mission = practiceMission(id)
     const { parts } = mission.sections!
-    expect(parts.length).toBeGreaterThanOrEqual(3)
+    expect(parts.length).toBeGreaterThanOrEqual(2)
     const problems = new Set<string>()
     // מספר על הציר יכול להיות שווה לתשובה במקרה. גילוי אמיתי חוזר כמעט בכל זרע
     const leaks: Record<string, number> = {}
@@ -36,7 +36,7 @@ describe('שאלות התרגול, עם סעיפים כמו בסיפור', () =>
         if (Math.abs(q.answer * 100 - Math.round(q.answer * 100)) > 1e-6) problems.add(`${where}: תשובה ארוכה ${q.answer}`)
         if (!q.solution.at(-1)!.math!.includes(formatNumber(q.answer))) problems.add(`${where}: הפתרון לא מגיע לתשובה`)
         for (const m of q.mistakes) expect(checkAnswer(q, m.value).correct).toBe(false)
-        const text = [intro, q.text, q.hint, ...q.solution.flatMap((s) => [s.text, s.math]), ...findings(mission, q.numbers, i + 1).flatMap((f) => [f.text, f.math])].join(' ')
+        const text = [intro, q.text, q.hint, ...q.solution.flatMap((s) => [s.text, s.math]), ...findings(mission, q.numbers, i).flatMap((f) => [f.text, f.math])].join(' ')
         if (/NaN|undefined|Infinity|\d{4}|(^|[ ־])1 שניות/.test(text)) problems.add(`${where}: ${text}`)
 
         const shown = writtenOn(q.scene!, sceneIsOpen(mission, i) ? q.scene!.duration : q.scene!.revealUntil)
@@ -61,7 +61,7 @@ describe('שאלות התרגול, עם סעיפים כמו בסיפור', () =>
       const story = missions.find((m) => m.templateId === id)!.sections!
       const n = mapNumbers[id]!
       expect(sorted(event.intro(n)), id).toEqual(sorted(story.intro(n)))
-      for (const [i, own] of Object.entries(event.parts ?? {})) expect(sorted(own.ask(n)), `${id} ${i}`).toEqual(sorted(story.parts[Number(i)]!.ask(n)))
+      for (const [part, own] of Object.entries(event.parts ?? {})) expect(sorted(own.ask(n)), `${id} ${part}`).toEqual(sorted(story.parts.find((p) => p.id === part)!.ask(n)))
     }
   })
   it('בתרגול אין עלילה: לא כפר, לא צוות ולא שיירה', () => {
