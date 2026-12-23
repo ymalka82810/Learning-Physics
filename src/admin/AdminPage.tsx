@@ -1,7 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useWaiting } from '../account/requests'
 import { Loading } from '../nerdy/Loading'
-import { go } from '../shared/router'
 import { Tabs } from '../shared/Tabs'
 import type { Role } from '../shared/types'
 import './admin.css'
@@ -13,12 +12,12 @@ import { StudentPage } from './StudentPage'
 import { StudentsTab } from './StudentsTab'
 import { useLoaded } from './useLoaded'
 import { PageHead } from '../shared/PageHead'
-import { ClassBar, COLORS } from '../teacher/ClassBar'
-import { rememberClass } from '../teacher/lastClass'
+import { COLORS } from '../teacher/ClassBar'
+import { useTeacher } from '../teacher/current'
 
 /**
  * התלמידים והגדרות הכיתה. הכיתה היא חלק מהכתובת: admin/<כיתה>/<עמוד>, ולכן כל מסך שייך לכיתה אחת בלבד.
- * מי שמנהל כיתה אחת נכנס ישר אליה, ומי שמנהל כמה בוחר קודם כיתה.
+ * בלי כיתה בכתובת זו הכיתה שכתובה בראש המסך, וכאן גם מחליפים אותה. admin/classes היא רשימת הכיתות.
  */
 export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   const { data: classes, error, run } = useLoaded(() => loadClasses(role))
@@ -27,17 +26,16 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   // אחרי אישור רשימת התלמידים נטענת מחדש
   const [approved, setApproved] = useState(0)
   const count = (classId: string) => waiting.filter((r) => r.classId === classId).length
-  const info = classes?.find((c) => c.id === wanted) ?? (!wanted && classes?.length === 1 ? classes[0] : undefined)
-  useEffect(() => {
-    if (info) rememberClass(info.id)
-  }, [info?.id])
+  const current = useTeacher().info
   if (error && !classes) return <p className="feedback wrong">{error}</p>
   if (!classes) return <Loading />
   const head = role.role === 'head'
+  // הכיתה שבכתובת, ובלעדיה זו שכתובה בראש המסך
+  const info = wanted === 'classes' ? undefined : classes.find((c) => c.id === (wanted ?? current?.id))
   if (!info)
     return (
       <>
-        <PageHead to="class" place="הכיתה" title={classes.length > 1 ? 'איזו כיתה?' : 'תלמידים'} />
+        <PageHead to="class" place="הכיתה" title={classes.length > 1 ? 'איזו כיתה?' : 'ניהול'} />
         {error && <p className="feedback wrong">{error}</p>}
         {classes.map((c, i) => (
           <a key={c.id} className="class-card" data-color={i % COLORS} href={`#/admin/${c.id}`}>
@@ -58,13 +56,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   ] as [string, string][]
   return (
     <>
-      {/* במסך של תלמיד חוזרים לרשימת התלמידים, ולא לכיתות */}
-      <ClassBar
-        classes={classes}
-        info={info}
-        back={tab === 'student' ? undefined : head || classes.length > 1 ? { to: 'admin/classes', place: 'כל הכיתות' } : { to: 'class', place: 'הכיתה' }}
-        onPick={(id) => go(`admin/${id}/${tab === 'student' ? 'students' : tab}`)}
-      />
+      {tab !== 'student' && <PageHead to="class" place="הכיתה" title="ניהול" />}
       <Tabs
         label={`ניהול ${info.name}`}
         tabs={tabs.map(([id, name]) => ({ path: `admin/${info.id}/${id}`, name, current: tab === id || (tab === 'student' && id === 'students') }))}
@@ -81,6 +73,13 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
           <JoinRequests key={info.id} classId={info.id} onApproved={() => setApproved((n) => n + 1)} />
           <StudentsTab key={`${info.id}-${approved}`} info={info} />
         </>
+      )}
+      {head && tab !== 'student' && (
+        <p>
+          <a className="button" href="#/admin/classes">
+            כיתה חדשה
+          </a>
+        </p>
       )}
     </>
   )

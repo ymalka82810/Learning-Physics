@@ -71,7 +71,7 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
 
   function copy() {
     sessionStorage.setItem(
-      draftKey(info.id, true),
+      draftKey(true),
       JSON.stringify({ ...emptyDraft(true), title: exam!.title, items: items as Item[], minutes: exam!.minutes, noHints: exam!.noHints, noFormulas: exam!.noFormulas }),
     )
     go(`tasks/class/${info.id}/exam-new`)
@@ -86,7 +86,7 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
       </p>
       <div className="actions">
         <button className="button small" onClick={copy}>
-          לשכפל, או לשלוח לכיתה אחרת
+          לשכפל
         </button>
         <button className="button small" onClick={() => void refresh()}>
           לרענן

@@ -21,9 +21,9 @@ const DAILY = [
 ] as const
 
 /** אזור התרגול של המורה: האם יש חזרה יומית, אילו נושאים פתוחים, ומתי ייפתחו הבאים. */
-export function PracticeArea({ classId }: { classId?: string }) {
+export function PracticeArea() {
   return (
-    <TeacherArea title="תרגול" classId={classId} path={(id) => `practice/class/${id}`}>
+    <TeacherArea title="תרגול">
       {(info) => <Plan key={info.id} info={info} />}
     </TeacherArea>
   )

@@ -43,7 +43,8 @@ export function ChatPage({ classId, uid }: ChatPlace) {
         <BackButton to="messages" />
         <div>
           <h1>{title}</h1>
-          <small>{note}</small>
+          {/* מורה של כמה כיתות צריך לדעת באיזו מהן הוא כותב, כי הפס שמעל שאר המסכים לא מוצג כאן */}
+          <small>{teacher && uid && className ? `${className}. ${note}` : note}</small>
         </div>
       </header>
       <Wallpaper />

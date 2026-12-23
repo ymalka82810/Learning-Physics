@@ -21,9 +21,9 @@ import { countQuestions, helpOff, isDone, labelOf, questionOf, type Item, type M
 import './tasks.css'
 
 /** המטלות, המבחנים והציונים של כיתה, למורה. item הוא החלק בכתובת אחרי הכיתה */
-export function TasksTab({ info, classes, item }: { info: ClassInfo; classes: ClassInfo[]; item?: string }) {
-  if (item === 'new') return <NewTask key="task" info={info} classes={classes} />
-  if (item === 'exam-new') return <NewTask key="exam" info={info} classes={classes} exam />
+export function TasksTab({ info, item }: { info: ClassInfo; item?: string }) {
+  if (item === 'new') return <NewTask key="task" info={info} />
+  if (item === 'exam-new') return <NewTask key="exam" info={info} exam />
   if (item?.startsWith('exam-')) return <ExamReport info={info} examId={item.slice(5)} />
   if (item && item !== 'exams' && item !== 'grades') return <Given info={info} taskId={item} />
   return item === 'exams' ? <ExamsList info={info} /> : item === 'grades' ? <Grades info={info} /> : <Given info={info} />
@@ -152,7 +152,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
       return rest as Item
     })
     sessionStorage.setItem(
-      draftKey(info.id, false),
+      draftKey(false),
       JSON.stringify({ ...emptyDraft(false), title: task.title, items, noHints: task.noHints, noFormulas: task.noFormulas }),
     )
     go(`tasks/class/${info.id}/new`)
@@ -171,7 +171,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
           לתקן או להאריך
         </button>
         <button className="button small" onClick={copy}>
-          לשכפל, או לשלוח לכיתה אחרת
+          לשכפל
         </button>
       </div>
       {fixing && <Fix info={info} task={task} onSaved={onSaved} />}

@@ -15,9 +15,9 @@ const SHOW = [
 ] as const
 
 /** אזור הסיפור של המורה: האם הכיתה רואה אותו, ולאן כל תלמיד הגיע. */
-export function StoryArea({ classId }: { classId?: string }) {
+export function StoryArea() {
   return (
-    <TeacherArea title="סיפור" classId={classId} path={(id) => `story/class/${id}`}>
+    <TeacherArea title="סיפור">
       {(info) => <Story key={info.id} info={info} />}
     </TeacherArea>
   )

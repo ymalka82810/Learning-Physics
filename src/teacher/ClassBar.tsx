@@ -1,22 +1,21 @@
 import '../admin/admin.css'
-import type { ClassInfo } from '../admin/data'
 import { Picker } from '../play/Picker'
-import { BackButton } from '../shared/PageHead'
+import { useTeacher } from './current'
 
 /** כמה צבעים יש לכיתות ב־admin.css */
 export const COLORS = 6
 
 /**
- * בראש כל מסך של המורה, גם בגלילה: באיזו כיתה נמצאים, בצבע שלה, ומעבר לכיתה אחרת.
- * count: מספר שמוצג ליד שם הכיתה ברשימה.
+ * בראש כל מסך של המורה, גם בגלילה: באיזו כיתה נמצאים, בצבע שלה. מחליפים כיתה רק כשיש onPick, כלומר בניהול.
+ * count: מה מחכה בכל כיתה, ומוצג ליד שמה ברשימה.
  */
-export function ClassBar(props: { classes: ClassInfo[]; info: ClassInfo; back?: { to: string; place: string }; count?: Record<string, number>; onPick: (id: string) => void }) {
-  const { classes, info, back, count, onPick } = props
+export function ClassBar({ count, onPick }: { count?: Record<string, number>; onPick?: (id: string) => void }) {
+  const { classes, info } = useTeacher()
+  if (!classes || !info) return null
   return (
     <div className="class-bar" data-color={classes.indexOf(info) % COLORS}>
-      {back && <BackButton {...back} />}
       <span>הכיתה:</span>
-      {classes.length > 1 ? (
+      {onPick && classes.length > 1 ? (
         <Picker
           bare
           label="הכיתה שעובדים איתה עכשיו"

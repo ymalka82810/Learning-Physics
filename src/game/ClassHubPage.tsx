@@ -3,17 +3,17 @@ import { useSession } from '../account/session'
 import { Doodle } from '../nerdy/Doodle'
 import { Tile, Tiles } from '../shared/Tiles'
 
-/** אזור הכיתה: דירוג והודעות, ולמורה גם התלמידים. waiting: מי שמחכה לאישור הצטרפות */
-export function ClassHubPage({ unread, waiting }: { unread: number; waiting: number }) {
+/** אזור הכיתה: דירוג והודעות, ולמורה גם ניהול. waiting: מי שמחכה לאישור הצטרפות. elsewhere: מה מחכה בכיתות האחרות שלו */
+export function ClassHubPage({ unread, waiting, elsewhere }: { unread: number; waiting: number; elsewhere: number }) {
   const { profile, role } = useSession()
-  const className = useClassName(profile.classId)
+  const own = useClassName(profile.classId)
   return (
     <>
-      <h1>{className ?? 'הכיתה'}</h1>
+      <h1>{role ? 'הכיתה' : (own ?? 'הכיתה')}</h1>
       <Tiles>
         {role && (
-          <Tile wide href="#/admin" name="תלמידים" picture={<Doodle name="atom" />} badge={waiting}>
-            {waiting === 0 ? 'התקדמות, מי צריך עזרה וקישור הזמנה' : waiting === 1 ? 'בקשה אחת להצטרף מחכה' : `${waiting} בקשות להצטרף מחכות`}
+          <Tile wide href="#/admin" name="ניהול" picture={<Doodle name="atom" />} badge={waiting + elsewhere}>
+            {elsewhere > 0 ? `בכיתות אחרות מחכים ${elsewhere}` : waiting === 0 ? 'תלמידים, התקדמות והחלפת כיתה' : waiting === 1 ? 'בקשה אחת להצטרף מחכה' : `${waiting} בקשות להצטרף מחכות`}
           </Tile>
         )}
         <Tile href="#/class/ranking" name="דירוג" picture={<Doodle name="podium" />}>
