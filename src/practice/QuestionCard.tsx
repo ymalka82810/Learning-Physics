@@ -243,7 +243,7 @@ function worthText(worth: (attempt: Attempt) => number, attempt: Attempt) {
   return `תשובה נכונה שווה ${formatPoints(now)} נקודות. רמז או טעות מורידים מהן.`
 }
 
-function Solution({ question }: { question: Question }) {
+export function Solution({ question }: { question: Question }) {
   return (
     <section className="solution">
       <h2>הפתרון, שלב אחר שלב</h2>

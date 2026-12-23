@@ -22,6 +22,9 @@ export const isHalf = ({ wrong, hint }: Attempt) => hint || wrong.length > 0
 export interface Outcome {
   won: boolean
   points: number
+  /** בסעיף של שאלה: מה ענו ואם נעזרו ברמז, כדי לשמור אותו כשהשאלה נגמרת */
+  value?: number | null
+  hint?: boolean
 }
 
 /** סבב שנשמר בלשונית, כדי שרענון לא יחליף את השאלה באמצע החישוב */

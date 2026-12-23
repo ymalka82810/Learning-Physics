@@ -7,6 +7,7 @@ import type { Mission } from '../story/mission'
 import { findings, sceneIsOpen, sectionQuestion, sectionShare, sectionsIntro } from '../story/story'
 import { QuestionCard, type Finish } from './QuestionCard'
 import { isHalf, NEW_ATTEMPT, type Attempt, type Outcome } from './round'
+import type { PartAnswer } from './save'
 
 const LETTERS = 'אבגדהוזחטי'
 
@@ -30,6 +31,8 @@ export interface SectionsResult {
   share: number
   /** כמה סעיפים נפתרו */
   solved: number
+  /** כל הסעיפים לפי הסדר, לשמירה */
+  parts: PartAnswer[]
 }
 
 /**
@@ -83,7 +86,7 @@ export function SectionedQuestion(props: {
 
   function finish(ended: Finish) {
     const { value, correct, half, shown = false } = ended
-    const done = [...sections, { won: correct, points: correct ? (half ? 0.5 : 1) : 0 }]
+    const done = [...sections, { won: correct, points: correct ? (half ? 0.5 : 1) : 0, value, hint: attempt.hint }]
     setSections(done)
     if (done.length < parts.length) {
       onPlace({ sections: done, attempt: NEW_ATTEMPT })
@@ -97,6 +100,12 @@ export function SectionedQuestion(props: {
       hintUsed: attempt.hint,
       share: sectionShare(mission, done.map((s) => s.points)),
       solved: done.filter((s) => s.won).length,
+      parts: done.map((s, i) => ({
+        value: s.value ?? null,
+        expected: sectionQuestion(mission, i, seed).answer,
+        correct: s.won,
+        hint: s.hint ?? false,
+      })),
     })
   }
 

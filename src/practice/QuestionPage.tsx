@@ -231,7 +231,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
     )
   }
 
-  function finish({ question: section, value, shown, hintUsed, share, solved }: SectionsResult) {
+  function finish({ question: section, value, shown, hintUsed, share, solved, parts: sectionAnswers }: SectionsResult) {
     const before = session.profile.progress
     const won = isWin(share)
     const answered = addResult(progress, { correct: won, difficulty, half: share < 1, share })
@@ -254,6 +254,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
       value,
       correct: won,
       hintUsed,
+      parts: sectionAnswers,
     }).catch((e) => setSaveError(`התשובה לא נשמרה. ${errorText(e) ?? ''}`))
   }
 

@@ -9,3 +9,8 @@
 /* משבצת לרוחב: הציור בצד, והשם והטקסט לידו */
 .tile.wide { grid-column: 1 / -1; grid-template-columns: 84px 1fr; justify-items: start; align-items: center; column-gap: 16px; min-height: 0; padding: 14px 18px; text-align: start; }
 .tile.wide .doodle { grid-row: span 2; width: 84px; }
+/* הדבר הבא שלך: מעל המשבצות */
+.next-step { border-width: 2px; border-color: var(--edge); margin-top: 0; }
+.next-step > small { color: var(--soft); }
+.next-step h2 { margin: 4px 0; }
+.next-step p { margin: 0 0 10px; }
