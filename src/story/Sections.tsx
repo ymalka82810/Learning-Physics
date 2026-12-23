@@ -87,7 +87,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
   const actions = ending?.passed && (
     <>
       <a className="button primary" href="#/">
-        {nextMission ? 'להמשיך במפה' : 'לסוף המפה'}
+        {nextMission ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
       </a>
       {ending.stars < MAX_STARS && (
         <button className="button" onClick={onAgain}>

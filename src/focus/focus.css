@@ -26,7 +26,7 @@
 @keyframes chase-hop { from { transform: translateY(-1px); } to { transform: translateY(19px); } }
 
 .focus-offer { width: min(100% - 32px, 400px); padding: 0; overflow: hidden; border: 0; border-radius: 24px; background: var(--card); color: var(--ink); text-align: center; }
-.focus-offer::backdrop { background: rgb(6 22 36 / 0.6); }
+.focus-offer::backdrop { background: rgb(0 0 0 / 0.6); }
 .focus-offer .chase { height: 56px; background: var(--bg); }
 .focus-offer > div:last-child { padding: 20px 20px 14px; }
 .focus-offer .button { width: 100%; }

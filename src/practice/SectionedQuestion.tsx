@@ -112,7 +112,7 @@ export function SectionedQuestion(props: {
       {index > 0 && (
         <section className="card">
           <strong>מה כבר מצאנו</strong>
-          <ul>
+          <ul className="found">
             {findings(mission, question.numbers, index).map((step, i) => (
               <li key={i}>
                 {LETTERS[i]}. {step.text}{' '}

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
+import { direction, slideOut, slideIn } from './slide'
 import './transitions.css'
 
 /** ניווט לפי מה שאחרי # בכתובת, כדי שהאתר יעבוד באירוח סטטי בלי הגדרות שרת. */
@@ -25,7 +26,7 @@ export function go(path: string) {
 export const SHOWN = 'screen'
 
 /**
- * מחליף מסך בהחלקה: קדימה המסך החדש נכנס משמאל, כמו שקוראים בעברית, ובחזרה אחורה מימין.
+ * מחליף מסך בהחלקה: הישן יוצא מצד אחד והחדש נכנס מהצד השני. הכיוון נקבע ב־slide.ts.
  * מסך חדש נפתח מלמעלה, ובחזרה אחורה חוזרים למקום שבו היו. הדפדפן היה עושה את זה לפני
  * שהמסך הקודם חזר, ולכן זוכרים כאן את הגלילה של כל מסך.
  */
@@ -38,11 +39,17 @@ export function startRouter() {
     return id
   }
   let current = (window.history.state as { id?: string } | null)?.id ?? mark()
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+  // בגרירה אחורה מקצה המסך הדפדפן כבר החליק את המסך בעצמו
+  let slid = false
+  window.addEventListener('popstate', (e) => {
+    slid = e.hasUAVisualTransition === true
+  })
+  /** עולה בכל מעבר, כדי שמעבר שנקטע באמצע לא יחליף מסך פעמיים */
+  let turn = 0
   window.addEventListener('hashchange', () => {
     positions.set(current, window.scrollY)
     const known = (window.history.state as { id?: string } | null)?.id
-    const back = known !== undefined
+    const way = direction(shown, window.location.hash, known !== undefined)
     current = known ?? mark()
     const to = positions.get(current) ?? 0
     const show = () => {
@@ -52,9 +59,22 @@ export function startRouter() {
       window.scrollTo(0, to)
       window.dispatchEvent(new Event(SHOWN))
     }
-    // דפדפן ישן, או מי שביקש פחות תנועה, מקבל את המסך מיד
-    if (!document.startViewTransition || calm.matches) return show()
-    document.documentElement.dataset.nav = back ? 'back' : 'forward'
-    document.startViewTransition(show)
+    const mine = ++turn
+    if (slid) {
+      slid = false
+      return show()
+    }
+    if (document.startViewTransition) {
+      document.documentElement.dataset.nav = way
+      // לחיצה מהירה על מסך נוסף מדלגת על ההחלקה הקודמת, וזה תקין
+      document.startViewTransition(show).ready.catch(() => {})
+      return
+    }
+    // דפדפן ישן: המסך יוצא, מתחלף, והחדש נכנס
+    void slideOut(way).then(() => {
+      if (mine !== turn) return
+      show()
+      slideIn(way)
+    })
   })
 }

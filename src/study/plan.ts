@@ -1,0 +1,45 @@
+import { topics } from '../../content/topics'
+import type { Subtopic } from '../questions/types'
+import type { SubtopicProgress } from '../shared/types'
+import { isOpen, missions } from '../story/story'
+
+/** ציר הלימוד של כיתה, נשמר במסמך שלה. בלעדיו, או כשהוא כבוי, כל הנושאים פתוחים */
+export interface StudyPlan {
+  on: boolean
+  /** מאיזה יום כל תת נושא פתוח, למשל 2026-12-23. תת נושא שחסר כאן סגור */
+  opens: Record<string, string>
+}
+
+/** היום לפי השעון של המכשיר, בצורה שאפשר להשוות: 2026-12-23 */
+export function dayOf(date = new Date()) {
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
+}
+
+export function addDays(day: string, days: number) {
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number]
+  return dayOf(new Date(y, m - 1, d + days))
+}
+
+/** 2026-01-05 מוצג כ־5.1.2026 */
+export const showDay = (day: string) => day.split('-').map(Number).reverse().join('.')
+
+/** כל תתי הנושאים שיש בהם שאלות, לפי הסדר */
+export const playable: Subtopic[] = topics.flatMap((t) => t.subtopics).filter((s) => s.templates.length > 0)
+
+/** האם הכיתה כבר למדה את תת הנושא */
+export const isStudied = (plan: StudyPlan | null, subtopicId: string, day: string) =>
+  !plan?.on || (plan.opens[subtopicId] ?? '9999') <= day
+
+/**
+ * מה פתוח בתרגול: מה שהכיתה למדה, וגם תת נושא שכבר הגיעו אליו בסיפור,
+ * כי מי שנכשל בשלב נשלח לתרגל אותו.
+ */
+export const canPractice = (plan: StudyPlan | null, subtopicId: string, day: string, progress: Record<string, SubtopicProgress>) =>
+  isStudied(plan, subtopicId, day) || missions.some((m) => m.subtopicId === subtopicId && isOpen(progress, m))
+
+/** בהפעלה הראשונה הכול נשאר פתוח, והמנהל סוגר או דוחה מה שעוד לא נלמד */
+export const firstPlan = (day: string): StudyPlan => ({
+  on: true,
+  opens: Object.fromEntries(playable.map((s) => [s.id, day])),
+})

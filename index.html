@@ -3,19 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#8fd0f5" />
+    <meta name="theme-color" content="#fdf1a9" />
     <meta name="description" content="לומדים פיזיקה דרך אירועים, אנימציות ותרגול" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <script>
       // לפני הציור הראשון, כדי שלא יהבהב מסך לבן. שאר ההיגיון ב־src/shared/theme.ts
       const saved = localStorage.getItem('theme')
-      const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-      document.documentElement.dataset.theme = saved === 'yellow' ? 'yellow' : dark ? 'dark' : 'light'
+      const dark = saved === 'dark' || (saved === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+      document.documentElement.dataset.theme = dark ? 'dark' : saved === 'light' ? 'light' : 'yellow'
     </script>
     <title>לומדים פיזיקה</title>
     <style>
       #splash { --ink: #0d2438; --p: #fbfaf3; --g: #d5e4ee; --blue: #0a5cbd; --red: #c4321a; position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; padding: 16px; background: linear-gradient(var(--g) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--g) 1px, transparent 1px) 0 0 / 24px 24px, var(--p); color: var(--ink); font: 500 18px 'Playpen Sans Hebrew Variable', 'Comic Relief', 'Comic Sans MS', sans-serif; text-align: center; transition: opacity 0.3s; }
-      [data-theme='dark'] #splash { --ink: #e8f2f8; --p: #0b1a27; --g: #17303f; --blue: #7ab8ff; --red: #ff9f8a; }
+      [data-theme='yellow'] #splash { --ink: #23200f; --p: #fdf1a9; --g: #e9d977; --blue: #0a4f9e; }
+      [data-theme='dark'] #splash { --ink: #f4e6a6; --p: #000; --g: #1f1e18; --blue: #ffcf4a; --red: #ff9f8a; }
       #splash.done { opacity: 0; pointer-events: none; }
       #splash svg { width: min(92vw, 460px); fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
       #splash strong { font-size: 1.6rem; }

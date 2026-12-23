@@ -13,9 +13,11 @@ export interface Result {
   story?: boolean
   /** בתרגול עם סעיפים: החלק מהשאלה שנפתר, בין 0 ל־1. הנקודות לפיו, גם כשרוב השאלה לא נפתר */
   share?: number
+  /** החזרה היומית. יש לה נקודות משלה, והיא לא מנצלת את התקרה של התרגול */
+  daily?: boolean
 }
 
-export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, half, story, share }: Result): SubtopicProgress {
+export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, half, story, share, daily }: Result): SubtopicProgress {
   const streak = correct ? (progress.streak ?? 0) + 1 : 0
   const practice = practiceHalves(progress)
   const next: SubtopicProgress = {
@@ -32,7 +34,8 @@ export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficu
     next[kind] = { ...progress[kind], [difficulty]: (progress[kind]?.[difficulty] ?? 0) + 1 }
   }
   const halves = share !== undefined ? share * 2 : !correct ? 0 : half ? 1 : 2
-  if (!story && halves > 0) next.practice = { ...practice, [difficulty]: (practice[difficulty] ?? 0) + halves }
+  if (daily && halves > 0) next.daily = (progress.daily ?? 0) + halves
+  else if (!story && halves > 0) next.practice = { ...practice, [difficulty]: (practice[difficulty] ?? 0) + halves }
   return next
 }
 

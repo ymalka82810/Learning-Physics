@@ -74,6 +74,17 @@ export function currentMission(progress: Progress) {
   return short.missions.reduce((low, m) => (starsOf(progress, m) < starsOf(progress, low) ? m : low))
 }
 
+/**
+ * הפרק שמכוסה חלקית בעננים: זה שאחרי הפרק שבו נמצאים. כל מה שאחריו מוסתר לגמרי.
+ * null כשאין פרק כזה. פרק שכבר יש בו תפוח לא חוזר להסתתר.
+ */
+export function cloudedChapter(progress: Progress) {
+  const current = currentMission(progress)
+  if (!current) return null
+  const at = chapters.findLastIndex((c) => c.missions.some((m) => m === current || starsOf(progress, m) > 0))
+  return at + 1 < chapters.length ? at + 1 : null
+}
+
 /** שלב פתוח אם כבר עברו אותו או את המקום שלו, או אם הוא הבא בתור */
 export const isOpen = (progress: Progress, mission: Mission) =>
   isBehind(progress, mission) || currentMission(progress) === mission

@@ -1,0 +1,39 @@
+export type Way = 'forward' | 'back'
+
+/** סדר הכפתורים בסרגל התחתון, מימין לשמאל. עמודים שנפתחים מתוך אזור שייכים אליו */
+const AREAS = [['', 'story'], ['practice'], ['class'], ['me', 'admin', 'messages', 'account']]
+
+const parts = (hash: string) => hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+
+/**
+ * לאן מחליקים. קדימה המסך החדש נכנס משמאל, כמו שקוראים בעברית, ובחזרה מימין.
+ * בין כפתורי הסרגל מחליקים לצד שבו נמצא הכפתור. בתוך אזור, כניסה פנימה היא קדימה ויציאה החוצה היא חזרה.
+ * visited: האם הגיעו לכאן בכפתור ״אחורה״ של הטלפון.
+ */
+export function direction(from: string, to: string, visited: boolean): Way {
+  const [a, b] = [parts(from), parts(to)]
+  const area = (p: string[]) => AREAS.findIndex((names) => names.includes(p[0] ?? ''))
+  const [x, y] = [area(a), area(b)]
+  if (x >= 0 && y >= 0) {
+    const step = y - x || b.length - a.length
+    if (step !== 0) return step > 0 ? 'forward' : 'back'
+  }
+  return visited ? 'back' : 'forward'
+}
+
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+/** מזיז את המסך עצמו. left ולא transform, כי transform מזיז גם כפתורים שמקובעים לתחתית המסך */
+function move(from: string, to: string, easing: string) {
+  const main = document.querySelector('main')
+  if (!main?.animate) return Promise.resolve()
+  const at = (left: string) => ({ position: 'relative', left, opacity: calm.matches && left !== '0' ? 0 : 1 })
+  return main.animate([at(from), at(to)], { duration: 190, easing }).finished.then(
+    () => {},
+    () => {},
+  )
+}
+
+const far = () => (calm.matches ? 24 : 100)
+export const slideOut = (way: Way) => move('0', `${way === 'forward' ? far() : -far()}vw`, 'ease-in')
+export const slideIn = (way: Way) => move(`${way === 'forward' ? -far() : far()}vw`, '0', 'ease-out')

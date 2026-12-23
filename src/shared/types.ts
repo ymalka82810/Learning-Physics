@@ -17,6 +17,8 @@ export interface SubtopicProgress {
   hintedWins?: Partial<Record<Difficulty, number>>
   /** מה שנצבר בתרגול בלבד, לפי קושי, בחצאים: תשובה מלאה 2, אחרי רמז או טעות 1. חסר אצל מי שלא ענה מאז שהתרגול נספר לבד */
   practice?: Partial<Record<Difficulty, number>>
+  /** מה שנצבר בחזרה היומית, בחצאים. חסר אצל מי שעוד לא ענה בה נכון */
+  daily?: number
   /** רצף הניצחונות הנוכחי, והארוך ביותר עד היום */
   streak?: number
   bestStreak?: number
@@ -28,6 +30,21 @@ export interface SubtopicProgress {
   tries?: Record<string, number>
   /** מהגרסה הראשונה, כשהיה שלב אחד לתת נושא. לא נכתב יותר */
   stars?: number
+}
+
+export interface DailyQuestion {
+  subtopicId: string
+  templateId: string
+  seed: number
+}
+
+/** החזרה היומית האחרונה שהתחילו */
+export interface Daily {
+  /** היום שלה, למשל 2026-12-23 */
+  day: string
+  questions: DailyQuestion[]
+  /** התוצאות עד עכשיו, בחצאים: 2 נכון, 1 אחרי רמז או טעות, 0 לא נפתר */
+  results: number[]
 }
 
 export interface Profile {
@@ -42,6 +59,8 @@ export interface Profile {
   /** מתי ההודעות לכיתה נקראו לאחרונה. חסר אצל מי שעוד לא קיבל */
   newsSeen?: Time
   lastPractice: { subtopicId: string; difficulty: string } | null
+  /** חסר אצל מי שעוד לא עשה חזרה יומית */
+  daily?: Daily
   createdAt: Time
   lastActive: Time
 }
