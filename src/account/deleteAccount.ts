@@ -1,8 +1,8 @@
 import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup, type User } from 'firebase/auth'
-import { collection, deleteDoc, doc, getDocs, query, where, writeBatch, type DocumentReference } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocs, query, updateDoc, where, writeBatch, type DocumentReference } from 'firebase/firestore'
 import { deleteMyChat, deleteMyVotes } from '../chat/chat'
 import { db, LOCAL } from '../shared/firebase'
-import { deleteMyWork } from '../tasks/data'
+import { deleteMyWork, myExamIds } from '../tasks/data'
 import { deleteCard } from './classes'
 
 async function deleteAll(refs: DocumentReference[]) {
@@ -45,11 +45,16 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
       if ((e as { code?: string }).code !== 'permission-denied') throw e
     }
   }
-  for (const id of new Set([...classIds, ...chatClassIds])) {
+  const all = new Set([...classIds, ...chatClassIds])
+  const examIds = new Map<string, string[]>()
+  for (const id of all) {
     await deleteMyVotes(id, user.uid)
     await deleteMyChat(id, user.uid)
-    await deleteMyWork(id, user.uid)
+    examIds.set(id, await myExamIds(id))
   }
+  // תשובות למטלות ולמבחנים אפשר למחוק רק מחוץ לכיתה
+  if (classId) await updateDoc(doc(db, 'users', user.uid), { classId: null, joinCode: null })
+  for (const id of all) await deleteMyWork(id, user.uid, examIds.get(id)!)
   const answers = await getDocs(collection(db, 'users', user.uid, 'answers'))
   await deleteAll(answers.docs.map((a) => a.ref))
   const days = await getDocs(collection(db, 'users', user.uid, 'days'))

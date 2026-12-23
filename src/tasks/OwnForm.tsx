@@ -10,6 +10,7 @@ import { calculate, type Sum } from './calc'
 import { CalcField } from './CalcField'
 import { wrongAnswers, wrongProblem } from './choices'
 import { GRAVITY, lawOf, LAWS, quantityOf, solveLaw } from './laws'
+import { ImageField } from './ImageField'
 import type { OwnItem } from './tasks'
 
 const SOURCES: Option<string>[] = [
@@ -43,6 +44,8 @@ export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSa
   /** מה שהמורה כתב בעצמו. null כשהאתר ממלא */
   const [typed, setTyped] = useState<string[] | null>(initial && initial.by !== 'words' && initial.wrong ? initial.wrong.map(plain) : null)
   const [seed, setSeed] = useState(initial?.seed ?? newSeed)
+  const [image, setImage] = useState(initial?.image)
+  const [uploading, setUploading] = useState(false)
 
   const known = law ? law.quantities.filter((q) => q.sign !== find) : []
   const numbers = Object.fromEntries(known.map((q) => [q.sign, parseAnswer(values[q.sign] ?? '') ?? NaN]))
@@ -71,7 +74,7 @@ export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSa
   const problem = missing()
 
   function add() {
-    const base = { kind: 'own' as const, text: text.trim(), seed }
+    const base = { kind: 'own' as const, text: text.trim(), seed, ...(image && { image }) }
     const picked = american ? (parsed as number[]) : null
     if (source === 'words') onSave({ ...base, by: 'words', options: options.map((o) => o.trim()) })
     else if (law) onSave({ ...base, by: 'law', law: law.id, find: find!, values: numbers, wrong: picked })
@@ -86,6 +89,7 @@ export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSa
         השאלה במילים{source !== 'words' && ' (לא חובה)'}
         <textarea rows={3} maxLength={1000} value={text} placeholder="למשל: מכונית נסעה בקו ישר. באיזו מהירות היא נסעה?" onChange={(e) => setText(e.target.value)} />
       </label>
+      <ImageField image={image} onChange={setImage} onBusy={setUploading} />
       <Picker label="לפי מה האתר יחשב?" value={source} options={SOURCES} onChange={setSource} />
       {law && find && (
         <>
@@ -174,8 +178,8 @@ export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSa
       )}
       {problem && <p className="muted">{problem}</p>}
       <div className="actions">
-        <button type="button" className="button primary" disabled={problem !== null} onClick={add}>
-          {initial ? 'לשמור' : 'להוסיף למטלה'}
+        <button type="button" className="button primary" disabled={problem !== null || uploading} onClick={add}>
+          {initial ? 'לשמור' : 'להוסיף'}
         </button>
         <button type="button" className="button" onClick={onCancel}>
           ביטול

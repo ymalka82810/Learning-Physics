@@ -24,6 +24,12 @@ interface Written {
   text: string
   /** קובע את סדר התשובות באמריקאית */
   seed: number
+  /** מזהה של תמונה או שרטוט ב־taskImages */
+  image?: string
+  /** מתי המורה תיקן את השאלה אחרי שנשלחה, במילישניות */
+  fixed?: number
+  /** בשאלה עם תשובות במילים: התשובות לפני התיקון, כדי לדעת על מה לחץ מי שענה לפניו */
+  was?: string[]
 }
 /** המורה הקליד את הגדלים, והאתר מחשב לפי נוסחה */
 export interface LawItem extends Written {
@@ -92,8 +98,8 @@ export function questionOf(item: Item): Question | null {
     const wrong = wrongAnswers(question.answer, Object.values(question.numbers), item.seed, question.mistakes.map((m) => m.value))
     return { ...question, choices: numberChoices(question.answer, wrong, item.seed) }
   }
-  const { text, seed } = item
-  const base = { templateId: 'own', seed, difficulty: 'medium' as const, numbers: {}, hint: '', mistakes: [], otherG: [] }
+  const { text, seed, image } = item
+  const base = { templateId: 'own', seed, difficulty: 'medium' as const, numbers: {}, hint: '', mistakes: [], otherG: [], ...(image && { image }) }
   if (item.by === 'words')
     return {
       ...base,
@@ -163,7 +169,6 @@ export function helpOff({ noHints, noFormulas }: Pick<Task, 'noHints' | 'noFormu
 }
 
 export const isDone = (task: Task, work: Work | undefined) => (work?.results.length ?? 0) >= task.items.length
-export const rightCount = (work: Work | undefined) => work?.results.filter((r) => r > 0).length ?? 0
 
 /** 1 הופך ל״שאלה אחת״ */
 export const countQuestions = (n: number) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`)

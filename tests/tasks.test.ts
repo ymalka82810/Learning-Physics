@@ -8,7 +8,8 @@ import { calculate } from '../src/tasks/calc'
 import { wrongAnswers, wrongProblem } from '../src/tasks/choices'
 import { isClosed, reminderOf, timeLeft } from '../src/tasks/deadline'
 import { LAWS, lawOf, showGiven, solveLaw } from '../src/tasks/laws'
-import { drawItems, isDone, questionOf, rightCount, type Item, type Task, helpOff } from '../src/tasks/tasks'
+import { rightCount } from '../src/tasks/grade'
+import { drawItems, isDone, questionOf, type Item, type Task, helpOff } from '../src/tasks/tasks'
 
 const text = (parts: Part[]): string =>
   parts
@@ -163,7 +164,7 @@ describe('זמן', () => {
   it('מצב המטלה', () => {
     expect(isDone(task(null), undefined)).toBe(false)
     expect(isDone(task(null), { results: [2, 0], misses: [] })).toBe(true)
-    expect(rightCount({ results: [2, 1, 0], misses: [] })).toBe(2)
+    expect(rightCount({ items: [law, law, law] }, { results: [2, 1, 0], misses: [] })).toBe(2)
   })
   it('נסגרת בדיוק בזמן, ובלי זמן לא נסגרת', () => {
     expect(isClosed(task(at), at - 1)).toBe(false)

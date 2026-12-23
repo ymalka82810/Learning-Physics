@@ -9,6 +9,7 @@ import './admin.css'
 import { ClassSettings } from './ClassSettings'
 import { createClass, loadClasses, type ClassInfo } from './data'
 import { JoinRequests } from './JoinRequests'
+import { OverviewTab } from './OverviewTab'
 import { StudentPage } from './StudentPage'
 import { StudentsTab } from './StudentsTab'
 import { StudyPlanTab } from './StudyPlanTab'
@@ -52,6 +53,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
 
   const tabs = [
     ['students', count(info.id) > 0 ? `תלמידים (${count(info.id)})` : 'תלמידים'],
+    ['overview', 'תמונת מצב'],
     ['plan', 'ציר לימוד'],
     ...(head ? [['settings', 'הגדרות הכיתה']] : []),
   ] as [string, string][]
@@ -66,6 +68,8 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
       {/* key: מעבר בין כיתות מתחיל כל מסך מחדש, כדי שלא יישאר בו שום דבר מהכיתה הקודמת */}
       {tab === 'student' && item ? (
         <StudentPage key={item} info={info} uid={item} />
+      ) : tab === 'overview' ? (
+        <OverviewTab key={info.id} info={info} />
       ) : tab === 'plan' ? (
         <StudyPlanTab key={info.id} info={info} />
       ) : tab === 'settings' && head ? (

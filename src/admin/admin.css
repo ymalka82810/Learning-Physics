@@ -30,3 +30,9 @@
 .bars small { flex: none; width: 100%; height: 22px; display: flex; justify-content: center; border-top: 1px solid var(--line); font-size: 0.75rem; white-space: nowrap; }
 .bars figcaption { margin-top: 6px; font-size: 0.92rem; }
 h3:has(+ .bars) { margin: 0 0 8px; font-size: 1rem; }
+/* מה תלמיד ענה */
+.answer-details { padding: 0 16px 12px; }
+.answer-details p { margin-bottom: 10px; }
+.answer-details :is(span, small) { display: block; }
+.answer-details .was-right { color: var(--right); }
+.answer-details .was-wrong { color: var(--wrong); }

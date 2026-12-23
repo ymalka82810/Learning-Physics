@@ -11,6 +11,8 @@ import { Formula } from '../questions/Formula'
 import type { Question, Subtopic } from '../questions/types'
 import { Formulas } from './LessonPage'
 import { useInExercise } from '../study/activity'
+import { TaskImage } from '../tasks/TaskImage'
+import '../tasks/tasks.css'
 import './question.css'
 import { isHalf, NEW_ATTEMPT, TRIES, type Attempt } from './round'
 
@@ -120,6 +122,7 @@ export function QuestionCard(props: {
   return (
     <article className="question">
       <p className="ask">{question.text}</p>
+      {question.image && <TaskImage id={question.image} />}
       {question.math && (
         <p className="math given" dir="ltr">
           {question.math.map((math) => (

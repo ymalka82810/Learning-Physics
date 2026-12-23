@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteDoc, doc, FieldPath, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, FieldPath, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { loadClassStudents, type Student } from '../admin/data'
@@ -6,6 +6,8 @@ import { seenAt, useClassIds } from '../chat/unread'
 import { auth, db } from '../shared/firebase'
 import { countAnswer } from '../study/activity'
 import { isClosed } from './deadline'
+import { deleteMySheets, examsQuery, sheetRef, toExam, toSheet } from './examData'
+import { examState, type Exam, type Sheet } from './exams'
 import { isDone, type Item, type Task, type Work } from './tasks'
 
 /*
@@ -18,9 +20,24 @@ const resultsOf = (classId: string) => collection(db, 'classes', classId, 'taskR
 const toTasks = (docs: { id: string; data: (options: { serverTimestamps: 'estimate' }) => unknown }[]): Task[] =>
   docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Omit<Task, 'id'>) }))
 
-export async function giveTask(classId: string, task: { title: string; items: Item[]; due: Date | null; noHints?: true; noFormulas?: true }) {
-  await addDoc(collection(db, 'classes', classId, 'tasks'), { ...task, createdAt: serverTimestamp() })
+export interface NewTaskData {
+  title: string
+  items: Item[]
+  due: Date | null
+  noHints?: true
+  noFormulas?: true
 }
+
+/** אותה מטלה לכל אחת מהכיתות, בפעולה אחת */
+export async function giveTask(classIds: string[], task: NewTaskData) {
+  const batch = writeBatch(db)
+  for (const classId of classIds) batch.set(doc(collection(db, 'classes', classId, 'tasks')), { ...task, createdAt: serverTimestamp() })
+  await batch.commit()
+}
+
+/** תיקון או הארכה אחרי השליחה. מספר השאלות לא משתנה, כדי שהתשובות יישארו מול אותן שאלות */
+export const updateTask = (classId: string, taskId: string, change: { title?: string; items?: Item[]; due?: Date | null }) =>
+  updateDoc(doc(db, 'classes', classId, 'tasks', taskId), change)
 
 export const deleteTask = (classId: string, taskId: string) => deleteDoc(doc(db, 'classes', classId, 'tasks', taskId))
 
@@ -38,11 +55,23 @@ export async function saveWork(classId: string, uid: string, taskId: string, wor
   if (answered) countAnswer(uid, work.results.at(-1)! > 0)
 }
 
-export async function deleteMyWork(classId: string, uid: string) {
+/** המבחנים של כיתה. נקרא לפני היציאה ממנה, כי אחריה אין הרשאה לראות אותם */
+export async function myExamIds(classId: string) {
+  try {
+    return (await getDocs(examsQuery(classId))).docs.map((d) => d.id)
+  } catch (e) {
+    if ((e as { code?: string }).code !== 'permission-denied') throw e
+    return []
+  }
+}
+
+/** מוחק את התשובות שלי במטלות ובמבחנים. אפשר רק אחרי שיצאו מהכיתה, כדי שאי אפשר יהיה למחוק ציון ולענות שוב */
+export async function deleteMyWork(classId: string, uid: string, examIds: string[]) {
   try {
     await deleteDoc(doc(resultsOf(classId), uid))
+    await deleteMySheets(classId, uid, examIds)
   } catch (e) {
-    // אין הרשאה רק כשכללי האבטחה עם המטלות עוד לא פורסמו, ואז גם אין תשובות
+    // אין הרשאה כשכללי האבטחה החדשים עוד לא פורסמו, או בכיתה שעוד לא יצאו ממנה
     if ((e as { code?: string }).code !== 'permission-denied') throw e
   }
 }
@@ -51,6 +80,9 @@ export interface MyTasks {
   classId: string
   tasks: Task[]
   work: Record<string, Work>
+  exams: Exam[]
+  /** דף התשובות שלי בכל מבחן שהתחלתי */
+  sheets: Record<string, Sheet>
 }
 
 /** מי שמנהל את הכיתה נותן בה מטלות, ולא מקבל אותן */
@@ -80,14 +112,46 @@ export function useMyTasks(session: Session): MyTasks | null | undefined {
     ]
     return () => stops.forEach((stop) => stop())
   }, [wanted, uid])
+  const [exams, setExams] = useState<{ classId: string; list: Exam[] }>()
+  const [sheets, setSheets] = useState<Record<string, Sheet>>({})
+  useEffect(() => {
+    if (!wanted) return
+    return onSnapshot(
+      examsQuery(wanted),
+      (s) => setExams({ classId: wanted, list: s.docs.map(toExam) }),
+      (e) => {
+        console.warn('exams', e)
+        setExams({ classId: wanted, list: [] })
+      },
+    )
+  }, [wanted])
+  const examIds = exams?.classId === wanted ? exams.list.map((e) => e.id) : []
+  useEffect(() => {
+    if (!wanted) return
+    const stops = examIds.map((id) =>
+      onSnapshot(
+        sheetRef(wanted, id, uid),
+        (s) => setSheets((old) => {
+          const { [id]: _, ...rest } = old
+          const sheet = toSheet(s.data({ serverTimestamps: 'estimate' }))
+          return sheet ? { ...rest, [id]: sheet } : rest
+        }),
+        (e) => console.warn('sheet', e),
+      ),
+    )
+    return () => stops.forEach((stop) => stop())
+  }, [wanted, uid, examIds.join()])
   if (!wanted) return null
-  if (tasks?.classId !== wanted || work?.classId !== wanted) return undefined
-  return { classId: wanted, tasks: tasks.list, work: work.map }
+  if (tasks?.classId !== wanted || work?.classId !== wanted || exams?.classId !== wanted) return undefined
+  return { classId: wanted, tasks: tasks.list, work: work.map, exams: exams.list, sheets }
 }
 
 /** מטלות שאפשר עוד להגיש */
 export const waitingTasks = (mine: MyTasks | null | undefined, now = Date.now()) =>
-  mine?.tasks.filter((t) => !isDone(t, mine.work[t.id]) && !isClosed(t, now)).length ?? 0
+  mine
+    ? mine.tasks.filter((t) => !isDone(t, mine.work[t.id]) && !isClosed(t, now)).length +
+      mine.exams.filter((e) => ['open', 'running'].includes(examState(e, mine.sheets[e.id], now))).length
+    : 0
 
 export const TasksContext = createContext<MyTasks | null | undefined>(null)
 export const useTasks = () => useContext(TasksContext)

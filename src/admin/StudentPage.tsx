@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { formatPoints, gameState } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
@@ -7,7 +8,8 @@ import { lastDays, minutesByHour, showMinutes, totals } from '../study/activity'
 import { dayOf, showDay } from '../study/plan'
 import { lastSeen, MEASURED_FROM, percent } from './activityText'
 import { Bars } from './Bars'
-import { loadAnswers, loadClassStudents, loadDays, type ClassInfo } from './data'
+import { answerDetails } from './answerText'
+import { loadAnswers, loadClassStudents, loadDays, type ClassInfo, type SavedAnswer } from './data'
 import { Tiles } from './Tiles'
 import { useLoaded } from './useLoaded'
 import { PageHead } from '../shared/PageHead'
@@ -102,22 +104,54 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
       </ul>
 
       {answers.length > 0 && <h2>התשובות האחרונות</h2>}
-      <ul className="list">
+      {answers.length > 0 && <p className="muted">לחיצה על תשובה מראה את השאלה ומה נענה.</p>}
+      <div className="list">
         {answers.map((a) => (
-          <li key={a.id} className="row">
-            <span>
-              {findSubtopic(a.subtopicId)?.subtopic.title ?? a.subtopicId}
-              <small>
-                {DIFFICULTY_NAMES[a.difficulty]}, {lastSeen(a.at)}
-              </small>
-            </span>
-            <small>
-              {a.correct ? '✓ הצלחה' : '✗ ללא הצלחה'}
-              {a.hintUsed && ', עם רמז'}
-            </small>
-          </li>
+          <Answer key={a.id} answer={a} />
         ))}
-      </ul>
+      </div>
     </>
+  )
+}
+
+function Answer({ answer: a }: { answer: SavedAnswer }) {
+  const [open, setOpen] = useState(false)
+  // השאלה נבנית רק כשפותחים
+  const details = open ? answerDetails(a) : null
+  return (
+    <details className="chapter-fold" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="row">
+        <span>
+          {findSubtopic(a.subtopicId)?.subtopic.title ?? a.subtopicId}
+          <small>
+            {DIFFICULTY_NAMES[a.difficulty]}, {lastSeen(a.at)}
+          </small>
+        </span>
+        <small>
+          {a.correct ? '✓ הצלחה' : '✗ ללא הצלחה'}
+          {a.hintUsed && ', עם רמז'}
+        </small>
+      </summary>
+      {details && (
+        <div className="answer-details">
+          {details.intro && <p>{details.intro}</p>}
+          {details.lines.map((line, i) => (
+            <p key={i}>
+              {line.ask && <span>{line.ask}</span>}
+              <small className={line.correct ? 'was-right' : 'was-wrong'}>
+                נענה: <bdi>{line.given}</bdi>
+                {line.correct ? ' ✓' : ' ✗'}
+                {line.hint && ', עם רמז'}
+              </small>
+              {!line.correct && (
+                <small>
+                  הנכון: <bdi>{line.expected}</bdi>
+                </small>
+              )}
+            </p>
+          ))}
+        </div>
+      )}
+    </details>
   )
 }
