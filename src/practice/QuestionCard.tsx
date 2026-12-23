@@ -16,6 +16,8 @@ export interface Finish {
   value: number | null
   correct: boolean
   half: boolean
+  /** פתחו את הפתרון במקום לענות */
+  shown?: boolean
 }
 
 /** שאלה אחת, מההצגה ועד הפתרון. לא שומרת כלום בעצמה, ולכן מתאימה גם למי שעוד לא נכנס. */
@@ -27,6 +29,10 @@ export function QuestionCard(props: {
   onAttempt: (attempt: Attempt) => void
   /** נקרא פעם אחת, כשהשאלה הוכרעה: ניצחון, שתי טעויות או פתיחת הפתרון */
   onFinish: (finish: Finish) => void
+  /** פתחו את הפתרון אחרי ששאלה כבר נגמרה בשתי טעויות */
+  onReveal?: () => void
+  /** מה עולה לפתוח את הפתרון. מוצג לפני שפותחים */
+  solutionNote?: string | null
   /** מוצג מיד אחרי התוצאה: הנקודות והכפתור הבא */
   after: ReactNode
   /** בסיפור: אחרי הטעות השנייה השאלה נגמרת, והפתרון מוצג */
@@ -42,7 +48,7 @@ export function QuestionCard(props: {
   /** בלי נקודות ובלי דיווח, כשאין חשבון */
   guest?: boolean
 }) {
-  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen } = props
+  const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen, onReveal, solutionNote } = props
   const session = useSessionState()
   // מנהלים לא שולחים פניות למנהלים
   const canReport = !guest && !(session.status === 'in' && session.role)
@@ -80,7 +86,8 @@ export function QuestionCard(props: {
   }
 
   function show() {
-    if (!lost) onFinish({ value: null, correct: false, half: false })
+    if (lost) onReveal?.()
+    else onFinish({ value: null, correct: false, half: false, shown: true })
     setFeedback(null)
     setPhase('shown')
   }
@@ -119,6 +126,7 @@ export function QuestionCard(props: {
         {attempt.hint && !done && <p className="feedback hint">רמז: {question.hint}</p>}
         {!done && worth && <p className="muted">{worthText(worth, attempt)}</p>}
         {!done && note && <p className="muted">{note}</p>}
+        {!done && isHalf(attempt) && solutionNote && <p className="muted">{solutionNote}</p>}
       </div>
 
       {done ? (

@@ -1,7 +1,11 @@
-import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { collection, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import type { Question } from '../questions/types'
 import { db } from '../shared/firebase'
 import type { SubtopicProgress } from '../shared/types'
+
+/** שומר רק את ההתקדמות, כשפתרון נראה בלי שהייתה תשובה חדשה */
+export const saveProgress = (uid: string, subtopicId: string, progress: SubtopicProgress) =>
+  updateDoc(doc(db, 'users', uid), { [`progress.${subtopicId}`]: progress, lastActive: serverTimestamp() })
 
 /** שומר את התשובה שהכריעה את השאלה ומעדכן את השליטה. value הוא null כשהתלמיד פתח את הפתרון בלי לענות. */
 export async function saveAnswer(input: {

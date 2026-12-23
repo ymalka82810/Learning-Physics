@@ -40,6 +40,9 @@ export const stagePoints = (difficulty: Difficulty, stars: number) => Math.round
 export const practicePoints = (difficulty: Difficulty, halves: number) =>
   Math.round((WIN_POINTS[difficulty] * PRACTICE_FACTOR * Math.min(halves, PAID_PRACTICE * 2)) / 2)
 
+/** כמה חצאים נשארים בתרגול אחרי פתיחת פתרון: יורד חצי תשובה, ולא מתחת לאפס. מי שעבר את התקרה יורד ממנה */
+export const halvesAfterSolution = (halves: number) => Math.max(0, Math.min(halves, PAID_PRACTICE * 2) - 1)
+
 /** הנקודות על שלב עם סעיפים: החלק שהושג מהשלב, לפי משקלי הסעיפים */
 export const sectionPoints = (difficulty: Difficulty, share: number) => Math.round(WIN_POINTS[difficulty] * Math.min(share, 1))
 

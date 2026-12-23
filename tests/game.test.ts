@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { items } from '../content/items'
 import { findSubtopic } from '../content/topics'
 import { activeSkins, gameState, levelOf, levelStart, rewardBetween, WIN_POINTS } from '../src/game/rules'
-import { addResult, type Result } from '../src/practice/mastery'
+import { addResult, afterSolution, markSeen, type Result } from '../src/practice/mastery'
 import type { SubtopicProgress } from '../src/shared/types'
 import { missions, missionTemplate } from '../src/story/story'
 
@@ -22,6 +22,14 @@ describe('נקודות על תרגול', () => {
     expect(gameState({ a: play(...Array(50).fill(win('hard'))) }).points).toBe(5000)
     expect(gameState({ a: play(...Array(50).fill(win('hard')), win('easy')) }).points).toBe(5200)
     expect(gameState({ a: play(...Array(50).fill(win('hard', true))) }).points).toBe(5000)
+  })
+  it('פתיחת פתרון מורידה חצי תשובה, גם מעבר לתקרה, ולא מתחת לאפס', () => {
+    const points = (p: SubtopicProgress) => gameState({ a: p }).points
+    expect(points(afterSolution(play(win('medium')), 'medium'))).toBe(250)
+    expect(points(afterSolution(play(...Array(50).fill(win('hard'))), 'hard'))).toBe(4500)
+    expect(points(afterSolution(undefined, 'easy'))).toBe(0)
+    expect(points(addResult(afterSolution(play(win('medium')), 'medium'), win('medium')))).toBe(750)
+    expect(afterSolution(play(win('medium')), 'medium').correct).toBe(1)
   })
   it('הפסד לא מוריד נקודות', () => {
     expect(gameState({ a: play(win('medium'), loss, loss) }).points).toBe(500)
@@ -82,6 +90,11 @@ describe('נקודות על שלב עם סעיפים', () => {
   it('מי שכבר היו לו 3 תפוחים בשלב לא מפסיד, ולא מקבל פעמיים', () => {
     expect(game({ stages: { [stage.templateId]: 3 } })).toBe(5000)
     expect(game({ stages: { [stage.templateId]: 3 }, sections: { [stage.templateId]: 1 } })).toBe(5000)
+  })
+  it('סעיף שהפתרון שלו נראה נשמר פעם אחת, גם אחרי תשובות נוספות', () => {
+    const once = markSeen(undefined, 'x', 2)
+    expect(markSeen(once, 'x', 2)).toBe(once)
+    expect(addResult(markSeen(once, 'x', 0), win('easy')).seen).toEqual({ x: [2, 0] })
   })
   it('תפוחים שהושגו בסעיפים לא מוסיפים נקודות מעבר לחלק שהושג', () => {
     expect(game({ stages: { [stage.templateId]: 2 }, sections: { [stage.templateId]: 0.6 } })).toBe(3000)
