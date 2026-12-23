@@ -2,7 +2,7 @@ import { G } from '../physics/dynamics'
 import { formatNumber as f } from '../questions/engine'
 import { written } from '../shared/notation'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene, type Tried } from './scene'
-import { CAR_LENGTH, drawCar, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH } from './vehicles'
+import { CAR_LENGTH, drawCar, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH, type Skins } from './vehicles'
 
 const verdict = (short: boolean) => (short ? 'שלכם: קצר מדי' : 'שלכם: רחוק מדי')
 
@@ -35,8 +35,10 @@ export function moveScene(input: {
   reveal?: number
   /** היחידות בסרגל, בתווית המהירות ובשעון, כשאינן מטרים ושניות */
   units?: { distance: string; speed: string; time: string }
+  /** רכב שני מאותו סוג, שיוצא מאותה נקודה ונוסע בנתיב שמאחור. המהירות שלו לא כתובה, כי היא בדרך כלל התשובה */
+  other?: { position: (t: number) => number; names: [mine: string, theirs: string] }
 }): Scene {
-  const { who, duration, meters, position, speed, units, reveal = 0.4 } = input
+  const { who, duration, meters, position, speed, units, reveal = 0.4, other } = input
   const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, person: 16, sled: 34, train: TRAIN_LENGTH }[who]
   const fastest = speed ? Math.max(speed(0), speed(duration / 2), speed(duration)) : 0
   const start = position(0)
@@ -117,6 +119,21 @@ export function moveScene(input: {
       const scale = (w - margin - 40) / meters
       const x = margin + position(t) * scale
       drawLandscape(c, w, h, ground)
+      if (other) {
+        const lane = ground - 106
+        const theirs = margin + other.position(t) * scale
+        c.fillStyle = '#8b8f96'
+        c.fillRect(0, lane, w, 8)
+        if (who === 'car') drawCar(c, { x: theirs, ground: lane, skins })
+        if (who === 'truck') drawTruck(c, { x: theirs, ground: lane, skins })
+        // כל שם כתוב ליד הרכב שלו: מעל או מתחת אין מקום
+        const beside = (name: string, at: number, road: number) => {
+          const ahead = at < w - 140
+          label(c, name, ahead ? at + 8 : at - length - 8, road - 10, INK, ahead ? 'left' : 'right')
+        }
+        beside(other.names[1], theirs, lane)
+        beside(other.names[0], x, ground)
+      }
       if (who === 'car') drawCar(c, { x, ground, skins })
       if (who === 'truck') drawTruck(c, { x, ground, skins })
       if (who === 'sled') drawSled(c, { x, ground, skins })
@@ -625,6 +642,43 @@ function measure(c: CanvasRenderingContext2D, x1: number, y1: number, x2: number
   arrow(c, mx, my, x2, y2, INK)
 }
 
+/** הגוף שמופל: נופל ישר לאורך המצוק, עם קו מקווקו אל הגוף שנזרק שמראה את הגבהים של שניהם */
+function drawDropped(c: CanvasRenderingContext2D, skins: Skins, at: {
+  edge: number
+  y: number
+  t: number
+  duration: number
+  thrown: readonly [number, number]
+  py: (time: number) => number
+}) {
+  const { edge, y, t, duration, thrown, py } = at
+  const x = edge + 10
+  c.fillStyle = '#7a3fb0'
+  for (let time = 0; time <= t; time += duration / 8) {
+    c.beginPath()
+    c.arc(x, py(time), 3, 0, Math.PI * 2)
+    c.fill()
+  }
+  c.strokeStyle = INK
+  c.lineWidth = 1.5
+  c.setLineDash([3, 4])
+  c.beginPath()
+  c.moveTo(x, y - 7)
+  c.lineTo(thrown[0], thrown[1] - 7)
+  c.stroke()
+  c.setLineDash([])
+  if (!drawSkin(c, skins, 'ball', { x, bottom: y, width: 18 })) {
+    c.fillStyle = '#9b5fd0'
+    c.strokeStyle = '#3f1d5e'
+    c.lineWidth = 2
+    c.fillRect(x - 8, y - 14, 16, 14)
+    c.strokeRect(x - 8, y - 14, 16, 14)
+  }
+  // אותו אורך כמו החץ האנכי של הגוף שנזרק: אותה מהירות כלפי מטה
+  arrow(c, x, y, x, y + (t / duration) * 38, BLUE)
+  if (t > 0.4) label(c, 'הופל', x + 14, y - 1, INK, 'left')
+}
+
 /** גוף באוויר: נפילה, זריקה ישר למעלה או זריקה אופקית. הסימנים מאחוריו מצוירים כל פרק זמן שווה. */
 export function flightScene(input: {
   label: string
@@ -641,8 +695,10 @@ export function flightScene(input: {
   reveal?: number
   /** כמה מטרים אופקית נכנסים בציור, עם סרגל. בלעדיו הנחיתה תמיד בקצה, ואי אפשר לנחש לפיה */
   span?: number
+  /** גוף שני שמופל מאותה נקודה ובאותו רגע, בלי מהירות התחלתית */
+  dropped?: boolean
 }): Scene {
-  const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4, span } = input
+  const { duration, from = 0, up = 0, across = 0, height, range, reveal = 0.4, span, dropped } = input
   /** כמה מהרוחב תופסת התנועה עד הנחיתה */
   const reach = span ? (across * duration) / span : 1
   const highest = from + (up * up) / (2 * G)
@@ -782,6 +838,7 @@ export function flightScene(input: {
         c.arc(px((i * duration) / 8), py((i * duration) / 8), 3, 0, Math.PI * 2)
         c.fill()
       }
+      if (dropped) drawDropped(c, skins, { edge, y: py(t), t, duration, thrown: [px(t), py(t)], py })
       const [x, y] = [px(t), py(t)]
       c.fillStyle = '#e2452b'
       c.strokeStyle = '#6e1f12'
@@ -796,6 +853,7 @@ export function flightScene(input: {
       const size = (Math.abs(speed) / fastest) * 38
       if (speed > 0) arrow(c, x, y - 16, x, y - 16 - size, BLUE)
       else arrow(c, x, y, x, y + size, BLUE)
+      if (dropped) label(c, 'נזרק', x, y - 20, INK)
     },
   }
 }

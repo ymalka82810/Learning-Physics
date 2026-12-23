@@ -1,5 +1,7 @@
 import { toMetersPerSecond, brakingDistance } from '../src/physics/kinematics'
 import { G } from '../src/physics/dynamics'
+import type { Scene } from '../src/engine/scene'
+import { withSecond } from './units/1-units'
 import { formatNumber as f, seconds } from '../src/questions/engine'
 import { regroup, type Group, type Level } from '../src/story/levels'
 import type { Mission, Part } from '../src/story/mission'
@@ -30,6 +32,7 @@ function extra<N>(o: {
   how: string
   math: (n: N) => string
   got: string
+  scene?: (n: N) => Scene
 }): Part {
   return part({ ...o, weight: 4, sym: o.id } as never) as unknown as Part
 }
@@ -68,6 +71,7 @@ export const stageLevels: Record<string, Split> = {
       answer: (n) => ((ms(n) + 5) * n.minutes * 60) / 1000,
       hint: 'מצאו את המהירות שלה במטר לשנייה ואת הזמן בשניות, ובסוף עברו לקילומטרים.',
       how: 'מהירות כפול זמן, וחלקי 1000.', math: (n) => `d = ${ms(n) + 5} · ${n.minutes * 60} / 1000`,
+      scene: (n) => withSecond('truck', n.v, n.minutes, ['המשאית הראשונה', 'המשאית השנייה']),
     }),
     g(3, 'v t Δx km', 'כמה קילומטרים עברתם מתחילת הנסיעה?'), g(4, 'other'),
   ),

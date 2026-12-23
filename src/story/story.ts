@@ -172,8 +172,8 @@ export const sectionsIntro = (mission: Mission, seed = MAP_SEED) =>
 export function sectionQuestion(mission: Mission, index: number, seed = MAP_SEED): Question {
   const source = missionTemplate(mission, seed)
   const { parts } = mission.sections!
-  const { ask, weight: _, found: __, id: ___, uses: ____, ...part } = parts[index]!
-  return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene: source.scene }, seed)
+  const { ask, scene = source.scene, weight: _, found: __, id: ___, uses: ____, ...part } = parts[index]!
+  return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene }, seed)
 }
 
 /** איזה חלק מהשאלה הוא הסעיף, לפי המשקלים */

@@ -81,7 +81,7 @@ export const skills: Skill[] = [
         ],
         why: 'שני הכדורים מתחילים בלי מהירות כלפי מטה ומאיצים ב־g. התנועה הצידה לא משפיעה על הנפילה.',
         math: 'h = (g · t²) / 2',
-        scene: () => flightScene({ label: 'כדור שנזרק אופקית מצוק', duration: 3, from: 45, across: 10, reveal: 1 }),
+        scene: () => flightScene({ label: 'שני כדורים מאותו מצוק: אחד מופל ואחד נזרק אופקית', duration: 3, from: 45, across: 10, reveal: 1, dropped: true }),
       },
       {
         kind: 'choice',

@@ -1,5 +1,6 @@
 import { formatNumber as f } from '../../src/questions/engine'
 import { toMetersPerSecond } from '../../src/physics/kinematics'
+import { withSecond } from './1-units'
 import type { mission } from '../../src/story/mission'
 import { part } from '../section'
 
@@ -76,6 +77,7 @@ export const speedSections: NonNullable<Parameters<typeof mission<Speed>>[0]['se
       hint: 'מצאו קודם את המהירות שלה במטר לשנייה, ואז חזרו לקמ״ש.',
       how: 'כופלים ב־3.6.', math: (n) => `v₂ = (${ms(n)} + 5) · 3.6`,
       mistakes: (n) => [{ value: n.v + 5, explain: 'הוספת 5 מטר לשנייה לקמ״ש. היחידות חייבות להיות זהות.' }],
+      scene: (n) => withSecond('car', n.v, 6, ['אתם', 'המכונית העוקפת']),
     }),
   ],
 }
