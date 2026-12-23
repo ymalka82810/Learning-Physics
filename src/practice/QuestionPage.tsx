@@ -16,7 +16,7 @@ import { RewardNote } from './RewardNote'
 import { saveAnswer, saveProgress } from './save'
 import { SectionedQuestion, type Place, type SectionsResult } from './SectionedQuestion'
 import { BackToStory } from '../story/BackToStory'
-import { canPractice, dayOf } from '../study/plan'
+import { canPractice, dayOf, isStudied, storyShown } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { Loading } from '../nerdy/Loading'
 import { currentMission, practiceMission, sectionPart } from '../story/story'
@@ -68,8 +68,8 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   if (!canPractice(plan, subtopicId, dayOf(), profile.progress))
     return (
       <>
-        <h1>{found.subtopic.title}</h1>
-        <p>הכיתה עוד לא הגיעה לנושא הזה. הוא ייפתח לפי ציר הלימוד שלה.</p>
+        <h1>תרגול</h1>
+        <p>הנושא הזה לא פתוח כרגע.</p>
         <a className="button" href="#/practice">
           לכל הנושאים
         </a>
@@ -368,9 +368,9 @@ function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: 
   const levels = openLevels(levelsOf(subtopic), profile.progress[subtopic.id])
   const after = afterRound(subtopic.id, difficulty, wins, levels)
   // לא שולחים לנושא שעוד סגור בציר הלימוד של הכיתה
-  const next = after && canPractice(plan, after.path.split('/')[1]!, dayOf(), profile.progress) ? after : null
+  const next = after && (after.path.split('/')[1] === subtopic.id || isStudied(plan, after.path.split('/')[1]!, dayOf())) ? after : null
   // מי שבא להתחזק והצליח ברוב השאלות, מוכן לחזור לסיפור
-  const ready = wins > ROUND_LENGTH / 2 && currentMission(profile.progress)?.subtopicId === subtopic.id
+  const ready = storyShown(plan) && wins > ROUND_LENGTH / 2 && currentMission(profile.progress)?.subtopicId === subtopic.id
   return (
     <section>
       <h2>סיימתם סבב!</h2>

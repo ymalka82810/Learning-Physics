@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { findSubtopic, topics } from '../content/topics'
 import { DAILY_POINTS, gameState } from '../src/game/rules'
-import { DAILY_LENGTH, drawDaily } from '../src/practice/daily'
+import { DAILY_LENGTH, dailyState, drawDaily } from '../src/practice/daily'
 import { addResult } from '../src/practice/mastery'
-import { addDays, canPractice, dayOf, firstPlan, isStudied, playable, showDay, type StudyPlan } from '../src/study/plan'
+import { addDays, canPractice, dayOf, firstOpens, isStudied, playable, showDay, type StudyPlan } from '../src/study/plan'
 
 const DAY = '2026-12-23'
 const plan = (opens: Record<string, string>): StudyPlan => ({ on: true, opens })
@@ -28,11 +28,15 @@ describe('ציר לימוד', () => {
     expect(isStudied(p, 'velocity-3', '2030-01-01')).toBe(false)
   })
   it('ההפעלה הראשונה לא סוגרת כלום', () => {
-    expect(playable.every((s) => isStudied(firstPlan(DAY), s.id, DAY))).toBe(true)
+    expect(playable.every((s) => isStudied(plan(firstOpens(DAY)), s.id, DAY))).toBe(true)
   })
   it('מה שהגיעו אליו בסיפור פתוח לתרגול גם כשהכיתה עוד לא למדה', () => {
     expect(canPractice(plan({}), 'units-1', DAY, {})).toBe(true)
     expect(canPractice(plan({}), 'newton-1', DAY, {})).toBe(false)
+    expect(canPractice({ ...plan({}), story: false }, 'units-1', DAY, {})).toBe(false)
+  })
+  it('הסתרת הסיפור או החזרה לא סוגרת נושאים', () => {
+    expect(isStudied({ story: false, daily: false }, 'newton-1', DAY)).toBe(true)
   })
 })
 
@@ -64,6 +68,11 @@ describe('חזרה יומית', () => {
   })
   it('כשלא נלמד כלום אין שאלות', () => {
     expect(drawDaily('dana', DAY, plan({}))).toEqual([])
+  })
+  it('כשהמורה מכבה אותה היא לא מוצגת, גם באמצע', () => {
+    expect(dailyState(undefined, null, DAY)).not.toBeNull()
+    expect(dailyState(undefined, { daily: false }, DAY)).toBeNull()
+    expect(dailyState({ day: DAY, questions: [], results: [] }, { daily: false }, DAY)).toBeNull()
   })
   it('כל תת נושא מוגרל מתישהו', () => {
     const seen = new Set(days.flatMap((day) => ['a', 'b', 'c'].flatMap((uid) => drawDaily(uid, day, null).map((q) => q.subtopicId))))

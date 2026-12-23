@@ -61,7 +61,7 @@ function Managers({ info }: { info: ClassInfo }) {
       {!data && !error && <Loading />}
       {data && (
         <>
-          <p className="muted">מנהל רואה את התלמידים של הכיתה, קובע את ציר הלימוד ועונה להודעות. אפשר למנות אותו מורה לכמה כיתות.</p>
+          <p className="muted">מנהל רואה את התלמידים של הכיתה, קובע מה פתוח להם ועונה להודעות. אפשר למנות אותו מורה לכמה כיתות.</p>
           <ul className="list">
             {data.managers.map((p) => (
               <li key={p.uid} className="row">

@@ -2,7 +2,7 @@ import { topics } from '../../content/topics'
 import { useSession } from '../account/session'
 import { DAILY_POINTS, dailyPoints, formatPoints } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
-import { canPractice, dayOf, showDay, type StudyPlan } from '../study/plan'
+import { dayOf, isStudied, storyShown, type StudyPlan } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import type { Subtopic } from '../questions/types'
 import { currentMission, missions } from '../story/story'
@@ -21,11 +21,11 @@ export function PracticePage() {
   if (plan === undefined) return <Loading />
   const day = dayOf()
   const { progress } = profile
-  const open = (s: Subtopic) => s.templates.length > 0 && canPractice(plan, s.id, day, progress)
+  const open = (s: Subtopic) => s.templates.length > 0 && isStudied(plan, s.id, day)
   const all = topics.flatMap((t) => t.subtopics)
   const mission = currentMission(progress)
-  const here = all.find((s) => s.id === mission?.subtopicId && open(s))
-  const weak = weakSubtopics(progress, (id) => canPractice(plan, id, dayOf(), progress)).length
+  const here = storyShown(plan) && all.find((s) => s.id === mission?.subtopicId && open(s))
+  const weak = weakSubtopics(progress, (id) => isStudied(plan, id, day)).length
   const suggested = here ? [{ subtopic: here, why: `כאן אתם בסיפור, שלב ${missions.indexOf(mission!) + 1}` }] : []
   return (
     <>
@@ -85,10 +85,13 @@ export function PracticePage() {
         </>
       )}
       <h2>כל הנושאים</h2>
+      {!all.some(open) && <p>עוד לא נפתחו נושאים בכיתה.</p>}
       <div className="list">
         {topics.map((topic) => {
-          const ready = topic.subtopics.filter((s) => s.templates.length > 0)
-          const soon = topic.subtopics.filter((s) => s.templates.length === 0)
+          // מה שהמורה לא פתח לא מוזכר בכלל, וגם לא מה שהאתר עוד מכין
+          const ready = topic.subtopics.filter(open)
+          if (ready.length === 0) return null
+          const soon = plan?.on ? [] : topic.subtopics.filter((s) => s.templates.length === 0)
           return (
             <details
               key={topic.id}
@@ -102,13 +105,6 @@ export function PracticePage() {
               </summary>
               <ul>
                 {ready.map((s) => {
-                  if (!canPractice(plan, s.id, day, progress))
-                    return (
-                      <li key={s.id} className="row">
-                        <span className="muted">{s.title}</span>
-                        <small>{plan?.opens[s.id] ? `ייפתח ב־${showDay(plan.opens[s.id]!)}` : 'עוד לא נלמד'}</small>
-                      </li>
-                    )
                   const m = mastery(progress[s.id])
                   return (
                     <li key={s.id}>

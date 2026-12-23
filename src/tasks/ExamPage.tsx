@@ -32,7 +32,7 @@ export function ClassExamPage({ examId }: { examId: string }) {
   const sheet = mine?.sheets[examId]
   return (
     <>
-      <PageHead to="tasks" place="מטלות ומבחנים" title={exam?.title ?? 'המבחן לא נמצא'} />
+      <PageHead to="tasks/exams" place="מבחנים" title={exam?.title ?? 'המבחן לא נמצא'} />
       {!exam ? (
         <p>ייתכן שהמורה מחק אותו.</p>
       ) : (
@@ -272,8 +272,8 @@ function Done({ exam, sheet, items, now }: { exam: Exam; sheet: Sheet; items: It
         })}
       </ol>
       <div className="actions">
-        <a className="button primary" href="#/tasks">
-          לכל המטלות והמבחנים
+        <a className="button primary" href="#/tasks/exams">
+          לכל המבחנים
         </a>
       </div>
     </section>

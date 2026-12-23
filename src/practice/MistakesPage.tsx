@@ -10,8 +10,9 @@ import { checkAnswer } from '../questions/engine'
 import { Formula } from '../questions/Formula'
 import { newSeed } from '../questions/random'
 import type { Question } from '../questions/types'
+import { dayOf, isStudied, showDay } from '../study/plan'
+import { useStudyPlan } from '../study/useStudyPlan'
 import { PageHead } from '../shared/PageHead'
-import { showDay, dayOf } from '../study/plan'
 import { labelOf } from '../tasks/tasks'
 import { useTasks } from '../tasks/data'
 import { loadMyAnswers } from './history'
@@ -103,6 +104,7 @@ function why(question: Question, given: number | null) {
 function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
   const { question, given, subtopicId, part } = mistake
   const [again, setAgain] = useState<number | null>(null)
+  const plan = useStudyPlan()
   const context = useMemo(() => (part === undefined ? null : sectionContext(question.templateId, question.seed, part)), [question, part])
   return (
     <div className="mistake">
@@ -130,7 +132,7 @@ function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
         </button>
       )}
       {subtopicId && again !== null && <Again key={again} mistake={mistake} seed={again} skins={skins} onNext={() => setAgain(newSeed())} />}
-      {subtopicId && (
+      {subtopicId && plan !== undefined && isStudied(plan, subtopicId, dayOf()) && (
         <p>
           <a className="button small" href={`#/practice/${subtopicId}/learn`}>
             להסבר ולתרגול בנושא

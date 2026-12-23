@@ -2,13 +2,14 @@ import { topics } from '../../content/topics'
 import { createRng, pick } from '../questions/random'
 import { DIFFICULTIES } from '../questions/types'
 import type { Daily, DailyQuestion } from '../shared/types'
-import { isStudied, playable, type StudyPlan } from '../study/plan'
+import { dailyShown, isStudied, playable, type StudyPlan } from '../study/plan'
 
 /** כמה שאלות יש בחזרה היומית */
 export const DAILY_LENGTH = 3
 
-/** איפה עומדת החזרה של היום. null כשאין ממה להגריל, כי עוד לא נפתח אף נושא */
+/** איפה עומדת החזרה של היום. null כשהמורה כיבה אותה, או כשאין ממה להגריל כי עוד לא נפתח אף נושא */
 export function dailyState(daily: Daily | undefined, plan: StudyPlan | null, day: string) {
+  if (!dailyShown(plan)) return null
   const today = daily?.day === day ? daily : null
   if (!today && !playable.some((s) => isStudied(plan, s.id, day))) return null
   const done = today?.results.length ?? 0

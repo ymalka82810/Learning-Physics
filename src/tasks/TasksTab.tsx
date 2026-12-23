@@ -10,7 +10,6 @@ import { Confirm } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { go } from '../shared/router'
-import { Tabs } from '../shared/Tabs'
 import { deleteTask, loadClassTasks, markMissesSeen, missesKey, updateTask, useMisses } from './data'
 import { isClosed, showDue } from './deadline'
 import { ExamReport, ExamsList } from './ExamTeacher'
@@ -27,20 +26,7 @@ export function TasksTab({ info, classes, item }: { info: ClassInfo; classes: Cl
   if (item === 'exam-new') return <NewTask key="exam" info={info} classes={classes} exam />
   if (item?.startsWith('exam-')) return <ExamReport info={info} examId={item.slice(5)} />
   if (item && item !== 'exams' && item !== 'grades') return <Given info={info} taskId={item} />
-  const base = `tasks/class/${info.id}`
-  return (
-    <>
-      <Tabs
-        label="מה מוצג"
-        tabs={[
-          { path: base, name: 'מטלות', current: !item },
-          { path: `${base}/exams`, name: 'מבחנים', current: item === 'exams' },
-          { path: `${base}/grades`, name: 'ציונים', current: item === 'grades' },
-        ]}
-      />
-      {item === 'exams' ? <ExamsList info={info} /> : item === 'grades' ? <Grades info={info} /> : <Given info={info} />}
-    </>
-  )
+  return item === 'exams' ? <ExamsList info={info} /> : item === 'grades' ? <Grades info={info} /> : <Given info={info} />
 }
 
 function Given({ info, taskId }: { info: ClassInfo; taskId?: string }) {

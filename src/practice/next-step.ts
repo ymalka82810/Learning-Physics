@@ -1,7 +1,7 @@
 import { findSubtopic } from '../../content/topics'
 import type { Daily, SubtopicProgress } from '../shared/types'
 import { currentMission, missions } from '../story/story'
-import { canPractice, dayOf, type StudyPlan } from '../study/plan'
+import { dayOf, isStudied, storyShown, type StudyPlan } from '../study/plan'
 import { isClosed, showDue, timeLeft } from '../tasks/deadline'
 import { isDone, type Task, type Work } from '../tasks/tasks'
 import { dailyState } from './daily'
@@ -29,7 +29,7 @@ interface Input {
 
 /**
  * ״הדבר הבא שלך״, המלצה אחת. לפי הסדר: מטלה שעומדת להיסגר, החזרה היומית, מטלה שמחכה,
- * נושא חלש, השלב בסיפור, ואם עברו הכול, מבחן לדוגמה.
+ * נושא חלש, השלב בסיפור, ואם עברו הכול, מבחן לדוגמה. בכיתה בלי סיפור מגיעים לתרגול.
  */
 export function nextStep({ tasks, daily, progress, plan, now }: Input): NextStep {
   const day = dayOf(new Date(now))
@@ -57,7 +57,7 @@ export function nextStep({ tasks, daily, progress, plan, now }: Input): NextStep
     }
   if (task) return taskStep(task)
 
-  const weak = weakSubtopics(progress, (id) => canPractice(plan, id, day, progress))[0]
+  const weak = weakSubtopics(progress, (id) => isStudied(plan, id, day))[0]
   if (weak) {
     const { wrong, total } = mistakes(progress[weak.id])
     return {
@@ -68,6 +68,7 @@ export function nextStep({ tasks, daily, progress, plan, now }: Input): NextStep
     }
   }
 
+  if (!storyShown(plan)) return { title: 'תרגול', why: 'בוחרים נושא ומתחילים לפתור.', action: 'לנושאים', href: '#/practice' }
   const mission = currentMission(progress)
   if (mission)
     return {

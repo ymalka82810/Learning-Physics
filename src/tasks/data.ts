@@ -148,10 +148,11 @@ export function useMyTasks(session: Session): MyTasks | null | undefined {
 
 /** מטלות שאפשר עוד להגיש */
 export const waitingTasks = (mine: MyTasks | null | undefined, now = Date.now()) =>
-  mine
-    ? mine.tasks.filter((t) => !isDone(t, mine.work[t.id]) && !isClosed(t, now)).length +
-      mine.exams.filter((e) => ['open', 'running'].includes(examState(e, mine.sheets[e.id], now))).length
-    : 0
+  mine?.tasks.filter((t) => !isDone(t, mine.work[t.id]) && !isClosed(t, now)).length ?? 0
+
+/** מבחנים שאפשר להתחיל או להמשיך */
+export const waitingExams = (mine: MyTasks | null | undefined, now = Date.now()) =>
+  mine?.exams.filter((e) => ['open', 'running'].includes(examState(e, mine.sheets[e.id], now))).length ?? 0
 
 export const TasksContext = createContext<MyTasks | null | undefined>(null)
 export const useTasks = () => useContext(TasksContext)

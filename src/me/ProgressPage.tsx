@@ -1,17 +1,18 @@
 import { chapters } from '../../content/story'
-import { topics } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/LevelCard'
 import { gameState } from '../game/rules'
-import { isWeak } from '../practice/mastery'
+import { weakSubtopics } from '../practice/weak'
+import { dayOf, isStudied } from '../study/plan'
+import { useStudyPlan } from '../study/useStudyPlan'
 import { MAX_STARS, starsOf } from '../story/story'
 
 /** איפה עומדים: רמה, תפוחים בכל פרק, ומה כדאי לחזק. */
 export function ProgressPage() {
   const { progress } = useSession().profile
-  const weak = topics
-    .flatMap((t) => t.subtopics)
-    .filter((s) => isWeak(progress[s.id]))
+  const plan = useStudyPlan()
+  const day = dayOf()
+  const weak = plan === undefined ? [] : weakSubtopics(progress, (id) => isStudied(plan, id, day))
   return (
     <>
       <LevelCard game={gameState(progress)} />

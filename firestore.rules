@@ -73,12 +73,14 @@ service cloud.firestore {
     match /classes/{classId} {
       allow get: if isAdminOf(classId) || (signedIn() && myClass() == classId);
       allow list: if isHead();
-      // ציר הלימוד: מאיזה יום כל תת נושא פתוח בתרגול של הכיתה
+      // מה המורה פתח לכיתה: ציר הלימוד, ואם הסיפור והחזרה היומית מוצגים
       function validPlan(data) {
         return !('plan' in data) || (data.plan is map
-          && data.plan.keys().hasOnly(['on', 'opens'])
-          && data.plan.on is bool
-          && data.plan.opens is map && data.plan.opens.size() <= 300);
+          && data.plan.keys().hasOnly(['on', 'opens', 'story', 'daily'])
+          && data.plan.get('on', true) is bool
+          && data.plan.get('story', true) is bool
+          && data.plan.get('daily', true) is bool
+          && data.plan.get('opens', {}) is map && data.plan.get('opens', {}).size() <= 300);
       }
       allow create, update: if isHead()
         && request.resource.data.keys().hasOnly(['name', 'createdAt', 'plan'])
