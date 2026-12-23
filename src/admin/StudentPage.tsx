@@ -42,7 +42,7 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
       <h1>{student.name}</h1>
       <p className="muted">נראה באתר: {lastSeen(student.lastActive)}</p>
       <p>
-        <a className="button small" href={`#/class/private/${info.id}/${uid}`}>
+        <a className="button small" href={`#/messages/private/${info.id}/${uid}`}>
           לכתוב בפרטי
         </a>
       </p>

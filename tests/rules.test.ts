@@ -544,4 +544,33 @@ describe("צ'אט", () => {
     await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { 'chatSeen.a': serverTimestamp() }))
     await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { 'chatSeen.a': serverTimestamp() }))
   })
+  it('תמונה והקלטה נמחקות אחרי שבועיים, בידי כל מי שבשיחה', async () => {
+    const days = (n: number) => new Date(Date.now() - n * 86_400_000)
+    const put = (path: string, at: Date, kind = 'image') =>
+      env.withSecurityRulesDisabled(async (c) => {
+        await setDoc(doc(c.firestore(), path), { ...image('dana'), kind, at })
+        await setDoc(doc(c.firestore(), `${path}/files/file`), jpeg())
+      })
+    await put(`${ROOM}/old`, days(15))
+    await put(`${ROOM}/new`, days(13))
+    await put(`${DANA}/old`, days(15), 'voice')
+    await put(`${ROOM}/words`, days(100), 'text')
+    const remove = (uid: string, path: string) => {
+      const db = as(uid)
+      const batch = writeBatch(db)
+      batch.delete(doc(db, `${path}/files/file`))
+      batch.delete(doc(db, path))
+      return batch.commit()
+    }
+    // אחרי שבועיים גם אי אפשר לפתוח את הקובץ
+    await assertFails(getDoc(doc(as('omer'), `${ROOM}/old/files/file`)))
+    await assertSucceeds(getDoc(doc(as('omer'), `${ROOM}/new/files/file`)))
+    await assertFails(remove('omer', `${ROOM}/new`))
+    await assertFails(remove('noa', `${ROOM}/old`))
+    await assertFails(remove('omer', `${DANA}/old`))
+    await assertFails(deleteDoc(doc(as('omer'), `${ROOM}/words`)))
+    await assertSucceeds(getDocs(query(collection(as('omer'), ROOM), where('kind', 'in', ['image', 'voice']))))
+    await assertSucceeds(remove('omer', `${ROOM}/old`))
+    await assertSucceeds(remove('teacher', `${DANA}/old`))
+  })
 })

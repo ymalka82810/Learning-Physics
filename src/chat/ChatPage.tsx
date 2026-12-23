@@ -6,7 +6,7 @@ import { Loading } from '../nerdy/Loading'
 import { db } from '../shared/firebase'
 import type { Profile } from '../shared/types'
 import { Bubble } from './Bubble'
-import { isTeacher, seenKey, useMessages, type ChatPlace, type Message } from './chat'
+import { isTeacher, seenKey, sweepExpired, useMessages, type ChatPlace, type Message } from './chat'
 import './chat.css'
 import { Composer } from './Composer'
 import { markChatSeen, seenAt } from './unread'
@@ -25,6 +25,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   const screen = useKeyboardFit()
   const [seenBefore] = useState(() => seenAt(session.profile.chatSeen, seenKey(place)))
   useSeen(place, messages)
+  useEffect(() => void sweepExpired(place).catch(console.warn), [])
   const list = useRef<HTMLDivElement>(null)
   const [far, setFar] = useState(false)
 
@@ -37,7 +38,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   return (
     <div className="chat" ref={screen}>
       <header>
-        <a className="chat-back" href={teacher ? `#/admin/${classId}/chat` : '#/class'} aria-label="חזרה">
+        <a className="chat-back" href="#/messages" aria-label="חזרה">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 12h15M13 6l6 6-6 6" />
           </svg>

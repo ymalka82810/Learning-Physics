@@ -20,6 +20,7 @@ import type { Session } from '../account/session'
 import { db } from '../shared/firebase'
 import { errorText } from '../shared/errors'
 import type { Profile, Time } from '../shared/types'
+import { isExpired } from './expiry'
 import { keepFile, type ChatFile } from './files'
 
 /** צ'אט של כיתה שלמה, או שיחה פרטית של תלמיד אחד עם מנהלי הכיתה */
@@ -79,22 +80,28 @@ export function useMessages(place: ChatPlace) {
   const [count, setCount] = useState(PAGE)
   const [messages, setMessages] = useState<Message[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** כמה הגיעו מהמסד, כולל מה שפג */
+  const [total, setTotal] = useState(0)
   useEffect(
     () =>
       onSnapshot(
         query(collection(db, path), orderBy('at', 'desc'), limit(count)),
         { includeMetadataChanges: true },
-        (s) =>
+        (s) => (
+          setTotal(s.size),
           setMessages(
             s.docs
               .map((d) => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id, pending: d.metadata.hasPendingWrites }) as Message)
+              // מה שפג לא מוצג, גם אם עוד לא נמחק
+              .filter((m) => !isExpired(m.kind, m.at?.toMillis()))
               .reverse(),
-          ),
+          )
+        ),
         (e) => setError(errorText(e)),
       ),
     [path, count],
   )
-  return { messages, error, more: messages && messages.length >= count ? () => setCount(count + PAGE) : null }
+  return { messages, error, more: total >= count ? () => setCount(count + PAGE) : null }
 }
 
 /** מנהל של הכיתה הזאת. בשיחה פרטית זה גם מה שמבדיל בין שני הצדדים. */
@@ -126,6 +133,17 @@ export async function send(session: Session, place: ChatPlace, draft: Draft, stu
   }
   if (place.uid) batch.set(doc(db, `classes/${place.classId}/private/${place.uid}`), { name: studentName, fromAdmin, at: serverTimestamp() })
   await batch.commit()
+}
+
+/** מוחק מהמסד תמונות והקלטות שעברו שבועיים. אין שרת שעושה את זה, ולכן עושה את זה מי שנכנס לאתר. */
+export async function sweepExpired(place: ChatPlace) {
+  // לפי הסוג בלבד, ואת הגיל בודקים כאן, כדי שלא יהיה צורך באינדקס
+  const files = await getDocs(query(collection(db, roomPath(place)), where('kind', 'in', ['image', 'voice'])))
+  for (const d of files.docs) {
+    const m = d.data()
+    // אולי מישהו אחר מחק באותו רגע, וזה תקין
+    if (isExpired(m.kind, m.at?.toMillis())) await removeAt(d.ref, m.kind as Message['kind']).catch(console.warn)
+  }
 }
 
 async function removeAt(ref: DocumentReference, kind: Message['kind']) {

@@ -6,6 +6,7 @@ import { useSession, useSessionState } from './account/session'
 import { WelcomePage } from './account/WelcomePage'
 import { AdminPage } from './admin/AdminPage'
 import { ChatPage } from './chat/ChatPage'
+import { HubPage } from './chat/HubPage'
 import { ChatNewsContext, useAllChatNews } from './chat/unread'
 import { Focus } from './focus/Focus'
 import { useMyCard } from './game/card'
@@ -14,7 +15,11 @@ import { HomePage } from './home/HomePage'
 import { GuestInfoPage, infoRoute } from './info/InfoPage'
 import { isInfo } from './info/pages'
 import { MePage } from './me/MePage'
+import { AdminMessagesPage } from './messages/AdminMessagesPage'
+import { InquiryPage } from './messages/InquiryPage'
+import { MessagesPage } from './messages/MessagesPage'
 import { isUnread, useNews } from './messages/news'
+import { OldNewsPage } from './messages/OldNewsPage'
 import { useInbox, useMyInquiries } from './messages/inquiries'
 import { Avatar, GEAR, PERSON } from './me/Avatar'
 import { NerdyNote } from './nerdy/NerdyNote'
@@ -60,10 +65,12 @@ export function App() {
   )
 }
 
-/** ההודעות והחשבון עברו לאזור האישי. קישורים ישנים ממשיכים לעבוד. */
+/** כל ההודעות במסך אחד, והחשבון באזור האישי. קישורים ישנים ממשיכים לעבוד. */
 function currentRoute(route: string[]) {
-  if (route[0] === 'messages') return ['me', ...route]
-  if (route[0] === 'admin' && route[1] === 'inbox') return ['me', 'messages', ...route.slice(2)]
+  if (route[0] === 'me' && route[1] === 'messages') return route[2] ? ['messages', 'site', route[2]] : ['messages']
+  if (route[0] === 'admin' && route[1] === 'inbox') return ['messages', 'site', ...route.slice(2)]
+  if (route[0] === 'admin' && route[2] === 'chat') return ['messages']
+  if (route[0] === 'class' && (route[1] === 'chat' || route[1] === 'private')) return ['messages', ...route.slice(1)]
   if (route[0] === 'account') return ['me', 'settings']
   if (isInfo(route[0])) return ['me', route[0]]
   return route
@@ -85,26 +92,44 @@ function SignedIn() {
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
   const needsClass = !session.profile.classId && !session.role
   // אצל מנהל מחכות פניות שלא נענו, ואצל תלמיד תשובות והודעות לכיתה שלא נקראו
-  const unread = session.role
+  const siteWaiting = session.role
     ? (inbox?.filter((i) => i.status !== 'answered').length ?? 0)
-    : (mine?.filter((i) => !i.ownerSeen).length ?? 0) + news.filter((n) => isUnread(n, session.profile.newsSeen)).length
+    : (mine?.filter((i) => !i.ownerSeen).length ?? 0)
+  const oldUnread = news.filter((n) => isUnread(n, session.profile.newsSeen)).length
+  const unread = chats.total + siteWaiting + oldUnread
+  const chatOpen = area === 'messages' && !!second && (first === 'chat' || (first === 'private' && !!third))
 
   let page: ReactNode
-  if (needsClass && area === 'me')
-    page = <MePage page={first} card={card} inquiries={mine} news={news} unread={unread} needsClass />
+  // הודעות פתוחות גם למי שעוד לא בכיתה, כי מנהל ראשי יכול לכתוב גם לו
+  let messages: ReactNode
+  if (chatOpen) messages = <ChatPage key={route.join('/')} classId={second!} uid={first === 'private' ? third : undefined} />
+  else if (first === 'site' && second)
+    messages = <InquiryPage key={second} inquiry={(session.role ? inbox : mine)?.find((i) => i.id === second)} loading={!(session.role ? inbox : mine)} admin={session.role !== null} />
+  else if (first === 'site' || first === 'old')
+    messages = (
+      <>
+        <p className="crumb">
+          <a href="#/messages">‹ כל ההודעות</a>
+        </p>
+        <h1>{first === 'old' ? 'הודעות ישנות לכיתה' : session.role ? 'פניות על האתר' : 'תקלה, טעות או רעיון'}</h1>
+        {first === 'old' ? <OldNewsPage news={news} /> : session.role ? <AdminMessagesPage inbox={inbox} /> : <MessagesPage inquiries={mine} />}
+      </>
+    )
+  else messages = <HubPage siteWaiting={siteWaiting} oldNews={news.length} oldUnread={oldUnread} />
+
+  if (area === 'messages') page = messages
+  else if (needsClass && area === 'me') page = <MePage page={first} card={card} needsClass />
   else if (area === 'join' && first && session.profile.classId)
     // מיד אחרי ההצטרפות הקישור עוד מוצג לרגע
     page = session.profile.joinCode === normalizeCode(first) ? <HomePage /> : <OtherClassPage />
   else if (needsClass || (area === 'join' && first)) page = <JoinClassPage invite={area === 'join' ? first : undefined} />
-  else if (area === 'class' && second && (first === 'chat' || (first === 'private' && third)))
-    page = <ChatPage key={route.join('/')} classId={second} uid={first === 'private' ? third : undefined} />
   else if (area === 'class') page = <ClassPage />
   else if (area === 'story' && first)
     page = <MissionPage key={first} stageId={first} />
   else if (area === 'practice' && first === 'daily') page = <DailyPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
-  else if (area === 'me') page = <MePage page={first} item={second} card={card} inquiries={session.role ? inbox : mine} news={news} unread={unread} />
+  else if (area === 'me') page = <MePage page={first} card={card} />
   else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />
   else page = <HomePage />
 
@@ -123,18 +148,19 @@ function SignedIn() {
   const tabs: NavTab[] = [
     { id: '', name: 'סיפור', href: '#/', picture: drawn('M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14'), badge: 0 },
     { id: 'practice', name: 'תרגול', href: '#/practice', picture: drawn('M4 20h4L19 9l-4-4L4 16zM13 7l4 4'), badge: 0 },
-    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: chats.total },
+    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: 0 },
+    { id: 'messages', name: 'הודעות', href: '#/messages', picture: drawn('M4 5h16v11H9l-5 4zM8 9h8M8 12h5'), badge: unread },
     {
       id: 'me',
       name: onSettings ? 'הגדרות' : 'האזור שלי',
       href: meLink,
       picture: <Avatar photo={session.profile.photo} name={session.profile.name} icon={onSettings ? PERSON : GEAR} size="small" />,
-      badge: unread,
+      badge: 0,
     },
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = area !== '' && area !== 'story' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'class') && first)
+  const hasNote = area !== '' && area !== 'story' && area !== 'admin' && !isInfo(first) && !(area === 'practice' && first) && !chatOpen
 
   return (
     <div className="app">
