@@ -94,6 +94,23 @@ const drawings = {
       <path className="b" d="M92 10v12M86 16h12M88 12l8 8M96 12l-8 8M14 22v8M10 26h8" />
     </>
   ),
+  podium: (
+    <>
+      <path d="M8 78h104M14 78V54h30v24M44 78V38h32v40M76 78V62h30v16" />
+      <path className="r" d="M60 8l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" />
+      <path className="b" d="M57 50l5-4v18M24 62c8-5 14 2 2 10h12M85 67c12-3 10 4 3 4 8 0 9 8-3 5" />
+    </>
+  ),
+  chat: (
+    <>
+      <path d="M10 12h68v36H36L22 60V48H10z" />
+      <path d="M84 30h26v34h-10v12L88 64H52v-8" />
+      <path className="b" d="M22 24h44M22 36h28" />
+      <circle className="r" cx="68" cy="56" r="1.5" />
+      <circle className="r" cx="80" cy="47" r="1.5" />
+      <circle className="r" cx="94" cy="47" r="1.5" />
+    </>
+  ),
   house: (
     <>
       <path d="M18 44v34h56V44M10 48l36-32 36 32M38 78V58h16v20M8 78h104" />

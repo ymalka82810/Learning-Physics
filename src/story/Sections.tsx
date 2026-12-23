@@ -86,7 +86,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
   const nextMission = missions[missions.indexOf(mission) + 1]
   const actions = ending?.passed && (
     <>
-      <a className="button primary" href="#/">
+      <a className="button primary" href="#/story">
         {nextMission ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
       </a>
       {ending.stars < MAX_STARS && (

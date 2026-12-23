@@ -22,14 +22,14 @@ export function BonusPage({ bonusId }: { bonusId: string }) {
         <h1>{bonus ? 'שלב הבונוס עוד נעול' : 'השלב לא נמצא'}</h1>
         <p>
           {bonus && anchor && `הוא נפתח אחרי שמקבלים תפוח בשלב ״${anchor.title}״. `}
-          <a href="#/">חזרה לסיפור</a>
+          <a href="#/story">חזרה לסיפור</a>
         </p>
       </>
     )
   return (
     <>
       <p className="crumb">
-        <a href="#/">סיפור</a> / שלב בונוס
+        <a href="#/story">סיפור</a> / שלב בונוס
       </p>
       <h1>{bonus.title}</h1>
       <Play bonus={bonus} />
@@ -117,7 +117,7 @@ function Play({ bonus }: { bonus: Bonus }) {
                 עניתם נכון על {all.filter((c) => c > 0).length} מתוך {all.length} שאלות{gained > 0 ? `, וקיבלתם ${formatPoints(gained)} נקודות` : ''}.
               </p>
               <div className="actions">
-                <a className="button primary" href="#/">
+                <a className="button primary" href="#/story">
                   חזרה לסיפור
                 </a>
                 {(ending?.stars ?? stars) < MAX_STARS && (

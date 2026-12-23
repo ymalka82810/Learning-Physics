@@ -1,9 +1,13 @@
 export type Way = 'forward' | 'back'
 
 /** סדר הכפתורים בסרגל התחתון, מימין לשמאל. עמודים שנפתחים מתוך אזור שייכים אליו */
-const AREAS = [['', 'story', 'bonus'], ['practice'], ['class'], ['messages'], ['me', 'admin', 'account']]
+const AREAS = [['', 'story', 'bonus', 'practice'], ['class', 'messages'], ['me', 'admin', 'account']]
 
-const parts = (hash: string) => hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+/** ההודעות נמצאות בתוך אזור הכיתה, מדרגה אחת פנימה */
+const parts = (hash: string) => {
+  const found = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  return found[0] === 'messages' ? ['class', ...found] : found
+}
 
 /**
  * לאן מחליקים. קדימה המסך החדש נכנס משמאל, כמו שקוראים בעברית, ובחזרה מימין.

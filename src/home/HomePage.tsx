@@ -1,33 +1,29 @@
 import { useSession } from '../account/session'
-import { formatPoints, gameState } from '../game/rules'
-import { Apple } from '../story/Apples'
-import { StoryMap } from '../story/StoryMap'
-import { currentMission, MAX_STARS, missions, starsOf } from '../story/story'
+import { Doodle } from '../nerdy/Doodle'
+import { dailyState } from '../practice/daily'
+import { Tile, Tiles } from '../shared/Tiles'
+import { currentMission, missions } from '../story/story'
+import { dayOf } from '../study/plan'
+import { useStudyPlan } from '../study/useStudyPlan'
 
-/** מסך הבית הוא מפת העולם. למעלה איפה עומדים, ולמטה כפתור אחד לשלב הבא. */
+/** מסך הבית: שתי משבצות, סיפור או תרגול, ועל כל אחת מה מחכה בה. */
 export function HomePage() {
-  const { progress } = useSession().profile
-  const game = gameState(progress)
+  const { progress, daily } = useSession().profile
+  const plan = useStudyPlan()
   const mission = currentMission(progress)
-  const stars = missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
+  // עד שציר הלימוד נטען לא יודעים אם יש חזרה יומית
+  const review = plan === undefined ? null : dailyState(daily, plan, dayOf())
   return (
     <>
-      <h1 className="sr">סיפור</h1>
-      <a className="map-top" href="#/me">
-        <strong>רמה {game.level}</strong>
-        <span>{formatPoints(game.points)} נקודות</span>
-        <span>
-          <Apple />{' '}
-          {stars} מתוך {missions.length * MAX_STARS}
-          <span className="sr"> תפוחים</span>
-        </span>
-      </a>
-      <StoryMap />
-      {mission && (
-        <a className="button primary big map-play" href={`#/story/${mission.templateId}`}>
-          {mission === missions[0] ? 'מתחילים!' : `לשלב ${missions.indexOf(mission) + 1}`}
-        </a>
-      )}
+      <h1>מה לומדים עכשיו?</h1>
+      <Tiles>
+        <Tile href="#/story" name="סיפור" picture={<Doodle name="mountain" />}>
+          {mission ? `שלב ${missions.indexOf(mission) + 1}: ${mission.title}` : 'עברתם את כל השלבים'}
+        </Tile>
+        <Tile href="#/practice" name="תרגול" picture={<Doodle name="graph" />}>
+          {!review ? 'שאלות לפי נושא' : review.finished ? 'החזרה היומית בוצעה' : `חזרה יומית: ${review.done} מתוך ${review.all}`}
+        </Tile>
+      </Tiles>
     </>
   )
 }

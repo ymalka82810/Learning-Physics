@@ -11,6 +11,7 @@ import { HubPage } from './chat/HubPage'
 import { ChatNewsContext, useAllChatNews } from './chat/unread'
 import { Focus } from './focus/Focus'
 import { useMyCard } from './game/card'
+import { ClassHubPage } from './game/ClassHubPage'
 import { ClassPage } from './game/ClassPage'
 import { HomePage } from './home/HomePage'
 import { GuestInfoPage, infoRoute } from './info/InfoPage'
@@ -36,6 +37,7 @@ import { useRoute } from './shared/router'
 import { usePracticeTime } from './study/activity'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
 import { MissionPage } from './story/MissionPage'
+import { StoryPage } from './story/StoryPage'
 
 export function App() {
   const state = useSessionState()
@@ -129,9 +131,10 @@ function SignedIn() {
     // מיד אחרי ההצטרפות הקישור עוד מוצג לרגע
     page = session.profile.joinCode === normalizeCode(first) ? <HomePage /> : <OtherClassPage />
   else if (needsClass || (area === 'join' && first)) page = <JoinClassPage invite={area === 'join' ? first : undefined} />
-  else if (area === 'class') page = <ClassPage />
+  else if (area === 'class') page = first === 'ranking' ? <ClassPage /> : <ClassHubPage unread={unread} />
   else if (area === 'story' && first)
     page = <MissionPage key={first} stageId={first} />
+  else if (area === 'story') page = <StoryPage />
   else if (area === 'bonus' && first) page = <BonusPage key={first} bonusId={first} />
   else if (area === 'practice' && first === 'extra') page = <ExtraPage key={second ?? ''} skillId={second} />
   else if (area === 'practice' && first === 'daily') page = <DailyPage />
@@ -141,8 +144,8 @@ function SignedIn() {
   else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />
   else page = <HomePage />
 
-  // הניהול נפתח מהאזור האישי, ושלב הוא חלק מהמפה
-  const active = area === 'story' || area === 'bonus' ? '' : area === 'admin' ? 'me' : area
+  // לכל זוג משבצות כפתור אחד בסרגל, והניהול נפתח מהאזור האישי
+  const active = area === 'story' || area === 'bonus' || area === 'practice' ? '' : area === 'messages' ? 'class' : area === 'admin' ? 'me' : area
 
   // התמונה של המשתמש בסרגל. כשכבר נמצאים באזור שלו, לחיצה עליה מחליפה בין שני המסכים
   const onSettings = active === 'me' && first === 'settings'
@@ -154,10 +157,8 @@ function SignedIn() {
     </svg>
   )
   const tabs: NavTab[] = [
-    { id: '', name: 'סיפור', href: '#/', picture: drawn('M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14'), badge: 0 },
-    { id: 'practice', name: 'תרגול', href: '#/practice', picture: drawn('M4 20h4L19 9l-4-4L4 16zM13 7l4 4'), badge: 0 },
-    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: 0 },
-    { id: 'messages', name: 'הודעות', href: '#/messages', picture: drawn('M4 5h16v11H9l-5 4zM8 9h8M8 12h5'), badge: unread },
+    { id: '', name: 'לומדים', href: '#/', picture: drawn('M12 6.5C9.5 4.5 6 4 3 4.5v14c3-.5 6.5 0 9 2 2.5-2 6-2.5 9-2v-14c-3-.5-6.5 0-9 2zM12 6.5v14'), badge: 0 },
+    { id: 'class', name: 'הכיתה', href: '#/class', picture: drawn('M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8'), badge: unread },
     {
       id: 'me',
       name: onSettings ? 'הגדרות' : 'האזור שלי',
@@ -168,7 +169,7 @@ function SignedIn() {
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = area !== '' && area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !(area === 'practice' && first) && !chatOpen
+  const hasNote = area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !(area === 'practice' && first) && !chatOpen
 
   return (
     <div className="app">
