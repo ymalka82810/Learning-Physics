@@ -11,13 +11,15 @@ const all = collection(db, 'news')
 
 /** תלמיד מקבל את ההודעות של הכיתה שלו, ומנהל את אלה של הכיתות שהוא מנהל. */
 export function useNews({ role, profile }: Session) {
-  const scope = role?.role === 'head' ? 'all' : (role?.classId ?? profile.classId)
+  // מנהל כיתה שלומד בכיתה אחרת מקבל גם את ההודעות שלה
+  const classIds = [...new Set([...(role?.role === 'class' ? role.classIds : []), ...(profile.classId ? [profile.classId] : [])])]
+  const scope = role?.role === 'head' ? 'all' : classIds.join()
   const [items, setItems] = useState<News[]>([])
   useEffect(() => {
     setItems([])
     if (!scope) return
     return onSnapshot(
-      scope === 'all' ? all : query(all, where('classId', '==', scope)),
+      scope === 'all' ? all : query(all, where('classId', 'in', classIds)),
       (s) => {
         const list = s.docs.map((d) => ({ id: d.id, ...d.data() }) as News)
         const time = (n: News) => n.at?.toMillis() ?? Infinity

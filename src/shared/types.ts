@@ -5,7 +5,19 @@ import type { Difficulty } from '../questions/types'
 /** null בתאריך פירושו שהשמירה עוד לא הגיעה לשרת */
 export type Time = Timestamp | null
 
-export type Role = { role: 'head' } | { role: 'class'; classId: string }
+export type Role = { role: 'head' } | { role: 'class'; classIds: string[] }
+
+/** איך התפקיד שמור במסד. classId הוא מהגרסה שבה למנהל הייתה כיתה אחת, ולא נכתב יותר */
+export type SavedRole = { role: 'head' } | { role: 'class'; classIds?: string[]; classId?: string }
+
+/** מה תרגלו בשעה אחת: דקות, שאלות ושלבים שנגמרו, וכמה מהם הצליחו */
+export interface HourActivity {
+  minutes?: number
+  answered?: number
+  correct?: number
+}
+/** הפעילות ביום אחד, לפי שעות. המפתח הוא השעה, מ־0 עד 23 */
+export type DayActivity = Record<string, HourActivity>
 
 export interface SubtopicProgress {
   answered: number

@@ -1,147 +1,116 @@
 import { useState, type FormEvent } from 'react'
-import { findSubtopic } from '../../content/topics'
-import { formatPoints, gameState } from '../game/rules'
-import { mastery } from '../practice/mastery'
-import { Confirm } from '../shared/Confirm'
+import { Loading } from '../nerdy/Loading'
+import { Picker } from '../play/Picker'
+import { go } from '../shared/router'
 import { Tabs } from '../shared/Tabs'
 import type { Role } from '../shared/types'
-import { createClass, loadClasses, loadStudents, replaceCode, type ClassInfo, type Student } from './data'
+import './admin.css'
+import { ClassSettings } from './ClassSettings'
+import { createClass, loadClasses, type ClassInfo } from './data'
+import { StudentPage } from './StudentPage'
+import { StudentsTab } from './StudentsTab'
 import { StudyPlanTab } from './StudyPlanTab'
 import { useLoaded } from './useLoaded'
-import { Loading } from '../nerdy/Loading'
 
-export function AdminPage({ role, tab = 'progress' }: { role: Role; tab?: string }) {
+/** כמה צבעים יש לכיתות ב־admin.css */
+const COLORS = 6
+
+/**
+ * אזור הניהול. הכיתה היא חלק מהכתובת: admin/<כיתה>/<עמוד>, ולכן כל מסך שייך לכיתה אחת בלבד.
+ * מי שמנהל כיתה אחת נכנס ישר אליה, ומי שמנהל כמה בוחר קודם כיתה.
+ */
+export function AdminPage({ role, path }: { role: Role; path: string[] }) {
+  const { data: classes, error, run } = useLoaded(() => loadClasses(role))
+  const [wanted, tab = 'students', item] = path
+  if (error && !classes) return <p className="feedback wrong">{error}</p>
+  if (!classes) return <Loading />
+  const head = role.role === 'head'
+  const info = classes.find((c) => c.id === wanted) ?? (!wanted && classes.length === 1 ? classes[0] : undefined)
+  if (!info)
+    return (
+      <>
+        <p className="crumb">
+          <a href="#/me">‹ האזור שלי</a>
+        </p>
+        <h1>{classes.length > 1 ? 'איזו כיתה לנהל?' : 'ניהול'}</h1>
+        {error && <p className="feedback wrong">{error}</p>}
+        {classes.map((c, i) => (
+          <a key={c.id} className="class-card" data-color={i % COLORS} href={`#/admin/${c.id}`}>
+            <strong>{c.name}</strong>
+            <span aria-hidden="true">‹</span>
+          </a>
+        ))}
+        {classes.length === 0 && <p>{head ? 'כותבים שם לכיתה, ומקבלים קישור הזמנה לשליחה לתלמידים.' : 'אין כיתה שאתם מנהלים.'}</p>}
+        {head && <NewClass onCreate={(name) => run(() => createClass(name))} />}
+      </>
+    )
+
   const tabs = [
-    ['progress', 'התקדמות הכיתה'],
+    ['students', 'תלמידים'],
     ['plan', 'ציר לימוד'],
-    ...(role.role === 'head' ? [['classes', 'כיתות']] : []),
+    ...(head ? [['settings', 'הגדרות הכיתה']] : []),
   ] as [string, string][]
   return (
     <>
-      <p className="crumb">
-        <a href="#/me">האזור שלי</a>
-      </p>
-      <h1>ניהול</h1>
-      <Tabs label="אזורי ניהול" tabs={tabs.map(([id, name]) => ({ path: `admin/${id}`, name, current: tab === id }))} />
-      {tab === 'progress' && <ClassProgress role={role} />}
-      {tab === 'plan' && <StudyPlanTab role={role} />}
-      {tab === 'classes' && role.role === 'head' && <Classes />}
+      <ClassBar classes={classes} info={info} tab={tab === 'student' ? 'students' : tab} />
+      {(head || classes.length > 1) && (
+        <p className="crumb">
+          <a href="#/admin/classes">‹ כל הכיתות</a>
+        </p>
+      )}
+      <Tabs
+        label={`ניהול ${info.name}`}
+        tabs={tabs.map(([id, name]) => ({ path: `admin/${info.id}/${id}`, name, current: tab === id || (tab === 'student' && id === 'students') }))}
+      />
+      {/* key: מעבר בין כיתות מתחיל כל מסך מחדש, כדי שלא יישאר בו שום דבר מהכיתה הקודמת */}
+      {tab === 'student' && item ? (
+        <StudentPage key={item} info={info} uid={item} />
+      ) : tab === 'plan' ? (
+        <StudyPlanTab key={info.id} info={info} />
+      ) : tab === 'settings' && head ? (
+        <ClassSettings key={info.id} info={info} onReplace={(action) => run(action)} />
+      ) : (
+        <StudentsTab key={info.id} info={info} />
+      )}
     </>
   )
 }
 
-function ClassProgress({ role }: { role: Role }) {
-  const { data, error } = useLoaded(async () => {
-    const [students, classes] = await Promise.all([loadStudents(role), loadClasses(role)])
-    return { students: students.filter((s) => s.classId), classes }
-  })
-  if (error) return <p className="feedback wrong">{error}</p>
-  if (!data) return <Loading />
-  if (data.students.length === 0) return <p className="muted">עוד לא הצטרפו תלמידים.</p>
-  const classIds = [...new Set(data.students.map((s) => s.classId))]
-  return classIds.map((classId) => (
-    <section key={classId}>
-      <h2>{data.classes.find((c) => c.id === classId)?.name ?? 'הכיתה שלי'}</h2>
-      <ul className="list">
-        {data.students.filter((s) => s.classId === classId).map((s) => (
-          <StudentRow key={s.uid} student={s} />
-        ))}
-      </ul>
-    </section>
-  ))
-}
-
-function StudentRow({ student }: { student: Student }) {
-  const entries = Object.entries(student.progress)
-  const game = gameState(student.progress)
-  const answered = game.wins + game.losses
+/** תמיד בראש המסך, גם בגלילה: באיזו כיתה נמצאים, בצבע שלה, ומעבר לכיתה אחרת. */
+function ClassBar({ classes, info, tab }: { classes: ClassInfo[]; info: ClassInfo; tab: string }) {
   return (
-    <li>
-      <details>
-        <summary className="row">
-          <span>
-            <strong>{student.name}</strong>
-            <small>פעילות אחרונה: {student.lastActive?.toDate().toLocaleDateString('he-IL') ?? 'אין'}</small>
-          </span>
-          <small>{answered ? `רמה ${game.level}, ${formatPoints(game.points)} נקודות. ${game.wins} נכונות מתוך ${answered}` : 'אין תרגול עדיין'}</small>
-        </summary>
-        {entries.map(([id, p]) => (
-          <p key={id} className="row">
-            <span>{findSubtopic(id)?.subtopic.title ?? id}</span>
-            <small>
-              {mastery(p).label}, {p.correct} מתוך {p.answered}
-            </small>
-          </p>
-        ))}
-      </details>
-    </li>
+    <div className="class-bar" data-color={classes.indexOf(info) % COLORS}>
+      <span>מנהלים את</span>
+      {classes.length > 1 ? (
+        <Picker
+          bare
+          label="הכיתה שמנהלים עכשיו"
+          value={info.id}
+          options={classes.map((c) => ({ value: c.id, name: c.name }))}
+          onChange={(id) => id !== info.id && go(`admin/${id}/${tab}`)}
+        />
+      ) : (
+        <strong>{info.name}</strong>
+      )}
+    </div>
   )
 }
 
-function Classes() {
-  const { data, error, run, refresh } = useLoaded(() => loadClasses({ role: 'head' }))
+function NewClass({ onCreate }: { onCreate: (name: string) => Promise<void> }) {
   const [name, setName] = useState('')
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (!name.trim()) return
-    void run(async () => {
-      await createClass(name)
-      setName('')
-    })
+    if (name.trim()) void onCreate(name).then(() => setName(''))
   }
   return (
-    <>
-      {error && <p className="feedback wrong">{error}</p>}
-      {data?.length === 0 && <p>כותבים שם לכיתה, ומקבלים קישור הזמנה לשליחה לתלמידים.</p>}
-      {data?.map((c) => (
-        <ClassCard key={c.id} info={c} onReplace={() => replaceCode(c).then(refresh)} />
-      ))}
-      <form className="card" onSubmit={submit}>
-        <label>
-          שם כיתה חדשה
-          <input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <button className="button primary" disabled={!name.trim()}>
-          פתיחת כיתה
-        </button>
-      </form>
-    </>
-  )
-}
-
-function ClassCard({ info, onReplace }: { info: ClassInfo; onReplace: () => Promise<void> }) {
-  const [copied, setCopied] = useState(false)
-  const code = info.codes[0]
-  const link = `${window.location.href.split('#')[0]}#/join/${code}`
-
-  async function share() {
-    // בטלפון נפתח חלון השיתוף. במחשב הקישור מועתק.
-    if (navigator.share) {
-      await navigator.share({ title: `הצטרפות לכיתה ${info.name}`, url: link }).catch(() => {})
-      return
-    }
-    await navigator.clipboard.writeText(link)
-    setCopied(true)
-  }
-
-  return (
-    <div className="card">
-      <strong>{info.name}</strong>
-      {code && (
-        <p className="muted">
-          קוד הכיתה: <code dir="ltr">{code}</code>
-        </p>
-      )}
-      <div className="actions">
-        {code && (
-          <button className="button primary" onClick={() => share().catch(console.error)}>
-            {copied ? 'הקישור הועתק' : 'שליחת קישור הזמנה'}
-          </button>
-        )}
-        <Confirm label="ביטול הקישור ויצירת חדש" className="button quiet" title="לבטל את הקישור?" action="כן, לבטל" onConfirm={onReplace}>
-          <p>מי שקיבל את הקישור הישן ועוד לא הצטרף, יצטרך קישור חדש. מי שכבר בכיתה נשאר בה.</p>
-        </Confirm>
-      </div>
-    </div>
+    <form className="card" onSubmit={submit}>
+      <label>
+        שם כיתה חדשה
+        <input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <button className="button primary" disabled={!name.trim()}>
+        פתיחת כיתה
+      </button>
+    </form>
   )
 }

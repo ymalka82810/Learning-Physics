@@ -27,6 +27,7 @@ export function ClassPage() {
       <p>
         <a href="#/me/stats">מה הכיתה רואה עליי?</a>
       </p>
+      {!role && <p className="muted">מנהל הכיתה רואה גם את התשובות שלכם, מתי תרגלתם וכמה זמן.</p>}
     </>
   )
 }

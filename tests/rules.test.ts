@@ -5,8 +5,10 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDoc,
   getDocs,
+  increment,
   query,
   serverTimestamp,
   setDoc,
@@ -14,7 +16,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore'
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { OWNER_UID } from '../src/shared/owner'
 
 let env: RulesTestEnvironment
@@ -204,7 +206,7 @@ describe('תפקידים וכיתות', () => {
   it('אף אחד לא יכול למנות את עצמו', async () => {
     await assertFails(setDoc(doc(as('dana'), 'roles/dana'), { role: 'head' }))
     await assertFails(setDoc(doc(as('teacher'), 'roles/teacher'), { role: 'head' }))
-    await assertFails(setDoc(doc(as('teacher'), 'roles/dana'), { role: 'class', classId: 'a' }))
+    await assertFails(setDoc(doc(as('teacher'), 'roles/dana'), { role: 'class', classIds: ['a'] }))
   })
   it('מנהל ראשי ממנה אחרים ופותח כיתה עם קוד', async () => {
     const db = as('head')
@@ -354,5 +356,62 @@ describe('ציר לימוד', () => {
     await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { daily }))
     await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { daily }))
     await assertFails(updateDoc(doc(as('dana'), 'users/dana'), { daily: { ...daily, more: 1 } }))
+  })
+})
+
+describe('מנהל של כמה כיתות', () => {
+  const of = (uid: string, name: string, classIds: string[]) => getDocs(query(collection(as(uid), name), where('classId', 'in', classIds)))
+  beforeEach(() => assertSucceeds(setDoc(doc(as('head'), 'roles/new'), { role: 'class', classIds: ['a', 'b'] })))
+  it('רואה את כל הכיתות שלו, ורק אותן', async () => {
+    for (const name of ['users', 'inquiries', 'news']) await assertSucceeds(of('new', name, ['a', 'b']))
+    await assertSucceeds(getDoc(doc(as('new'), 'classes/a')))
+    await assertSucceeds(getDoc(doc(as('new'), 'classes/b')))
+    await assertFails(getDocs(collection(as('new'), 'users')))
+    await assertFails(getDocs(collection(as('new'), 'classes')))
+    await assertFails(of('new', 'users', ['a', 'c']))
+    await assertFails(of('teacher', 'users', ['a', 'b']))
+    await assertSucceeds(of('teacher', 'users', ['a']))
+  })
+  it('קובע ציר לכל כיתה שלו, ולא ממנה אחרים', async () => {
+    const plan = { on: true, opens: {} }
+    await assertSucceeds(updateDoc(doc(as('new'), 'classes/a'), { plan }))
+    await assertSucceeds(updateDoc(doc(as('new'), 'classes/b'), { plan }))
+    await assertFails(setDoc(doc(as('new'), 'roles/dana'), { role: 'class', classIds: ['a'] }))
+    await assertFails(setDoc(doc(as('new'), 'roles/new'), { role: 'class', classIds: ['a', 'b', 'c'] }))
+  })
+  it('מנהל כיתה אחת שלומד בכיתה אחרת קורא את ההודעות של שתיהן', async () => {
+    await assertSucceeds(setDoc(doc(as('head'), 'roles/noa'), { role: 'class', classIds: ['a'] }))
+    await assertSucceeds(of('noa', 'news', ['a', 'b']))
+    await assertFails(getDoc(doc(as('noa'), 'classes/c')))
+  })
+  it('אחרי ביטול המינוי הגישה נסגרת', async () => {
+    await assertSucceeds(deleteDoc(doc(as('head'), 'roles/new')))
+    await assertFails(of('new', 'users', ['a']))
+  })
+  it('מינוי חייב להיות תקין', async () => {
+    await assertFails(setDoc(doc(as('head'), 'roles/dana'), { role: 'class', classIds: [] }))
+    await assertFails(setDoc(doc(as('head'), 'roles/dana'), { role: 'class', classIds: 'a' }))
+  })
+})
+
+describe('פעילות יומית', () => {
+  const day = (uid: string, of: string, id = '2026-12-23') => doc(as(uid), `users/${of}/days/${id}`)
+  const hours = { 17: { minutes: increment(2), answered: increment(1) } }
+  it('כל אחד כותב רק את שלו, והיא מצטברת', async () => {
+    await assertSucceeds(setDoc(day('dana', 'dana'), { hours }, { merge: true }))
+    await assertSucceeds(setDoc(day('dana', 'dana'), { hours }, { merge: true }))
+    expect((await getDoc(day('dana', 'dana'))).data()).toEqual({ hours: { 17: { minutes: 4, answered: 2 } } })
+    await assertFails(setDoc(day('omer', 'dana'), { hours }, { merge: true }))
+    await assertFails(setDoc(day('dana', 'dana', 'today'), { hours }))
+    await assertFails(setDoc(day('dana', 'dana'), { hours, more: 1 }))
+  })
+  it('רואים אותה התלמיד והמנהלים שלו, ולא הכיתה', async () => {
+    const list = (uid: string, of: string) => getDocs(query(collection(as(uid), `users/${of}/days`), where(documentId(), '>=', '2026-12-17')))
+    await assertSucceeds(list('dana', 'dana'))
+    await assertSucceeds(list('teacher', 'dana'))
+    await assertSucceeds(list('head', 'dana'))
+    await assertFails(list('omer', 'dana'))
+    await assertFails(list('teacher', 'noa'))
+    await assertSucceeds(deleteDoc(day('dana', 'dana')))
   })
 })

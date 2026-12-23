@@ -11,9 +11,11 @@ service cloud.firestore {
     function isHead() {
       return isOwner() || (signedIn() && exists(rolePath()) && get(rolePath()).data.role == 'head');
     }
+    // classId הוא מהגרסה שבה למנהל הייתה כיתה אחת
+    function managed(role) { return role.get('classIds', [role.get('classId', '')]); }
     function managesClass(classId) {
       return signedIn() && classId != null && exists(rolePath())
-        && get(rolePath()).data.role == 'class' && get(rolePath()).data.classId == classId;
+        && get(rolePath()).data.role == 'class' && classId in managed(get(rolePath()).data);
     }
     function isAdminOf(classId) { return isHead() || managesClass(classId); }
     function isAdmin() { return isOwner() || (signedIn() && exists(rolePath())); }
@@ -26,9 +28,10 @@ service cloud.firestore {
     match /roles/{uid} {
       allow read: if isMe(uid) || isHead();
       allow create, update: if isHead() && uid != request.auth.uid
-        && request.resource.data.keys().hasOnly(['role', 'classId'])
+        && request.resource.data.keys().hasOnly(['role', 'classIds'])
         && (request.resource.data.role == 'head'
-          || (request.resource.data.role == 'class' && request.resource.data.classId is string));
+          || (request.resource.data.role == 'class' && request.resource.data.classIds is list
+            && request.resource.data.classIds.size() > 0 && request.resource.data.classIds.size() <= 30));
       allow delete: if isMe(uid) || isHead();
     }
 
@@ -114,6 +117,17 @@ service cloud.firestore {
           || (request.resource.data.classId == null && request.resource.data.joinCode == null)
           || (resource.data.classId == null && codeMatches(request.resource.data)));
       allow delete: if isMe(uid);
+
+      // הפעילות בכל יום, לפי שעות. מסמך אחד ליום, למשל 2026-12-23
+      match /days/{day} {
+        allow read: if isMe(uid)
+          || isAdminOf(get(/databases/$(database)/documents/users/$(uid)).data.classId);
+        allow create, update: if isMe(uid)
+          && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && request.resource.data.keys().hasOnly(['hours'])
+          && request.resource.data.hours is map && request.resource.data.hours.size() <= 24;
+        allow delete: if isMe(uid);
+      }
 
       match /answers/{answerId} {
         allow read: if isMe(uid)

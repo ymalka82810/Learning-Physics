@@ -42,6 +42,8 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
   }
   const answers = await getDocs(collection(db, 'users', user.uid, 'answers'))
   await deleteAll(answers.docs.map((a) => a.ref))
+  const days = await getDocs(collection(db, 'users', user.uid, 'days'))
+  await deleteAll(days.docs.map((d) => d.ref))
   await deleteDoc(doc(db, 'roles', user.uid))
   await deleteDoc(doc(db, 'users', user.uid))
   // אחרי הפרופיל, כי כל עוד הוא קיים האתר יוצר את הכרטיס מחדש
