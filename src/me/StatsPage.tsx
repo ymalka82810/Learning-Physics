@@ -21,7 +21,7 @@ export function StatsPage({ card }: { card: MyCard }) {
   return (
     <>
       <p className="muted">
-        הצלחה היא תשובה נכונה בניסיון הראשון או השני.
+        הצלחה היא שלב שעברתם בסיפור, או שאלה בתרגול שפתרתם לפחות חצי ממנה.
         {profile.classId && ' הכיתה רואה תמיד את השם והנקודות, וכאן בוחרים מה עוד להראות. מנהל הכיתה רואה את כל התשובות.'}
       </p>
       {card.error && <p className="feedback wrong">{card.error}</p>}

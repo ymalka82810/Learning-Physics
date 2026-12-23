@@ -13,7 +13,8 @@ export function createRng(seed: number): Rng {
 }
 
 export function newSeed() {
-  return Math.floor(Math.random() * 0xffffffff)
+  // 0 שמור למספרים הקבועים של המפה
+  return Math.floor(Math.random() * 0xffffffff) + 1
 }
 
 /** מספר שלם מתוך טווח, כולל הקצוות, בקפיצות קבועות. */
