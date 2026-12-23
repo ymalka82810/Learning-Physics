@@ -16,10 +16,6 @@ nav { view-transition-name: nav; }
 :root[data-nav='back']::view-transition-old(root) { --to: -100%; }
 :root[data-nav='back']::view-transition-new(root) { --from: 100%; }
 
-/* בין כפתורי הסרגל: המסך החדש מופיע מעל הישן */
-:root[data-nav='fade']::view-transition-old(root) { animation: none; }
-:root[data-nav='fade']::view-transition-new(root) { animation: fade-in 0.2s ease-out both; }
-@keyframes fade-in { from { opacity: 0; } }
 /* הסרגל מצויר חי גם בזמן המעבר, כדי שהסימון ימשיך לרוץ */
 ::view-transition-old(nav) { display: none; }
 ::view-transition-new(nav) { animation: none; }
