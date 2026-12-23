@@ -134,6 +134,7 @@ function DayField({ label, day, min, onChange }: { label: string; day: string; m
   return (
     <input
       type="date"
+      style={{ marginTop: 10 }}
       aria-label={label}
       value={text}
       min={min}
