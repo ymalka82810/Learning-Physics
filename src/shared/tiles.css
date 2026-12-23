@@ -1,0 +1,8 @@
+/* שתי משבצות לבחירה, זו לצד זו גם בטלפון */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+.tile { position: relative; display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 230px; padding: 18px 12px; border: 2px solid var(--edge); border-radius: 18px 13px 20px 12px / 13px 20px 12px 18px; background: var(--card); box-shadow: 0 5px 0 var(--edge); color: var(--ink); text-align: center; text-decoration: none; }
+.tile:active { translate: 0 5px; box-shadow: 0 0 0 var(--edge); }
+.tile .doodle { width: min(100%, 130px); }
+.tile strong { padding: 0 16px; border-radius: 14px 9px 15px 10px; background: var(--mark); color: var(--on-mark); font-family: var(--hand); font-size: 1.4rem; line-height: 1.6; }
+.tile small { line-height: 1.4; text-wrap: balance; }
+.tile .badge { top: -8px; inset-inline-start: auto; inset-inline-end: -6px; min-width: 26px; border-radius: 13px; font-size: 0.9rem; line-height: 26px; }

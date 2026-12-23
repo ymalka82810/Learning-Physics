@@ -1,11 +1,20 @@
 import { topics } from '../../content/topics'
 import { createRng, pick } from '../questions/random'
 import { DIFFICULTIES } from '../questions/types'
-import type { DailyQuestion } from '../shared/types'
-import { isStudied, type StudyPlan } from '../study/plan'
+import type { Daily, DailyQuestion } from '../shared/types'
+import { isStudied, playable, type StudyPlan } from '../study/plan'
 
 /** כמה שאלות יש בחזרה היומית */
 export const DAILY_LENGTH = 3
+
+/** איפה עומדת החזרה של היום. null כשאין ממה להגריל, כי עוד לא נפתח אף נושא */
+export function dailyState(daily: Daily | undefined, plan: StudyPlan | null, day: string) {
+  const today = daily?.day === day ? daily : null
+  if (!today && !playable.some((s) => isStudied(plan, s.id, day))) return null
+  const done = today?.results.length ?? 0
+  const all = today?.questions.length ?? DAILY_LENGTH
+  return { today, done, all, finished: today !== null && done >= all }
+}
 
 /** מספר קבוע לכל טקסט, כדי שאותו תלמיד יקבל באותו יום את אותה הגרלה בכל מכשיר */
 function hash(text: string) {

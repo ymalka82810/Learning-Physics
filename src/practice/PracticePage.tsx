@@ -2,12 +2,12 @@ import { topics } from '../../content/topics'
 import { useSession } from '../account/session'
 import { DAILY_POINTS, dailyPoints, formatPoints } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
-import { canPractice, dayOf, isStudied, playable, showDay, type StudyPlan } from '../study/plan'
+import { canPractice, dayOf, showDay, type StudyPlan } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import type { Subtopic } from '../questions/types'
 import { currentMission, missions } from '../story/story'
 import './practice.css'
-import { DAILY_LENGTH } from './daily'
+import { dailyState } from './daily'
 import { mastery } from './mastery'
 
 /** אילו פרקים פתוחים ברשימה. נשמר כל עוד האתר פתוח, כדי שחזרה מנושא לא תסגור אותם */
@@ -118,12 +118,9 @@ export function PracticePage() {
 
 function DailyCard({ plan, day }: { plan: StudyPlan | null; day: string }) {
   const { daily } = useSession().profile
-  const today = daily?.day === day ? daily : null
-  const done = today?.results.length ?? 0
-  const all = today?.questions.length ?? DAILY_LENGTH
-  const finished = today !== null && done >= all
-  // אין ממה להגריל כשעוד לא נפתח אף נושא
-  if (!today && !playable.some((s) => isStudied(plan, s.id, day))) return null
+  const state = dailyState(daily, plan, day)
+  if (!state) return null
+  const { today, done, all, finished } = state
   return (
     <section className="card">
       <div className="row">
@@ -132,7 +129,7 @@ function DailyCard({ plan, day }: { plan: StudyPlan | null; day: string }) {
       </div>
       <p>
         {finished
-          ? `קיבלתם ${formatPoints(dailyPoints(today.results.reduce((a, b) => a + b, 0)))} נקודות. מחר מחכות שאלות חדשות.`
+          ? `קיבלתם ${formatPoints(dailyPoints(today!.results.reduce((a, b) => a + b, 0)))} נקודות. מחר מחכות שאלות חדשות.`
           : `שלוש שאלות קצרות, ${formatPoints(DAILY_POINTS)} נקודות לכל אחת.`}
       </p>
       {!finished && (
