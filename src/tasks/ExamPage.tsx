@@ -23,7 +23,7 @@ import './tasks.css'
 import '../practice/question.css'
 
 /** תלמיד במבחן: פתיח, שאלות עם שעון, ובסוף ציון */
-export function ExamPage({ examId }: { examId: string }) {
+export function ClassExamPage({ examId }: { examId: string }) {
   const { user } = useSession()
   const mine = useTasks()
   const now = useNow(1000)
