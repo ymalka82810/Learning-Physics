@@ -1,7 +1,7 @@
 import { signOut } from 'firebase/auth'
 import { useClassName } from '../account/classes'
 import { deleteAccount } from '../account/deleteAccount'
-import { JoinClassForm } from '../account/JoinClassPage'
+import { JoinStatus } from '../account/JoinClassPage'
 import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
 import { chatClassIds } from '../chat/chat'
@@ -111,7 +111,7 @@ export function NotationPage() {
 export function MyClassPage() {
   const { profile } = useSession()
   const className = useClassName(profile.classId)
-  if (!profile.classId) return <JoinClassForm />
+  if (!profile.classId) return <JoinStatus />
   return (
     <div className="card row">
       <span>{className ?? 'טוען…'}</span>

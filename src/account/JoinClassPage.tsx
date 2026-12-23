@@ -1,22 +1,22 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Loading } from '../nerdy/Loading'
 import { errorText } from '../shared/errors'
 import { go } from '../shared/router'
-import { joinClass } from './classes'
+import { askToJoin, cancelRequest, useMyRequest } from './requests'
 import { useSession } from './session'
 
-/** invite הוא הקוד שהגיע בקישור הזמנה. איתו ההצטרפות קורית לבד. */
+/** invite הוא הקוד שהגיע בקישור הזמנה. איתו הבקשה נשלחת לבד. */
 export function JoinClassPage({ invite }: { invite?: string }) {
   const { profile } = useSession()
   return (
     <>
       <h1>שלום, {profile.name.split(' ')[0]}</h1>
-      <p>כדי להתחיל, פתחו את קישור ההזמנה לכיתה, או כתבו כאן את הקוד שקיבלתם. עושים את זה פעם אחת.</p>
-      <JoinClassForm key={invite} invite={invite} />
+      <JoinStatus key={invite} invite={invite} />
       <p>
         <a href="#/messages">הודעות</a>
       </p>
       <p>
-        <a href={`#/try${invite ? `/${invite}` : ''}`}>לנסות את השלב הראשון לפני שמצטרפים</a>
+        <a href={`#/try${invite ? `/${invite}` : ''}`}>לנסות את השלב הראשון בינתיים</a>
       </p>
       <p>
         <a href="#/me/settings">להגדרות ולחשבון</a>
@@ -25,56 +25,65 @@ export function JoinClassPage({ invite }: { invite?: string }) {
   )
 }
 
-export function JoinClassForm({ invite = '' }: { invite?: string }) {
-  const { user } = useSession()
-  const [code, setCode] = useState(invite)
+/** איפה עומדת ההצטרפות לכיתה. כשהמנהל מאשר, האתר נפתח לבד. */
+export function JoinStatus({ invite }: { invite?: string }) {
+  const { user, profile, role } = useSession()
+  const request = useMyRequest(user.uid)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const sent = useRef(false)
 
-  async function join() {
+  async function run(action: () => Promise<unknown>) {
     setBusy(true)
     setError(null)
     try {
-      if (await joinClass(user.uid, code)) {
-        if (invite) go('')
-      } else setError('אין כיתה עם הקוד הזה. בדקו את הקוד ונסו שוב.')
+      await action()
     } catch (e) {
       setError(errorText(e))
     }
     setBusy(false)
   }
 
-  // פעם אחת, כשמגיעים מקישור הזמנה
-  useEffect(() => {
-    if (invite) void join()
-  }, [])
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    void join()
+  async function ask() {
+    const result = await askToJoin(user.uid, profile, role, invite!)
+    if (result === 'invalid') setError('הקישור הזה כבר לא פעיל. בקשו מהמנהל קישור חדש.')
+    else if (result === 'joined') go('')
   }
 
+  const loaded = request !== undefined
+  // פעם אחת, כשמגיעים מקישור הזמנה. אחרי ביטול או אישור לא שולחים שוב לבד
+  useEffect(() => {
+    if (!invite || !loaded || sent.current) return
+    sent.current = true
+    void run(ask)
+  }, [invite, loaded])
+
+  if (!loaded || busy) return <Loading />
   return (
-    <form className="card" onSubmit={submit}>
-      <label>
-        קוד כיתה
-        <input
-          dir="ltr"
-          autoCapitalize="characters"
-          autoComplete="off"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-        />
-      </label>
+    <div className="card">
+      {request?.status === 'waiting' ? (
+        <>
+          <h2>הבקשה נשלחה</h2>
+          <p>מחכים שמנהל הכיתה ״{request.className}״ יאשר אתכם. אין צורך לעשות כלום: אחרי האישור האתר ייפתח.</p>
+          <button className="button quiet" onClick={() => run(() => cancelRequest(user.uid))}>
+            ביטול הבקשה
+          </button>
+        </>
+      ) : request?.status === 'rejected' ? (
+        <p>הבקשה להצטרף לכיתה ״{request.className}״ לא אושרה. אם זו טעות, דברו עם מנהל הכיתה.</p>
+      ) : invite ? (
+        <button className="button primary" onClick={() => run(ask)}>
+          בקשת הצטרפות לכיתה
+        </button>
+      ) : (
+        <p>כדי להצטרף לכיתה, פותחים את קישור ההזמנה שקיבלתם מהמנהל.</p>
+      )}
       <p className="muted">מנהל הכיתה יראה את ההתקדמות והתשובות שלכם, מתי תרגלתם וכמה זמן.</p>
       {error && (
         <p className="feedback wrong" role="alert">
           {error}
         </p>
       )}
-      <button className="button primary" disabled={busy || !code.trim()}>
-        הצטרפות לכיתה
-      </button>
-    </form>
+    </div>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { normalizeCode } from './account/classes'
 import { JoinClassPage } from './account/JoinClassPage'
 import { OtherClassPage } from './account/LeaveClass'
+import { RequestsContext, useJoinRequests } from './account/requests'
 import { useSession, useSessionState } from './account/session'
 import { WelcomePage } from './account/WelcomePage'
 import { AdminPage } from './admin/AdminPage'
@@ -59,8 +60,9 @@ export function App() {
   return (
     <>
       {area === 'try' ? <TryPage back={invite ? `join/${invite}` : ''} /> : !out ? <SignedIn /> : info ? <GuestInfoPage {...info} /> : <WelcomePage />}
-      {/* הכניסה עם גוגל נפתחת בחלון אחר וסוגרת את המסך המלא, ולכן מציעים שוב אחריה */}
-      <Focus key={out ? 'out' : 'in'} />
+      {/* הכניסה עם גוגל נפתחת בחלון אחר וסוגרת את המסך המלא, ולכן מציעים שוב אחריה.
+          מי שהגיע מקישור הזמנה נכנס קודם, בלי שום דבר בדרך */}
+      {!(out && area === 'join') && <Focus key={out ? 'out' : 'in'} />}
     </>
   )
 }
@@ -85,6 +87,8 @@ function SignedIn() {
   const card = useMyCard(session)
   const plan = useClassPlan(session.profile.classId)
   const chats = useAllChatNews(session)
+  const requests = useJoinRequests(session.role)
+  const waiting = requests.filter((r) => r.status === 'waiting').length
   const [area = '', first, second, third] = route
   // זמן תרגול נמדד רק בתוך שלב, הסבר או שאלה, ורק למי שבכיתה
   usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice') && !!first)
@@ -155,7 +159,7 @@ function SignedIn() {
       name: onSettings ? 'הגדרות' : 'האזור שלי',
       href: meLink,
       picture: <Avatar photo={session.profile.photo} name={session.profile.name} icon={onSettings ? PERSON : GEAR} size="small" />,
-      badge: 0,
+      badge: waiting,
     },
   ]
 
@@ -166,7 +170,9 @@ function SignedIn() {
     <div className="app">
       <main>
         <PlanContext value={plan}>
-          <ChatNewsContext value={chats}>{page}</ChatNewsContext>
+          <ChatNewsContext value={chats}>
+            <RequestsContext value={requests}>{page}</RequestsContext>
+          </ChatNewsContext>
         </PlanContext>
         {hasNote && <NerdyNote key={route.join('/')} />}
       </main>
