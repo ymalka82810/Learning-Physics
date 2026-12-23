@@ -40,6 +40,9 @@ describe('הדבר הבא שלך', () => {
     expect(nextStep({ ...base, progress: weak, daily: done }).href).toBe(`#/practice/${first.id}`)
     expect(nextStep({ ...base, daily: done }).href).toBe(`#/story/${missions[0]!.templateId}`)
   })
+  it('תלמיד חדש מתחיל בסיפור, ולא בחזרה', () => {
+    expect(nextStep(base).href).toBe(`#/story/${missions[0]!.templateId}`)
+  })
   it('מטלה שהוגשה או שנסגרה לא מומלצת', () => {
     const tasks = { tasks: [task('closed', NOW - 1), task('sent', NOW + 1000)], work: { sent: { results: [2], misses: [] } } }
     expect(nextStep({ ...base, tasks, daily: done }).href).toMatch(/^#\/story\//)

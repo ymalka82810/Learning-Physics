@@ -47,7 +47,8 @@ export function nextStep({ tasks, daily, progress, plan, now }: Input): NextStep
   if (task && due(task) - now <= URGENT_MS) return taskStep(task)
 
   const review = dailyState(daily, plan, day)
-  if (review && !review.finished)
+  // למי שעוד לא פתר כלום אין על מה לחזור, והוא מתחיל בסיפור
+  if (review && !review.finished && Object.keys(progress).length > 0)
     return {
       title: 'החזרה היומית',
       why: review.done > 0 ? `עניתם על ${review.done} מתוך ${review.all}.` : 'שלוש שאלות קצרות ממה שכבר למדתם.',
