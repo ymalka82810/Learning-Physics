@@ -34,7 +34,7 @@ export function Lesson({ subtopic }: { subtopic: Subtopic }) {
       </ul>
       {first && (
         <div className="actions">
-          <a className="button primary" href={`#/practice/${subtopic.id}/${first.difficulty}`}>
+          <a className="button primary" href={`#/practice/${subtopic.id}/choose`}>
             הבנתי, לשאלות
           </a>
           <BackToStory subtopicId={subtopic.id} />

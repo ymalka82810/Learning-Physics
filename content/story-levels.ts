@@ -1,0 +1,241 @@
+import { toMetersPerSecond, brakingDistance } from '../src/physics/kinematics'
+import { G } from '../src/physics/dynamics'
+import { formatNumber as f, seconds } from '../src/questions/engine'
+import { regroup, type Group, type Level } from '../src/story/levels'
+import type { Mission, Part } from '../src/story/mission'
+import { part } from './section'
+
+/*
+ * החלוקה של כל שלב לסעיפים לפי רמה. בתוך שאלה הרמה עולה מדרגה אחת בלבד:
+ * שאלה קלה מקלה לבינונית, בינונית מבינונית לקשה, וקשה (וגם מאתגרת) מקשה למאתגרת.
+ * 1 צעד אחד ישר מהנתונים, 2 שני צעדים או נוסחה עם טוויסט, 3 כמה צעדים שמתחברים, 4 שילוב של כמה רעיונות,
+ * גם מתתי נושאים קרובים. כשכמה צעדים כתובים יחד, שואלים רק את האחרון והפתרון עובר על כולם.
+ */
+
+type Ask = NonNullable<Group['ask']>
+const g = (level: Level, steps: string, ask?: Ask | string): Group => ({
+  level,
+  steps: steps.split(' '),
+  ask: typeof ask === 'string' ? () => ask : ask,
+})
+
+/** צעד שנוסף כדי שהסעיף האחרון יגיע לרמה העליונה */
+function extra<N>(o: {
+  id: string
+  ask: (n: N) => string
+  unit: string
+  sign: string
+  answer: (n: N) => number
+  hint: string
+  how: string
+  math: (n: N) => string
+  got: string
+}): Part {
+  return part({ ...o, weight: 4, sym: o.id } as never) as unknown as Part
+}
+
+interface Split {
+  groups: Group[]
+  extra?: Part[]
+}
+const split = (...groups: Group[]): Split => ({ groups })
+const withExtra = (more: Part, ...groups: Group[]): Split => ({ groups, extra: [more] })
+
+type Trip = { v: number; minutes: number }
+const ms = (n: Trip) => Math.round(toMetersPerSecond(n.v))
+type Sides = { east: number; north: number }
+const back = (n: Sides) => n.east + n.north + Math.hypot(n.east, n.north)
+type Two = { v1: number; t1: number; v2: number; t2: number }
+type Cab = { home: number; far: number }
+type Tram = { a1: number; t1: number; a2: number; t2: number }
+type Station = { v: number; t1: number; t3: number }
+type Reaction = { v: number; a: number; reaction: number }
+type Rocket = { v0: number; t: number }
+type Boats = { x: number; y: number }
+type Slope = { sin: number; cos: number; mu: number }
+
+const top = (n: Rocket) => n.v0 ** 2 / (2 * G)
+const at = (n: Rocket) => n.v0 * n.t - (G * n.t ** 2) / 2
+const toGround = (n: Rocket) => (n.t * G < n.v0 ? 2 * top(n) - at(n) : at(n))
+
+export const stageLevels: Record<string, Split> = {
+  'units-1-distance': split(g(1, 'm'), g(2, 'left')),
+  'units-1-speed': split(g(2, 'v Δx'), g(3, 'v₂')),
+  'units-1-trip': withExtra(
+    extra<Trip>({
+      id: 'other', unit: 'ק״מ', sign: 'km', got: 'הדרך של המשאית השנייה:',
+      ask: () => 'משאית שנייה נסעה את אותו זמן, ובכל שנייה עברה 5 מטרים יותר. כמה קילומטרים היא עברה?',
+      answer: (n) => ((ms(n) + 5) * n.minutes * 60) / 1000,
+      hint: 'מצאו את המהירות שלה במטר לשנייה ואת הזמן בשניות, ובסוף עברו לקילומטרים.',
+      how: 'מהירות כפול זמן, וחלקי 1000.', math: (n) => `d = ${ms(n) + 5} · ${n.minutes * 60} / 1000`,
+    }),
+    g(3, 'v t Δx km', 'כמה קילומטרים עברתם מתחילת הנסיעה?'), g(4, 'other'),
+  ),
+
+  'velocity-1-path': split(g(1, 's'), g(2, 'Δx')),
+  'velocity-1-displacement': split(g(2, 'Δx x'), g(3, 's s₂')),
+  'velocity-1-corner': withExtra(
+    extra<Sides>({
+      id: 'speed', unit: 'מטר לשנייה', sign: 'm/s', got: 'המהירות הממוצעת:',
+      ask: () => 'הרוכב חוזר להתחלה בקו הישר, וכל ההלוך וחזור נמשך 40 שניות. מה המהירות הממוצעת שלו (כל הדרך חלקי הזמן)?',
+      answer: (n) => back(n) / 40,
+      hint: 'כל הדרך כוללת את שני הקטעים של ההלוך ואת הקו הישר בחזור.',
+      how: 'כל הדרך חלקי הזמן.', math: (n) => `v = ${f(back(n))} / 40`,
+    }),
+    g(3, 's Δr d', 'בכמה מטרים הקו הישר, מההתחלה עד למקום שאליו הגיע, קצר מהדרך שרכב?'), g(4, 'speed'),
+  ),
+  'velocity-2-constant': split(g(1, 'v'), g(2, 'Δx')),
+  'velocity-2-two-parts': withExtra(
+    extra<Two>({
+      id: 'more', unit: 'מטר', sign: 'm', got: 'התוספת בדרך:',
+      ask: () => 'אילו נסעה את כל הזמן במהירות של הכביש הפתוח, בכמה מטרים הייתה עוברת יותר?',
+      answer: (n) => (n.v1 - n.v2) * n.t2,
+      hint: 'ההבדל נוצר רק בזמן שבו נסעה לאט.',
+      how: 'הפרש המהירויות כפול הזמן בעיר.', math: (n) => `d = (${n.v1} − ${n.v2}) · ${n.t2}`,
+    }),
+    g(2, 'Δx₁ Δx₂ v'), g(3, 'more'),
+  ),
+  'velocity-2-halves': split(g(3, 't₁ t₂ Δt'), g(4, 'v')),
+  'velocity-3-slope': split(g(1, 'Δx v'), g(2, 't')),
+  'velocity-3-later': split(g(2, 'Δx v'), g(3, 'x')),
+  'velocity-3-return': withExtra(
+    extra<Cab>({
+      id: 'diff', unit: 'מטר', sign: 'm', got: 'ההפרש בין הדרך להעתק:',
+      ask: () => 'בכמה מטרים כל הדרך שהמונית נסעה גדולה מגודל ההעתק שלה מההתחלה ועד הסוף?',
+      answer: (n) => n.far + (n.far - n.home) - n.home,
+      hint: 'הדרך סופרת את ההלוך ואת החזור. ההעתק מסתכל רק על ההתחלה ועל הסוף.',
+      how: 'דרך פחות העתק.', math: (n) => `d = (${n.far} + ${n.far - n.home}) − ${n.home}`,
+    }),
+    g(3, 't Δx v'), g(4, 's diff'),
+  ),
+  'velocity-4-when': split(g(1, 'u'), g(2, 't')),
+  'velocity-4-where': split(g(2, 'u t'), g(3, 'x')),
+  'velocity-4-delay': split(g(3, 'x₁ d t₁'), g(4, 't x', 'באיזה מרחק מנקודת היציאה של האדומה הן ייפגשו?')),
+  'velocity-5-from-rest': split(g(1, 'a'), g(2, 'v')),
+  'velocity-5-overtake': split(g(2, 'Δv a'), g(3, 'u Δx')),
+  'velocity-5-two-stages': withExtra(
+    extra<Tram>({
+      id: 'all', unit: 'מטר', sign: 'm', got: 'הדרך עד הסיבוב:',
+      ask: () => 'איזו דרך עברה הרכבת מהתחנה ועד הכניסה לסיבוב?',
+      answer: (n) => (n.a1 * n.t1 ** 2) / 2 + ((2 * n.a1 * n.t1 - n.a2 * n.t2) / 2) * n.t2,
+      hint: 'בבלימה המהירות יורדת בקצב קבוע, ולכן כופלים את המהירות הממוצעת בזמן.',
+      how: 'דרך ההאצה ועוד דרך הבלימה.',
+      math: (n) => `s = ${f((n.a1 * n.t1 ** 2) / 2)} + ${f((2 * n.a1 * n.t1 - n.a2 * n.t2) / 2)} · ${n.t2}`,
+    }),
+    g(3, 'v₁ Δv v₂'), g(4, 'Δx all'),
+  ),
+  'velocity-6-rectangle': split(g(1, 'Δx'), g(2, 's')),
+  'velocity-6-rise': split(g(2, 'Δx₁'), g(3, 'Δx₂ Δx')),
+  'velocity-6-station': withExtra(
+    extra<Station>({
+      id: 'saved', unit: 'שניות', sign: 's', got: 'הזמן שנחסך:',
+      ask: (n) => `רכבת אחרת עוברת את אותה דרך כשכל הזמן מהירותה ${n.v} מטר לשנייה, בלי להאיץ ובלי לבלום. כמה שניות פחות זה ייקח לה?`,
+      answer: (n) => (n.t1 + n.t3) / 2,
+      hint: 'מצאו כמה זמן לוקח לה לעבור את המרחק בין התחנות, והשוו לזמן של הרכבת הראשונה.',
+      how: 'בהאצה ובבלימה המהירות הממוצעת היא חצי, ולכן חצי מהזמן שלהן נחסך.',
+      math: (n) => `Δt = (${n.t1} + ${n.t3}) / 2`,
+    }),
+    g(3, 'Δx₁ Δx₂ Δx₃ Δx'), g(4, 'saved'),
+  ),
+  'velocity-7-start': split(g(1, 'v'), g(2, 'Δx'), g(2, 'Δx₂')),
+  'velocity-7-brake': split(g(2, 't u'), g(3, 'Δx')),
+  'velocity-7-reaction': withExtra(
+    extra<Reaction>({
+      id: 'slow', unit: 'מטר', sign: 'm', got: 'דרך העצירה עם תגובה כפולה:',
+      ask: () => 'הנהגת הציצה בטלפון, וזמן התגובה שלה היה כפול. מה כל הדרך עד העצירה עכשיו?',
+      answer: (n) => 2 * n.v * n.reaction + brakingDistance(n.v, n.a),
+      hint: 'רק אחד משני הקטעים משתנה.',
+      how: 'דרך התגובה מוכפלת, ודרך הבלימה לא משתנה.',
+      math: (n) => `Δx = 2 · ${f(n.v * n.reaction)} + ${f(brakingDistance(n.v, n.a))}`,
+    }),
+    g(3, 'x₁ t x₂ x'), g(4, 'slow'),
+  ),
+  'velocity-7-ramp': split(g(3, 'v Δv t'), g(4, 'x₀ d', 'משאית נכנסה לנתיב יחד עם המכונית ובאותה מהירות, אבל היא לא מאיצה. כמה מטרים מאחורי המכונית היא כשהמכונית משתלבת?')),
+
+  'fall-1-speed': split(g(1, 'v'), g(2, 'u')),
+  'fall-1-height': split(g(2, 'v u'), g(3, 'h')),
+  'fall-1-impact': split(g(3, 't v'), g(4, 'h₁ h₂', 'כמה מטרים הוא נופל בחצי השני של זמן הנפילה?')),
+  'fall-2-top': split(g(1, 't'), g(2, 'T')),
+  'fall-2-height': split(g(2, 't h'), g(3, 's')),
+  'fall-2-later': withExtra(
+    extra<Rocket>({
+      id: 'rest', unit: 'מטר', sign: 'm', got: 'הדרך עד הקרקע:',
+      ask: (n) => `איזו דרך הוא עוד יעבור, מהרגע שמסתכלים עליו (${seconds(n.t)} אחרי הירי) ועד שהוא חוזר לקרקע?`,
+      answer: toGround,
+      hint: 'בדקו אם ברגע הזה הוא עוד עולה או כבר יורד.',
+      how: 'אם הוא עוד עולה: עד השיא, ואז כל הגובה בחזרה. אם הוא כבר יורד: רק הגובה שנשאר.',
+      math: (n) => (n.t * G < n.v0 ? `s = (${f(top(n))} − ${f(at(n))}) + ${f(top(n))}` : `s = ${f(at(n))}`),
+    }),
+    g(3, 'y₀ d y', 'באיזה גובה הוא ברגע שמסתכלים עליו?'), g(4, 'h rest'),
+  ),
+  'fall-3-time': split(g(1, 't'), g(2, 'x')),
+  'fall-3-range': split(g(2, 't x'), g(2, 'v_y'), g(3, 'u')),
+  'fall-3-aim': split(g(3, 't v₀'), g(4, 't₂ u', (asks) => asks['t₂']!.replace(/כמה זמן[^.?]*\?$/, 'באיזו מהירות צריך לזרוק אותו כדי שינחת על המזרן?'))),
+  'fall-3-impact': split(g(3, 't x'), g(4, 'v_y v', 'מה גודל המהירות של החבילה ברגע הפגיעה?')),
+
+  'newton-1-opposite': split(g(1, 'ΣF'), g(2, 'ΣF₂')),
+  'newton-1-three': split(g(2, 'F ΣF'), g(3, 'ΣF₂')),
+  'newton-1-corner': withExtra(
+    extra<Boats>({
+      id: 'less', unit: 'ניוטון', sign: 'N', got: 'ההפרש בין השקולים:',
+      ask: () => 'בכמה ניוטון השקול כשהן מושכות בניצב קטן מהשקול כשהן מושכות לאותו כיוון?',
+      answer: (n) => n.x + n.y - Math.hypot(n.x, n.y),
+      hint: 'חשבו את שני השקולים והשוו.',
+      how: 'מחסרים.', math: (n) => `d = ${n.x + n.y} − ${f(Math.hypot(n.x, n.y))}`,
+    }),
+    g(3, 'F₁ F₂', 'בהתחלה שתיהן מושכות מזרחה, ואז השנייה מסתובבת ומושכת מערבה. מה גודל השקול אחרי הסיבוב?'),
+    g(4, 'ΣF less', (asks) => `${asks['ΣF']!.replace(/מה גודל השקול\?$/, '')}בכמה ניוטון השקול עכשיו קטן מהשקול כששתיהן משכו מזרחה?`),
+  ),
+  'newton-2-count': split(g(1, 'n'), g(2, 'W F')),
+  'newton-2-lift': split(g(2, 'W N'), g(3, 'F')),
+  'newton-2-push-and-lift': split(g(3, 'W F↓ N'), g(4, 'N₂')),
+  'newton-3-glide': split(g(1, 'v'), g(2, 'Δx')),
+  'newton-3-balance': split(g(2, 'f F'), g(3, 'F₂')),
+  'newton-3-launch': split(g(3, 'v Δx₂', 'איזו דרך עברה אחרי שהמנוע נכבה?'), g(4, 'Δx₁ Δx', 'איזו דרך עברה בסך הכול, מתחילת התנועה?')),
+  'newton-4-acceleration': split(g(1, 'a'), g(2, 'v')),
+  'newton-4-net-force': split(g(2, 'ΣF a'), g(2, 'v'), g(3, 'F₂')),
+  'newton-4-pull': split(g(3, 'a ΣF F'), g(4, 'Δx')),
+  'newton-5-weight': split(g(1, 'W'), g(2, 'N')),
+  'newton-5-up': split(g(2, 'W ΣF N'), g(3, 'N₂')),
+  'newton-5-scale': split(g(3, 'W ΣF a'), g(4, 'N₂')),
+  'newton-6-crash': split(g(1, 'F'), g(2, 'F₂')),
+  'newton-6-skaters': split(g(2, 'F₁ a₂'), g(3, 'v₂')),
+  'newton-6-ratio': split(g(3, 'F a₂'), g(4, 'v₁ v₂', (asks) => asks['v₁']!.replace('מה מהירות הראשונה בסופה?', 'מה מהירות השנייה בסופה?'))),
+  'newton-8-force': split(g(1, 'N f'), g(2, 'F')),
+  'newton-8-acceleration': split(g(2, 'f ΣF a'), g(3, 'F')),
+  'newton-8-skid': split(g(3, 'a t'), g(4, 'u Δx')),
+  'newton-10-max': split(g(1, 'N F'), g(2, 'fₛ')),
+  'newton-10-below': split(g(2, 'F fₛ'), g(3, 'F₂')),
+  'newton-10-start': split(g(3, 'F fₖ', 'דוחפים את הארגז, והוא מתחיל לזוז. מה כוח החיכוך עכשיו?'), g(4, 'a')),
+  'newton-11-limit': split(g(1, 'a'), g(2, 'u')),
+  'newton-11-ride': split(g(2, 'fₛ'), g(3, 'F a')),
+  'newton-11-pull': split(g(3, 'fₛ a'), g(4, 'F')),
+  'newton-9-smooth': split(g(1, 'a'), g(2, 'v')),
+  'newton-9-hold': split(g(2, 'W F'), g(3, 'N')),
+  'newton-9-rough': withExtra(
+    extra<Slope>({
+      id: 'far', unit: 'מטר', sign: 'm', got: 'הדרך ב־3 שניות:',
+      ask: () => 'איזו דרך הוא עובר ב־3 השניות הראשונות?',
+      answer: (n) => Math.round(G * (n.sin - n.mu * n.cos) * 450) / 100,
+      hint: 'יוצאים ממנוחה בתאוצה קבועה.',
+      how: 'חצי מהתאוצה כפול הזמן בריבוע.', math: (n) => `Δx = (${f(G * (n.sin - n.mu * n.cos))} · 3²) / 2`,
+    }),
+    g(3, 'F N f a'), g(4, 'v far'),
+  ),
+  'newton-12-climb': split(g(1, 'F₁ F₂'), g(2, 'a')),
+  'newton-12-drag': split(g(2, 'N fₖ'), g(3, 'F₁ F')),
+  'newton-12-horizontal': split(g(3, 'F₁ F'), g(4, 'N')),
+  'newton-7-together': split(g(1, 'M a'), g(2, 'T')),
+  'newton-7-tension': split(g(2, 'a T'), g(3, 'ΣF')),
+  'newton-7-rope-limit': split(g(3, 'a M F'), g(4, 'T')),
+  'newton-13-rough': split(g(1, 'fₖ a'), g(2, 'T')),
+  'newton-13-three': split(g(2, 'a T₂', 'מה המתיחות בחבל שבין הקרון השני לשלישי?'), g(3, 'T₁')),
+  'newton-13-hanging': split(g(3, 'fₖ a'), g(4, 'T')),
+}
+
+export function levelled(mission: Mission): Mission {
+  const stage = stageLevels[mission.templateId]
+  if (!stage) throw new Error(`${mission.templateId}: אין חלוקה לרמות`)
+  return regroup(mission, stage.groups, stage.extra)
+}
+

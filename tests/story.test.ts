@@ -106,9 +106,9 @@ describe('שלבים עם סעיפים', () => {
         for (const id of p.uses ?? []) expect(ids.slice(0, i), `${templateId} ${p.id}`).toContain(id)
       })
     }
-    const path = missions.find((m) => m.templateId === 'velocity-1-displacement')!
-    const { numbers } = sectionQuestion(path, 0)
-    expect(sectionsShown(path, numbers)).toEqual([[], [], [1], [0, 2]])
+    const trains = missions.find((m) => m.templateId === 'velocity-4-delay')!
+    const { numbers } = sectionQuestion(trains, 0)
+    expect(sectionsShown(trains, numbers)).toEqual([[], [0]])
   })
   it('סעיף הוא פשוט שאלה, בלי כותרת על הסוג שלו', () => {
     for (const { templateId } of sectioned)
@@ -127,7 +127,7 @@ describe('שלבים עם סעיפים', () => {
     const km = sign.n.km!
     expect(sign.got).toEqual([Math.round(km * 1000), (Math.round(km * 1000) - 600) / 1000])
     const fixed = { v: 20, a: 5, reaction: 1.5 }
-    expect(at('velocity-7-reaction').sections!.parts.map((p) => p.answer(fixed))).toEqual([30, 4, 40, 70])
+    expect(at('velocity-7-reaction').sections!.parts.map((p) => p.answer(fixed))).toEqual([70, 100])
   })
 
   it('צהוב, ירוק ואדום לפי החלק מהנקודות, והאדום רק על הכול', () => {
@@ -136,10 +136,10 @@ describe('שלבים עם סעיפים', () => {
   })
   it('החלק שהושג לפי משקלי הסעיפים, וחצי אחרי עזרה', () => {
     const stage = missions.find((m) => m.templateId === 'velocity-7-reaction')!
-    expect(sectionShare(stage, [1, 1])).toBeCloseTo(2 / 6)
-    expect(sectionShare(stage, [0, 0, 0, 1])).toBeCloseTo(2 / 6)
-    expect(sectionShare(stage, [0.5, 1, 1, 1])).toBeCloseTo(5.5 / 6)
-    expect(sectionShare(stage, [1, 1, 1, 1])).toBe(1)
+    expect(sectionShare(stage, [1, 0])).toBeCloseTo(3 / 7)
+    expect(sectionShare(stage, [0, 1])).toBeCloseTo(4 / 7)
+    expect(sectionShare(stage, [0.5, 1])).toBeCloseTo(5.5 / 7)
+    expect(sectionShare(stage, [1, 1])).toBe(1)
   })
 })
 
