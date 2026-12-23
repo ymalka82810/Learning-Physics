@@ -130,10 +130,10 @@ function SharedStats({ player }: { player: Player }) {
     <>
       {record && (
         <small>
-          ניצחונות: {record.wins}, הפסדים: {record.losses}
+          הצלחות: {record.wins}, כישלונות: {record.losses}
         </small>
       )}
-      {rate !== undefined && <small>אחוז ניצחונות: {rate}%</small>}
+      {rate !== undefined && <small>אחוז הצלחות: {rate}%</small>}
       {streak !== undefined && <small>רצף: {streak}</small>}
       {owned && owned.length > 0 && <small>סקינים: {owned.map(itemName).join(', ')}</small>}
     </>
