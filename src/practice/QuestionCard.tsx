@@ -6,7 +6,7 @@ import type { Skins } from '../engine/vehicles'
 import { formatPoints } from '../game/rules'
 import { NumberField } from '../play/NumberField'
 import { InquiryForm } from '../messages/InquiryForm'
-import { checkAnswer, formatNumber, parseAnswer } from '../questions/engine'
+import { checkAnswer, parseAnswer, roundAnswer, showAnswer } from '../questions/engine'
 import { Formula } from '../questions/Formula'
 import type { Question, Subtopic } from '../questions/types'
 import { Formulas } from './LessonPage'
@@ -25,7 +25,8 @@ export interface Finish {
 /** שאלה אחת, מההצגה ועד הפתרון. לא שומרת כלום בעצמה, ולכן מתאימה גם למי שעוד לא נכנס. */
 export function QuestionCard(props: {
   question: Question
-  subtopic: Subtopic
+  /** חסר בשאלה שמורה הקליד: אין לה דף נוסחאות, ועל טעות בה פונים למורה ולא לאתר */
+  subtopic?: Subtopic
   skins: Skins
   attempt: Attempt
   onAttempt: (attempt: Attempt) => void
@@ -53,7 +54,7 @@ export function QuestionCard(props: {
   const { question, subtopic, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen, onReveal, solutionNote } = props
   const session = useSessionState()
   // מנהלים לא שולחים פניות למנהלים
-  const canReport = !guest && !(session.status === 'in' && session.role)
+  const canReport = !guest && subtopic !== undefined && !(session.status === 'in' && session.role)
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
   const [feedback, setFeedback] = useState<string | null>(null)
@@ -81,16 +82,20 @@ export function QuestionCard(props: {
     event.preventDefault()
     const value = parseAnswer(raw)
     if (value === null) return setFeedback('כתבו מספר בלבד, למשל 12 או 2.5.')
+    check(value)
+  }
+
+  function check(value: number) {
     const verdict = checkAnswer(question, value)
     if (verdict.correct) {
       if (!lost) onFinish({ value, correct: true, half: isHalf(attempt) })
-      setGiven(value)
+      if (!question.choices) setGiven(value)
       setPhase('solved')
       setFeedback(null)
       return
     }
     setMissed(value)
-    const explain = verdict.explain ?? (endOnLoss && attempt.wrong.length > 0 ? 'לא מדויק.' : 'לא מדויק. בדקו את החישוב, או פתחו רמז.')
+    const explain = verdict.explain ?? (endOnLoss && attempt.wrong.length > 0 ? 'לא מדויק.' : `לא מדויק. בדקו את החישוב${question.hint ? ', או פתחו רמז' : ''}.`)
     setFeedback(miss ? `${value < question.answer ? miss.low : miss.high} ${explain}` : explain)
     // לחיצה כפולה על אותה טעות לא מבזבזת ניסיון
     if (lost || attempt.wrong.includes(value)) return
@@ -111,6 +116,13 @@ export function QuestionCard(props: {
   return (
     <article className="question">
       <p className="ask">{question.text}</p>
+      {question.math && (
+        <p className="math given" dir="ltr">
+          {question.math.map((math) => (
+            <Formula key={math} math={math} />
+          ))}
+        </p>
+      )}
       {question.scene && (
         <SceneView
           scene={tried?.scene ?? question.scene}
@@ -125,6 +137,15 @@ export function QuestionCard(props: {
         <div className="ansbar">
           {/* ליד שדה התשובה, כדי שלא יהיה צריך לגלול מהשאלה כדי לקרוא */}
           <div aria-live="polite">{feedback && <p className="feedback wrong">{feedback}</p>}</div>
+          {question.choices ? (
+            <div className="choices" role="group" aria-label="התשובות לבחירה">
+              {question.choices.map((c) => (
+                <button key={c.value} className="button" disabled={attempt.wrong.includes(c.value)} onClick={() => check(c.value)}>
+                  <bdi>{c.label}</bdi> {question.unit}
+                </button>
+              ))}
+            </div>
+          ) : (
           <form onSubmit={submit}>
             <label htmlFor="answer" className="sr">
               התשובה שלך
@@ -135,15 +156,18 @@ export function QuestionCard(props: {
               <button className="button primary">בדיקה</button>
             </div>
           </form>
+          )}
           <div className="actions">
-            {!attempt.hint && (
+            {!attempt.hint && question.hint && (
               <button className="button small" onClick={() => onAttempt({ ...attempt, hint: true })}>
                 רמז
               </button>
             )}
-            <button className="button small" onClick={() => setFormula(!formula)} aria-expanded={formula}>
-              נוסחה
-            </button>
+            {subtopic && (
+              <button className="button small" onClick={() => setFormula(!formula)} aria-expanded={formula}>
+                נוסחה
+              </button>
+            )}
             {/* הפתרון מסיים את השאלה, ולכן הוא מוצע רק אחרי רמז או טעות */}
             {isHalf(attempt) && (
               <button className="button small" onClick={show}>
@@ -157,10 +181,10 @@ export function QuestionCard(props: {
         {done && feedback && <p className="feedback wrong">{feedback}</p>}
         {phase === 'solved' && (
           <p className="feedback right">
-            נכון! התשובה היא {formatNumber(question.answer)} {question.unit}.
+            נכון! התשובה היא {question.choices?.find((c) => c.value === question.answer)?.label ?? showAnswer(question.answer)} {question.unit}.
           </p>
         )}
-        {phase === 'solved' && given !== null && Math.abs(given - Number(question.answer.toFixed(2))) > 1e-9 && (
+        {phase === 'solved' && given !== null && Math.abs(given - roundAnswer(question.answer)) > 1e-9 && (
           <p className="feedback hint">{deviation(question, given)}</p>
         )}
         {attempt.hint && !done && <p className="feedback hint">רמז: {question.hint}</p>}
@@ -170,7 +194,7 @@ export function QuestionCard(props: {
       </div>
 
       {done && after}
-      {formula && !done && (
+      {formula && subtopic && !done && (
         <div className="reply" ref={sheet}>
           <Formulas subtopic={subtopic} />
         </div>
@@ -200,7 +224,7 @@ export function QuestionCard(props: {
 
 /** למה התקבלה תשובה שלא זהה לתוצאה */
 function deviation(question: Question, given: number) {
-  const exact = formatNumber(question.answer)
+  const exact = showAnswer(question.answer)
   const other = question.otherG.find((o) => Math.abs(o.value - given) <= 0.005 && Math.abs(o.value - question.answer) > 0.005)
   const why = other ? `זו התוצאה עם g = ${other.g}, וההפרש בינה לבין הערך שבחרתם קטן מאוד.` : 'ההפרש בדרך כלל נובע מעיגול באמצע החישוב. כדאי לעגל רק בסוף.'
   return `כתבתם ${given}, והתוצאה המדויקת יותר היא ${exact}. הסטייה קטנה מ־1%, ולכן התשובה התקבלה. ${why}`

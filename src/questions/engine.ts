@@ -85,6 +85,10 @@ const trimNoise = (text: string) => text.replace(/\d+\.\d{7,}/g, (digits) => Str
 export const groupDigits = (text: string) =>
   trimNoise(text).replace(/(?<![\d.,])\d{4,}/g, (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ','))
 
+/** תשובה מעוגלת לשתי ספרות אחרי הנקודה. במספר קטן מאוד נשמרות שלוש ספרות, כדי שלא יוצג 0 */
+export const roundAnswer = (value: number) => Number(Math.abs(value) < 0.1 ? value.toPrecision(3) : value.toFixed(2))
+export const showAnswer = (value: number) => formatNumber(roundAnswer(value), 20)
+
 export function formatNumber(value: number, digits = 2) {
   const rounded = Number(value.toFixed(digits))
   return groupDigits((Object.is(rounded, -0) ? 0 : rounded).toString().replace('-', '−'))
