@@ -27,15 +27,15 @@ export function MissionPage({ stageId }: { stageId: string }) {
       <>
         <h1>{mission ? 'השלב עוד נעול' : 'השלב לא נמצא'}</h1>
         <p>
-          {mission && 'מתקדמים במפה לפי הסדר. '}
-          <a href="#/">חזרה למפה</a>
+          {mission && 'מתקדמים בסיפור לפי הסדר. '}
+          <a href="#/">חזרה לסיפור</a>
         </p>
       </>
     )
   return (
     <>
       <p className="crumb">
-        <a href="#/">המפה</a> / שלב {missions.indexOf(mission) + 1}
+        <a href="#/">סיפור</a> / שלב {missions.indexOf(mission) + 1}
       </p>
       <h1>{mission.title}</h1>
       <Play mission={mission} />
@@ -170,7 +170,7 @@ function Play({ mission }: { mission: Mission }) {
   const onward = ending?.won && (
     <>
       <a className="button primary" href="#/">
-        {next ? 'להמשיך במפה' : 'לסוף המפה'}
+        {next ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
       </a>
       {ending.stars < MAX_STARS && (
         <button className="button" onClick={again}>

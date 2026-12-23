@@ -100,7 +100,7 @@ function SignedIn() {
   else page = <HomePage />
 
   const tabs = [
-    { id: '', name: 'המפה', icon: 'M4 20V5m0 0h12l-2 4 2 4H4', badge: 0 },
+    { id: '', name: 'סיפור', icon: 'M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14', badge: 0 },
     { id: 'practice', name: 'תרגול', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', badge: 0 },
     { id: 'class', name: 'הכיתה', icon: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v4m-4 2h8', badge: 0 },
     { id: 'me', name: 'האזור שלי', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-6 8-6s8 1 8 6', badge: unread },

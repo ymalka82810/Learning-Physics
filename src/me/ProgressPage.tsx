@@ -18,7 +18,7 @@ export function ProgressPage() {
   return (
     <>
       <LevelCard game={gameState(progress)} />
-      <h2>תפוחים במפה</h2>
+      <h2>תפוחים בסיפור</h2>
       <ul className="list">
         {chapters.map((c) => {
             const stars = c.missions.reduce((sum, m) => sum + starsOf(progress, m), 0)

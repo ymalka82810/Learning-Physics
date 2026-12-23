@@ -34,7 +34,7 @@ export function TryPage({ back }: { back: string }) {
             <>
               <p>הסיפור רק מתחיל. נכנסים, ויוצאים עם השיירה לדרך.</p>
               <a className="button primary" href={`#/${back}`}>
-                להמשיך למפה
+                להמשיך לסיפור
               </a>
             </>
           }

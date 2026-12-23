@@ -2,17 +2,28 @@
 nav { view-transition-name: nav; }
 .focus-strip { view-transition-name: strip; }
 
+/* שני המסכים זזים יחד, צמודים זה לזה. מתחילים לאט, כדי שהעין תספיק לראות את היציאה */
 ::view-transition-old(root),
-::view-transition-new(root) { animation: 0.3s cubic-bezier(0.3, 0.7, 0.2, 1) both; mix-blend-mode: normal; }
-::view-transition-old(root) { animation-name: slide-out-right; }
-::view-transition-new(root) { animation-name: slide-in-left; }
-:root[data-nav='back']::view-transition-old(root) { animation-name: slide-out-left; }
-:root[data-nav='back']::view-transition-new(root) { animation-name: slide-in-right; }
+::view-transition-new(root) { animation: 0.42s cubic-bezier(0.45, 0, 0.2, 1) both; mix-blend-mode: normal; }
+::view-transition-old(root) { --to: 100%; animation-name: slide-out; }
+::view-transition-new(root) { --from: -100%; animation-name: slide-in; }
+:root[data-nav='back']::view-transition-old(root) { --to: -100%; }
+:root[data-nav='back']::view-transition-new(root) { --from: 100%; }
 
-@keyframes slide-in-left { from { transform: translateX(-100%); } }
-@keyframes slide-out-right { to { transform: translateX(100%); } }
-@keyframes slide-in-right { from { transform: translateX(100%); } }
-@keyframes slide-out-left { to { transform: translateX(-100%); } }
+@keyframes slide-out { to { transform: translateX(var(--to)); } }
+@keyframes slide-in { from { transform: translateX(var(--from)); } }
+
+/* מי שהמכשיר שלו מפחית תנועה (גם במצב חיסכון בסוללה) מקבל החלקה קצרה ורכה, ולא קפיצה */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root) { --to: 24%; animation-name: slide-out-soft; }
+  ::view-transition-new(root) { --from: -24%; animation-name: slide-in-soft; }
+  :root[data-nav='back']::view-transition-old(root) { --to: -24%; }
+  :root[data-nav='back']::view-transition-new(root) { --from: 24%; }
+}
+@keyframes slide-out-soft { to { transform: translateX(var(--to)); opacity: 0; } }
+@keyframes slide-in-soft { from { transform: translateX(var(--from)); opacity: 0; } }
 
 /* לחיצה בזמן ההחלקה לא נבלעת */
 ::view-transition { pointer-events: none; }
+/* בדפדפן ישן המסך זז לצד בלי לפתוח גלילה לרוחב */
+:root { overflow-x: clip; }
