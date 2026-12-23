@@ -54,7 +54,11 @@ export const acceleration: Subtopic = {
     template<Speeding>({
       id: 'velocity-5-from-rest',
       difficulty: 'easy',
-      numbers: (rng) => ({ v0: 0, a: int(rng, 1, 5), t: int(rng, 3, 8) }),
+      // עד 16 מטר לשנייה, כי בשלב במפה מגיעים גם למהירות כפולה
+      numbers: (rng) => {
+        const a = int(rng, 1, 5)
+        return { v0: 0, a, t: int(rng, 3, Math.min(8, Math.floor(16 / a))) }
+      },
       text: (n) =>
         `הרמזור התחלף לירוק. מכונית יצאה ממנוחה והגיעה למהירות ${final(n)} מטר לשנייה תוך ${n.t} שניות. מה התאוצה שלה?`,
       unit: 'מטר לשנייה בריבוע',
@@ -67,7 +71,10 @@ export const acceleration: Subtopic = {
     template<Speeding>({
       id: 'velocity-5-overtake',
       difficulty: 'medium',
-      numbers: (rng) => ({ v0: int(rng, 10, 20), a: int(rng, 1, 4), t: int(rng, 3, 8) }),
+      numbers: (rng) => {
+        const a = int(rng, 1, 4)
+        return { v0: int(rng, 10, 20), a, t: int(rng, 3, Math.min(8, Math.floor(12 / a))) }
+      },
       text: (n) =>
         `כדי לעקוף, נהגת האיצה מ־${n.v0} ל־${final(n)} מטר לשנייה במשך ${n.t} שניות. מה התאוצה של המכונית?`,
       unit: 'מטר לשנייה בריבוע',
@@ -86,7 +93,7 @@ export const acceleration: Subtopic = {
     template<TwoStage>({
       id: 'velocity-5-two-stages',
       difficulty: 'hard',
-      numbers: (rng) => ({ a1: int(rng, 2, 4), t1: int(rng, 4, 8), a2: int(rng, 1, 2), t2: int(rng, 1, 3) }),
+      numbers: (rng) => ({ a1: int(rng, 2, 3), t1: int(rng, 4, 6), a2: int(rng, 1, 2), t2: int(rng, 1, 3) }),
       text: (n) =>
         `רכבת קלה יוצאת מהתחנה ממנוחה ומאיצה ${n.t1} שניות בתאוצה של ${n.a1} מטר לשנייה בריבוע. לפני הסיבוב היא בולמת ${seconds(n.t2)}, והמהירות יורדת ב־${n.a2} מטר לשנייה בכל שנייה. מה המהירות שלה בכניסה לסיבוב?`,
       unit: 'מטר לשנייה',

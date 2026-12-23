@@ -7,7 +7,7 @@ import { explorer, template, type Subtopic } from '../../src/questions/types'
 
 type Throw = { v0: number; h: number }
 
-const launch = (rng: Rng): Throw => ({ v0: int(rng, 3, 20), h: fallDistance(int(rng, 1, 5)) })
+const launch = (rng: Rng): Throw => ({ v0: int(rng, 3, 12), h: fallDistance(int(rng, 1, 3)) })
 const scene = (n: Throw, shown: { height?: string; range?: string }) =>
   flightScene({ label: 'חבילה נזרקת אופקית ממצוק ונופלת בחצי פרבולה', from: n.h, across: n.v0, duration: fallTime(n.h), ...shown })
 
@@ -17,8 +17,9 @@ const LANDINGS = [
   { v0: 15, down: 20 },
   { v0: 21, down: 20 },
   { v0: 16, down: 30 },
-  { v0: 40, down: 30 },
-  { v0: 30, down: 40 },
+  { v0: 12, down: 16 },
+  { v0: 10, down: 24 },
+  { v0: 15, down: 36 },
 ]
 
 export const horizontalThrow: Subtopic = {

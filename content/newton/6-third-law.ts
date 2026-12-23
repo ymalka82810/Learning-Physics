@@ -82,8 +82,8 @@ export const thirdLaw: Subtopic = {
       id: 'newton-6-skaters',
       difficulty: 'medium',
       numbers: (rng) => {
-        const m2 = int(rng, 40, 80, 10)
-        return { m2, m1: m2 + int(rng, 10, 40, 10), force: m2 * int(rng, 1, 5) }
+        const m2 = int(rng, 40, 70, 10)
+        return { m2, m1: m2 + int(rng, 10, 30, 10), force: m2 * int(rng, 1, 3) }
       },
       text: (n) =>
         `שני מחליקים עומדים על קרח חלק. הראשון, ${n.m1} ק״ג, דוחף את השני, ${n.m2} ק״ג, בכוח של ${n.force} ניוטון. מה התאוצה של המחליק השני?`,
@@ -111,7 +111,7 @@ export const thirdLaw: Subtopic = {
     template<Ratio>({
       id: 'newton-6-ratio',
       difficulty: 'hard',
-      numbers: (rng) => ({ m2: pick(rng, [40, 50]), m1: pick(rng, [60, 80, 100]), a1: int(rng, 1, 5) }),
+      numbers: (rng) => ({ m2: pick(rng, [80, 100]), m1: pick(rng, [120, 160, 200]), a1: int(rng, 1, 2) }),
       text: (n) =>
         `שתי סירות קטנות עומדות זו ליד זו במים שקטים, והיושבים בהן נהדפים זה מזה. סירה אחת, עם הנוסע שבה ${n.m1} ק״ג, מקבלת תאוצה של ${n.a1} מטר לשנייה בריבוע. מה גודל התאוצה של השנייה, שמסתה עם הנוסע ${n.m2} ק״ג? מתעלמים מהתנגדות המים.`,
       unit: 'מטר לשנייה בריבוע',

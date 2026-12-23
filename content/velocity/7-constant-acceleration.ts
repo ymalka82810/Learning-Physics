@@ -27,6 +27,11 @@ const brakeScene = ({ v, a, reaction = 0 }: Brake & { reaction?: number }) =>
     reveal: 0.35,
   })
 
+/** בלימות של משאית: עד 90 קמ״ש, והדרך יוצאת מספר נוח */
+const BRAKES = [2, 2.5, 4, 5].flatMap((a) => (a % 2.5 === 0 ? [10, 15, 20, 25] : [10, 20]).map((v) => ({ v, a })))
+/** בלימה ברחוב, במהירות של עיר */
+const CITY_BRAKES = [{ v: 10, a: 4 }, { v: 12, a: 4 }, { v: 10, a: 5 }, { v: 12, a: 5 }, { v: 15, a: 5 }]
+
 export const constantAcceleration: Subtopic = {
   id: 'velocity-7',
   title: 'תנועה בתאוצה קבועה',
@@ -68,7 +73,10 @@ export const constantAcceleration: Subtopic = {
     template<Start>({
       id: 'velocity-7-start',
       difficulty: 'easy',
-      numbers: (rng) => ({ a: int(rng, 1, 5), t: int(rng, 2, 10, 2) }),
+      numbers: (rng) => {
+        const a = int(rng, 1, 5)
+        return { a, t: int(rng, 2, Math.min(10, Math.floor(16 / a)), 2) }
+      },
       text: (n) =>
         `מכונית יוצאת ממנוחה בתאוצה קבועה של ${n.a} מטר לשנייה בריבוע. איזו דרך היא תעבור ב־${n.t} השניות הראשונות?`,
       unit: 'מטר',
@@ -96,7 +104,7 @@ export const constantAcceleration: Subtopic = {
     template<Brake>({
       id: 'velocity-7-brake',
       difficulty: 'medium',
-      numbers: (rng) => ({ v: int(rng, 10, 30, 10), a: pick(rng, [2, 4, 5, 10]) }),
+      numbers: (rng) => pick(rng, BRAKES),
       text: (n) =>
         `נהג משאית רואה מחסום. הוא נוסע במהירות ${n.v} מטר לשנייה, ובולם כך שהמהירות יורדת ב־${n.a} מטר לשנייה בכל שנייה. כמה מטרים תעבור המשאית עד שתעצור?`,
       unit: 'מטר',
@@ -116,7 +124,7 @@ export const constantAcceleration: Subtopic = {
     template<React>({
       id: 'velocity-7-reaction',
       difficulty: 'hard',
-      numbers: (rng) => ({ v: int(rng, 10, 30, 10), a: pick(rng, [4, 5, 10]), reaction: int(rng, 1, 4) / 2 }),
+      numbers: (rng) => ({ ...pick(rng, CITY_BRAKES), reaction: int(rng, 1, 4) / 2 }),
       text: (n) =>
         `משאית נוסעת במהירות ${n.v} מטר לשנייה, ופתאום ילד רץ אחרי כדור לכביש. לנהגת לוקח ${seconds(n.reaction)} להגיב, ואז היא בולמת, והמהירות יורדת ב־${n.a} מטר לשנייה בכל שנייה. מה כל הדרך עד העצירה, מהרגע שראתה את הילד?`,
       unit: 'מטר',

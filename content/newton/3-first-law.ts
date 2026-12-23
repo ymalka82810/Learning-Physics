@@ -44,7 +44,7 @@ export const firstLaw: Subtopic = {
     template<Glide>({
       id: 'newton-3-glide',
       difficulty: 'easy',
-      numbers: (rng) => ({ speed: int(rng, 3, 15), time: int(rng, 4, 20, 2) }),
+      numbers: (rng) => ({ speed: int(rng, 3, 10), time: int(rng, 4, 20, 2) }),
       text: (n) =>
         `מזחלת מחליקה על קרח חלק במהירות ${n.speed} מטר לשנייה. אף אחד לא מושך אותה, ואין חיכוך. מה תהיה המהירות שלה אחרי ${n.time} שניות?`,
       unit: 'מטר לשנייה',
@@ -72,8 +72,8 @@ export const firstLaw: Subtopic = {
       id: 'newton-3-balance',
       difficulty: 'medium',
       numbers: (rng) => {
-        const road = int(rng, 200, 900, 50)
-        return { road, engine: road + int(rng, 200, 900, 50), speed: int(rng, 15, 25, 5) }
+        const road = int(rng, 1000, 3000, 100)
+        return { road, engine: road + int(rng, 1000, 3000, 100), speed: int(rng, 15, 25, 5) }
       },
       text: (n) =>
         `משאית נוסעת בכביש ישר במהירות קבועה של ${n.speed} מטר לשנייה. המנוע דוחף אותה קדימה בכוח של ${n.engine} ניוטון, והכביש מתנגד בכוח של ${n.road} ניוטון. מה כוח ההתנגדות של האוויר?`,

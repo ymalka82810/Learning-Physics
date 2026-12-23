@@ -10,9 +10,10 @@ type Rough = Slope & { mu: number }
 /** זוויות עם סינוס וקוסינוס נוחים. ב־37 וב־53 אלה ערכים מעוגלים, כמקובל. */
 const slope = (rng: Rng) =>
   pick(rng, [
+    { angle: 17, sin: 0.3, cos: 0.96 },
+    { angle: 24, sin: 0.4, cos: 0.91 },
     { angle: 30, sin: 0.5, cos: 0.87 },
     { angle: 37, sin: 0.6, cos: 0.8 },
-    { angle: 53, sin: 0.8, cos: 0.6 },
   ])
 const along = (n: Slope) => weight(n.mass) * n.sin
 
@@ -74,7 +75,7 @@ export const inclinedPlane: Subtopic = {
     template<Slope>({
       id: 'newton-9-smooth',
       difficulty: 'easy',
-      numbers: (rng) => ({ ...slope(rng), mass: int(rng, 20, 90, 5) }),
+      numbers: (rng) => ({ ...slope(rng), mass: int(rng, 20, 60, 5) }),
       text: (n) =>
         `ילדה עם מזחלת, ${n.mass} ק״ג יחד, מחליקה במדרון שלג חלק בזווית ${n.angle} מעלות. מה התאוצה שלה? (g = ${G}, sin ${n.angle}° = ${n.sin})`,
       unit: 'מטר לשנייה בריבוע',
@@ -91,7 +92,7 @@ export const inclinedPlane: Subtopic = {
     template<Slope>({
       id: 'newton-9-hold',
       difficulty: 'medium',
-      numbers: (rng) => ({ ...slope(rng), mass: int(rng, 10, 80, 5) }),
+      numbers: (rng) => ({ ...slope(rng), mass: int(rng, 40, 90, 5) }),
       text: (n) =>
         `פורקים מקרר של ${n.mass} ק״ג ממשאית, על רמפה חלקה בזווית ${n.angle} מעלות. באיזה כוח לאורך הרמפה צריך להחזיק אותו כדי שלא יחליק? (g = ${G}, sin ${n.angle}° = ${n.sin})`,
       unit: 'ניוטון',

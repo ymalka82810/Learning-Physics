@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { findSubtopic } from '../../content/topics'
-import { missionQuestion, missions, missionTemplate } from '../story/story'
+import { missionQuestion, missions } from '../story/story'
 import { QuestionCard } from './QuestionCard'
 import { NEW_ATTEMPT } from './round'
 
@@ -10,7 +10,7 @@ const { subtopic } = findSubtopic(mission.subtopicId)!
 
 /** השלב הראשון במפה, לניסיון, בלי חשבון ובלי כיתה. שום דבר לא נשמר. back הוא המסך שממנו באו, כדי לא לאבד קישור הזמנה. */
 export function TryPage({ back }: { back: string }) {
-  const [question] = useState(() => missionQuestion(missionTemplate(mission)))
+  const [question] = useState(() => missionQuestion(mission))
   const [attempt, setAttempt] = useState(NEW_ATTEMPT)
   return (
     <div className="app">

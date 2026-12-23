@@ -52,7 +52,7 @@ export const friction: Subtopic = {
     template<Drag>({
       id: 'newton-8-force',
       difficulty: 'easy',
-      numbers: (rng) => ({ mass: int(rng, 5, 60, 5), mu: int(rng, 1, 6) / 10 }),
+      numbers: (rng) => ({ mass: int(rng, 20, 80, 5), mu: int(rng, 2, 6) / 10 }),
       text: (n) =>
         `מזיזים ארון של ${n.mass} ק״ג על רצפה ישרה. מקדם החיכוך בין הארון לרצפה הוא ${n.mu}. מה כוח החיכוך בזמן שהארון מחליק? (g = ${G})`,
       unit: 'ניוטון',
@@ -117,7 +117,7 @@ export const friction: Subtopic = {
     template<Slide>({
       id: 'newton-8-skid',
       difficulty: 'hard',
-      numbers: (rng) => ({ v: int(rng, 10, 30, 10), mu: pick(rng, [0.2, 0.25, 0.4, 0.5]) }),
+      numbers: (rng) => ({ v: int(rng, 10, 16, 2), mu: pick(rng, [0.2, 0.25, 0.4, 0.5]) }),
       text: (n) =>
         `מכונית נוסעת במהירות ${n.v} מטר לשנייה. הנהג בולם בפתאומיות, הגלגלים ננעלים והמכונית מחליקה עד שהיא נעצרת. מקדם החיכוך עם הכביש הוא ${n.mu}. מה מרחק ההחלקה? (g = ${G})`,
       unit: 'מטר',

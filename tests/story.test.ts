@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { chapters } from '../content/story'
+import { mapNumbers } from '../content/map-numbers'
 import { topics } from '../content/topics'
 import { addResult } from '../src/practice/mastery'
 import { buildQuestion } from '../src/questions/engine'
-import { currentMission, finishedChapter, isOpen, missions, missionTemplate, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
+import { createRng } from '../src/questions/random'
+import { currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = subtopics.flatMap((s) => s.templates.map((t) => t.id))
@@ -27,11 +29,25 @@ describe('המפה', () => {
   it.each(missions.map((m) => [m.templateId, m] as const))('%s: השלב נותן בדיוק את הנתונים של התבנית', (id, mission) => {
     const original = subtopics.find((s) => s.id === mission.subtopicId)!.templates.find((t) => t.id === id)!
     if (mission.guess) expect(mission.guess.options[mission.guess.right]).toBeDefined()
-    for (let seed = 0; seed < 300; seed++) {
-      const told = buildQuestion(missionTemplate(mission), seed)
-      expect(numbersIn(told.text)).toEqual(numbersIn(buildQuestion(original, seed).text))
-      expect(told.text).not.toMatch(/NaN|undefined|(^|[ ־])1 שניות/)
-    }
+    const told = missionQuestion(mission)
+    expect(numbersIn(told.text)).toEqual(numbersIn(buildQuestion({ ...original, numbers: () => told.numbers }, 1).text))
+    expect(told.text).not.toMatch(/NaN|undefined|(^|[ ־])1 שניות/)
+  })
+})
+
+describe('מספרים קבועים במפה', () => {
+  it('לכל שלב יש מספרים, ואין מספרים בלי שלב', () => {
+    expect(Object.keys(mapNumbers).sort()).toEqual([...templates].sort())
+  })
+  it.each(missions.map((m) => [m.templateId, m] as const))('%s: אותם מספרים בכל הסעיפים, מתוך הטווח של התרגול', (id, mission) => {
+    const fixed = mapNumbers[id]!
+    mission.sections!.parts.forEach((_, i) => expect(sectionQuestion(mission, i).numbers).toEqual(fixed))
+    const original = subtopics.find((s) => s.id === mission.subtopicId)!.templates.find((t) => t.id === id)!
+    const same = (n: Record<string, number>) =>
+      Object.keys(n).length === Object.keys(fixed).length && Object.keys(n).every((k) => n[k] === fixed[k])
+    let found = false
+    for (let seed = 0; seed < 50_000 && !found; seed++) found = same(original.numbers(createRng(seed)))
+    expect(found).toBe(true)
   })
 })
 
@@ -41,14 +57,13 @@ describe('שלבים עם סעיפים', () => {
   it.each(sectioned.map((m) => [m.templateId, m] as const))('%s: שלושה סעיפים ומעלה, ולכל אחד תשובה תקינה', (_, mission) => {
     const count = mission.sections!.parts.length
     expect(count).toBeGreaterThanOrEqual(3)
-    for (let seed = 0; seed < 300; seed++)
-      for (let i = 0; i < count; i++) {
-        const q = sectionQuestion(mission, seed, i)
-        expect(Number.isFinite(q.answer) && q.answer > 0).toBe(true)
-        // תשובה שאפשר להקליד: עד שתי ספרות אחרי הנקודה
-        expect(Math.abs(q.answer * 100 - Math.round(q.answer * 100))).toBeLessThan(1e-6)
-        expect([q.text, q.hint, ...q.solution.map((s) => s.text + s.math)].join()).not.toMatch(/NaN|undefined/)
-      }
+    for (let i = 0; i < count; i++) {
+      const q = sectionQuestion(mission, i)
+      expect(Number.isFinite(q.answer) && q.answer > 0).toBe(true)
+      // תשובה שאפשר להקליד: עד שתי ספרות אחרי הנקודה
+      expect(Math.abs(q.answer * 100 - Math.round(q.answer * 100))).toBeLessThan(1e-6)
+      expect([q.text, q.hint, ...q.solution.map((s) => s.text + s.math)].join()).not.toMatch(/NaN|undefined/)
+    }
   })
 
   it('תשובות ידועות', () => {

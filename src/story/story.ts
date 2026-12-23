@@ -1,7 +1,8 @@
+import { mapNumbers } from '../../content/map-numbers'
 import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, groupDigits } from '../questions/engine'
-import { newSeed } from '../questions/random'
+import type { SavedRound } from '../practice/round'
 import type { Difficulty, Numbers, Question, Template } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
 import type { Chapter, Mission } from './mission'
@@ -49,18 +50,21 @@ export function starsAfter(before: number, result: { correct: boolean; hint: boo
   return Math.max(before, MAX_STARS - Number(result.hint) - Number(result.missed))
 }
 
-/** התבנית של השלב. בשלבים עם עלילה מלאה השאלה מנוסחת בתוך הסיפור. */
+/** במפה המספרים קבועים ולא מוגרלים, ולכן לכל השאלות בה אותו זרע */
+export const MAP_SEED = 0
+
+/** התבנית של השלב, עם המספרים הקבועים שלו. בשלבים עם עלילה מלאה השאלה מנוסחת בתוך הסיפור. */
 export function missionTemplate(mission: Mission): Template {
   const source = findSubtopic(mission.subtopicId)!.subtopic.templates.find((t) => t.id === mission.templateId)!
-  return mission.text ? { ...source, text: mission.text } : source
+  return { ...source, numbers: () => mapNumbers[mission.templateId]!, text: mission.text ?? source.text }
 }
 
 /** סעיף של שלב, כשאלה מוכנה, עם הגרף או ההדגמה של השלב */
-export function sectionQuestion(mission: Mission, seed: number, index: number): Question {
+export function sectionQuestion(mission: Mission, index: number): Question {
   const source = missionTemplate(mission)
   const { parts } = mission.sections!
   const { ask, weight: _, found: __, ...part } = parts[index]!
-  return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene: source.scene }, seed)
+  return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene: source.scene }, MAP_SEED)
 }
 
 /** האם מותר לראות את כל הציור, או שהסוף שלו מגלה תשובה של סעיף שעוד לא נגמר */
@@ -99,9 +103,9 @@ export function findings(mission: Mission, numbers: Numbers, count: number) {
 export const savedShare = (progress: Progress, mission: Mission) =>
   progress[mission.subtopicId]?.sections?.[mission.templateId] ?? starsOf(progress, mission) / MAX_STARS
 
-/** שאלה לשלב. previous מונע חזרה על אותם מספרים. */
-export function missionQuestion(source: Template, previous?: Question): Question {
-  let question = buildQuestion(source, newSeed())
-  for (let i = 0; i < 8 && question.text === previous?.text; i++) question = buildQuestion(source, newSeed())
-  return question
-}
+/** השאלה של השלב, זהה לכל המשתמשים ובכל חזרה */
+export const missionQuestion = (mission: Mission): Question => buildQuestion(missionTemplate(mission), MAP_SEED)
+
+/** האם המקום שנשמר באמצע השלב הוא של המספרים הקבועים, ולא מהזמן שבו הם הוגרלו */
+export const isCurrent = (saved: SavedRound): saved is SavedRound & { open: NonNullable<SavedRound['open']> } =>
+  saved.open?.seed === MAP_SEED

@@ -61,7 +61,7 @@ export const weightAndNormal: Subtopic = {
     template<Mass>({
       id: 'newton-5-weight',
       difficulty: 'easy',
-      numbers: (rng) => ({ mass: int(rng, 3, 60) }),
+      numbers: (rng) => ({ mass: int(rng, 3, 40) }),
       text: (n) => `שק תפוחי אדמה של ${n.mass} ק״ג מונח על הרצפה. מה המשקל שלו? (g = ${G})`,
       unit: 'ניוטון',
       answer: (n) => weight(n.mass),
@@ -88,7 +88,7 @@ export const weightAndNormal: Subtopic = {
     template<Ride>({
       id: 'newton-5-up',
       difficulty: 'medium',
-      numbers: (rng) => ({ mass: int(rng, 5, 80, 5), a: int(rng, 1, 4) }),
+      numbers: (rng) => ({ mass: int(rng, 10, 80, 10), a: int(rng, 1, 4) / 2 }),
       text: (n) =>
         `ארגז של ${n.mass} ק״ג עומד במעלית משא. המעלית מתחילה לעלות בתאוצה של ${n.a} מטר לשנייה בריבוע. באיזה כוח הרצפה דוחפת את הארגז? (g = ${G})`,
       unit: 'ניוטון',
@@ -109,7 +109,7 @@ export const weightAndNormal: Subtopic = {
     template<Ride>({
       id: 'newton-5-scale',
       difficulty: 'hard',
-      numbers: (rng) => ({ mass: int(rng, 40, 90, 5), a: int(rng, 1, 8) / 2 }),
+      numbers: (rng) => ({ mass: int(rng, 40, 90, 5), a: int(rng, 1, 5) / 2 }),
       text: (n) =>
         `אדם שמסתו ${n.mass} ק״ג עומד על מאזניים בתוך מעלית. כשהמעלית מתחילה לעלות, המאזניים מראים ${f(normalInElevator(n.mass, n.a))} ניוטון. מה תאוצת המעלית? (g = ${G})`,
       unit: 'מטר לשנייה בריבוע',
