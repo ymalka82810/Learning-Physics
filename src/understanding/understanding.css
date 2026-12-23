@@ -10,3 +10,19 @@
 .directions .button span { display: inline-block; font-size: 1.2rem; line-height: 1; }
 .guess .button[data-answer]:disabled { opacity: 1; }
 .row .count { flex: none; white-space: nowrap; }
+
+/* למצוא את הטעות ולהרכיב את הפתרון: שורה מלאה לכל שורת חישוב */
+.guess.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.solution-order {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-inline-start: 1.5rem;
+  margin: 0.5rem 0;
+}
+.solution-order:empty { display: none; }
+.solution-order .button { width: 100%; }

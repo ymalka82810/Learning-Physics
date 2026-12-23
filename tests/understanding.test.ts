@@ -4,7 +4,7 @@ import { bonuses } from '../content/understanding/bonus'
 import { skills } from '../content/understanding/skills'
 import { gameState } from '../src/game/rules'
 import { missions } from '../src/story/story'
-import { bonusShare, EXTRA_KEY, extraOf, problems, shuffled, withAnswer, withBonus } from '../src/understanding/logic'
+import { bonusShare, EXTRA_KEY, extraOf, misplaced, problems, scrambled, shuffled, withAnswer, withBonus } from '../src/understanding/logic'
 import type { Diagram, Item } from '../src/understanding/types'
 
 const items: Item[] = [...skills.flatMap((s) => s.items), ...bonuses.flatMap((b) => b.items)]
@@ -82,5 +82,43 @@ describe('תרגול ההשלמות ושלבי הבונוס', () => {
     expect(points(extra)).toBe(2800)
     const state = gameState({ [EXTRA_KEY]: extra })
     expect([state.wins, state.losses]).toEqual([0, 0])
+  })
+})
+
+/** מחשב כל קטע בשורה שיש בו רק חשבון, כדי לבדוק שהקטעים משני צדי השוויון שווים */
+function sides(line: string) {
+  return line.split('=').flatMap((part) => {
+    const text = part
+      .replace(/\s*(m\/s²|m\/s|km\/h|km|kg|N|m|s|h)\s*$/, '')
+      .replaceAll('·', '*')
+      .replaceAll('−', '-')
+      .trim()
+    return /^[\d\s.+\-*/()]+$/.test(text) && /\d/.test(text) ? [Function(`return (${text})`)() as number] : []
+  })
+}
+
+describe('למצוא את הטעות ולהרכיב את הפתרון', () => {
+  const mistakes = items.flatMap((i) => (i.kind === 'mistake' ? [i] : []))
+  const orders = items.flatMap((i) => (i.kind === 'order' ? [i] : []))
+
+  it('כל שורה נכונה מסתדרת בחשבון, והטעות היא במקום שכתוב', () => {
+    const good = [...orders.flatMap((o) => o.lines), ...mistakes.flatMap((m) => [...m.lines.slice(0, m.wrongAt), m.fix])]
+    for (const line of good) {
+      const values = sides(line)
+      for (const value of values) expect(value, line).toBeCloseTo(values[0]!)
+    }
+    for (const m of mistakes) {
+      expect(m.wrongAt, m.id).toBeLessThan(m.lines.length)
+      expect(new Set(m.lines).size, m.id).toBe(m.lines.length)
+    }
+  })
+
+  it('השורות מוצגות מעורבבות, ורק הסדר הנכון מתקבל', () => {
+    for (const o of orders) {
+      const places = scrambled(o.id, o.lines.length)
+      expect([...places].sort(), o.id).toEqual(o.lines.map((_, i) => i))
+      expect(misplaced(places).length, o.id).toBe(1)
+      expect(misplaced(o.lines.map((_, i) => i))).toEqual([])
+    }
   })
 })

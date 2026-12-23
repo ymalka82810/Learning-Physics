@@ -38,7 +38,31 @@ export interface Diagram {
   why: string
 }
 
-export type Item = Choice | Diagram
+/** ״למצוא את הטעות״: פתרון של תלמיד אחר, ושורה אחת בו שגויה. לוחצים על השורה השגויה הראשונה */
+export interface Mistake {
+  kind: 'mistake'
+  id: string
+  subtopicId: string
+  ask: string
+  lines: string[]
+  /** המקום ב־lines של השורה השגויה הראשונה */
+  wrongAt: number
+  why: string
+  /** איך השורה הייתה צריכה להיות */
+  fix: string
+}
+
+/** ״להרכיב את הפתרון״: שורות מעורבבות, ובוחרים אותן לפי הסדר. כאן הן כתובות בסדר הנכון */
+export interface Order {
+  kind: 'order'
+  id: string
+  subtopicId: string
+  ask: string
+  lines: string[]
+  why: string
+}
+
+export type Item = Choice | Diagram | Mistake | Order
 
 /** נושא בתרגול ההשלמות: קושי אחד שתלמידים נתקלים בו */
 export interface Skill {
