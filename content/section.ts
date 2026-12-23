@@ -21,6 +21,7 @@ export function part<N extends Numbers>(o: {
   id?: string
   uses?: string[]
   mistakes?: (n: N) => Mistake[]
+  scene?: Part<N>['scene']
 }): Part<N> {
   const result = (n: N) => `${o.sym} = ${f(o.answer(n))} ${o.sign}`
   return {
@@ -39,5 +40,6 @@ export function part<N extends Numbers>(o: {
     },
     found: (n) => ({ text: o.got, math: result(n) }),
     mistakes: o.mistakes,
+    scene: o.scene,
   }
 }

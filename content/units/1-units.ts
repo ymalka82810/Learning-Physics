@@ -1,3 +1,4 @@
+import type { Scene } from '../../src/engine/scene'
 import { moveScene } from '../../src/engine/scenes'
 import { toMetersPerSecond } from '../../src/physics/kinematics'
 import { formatNumber as f } from '../../src/questions/engine'
@@ -26,6 +27,25 @@ const drive = (who: 'car' | 'truck', v: number, minutes: number) =>
     speed: () => v,
     units: KM,
   })
+
+/** אותה נסיעה, ולידה רכב שני שעובר בכל שנייה 5 מטרים יותר */
+export const withSecond = (who: 'car' | 'truck', v: number, minutes: number, names: [string, string]): Scene => {
+  const faster = v + 18
+  return {
+    ...moveScene({
+      who,
+      label: `שני כלי רכב יוצאים יחד, והשני מהיר יותר מ־${v} קמ״ש`,
+      duration: minutes,
+      meters: (faster * minutes) / 60,
+      position: (t) => (v * t) / 60,
+      speed: () => v,
+      units: KM,
+      other: { position: (t) => (faster * t) / 60, names },
+    }),
+    // הסימונים של התשובה מציירים את הרכב הראשון, והשאלה כאן על השני
+    tries: undefined,
+  }
+}
 
 export const unitConversion: Subtopic = {
   id: 'units-1',
