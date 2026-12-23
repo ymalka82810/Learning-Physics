@@ -6,6 +6,7 @@ import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
 import { chatClassIds } from '../chat/chat'
 import type { MyCard } from '../game/card'
+import { INFO } from '../info/pages'
 import { G_OPTIONS } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
 import { Formula } from '../questions/Formula'
@@ -73,6 +74,13 @@ export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: 
           </>
         )}
         <MenuRow href="#/me/account" icon="account" name="יציאה ומחיקת חשבון" />
+      </ul>
+
+      <h2 className="menu-group">על האתר</h2>
+      <ul className="list">
+        <MenuRow href="#/me/about" icon="about" name={INFO.about} />
+        <MenuRow href="#/me/privacy" icon="privacy" name={INFO.privacy} />
+        <MenuRow href="#/me/terms" icon="terms" name={INFO.terms} />
       </ul>
     </>
   )

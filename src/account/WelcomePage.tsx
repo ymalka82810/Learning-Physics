@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InfoLinks } from '../info/InfoPage'
 import { errorText } from '../shared/errors'
 import { LOCAL } from '../shared/firebase'
 import { useRoute } from '../shared/router'
@@ -46,8 +47,10 @@ export function WelcomePage() {
         </p>
       )}
       <p className="muted">
-        נשמרים השם, כתובת הדואר, התמונה, הכיתה, התשובות והפניות שלך. חברי הכיתה רואים את השם, התמונה והנקודות. אפשר למחוק הכול בהגדרות.
+        נשמרים השם, כתובת הדואר, התמונה, הכיתה, התשובות, זמני התרגול וההודעות שלך. חברי הכיתה רואים את השם, התמונה והנקודות, ומנהל הכיתה גם את
+        התשובות. אפשר למחוק הכול בהגדרות. בכניסה מסכימים לתנאי השימוש.
       </p>
+      <InfoLinks invite={area === 'join' ? invite : undefined} />
     </div>
   )
 }

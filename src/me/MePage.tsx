@@ -4,6 +4,8 @@ import { topics } from '../../content/topics'
 import { useSession } from '../account/session'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
+import { InfoText } from '../info/InfoPage'
+import { INFO, isInfo } from '../info/pages'
 import { InquiryPage } from '../messages/InquiryPage'
 import { AdminMessagesPage } from '../messages/AdminMessagesPage'
 import { MessagesPage } from '../messages/MessagesPage'
@@ -26,6 +28,9 @@ const SUB = {
   notation: ['סימונים בנוסחאות', 'me/settings'],
   class: ['הכיתה שלי', 'me/settings'],
   account: ['יציאה ומחיקה', 'me/settings'],
+  about: [INFO.about, 'me/settings'],
+  privacy: [INFO.privacy, 'me/settings'],
+  terms: [INFO.terms, 'me/settings'],
 } as const
 
 /**
@@ -68,6 +73,7 @@ export function MePage(props: {
   else if (page === 'notation') content = <NotationPage />
   else if (page === 'class') content = <MyClassPage />
   else if (page === 'account') content = <AccountPage />
+  else if (isInfo(page)) content = <InfoText page={page} />
   else if (item) content = <InquiryPage key={item} inquiry={inquiries?.find((i) => i.id === item)} loading={!inquiries} admin={role !== null} />
   else if (role) content = <AdminMessagesPage inbox={inquiries} news={news} />
   else content = <MessagesPage inquiries={inquiries} news={news} />
