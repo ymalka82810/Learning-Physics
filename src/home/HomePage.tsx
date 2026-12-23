@@ -43,7 +43,7 @@ export function HomePage() {
         </Tile>
         {/* מי שלא מקבל מטלות ולא נותן אותן לא רואה את המשבצת */}
         {(mine !== null || session.role) && (
-          <Tile wide href="#/tasks" name="מטלות" picture={<Doodle name="apple" />} badge={waiting + misses.total}>
+          <Tile wide href="#/tasks" name="מטלות ומבחנים" picture={<Doodle name="apple" />} badge={waiting + misses.total}>
             {mine === null
               ? misses.total > 0
                 ? `תשובות לא נכונות של תלמידים: ${misses.total}`
@@ -51,8 +51,8 @@ export function HomePage() {
               : waiting === 0
                 ? 'אין מטלות שמחכות לכם'
                 : waiting === 1
-                  ? 'מטלה אחת מהמורה מחכה לכם'
-                  : `${waiting} מטלות מהמורה מחכות לכם`}
+                  ? 'דבר אחד מהמורה מחכה לכם'
+                  : `${waiting} מטלות ומבחנים מהמורה מחכים לכם`}
           </Tile>
         )}
       </Tiles>

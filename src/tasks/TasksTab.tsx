@@ -5,30 +5,53 @@ import type { ClassInfo, Student } from '../admin/data'
 import { useLoaded } from '../admin/useLoaded'
 import { seenAt } from '../chat/unread'
 import { Loading } from '../nerdy/Loading'
+import { dayOf } from '../study/plan'
 import { Confirm } from '../shared/Confirm'
+import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { go } from '../shared/router'
-import { deleteTask, loadClassTasks, markMissesSeen, missesKey, useMisses } from './data'
+import { Tabs } from '../shared/Tabs'
+import { deleteTask, loadClassTasks, markMissesSeen, missesKey, updateTask, useMisses } from './data'
 import { isClosed, showDue } from './deadline'
-import { ItemText, NewTask } from './NewTask'
-import { countQuestions, helpOff, isDone, labelOf, questionOf, rightCount, type Miss, type Task, type Work } from './tasks'
+import { ExamReport, ExamsList } from './ExamTeacher'
+import { gradeOf, givenLabel, pointsOf, rightCount } from './grade'
+import { Grades } from './Grades'
+import { draftKey, emptyDraft, ItemText, NewTask } from './NewTask'
+import { OwnForm } from './OwnForm'
+import { countQuestions, helpOff, isDone, labelOf, questionOf, type Item, type Miss, type OwnItem, type Task, type Work } from './tasks'
 import './tasks.css'
 
-/** המטלות של כיתה, למורה: רשימה, מטלה חדשה, ומי ענה מה. */
-export function TasksTab({ info, item }: { info: ClassInfo; item?: string }) {
-  if (item === 'new') return <NewTask info={info} />
-  return <Given info={info} taskId={item} />
+/** המטלות, המבחנים והציונים של כיתה, למורה. item הוא החלק בכתובת אחרי הכיתה */
+export function TasksTab({ info, classes, item }: { info: ClassInfo; classes: ClassInfo[]; item?: string }) {
+  if (item === 'new') return <NewTask key="task" info={info} classes={classes} />
+  if (item === 'exam-new') return <NewTask key="exam" info={info} classes={classes} exam />
+  if (item?.startsWith('exam-')) return <ExamReport info={info} examId={item.slice(5)} />
+  if (item && item !== 'exams' && item !== 'grades') return <Given info={info} taskId={item} />
+  const base = `tasks/class/${info.id}`
+  return (
+    <>
+      <Tabs
+        label="מה מוצג"
+        tabs={[
+          { path: base, name: 'מטלות', current: !item },
+          { path: `${base}/exams`, name: 'מבחנים', current: item === 'exams' },
+          { path: `${base}/grades`, name: 'ציונים', current: item === 'grades' },
+        ]}
+      />
+      {item === 'exams' ? <ExamsList info={info} /> : item === 'grades' ? <Grades info={info} /> : <Given info={info} />}
+    </>
+  )
 }
 
 function Given({ info, taskId }: { info: ClassInfo; taskId?: string }) {
-  const { data, error } = useLoaded(() => loadClassTasks(info.id))
+  const { data, error, refresh } = useLoaded(() => loadClassTasks(info.id))
   const work = useMisses().work[info.id] ?? {}
   if (error) return <p className="feedback wrong">{error}</p>
   if (!data) return <Loading />
   const { tasks, students } = data
   if (taskId) {
     const task = tasks.find((t) => t.id === taskId)
-    if (task) return <TaskReport info={info} task={task} students={students} work={work} />
+    if (task) return <TaskReport info={info} task={task} students={students} work={work} onSaved={refresh} />
     return (
       <>
         <PageHead to={`tasks/class/${info.id}`} place="כל המטלות" title="המטלה לא נמצאה" />
@@ -121,7 +144,7 @@ function MissText({ task, miss }: { task: Task; miss: Miss }) {
   if (!question) return null
   return (
     <span className="miss-text">
-      <span className="wrong">נענה: {labelOf(question, miss.value)}</span>
+      <span className="wrong">נענה: {givenLabel(item, miss.value, miss.at)}</span>
       <small>הנכון: {labelOf(question, question.answer)}</small>
     </span>
   )
@@ -129,9 +152,26 @@ function MissText({ task, miss }: { task: Task; miss: Miss }) {
 
 const RESULTS = ['לא נפתר', 'נכון, עם עזרה', 'נכון']
 
-function TaskReport({ info, task, students, work }: { info: ClassInfo; task: Task; students: Student[]; work: Record<string, Record<string, Work>> }) {
+function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; work: Record<string, Record<string, Work>>; onSaved: () => Promise<void> }) {
+  const { info, task, students, work, onSaved } = props
   const closed = isClosed(task, Date.now())
   const answered = students.flatMap((s) => work[s.uid]?.[task.id] ?? [])
+  const [fixing, setFixing] = useState(false)
+
+  /** מעתיק את המטלה לטיוטה חדשה, בלי מועד */
+  function copy() {
+    const items = task.items.map((item) => {
+      if (item.kind !== 'own') return item
+      const { fixed: _, was: __, ...rest } = item
+      return rest as Item
+    })
+    sessionStorage.setItem(
+      draftKey(info.id, false),
+      JSON.stringify({ ...emptyDraft(false), title: task.title, items, noHints: task.noHints, noFormulas: task.noFormulas }),
+    )
+    go(`tasks/class/${info.id}/new`)
+  }
+
   return (
     <>
       <PageHead to={`tasks/class/${info.id}`} place="כל המטלות" title={task.title} />
@@ -140,6 +180,15 @@ function TaskReport({ info, task, students, work }: { info: ClassInfo; task: Tas
         {task.due && `. ${closed ? 'נסגרה' : 'פתוחה עד'}: ${showDue(task.due.toDate())}`}
         {helpOff(task) && `. ${helpOff(task)}`}
       </p>
+      <div className="actions">
+        <button className="button small" aria-expanded={fixing} onClick={() => setFixing(!fixing)}>
+          לתקן או להאריך
+        </button>
+        <button className="button small" onClick={copy}>
+          לשכפל, או לשלוח לכיתה אחרת
+        </button>
+      </div>
+      {fixing && <Fix info={info} task={task} onSaved={onSaved} />}
       <h2>התלמידים</h2>
       {students.length === 0 && <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>}
       <div className="list">
@@ -149,7 +198,7 @@ function TaskReport({ info, task, students, work }: { info: ClassInfo; task: Tas
             return (
               <div key={s.uid} className="chapter-fold row">
                 <strong>{s.name}</strong>
-                <small>{closed ? 'לא הוגשה' : 'עוד אין תשובות'}</small>
+                <small>{closed ? 'לא הוגשה, ציון 0' : 'עוד אין תשובות'}</small>
               </div>
             )
           const done = isDone(task, mine)
@@ -158,12 +207,13 @@ function TaskReport({ info, task, students, work }: { info: ClassInfo; task: Tas
               <summary className="row">
                 <strong>{s.name}</strong>
                 <small>
-                  {done ? `${rightCount(mine)} מתוך ${task.items.length} נכונות` : `${closed ? 'לא הושלמה' : 'באמצע'}, נענו ${mine.results.length} מתוך ${task.items.length}`}
+                  {done || closed ? `ציון ${gradeOf(task, mine)}, ` : 'באמצע, '}
+                  {done ? `${rightCount(task, mine)} מתוך ${task.items.length} נכונות` : `נענו ${mine.results.length} מתוך ${task.items.length}`}
                 </small>
               </summary>
               <ul>
                 {task.items.map((_, i) => {
-                  const result = mine.results[i]
+                  const result = pointsOf(task, mine, i)
                   return (
                     <li key={i} className="row">
                       <span>
@@ -192,7 +242,7 @@ function TaskReport({ info, task, students, work }: { info: ClassInfo; task: Tas
               <ItemText item={item} number={i + 1} />
               {tried.length > 0 && (
                 <small>
-                  פתרו נכון {tried.filter((w) => w.results[i]! > 0).length} מתוך {tried.length}
+                  פתרו נכון {tried.filter((w) => pointsOf(task, w, i)! > 0).length} מתוך {tried.length}
                 </small>
               )}
             </li>
@@ -212,5 +262,80 @@ function TaskReport({ info, task, students, work }: { info: ClassInfo; task: Tas
         <p>היא תיעלם אצל כל התלמידים, ולא תראו יותר את התשובות שלהם בה.</p>
       </Confirm>
     </>
+  )
+}
+
+/** תיקון אחרי השליחה: שם, מועד, ושאלות שהמורה כתב */
+function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: () => Promise<void> }) {
+  const old = task.due?.toDate()
+  const [title, setTitle] = useState(task.title)
+  const [day, setDay] = useState(old ? dayOf(old) : '')
+  const [time, setTime] = useState(old ? old.toTimeString().slice(0, 5) : '20:00')
+  const [editing, setEditing] = useState<number | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+
+  async function save(change: Parameters<typeof updateTask>[2]) {
+    setMessage(null)
+    try {
+      await updateTask(info.id, task.id, change)
+      await onSaved()
+      setMessage('נשמר.')
+    } catch (e) {
+      setMessage(`לא נשמר. ${errorText(e) ?? ''}`)
+    }
+  }
+
+  function saveDetails() {
+    const due = day ? new Date(`${day}T${time || '23:59'}`) : null
+    const moved = due?.getTime() !== old?.getTime()
+    if (moved && due && due.getTime() <= Date.now()) return setMessage('מועד חדש צריך להיות בעתיד.')
+    void save({ title: title.trim() || task.title, ...(moved && { due }) })
+  }
+
+  function saveItem(i: number, item: OwnItem) {
+    const before = task.items[i] as OwnItem
+    // מעבר בין תשובות במילים לחישוב משנה את משמעות התשובות הישנות, ולכן לא בודקים אותן מחדש
+    const same = (before.by === 'words') === (item.by === 'words')
+    const fixed: OwnItem = { ...item, ...(same && { fixed: Date.now() }), ...(same && before.by === 'words' && { was: before.options }) }
+    setEditing(null)
+    void save({ items: task.items.map((other, j) => (j === i ? fixed : other)) })
+  }
+
+  return (
+    <section className="card task-form">
+      <label>
+        שם המטלה
+        <input maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <div className="due">
+        <label>
+          להגיש עד
+          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        </label>
+        <label>
+          בשעה
+          <input type="time" disabled={!day} value={time} onChange={(e) => setTime(e.target.value)} />
+        </label>
+      </div>
+      <button className="button primary" onClick={saveDetails}>
+        לשמור את השם והמועד
+      </button>
+      {message && <p role="status">{message}</p>}
+      {task.items.some((i) => i.kind === 'own') && (
+        <>
+          <h3>תיקון שאלה שכתבתם</h3>
+          <p className="muted">מי שנפסל ומה שענה נכון אחרי התיקון יקבל את השאלה. ציון לא יורד בגלל תיקון.</p>
+        </>
+      )}
+      {task.items.map((item, i) =>
+        item.kind !== 'own' ? null : editing === i ? (
+          <OwnForm key={i} initial={item} onSave={(next) => saveItem(i, next)} onCancel={() => setEditing(null)} />
+        ) : (
+          <button key={i} className="button small" onClick={() => setEditing(i)}>
+            לתקן את שאלה {i + 1}
+          </button>
+        ),
+      )}
+    </section>
   )
 }

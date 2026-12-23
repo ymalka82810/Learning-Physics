@@ -93,6 +93,8 @@ export interface Question {
   text: string
   /** תרגיל או נתונים שמוצגים מתחת לטקסט, כל אחד בשורה. יש רק בשאלה שמורה הקליד */
   math?: string[]
+  /** תמונה או שרטוט שהמורה צירף, מזהה ב־taskImages */
+  image?: string
   /** שאלה אמריקאית: התשובות לבחירה, לפי סדר ההצגה. בלעדיהן מקלידים מספר */
   choices?: Choice[]
   unit: string

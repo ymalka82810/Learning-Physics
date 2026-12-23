@@ -9,7 +9,8 @@ import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { saveWork, useTasks } from './data'
 import { isClosed, useNow } from './deadline'
-import { helpOff, labelOf, questionOf, rightCount, type Task, type Work } from './tasks'
+import { gradeOf, pointsOf, rightCount } from './grade'
+import { helpOff, labelOf, questionOf, type Task, type Work } from './tasks'
 import './tasks.css'
 
 /** תלמיד עושה מטלה: שאלה אחרי שאלה, ובסוף סיכום. */
@@ -175,8 +176,9 @@ function Summary({ task, work }: { task: Task; work: Work }) {
   return (
     <section>
       <p className="ask">
-        סיימתם את המטלה: {rightCount(work)} מתוך {task.items.length} תשובות נכונות. המורה רואה שסיימתם.
+        סיימתם את המטלה: {rightCount(task, work)} מתוך {task.items.length} תשובות נכונות. הציון שלכם: <span className="grade">{gradeOf(task, work)}</span>
       </p>
+      <p className="muted">את הציון רואים רק אתם והמורה.</p>
       <ol className="list">
         {task.items.map((item, i) => {
           const question = questionOf(item)
@@ -186,7 +188,7 @@ function Summary({ task, work }: { task: Task; work: Work }) {
                 {i + 1}. {question?.text ?? 'שאלה שהוסרה'}
                 {question && <small>התשובה: {labelOf(question, question.answer)}</small>}
               </span>
-              <small>{RESULTS[work.results[i]!]}</small>
+              <small>{RESULTS[pointsOf(task, work, i)!]}</small>
             </li>
           )
         })}

@@ -37,3 +37,21 @@ li.row .miss-text { text-align: start; }
 .due input { width: 100%; min-width: 0; }
 @media (prefers-reduced-motion: no-preference) { .reminder { animation: reminder-in 0.35s cubic-bezier(0.2, 1.3, 0.4, 1); } }
 @keyframes reminder-in { from { translate: 0 -120%; } }
+/* תמונה או שרטוט בשאלה */
+.task-image { display: block; max-width: 100%; max-height: 320px; margin: 8px auto 14px; border-radius: 12px; border: 1px solid var(--line); }
+.task-image.loading { height: 120px; background: var(--line); }
+.sketch canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border: 2px solid var(--line); border-radius: 12px; background: #fff; touch-action: none; cursor: crosshair; }
+label.file { margin: 0; }
+/* טבלת הציונים נגללת לרוחב, והשמות נשארים במקום */
+.grades { overflow-x: auto; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.grades table { border-collapse: collapse; min-width: 100%; }
+.grades :is(th, td) { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+.grades thead th { max-width: 140px; overflow: hidden; text-overflow: ellipsis; font-size: 0.85rem; }
+.grades tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--card); text-align: start; }
+.grades tfoot :is(th, td) { border-bottom: 0; color: var(--soft); }
+.grade { font-size: 1.05rem; font-weight: 700; }
+.numbers { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.numbers .button { min-width: 46px; padding: 6px; }
+.numbers .button[data-answered] { border-color: var(--right); background: var(--right-bg); color: var(--ink); }
+.numbers .button[aria-pressed='true'] { background: var(--mark); color: var(--on-mark); }
+.classes { display: grid; margin-bottom: 8px; }

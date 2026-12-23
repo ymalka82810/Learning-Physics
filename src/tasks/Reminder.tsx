@@ -4,7 +4,8 @@ import { reminderOf, timeLeft, useNow } from './deadline'
 import { isDone } from './tasks'
 import './tasks.css'
 
-const seenKey = (taskId: string, reminder: number) => `task-reminder/${taskId}/${reminder}`
+/** המועד בתוך המפתח, כדי שאחרי הארכה התזכורות יופיעו שוב */
+const seenKey = (taskId: string, due: number, reminder: number) => `task-reminder/${taskId}/${due}/${reminder}`
 
 /** התראה בראש כל מסך למי שעוד לא הגיש, כשהזמן מתקרב לסיום. אחרי שסוגרים אותה היא חוזרת רק בתזכורת הבאה. */
 export function Reminder({ openTask }: { openTask?: string }) {
@@ -15,13 +16,13 @@ export function Reminder({ openTask }: { openTask?: string }) {
     .filter((t) => t.id !== openTask && !isDone(t, mine!.work[t.id]))
     .flatMap((task) => {
       const reminder = reminderOf(task, now)
-      return reminder === null || localStorage.getItem(seenKey(task.id, reminder)) ? [] : [{ task, reminder, due: task.due!.toMillis() }]
+      return reminder === null || localStorage.getItem(seenKey(task.id, task.due!.toMillis(), reminder)) ? [] : [{ task, reminder, due: task.due!.toMillis() }]
     })
     .sort((a, b) => a.due - b.due)[0]
   if (!next) return null
   const { task, reminder, due } = next
   const close = () => {
-    localStorage.setItem(seenKey(task.id, reminder), '1')
+    localStorage.setItem(seenKey(task.id, due, reminder), '1')
     setClosed((n) => n + 1)
   }
   return (

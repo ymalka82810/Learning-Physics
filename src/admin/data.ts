@@ -21,6 +21,12 @@ export interface SavedAnswer {
   correct: boolean
   hintUsed: boolean
   at: Time
+  templateId: string
+  seed: number
+  value: number | null
+  expected: number
+  /** בשאלה עם סעיפים. חסר בתשובות ישנות */
+  parts?: { value: number | null; expected: number; correct: boolean; hint: boolean }[]
 }
 export interface Person {
   uid: string

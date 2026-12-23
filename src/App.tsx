@@ -42,6 +42,7 @@ import { usePracticeTime, useSolving } from './study/activity'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
 import { MissesContext, TasksContext, useAllMisses, useMyTasks, waitingTasks } from './tasks/data'
 import { Reminder } from './tasks/Reminder'
+import { ClassExamPage } from './tasks/ExamPage'
 import { TaskPage } from './tasks/TaskPage'
 import { TasksPage } from './tasks/TasksPage'
 import { MissionPage } from './story/MissionPage'
@@ -161,6 +162,7 @@ function SignedIn() {
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
   else if (area === 'tasks') page = first === 'class' ? <TasksPage classId={second} item={third} />
+    : first?.startsWith('exam-') ? <ClassExamPage key={first} examId={first.slice(5)} />
     : first ? <TaskPage key={first} taskId={first} /> : <TasksPage />
   else if (area === 'me') page = <MePage page={first} card={card} />
   else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />

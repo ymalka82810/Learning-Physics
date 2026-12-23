@@ -1,0 +1,203 @@
+import { useState } from 'react'
+import { lastSeen } from '../admin/activityText'
+import type { ClassInfo } from '../admin/data'
+import { useLoaded } from '../admin/useLoaded'
+import { Loading } from '../nerdy/Loading'
+import { dayOf } from '../study/plan'
+import { Confirm } from '../shared/Confirm'
+import { errorText } from '../shared/errors'
+import { PageHead } from '../shared/PageHead'
+import { go } from '../shared/router'
+import { showDue } from './deadline'
+import { deleteExam, loadClassExams, loadExamReport, updateExam } from './examData'
+import { examGrade, examState, examStatus, isExamRight, MINUTES, type Exam } from './exams'
+import { givenLabel } from './grade'
+import { draftKey, emptyDraft, ItemText } from './NewTask'
+import { Picker } from '../play/Picker'
+import { countQuestions, helpOff, type Item } from './tasks'
+import './tasks.css'
+
+const when = (exam: Exam) =>
+  [
+    `${exam.minutes} דקות`,
+    countQuestions(exam.count),
+    exam.opens && exam.opens.toMillis() > Date.now() && `נפתח ${showDue(exam.opens.toDate())}`,
+    exam.due && `${exam.due.toMillis() > Date.now() ? 'ננעל' : 'ננעל ב־'} ${showDue(exam.due.toDate())}`,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
+export function ExamsList({ info }: { info: ClassInfo }) {
+  const { data, error } = useLoaded(() => loadClassExams(info.id))
+  if (error) return <p className="feedback wrong">{error}</p>
+  if (!data) return <Loading />
+  return (
+    <>
+      <p>
+        <a className="button primary" href={`#/tasks/class/${info.id}/exam-new`}>
+          מבחן חדש
+        </a>
+      </p>
+      {data.exams.length === 0 && <p className="muted">עוד לא ניתנו מבחנים ל{info.name}.</p>}
+      <ul className="list">
+        {data.exams.map((exam) => (
+          <li key={exam.id}>
+            <a className="row" href={`#/tasks/class/${info.id}/exam-${exam.id}`}>
+              <span>
+                <strong>{exam.title}</strong>
+                <small>{when(exam)}</small>
+              </span>
+              <small>{examStatus(exam, Date.now())}</small>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }) {
+  const { data, error, refresh } = useLoaded(async () => {
+    const [{ exams, students }, report] = await Promise.all([loadClassExams(info.id), loadExamReport(info.id, examId)])
+    return { exam: exams.find((e) => e.id === examId), students, ...report }
+  })
+  const back = `tasks/class/${info.id}/exams`
+  if (error) return <p className="feedback wrong">{error}</p>
+  if (!data) return <Loading />
+  const { exam, students, items, sheets } = data
+  if (!exam) return <PageHead to={back} place="כל המבחנים" title="המבחן לא נמצא" />
+  const now = Date.now()
+  const finished = students.flatMap((s) => (sheets[s.uid] && examState(exam, sheets[s.uid], now) === 'done' ? [sheets[s.uid]!] : []))
+
+  function copy() {
+    sessionStorage.setItem(
+      draftKey(info.id, true),
+      JSON.stringify({ ...emptyDraft(true), title: exam!.title, items: items as Item[], minutes: exam!.minutes, noHints: exam!.noHints, noFormulas: exam!.noFormulas }),
+    )
+    go(`tasks/class/${info.id}/exam-new`)
+  }
+
+  return (
+    <>
+      <PageHead to={back} place="כל המבחנים" title={exam.title} />
+      <p className="muted">
+        ניתן: {lastSeen(exam.createdAt)}. {when(exam)}
+        {helpOff(exam) && `. ${helpOff(exam)}`}
+      </p>
+      <div className="actions">
+        <button className="button small" onClick={copy}>
+          לשכפל, או לשלוח לכיתה אחרת
+        </button>
+        <button className="button small" onClick={() => void refresh()}>
+          לרענן
+        </button>
+      </div>
+      <Extend info={info} exam={exam} onSaved={refresh} />
+      <h2>התלמידים</h2>
+      {students.length === 0 && <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>}
+      <div className="list">
+        {students.map((s) => {
+          const sheet = sheets[s.uid]
+          const state = examState(exam, sheet, now)
+          if (!sheet || state !== 'done')
+            return (
+              <div key={s.uid} className="chapter-fold row">
+                <strong>{s.name}</strong>
+                <small>{state === 'running' ? 'באמצע המבחן' : state === 'missed' ? 'לא נבחן, ציון 0' : 'עוד לא התחיל'}</small>
+              </div>
+            )
+          return (
+            <details key={s.uid} className="chapter-fold">
+              <summary className="row">
+                <strong>{s.name}</strong>
+                <small>ציון {examGrade(items, sheet)}</small>
+              </summary>
+              <ul>
+                {items.map((item, i) => (
+                  <li key={i} className="row">
+                    <span>
+                      שאלה {i + 1}
+                      <small>{sheet.answers[i] === undefined ? 'בלי תשובה' : `נענה: ${givenLabel(item, sheet.answers[i], sheet.startedAt?.toMillis() ?? 0)}`}</small>
+                    </span>
+                    <small>{isExamRight(item, sheet, i) ? '✓ נכון' : '✗ לא נכון'}</small>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )
+        })}
+      </div>
+      <h2>השאלות</h2>
+      <ol className="list">
+        {items.map((item, i) => (
+          <li key={i} className="topic">
+            <ItemText item={item} number={i + 1} />
+            {finished.length > 0 && (
+              <small>
+                ענו נכון {finished.filter((sheet) => isExamRight(item, sheet, i)).length} מתוך {finished.length}
+              </small>
+            )}
+          </li>
+        ))}
+      </ol>
+      <Confirm
+        label="למחוק את המבחן"
+        className="button danger"
+        title="למחוק את המבחן?"
+        action="כן, למחוק"
+        onConfirm={async () => {
+          await deleteExam(info.id, exam.id)
+          go(back)
+        }}
+      >
+        <p>הוא ייעלם אצל כל התלמידים, יחד עם התשובות והציונים.</p>
+      </Confirm>
+    </>
+  )
+}
+
+/** הארכת מועד או זמן */
+function Extend({ info, exam, onSaved }: { info: ClassInfo; exam: Exam; onSaved: () => Promise<void> }) {
+  const old = exam.due?.toDate()
+  const [day, setDay] = useState(old ? dayOf(old) : '')
+  const [time, setTime] = useState(old ? old.toTimeString().slice(0, 5) : '20:00')
+  const [minutes, setMinutes] = useState(String(exam.minutes))
+  const [message, setMessage] = useState<string | null>(null)
+
+  async function save() {
+    const due = day ? new Date(`${day}T${time || '23:59'}`) : null
+    setMessage(null)
+    try {
+      await updateExam(info.id, exam.id, { title: exam.title, due, minutes: Number(minutes) })
+      await onSaved()
+      setMessage('נשמר.')
+    } catch (e) {
+      setMessage(`לא נשמר. ${errorText(e) ?? ''}`)
+    }
+  }
+
+  return (
+    <details className="chapter-fold">
+      <summary className="row">
+        <strong>להאריך זמן או מועד</strong>
+      </summary>
+      <section className="card">
+        <Picker label="כמה זמן למבחן" value={minutes} options={MINUTES.map((m) => ({ value: String(m), name: `${m} דקות` }))} onChange={setMinutes} />
+        <div className="due">
+          <label>
+            ננעל ביום
+            <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          </label>
+          <label>
+            בשעה
+            <input type="time" disabled={!day} value={time} onChange={(e) => setTime(e.target.value)} />
+          </label>
+        </div>
+        <button className="button primary" onClick={() => void save()}>
+          לשמור
+        </button>
+        {message && <p role="status">{message}</p>}
+      </section>
+    </details>
+  )
+}
