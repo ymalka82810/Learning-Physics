@@ -242,9 +242,15 @@ describe('כרטיס בכיתה', () => {
     await assertFails(deleteDoc(at('omer', 'classes/a/players/dana')))
     await assertSucceeds(deleteDoc(at('dana', 'classes/a/players/dana')))
   })
-  it('מי שמלמד בכיתה לא מופיע בדירוג שלה', async () => {
+  it('מורה של הכיתה לא מופיע בדירוג שלה', async () => {
     await assertFails(setDoc(at('teacher', 'classes/a/players/teacher'), card('teacher')))
-    await assertFails(setDoc(at(OWNER_UID, `classes/a/players/${OWNER_UID}`), card('owner')))
+  })
+  it('מנהל האתר שלומד בכיתה מופיע בדירוג שלה, ומי שלא הצטרף לא', async () => {
+    await env.withSecurityRulesDisabled((c) =>
+      setDoc(doc(c.firestore(), `users/${OWNER_UID}`), profile(OWNER_UID, 'a', 'CODEAAAA')),
+    )
+    await assertSucceeds(setDoc(at(OWNER_UID, `classes/a/players/${OWNER_UID}`), card(OWNER_UID)))
+    await assertFails(setDoc(at(OWNER_UID, `classes/b/players/${OWNER_UID}`), card(OWNER_UID)))
   })
   it('המנהל הראשי מוחק כרטיס של מורה שנשמר קודם', async () => {
     await assertFails(deleteDoc(at('teacher', 'classes/a/players/dana')))

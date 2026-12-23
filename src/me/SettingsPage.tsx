@@ -16,7 +16,7 @@ import { auth } from '../shared/firebase'
 import { useGravity } from '../shared/gravity'
 import { OWNER_UID } from '../shared/owner'
 import { setStudentMode, useStudentMode } from '../shared/studentMode'
-import { teaches } from '../tasks/data'
+import { teachesClass } from '../game/card'
 import { useNotation } from '../shared/notation'
 import { useTheme, type Theme } from '../shared/theme'
 import { Icon, MenuRow } from './Rows'
@@ -73,7 +73,7 @@ export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: 
           <>
             {/* הכיתה שמורה לומד בה, לא זו שהוא מלמד. למורה שלא לומד בשום כיתה אין כאן מה להציג */}
             {(profile.classId || !role) && <MenuRow href="#/me/class" icon="class" name={role ? 'הכיתה שאני לומד בה' : 'הכיתה שלי'} value={profile.classId ? (className ?? 'טוען…') : 'לא בכיתה'} />}
-            {profile.classId && !(role && teaches({ role }, profile.classId)) && (
+            {profile.classId && !teachesClass(role, profile.classId) && (
               <MenuRow href="#/me/stats" icon="eye" name="מה הכיתה רואה עליי" value={card.shown.length === 0 ? 'שם ונקודות' : `ועוד ${card.shown.length}`} />
             )}
           </>

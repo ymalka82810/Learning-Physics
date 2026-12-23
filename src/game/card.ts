@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react'
 import { readRole, type Session } from '../account/session'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
-import type { Profile, SavedRole } from '../shared/types'
-import { teaches } from '../tasks/data'
+import type { Profile, Role, SavedRole } from '../shared/types'
 import { gameState } from './rules'
 
 /** הסטטיסטיקות שכל אחד בוחר אם להראות לכיתה */
@@ -76,9 +75,9 @@ export interface MyCard {
 /** שומר שהכרטיס בכיתה יהיה תמיד מעודכן לפי ההתקדמות. מופעל פעם אחת, כל עוד מחוברים. */
 export function useMyCard({ user, profile, actualRole }: Session): MyCard {
   const { uid } = user
-  useNoTeacherCards(uid, actualRole?.role === 'head')
+  useStaleCards(uid, profile.classId, actualRole?.role === 'head')
   // הכיתה שבה מופיעים בדירוג: זו שלומדים בה, אם לא מלמדים בה
-  const teaching = profile.classId !== null && teaches({ role: actualRole }, profile.classId)
+  const teaching = profile.classId !== null && teachesClass(actualRole, profile.classId)
   const classId = teaching ? null : profile.classId
   useEffect(() => {
     if (teaching) deleteDoc(cardRef(profile.classId!, uid)).catch((e) => console.warn('card', e))
@@ -131,18 +130,27 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
   }
 }
 
+/** מורה של הכיתה, ולכן לא בדירוג שלה. ניהול האתר לא משנה לעניין הזה. */
+export const teachesClass = (role: Role | null, classId: string) =>
+  role?.role === 'class' && role.classIds.includes(classId)
+
 /**
- * מורים לא מופיעים בדירוג. כרטיס של מורה שנשמר קודם נמחק כשהמנהל הראשי מחובר,
- * כי רק הוא רואה מי מנהל איזו כיתה. מורה שנכנס מוחק גם בעצמו את הכרטיס שלו, ב־useMyCard.
+ * מורים לא מופיעים בדירוג. כרטיס של מורה שנשמר קודם נמחק כשמנהל האתר מחובר,
+ * כי רק הוא רואה מי מלמד איזו כיתה. מורה שנכנס מוחק גם בעצמו את הכרטיס שלו, ב־useMyCard.
+ * נמחקים גם הכרטיסים שלו עצמו בכיתות שהוא לא לומד בהן, שנשמרו כשהופיע בכל לוח.
  */
-function useNoTeacherCards(uid: string, head: boolean) {
+function useStaleCards(uid: string, ownClass: string | null, head: boolean) {
   useEffect(() => {
     if (!head) return
     // כישלון כאן (למשל כללי אבטחה שעוד לא פורסמו) לא עוצר שום דבר אחר באתר
     const skip = (e: unknown) => console.warn('card', e)
     const remove = (classId: string, of: string) => void deleteDoc(cardRef(classId, of)).catch(skip)
     const stops = [
-      onSnapshot(collection(db, 'classes'), (classes) => classes.docs.forEach((c) => remove(c.id, uid)), skip),
+      onSnapshot(
+        collection(db, 'classes'),
+        (classes) => classes.docs.forEach((c) => c.id !== ownClass && remove(c.id, uid)),
+        skip,
+      ),
       onSnapshot(
         collection(db, 'roles'),
         (roles) =>
@@ -154,7 +162,7 @@ function useNoTeacherCards(uid: string, head: boolean) {
       ),
     ]
     return () => stops.forEach((stop) => stop())
-  }, [uid, head])
+  }, [uid, ownClass, head])
 }
 
 /** כל חברי הכיתה, מהגבוה לנמוך בנקודות. */
