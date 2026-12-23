@@ -9,7 +9,7 @@ import './map.css'
 import type { Chapter, Mission } from './mission'
 import { Happened } from './Happened'
 import { Extra, extraFor, Lock } from './Stage'
-import { currentMission, isOpen, missions, starsOf } from './story'
+import { applesNeeded, chapterApples, chapterGate, currentMission, frontier, isOpen, missions, starsOf } from './story'
 
 /** המרחקים במפה, בפיקסלים, מלמטה למעלה */
 const STEP = 128
@@ -44,6 +44,18 @@ const layout = (() => {
   return { bands, stops: bands.flatMap((b) => b.stops), height: y + TOP }
 })()
 
+/** למה הפרק נעול, וכמה תפוחים חסרים */
+function Gate({ progress, chapter }: { progress: Parameters<typeof chapterGate>[0]; chapter: Chapter }) {
+  const short = chapterGate(progress, chapter)
+  // כשעוד לא הגיעו לפרק הקודם אין מה להסביר
+  if (!short || chapterApples(progress, short) === 0) return null
+  return (
+    <p className="gate">
+      הפרק נפתח עם {applesNeeded(short)} תפוחים ב{short.title.split(':')[0]!}. יש לכם {chapterApples(progress, short)}.
+    </p>
+  )
+}
+
 const freeSide = (x: number) => (x > 50 ? 'left' : 'right')
 
 /** קו חלק שעובר בין כל השלבים שברשימה */
@@ -66,7 +78,8 @@ export function StoryMap() {
   const { progress } = profile
   const current = currentMission(progress)
   const here = useRef<HTMLLIElement>(null)
-  const reached = current ? missions.indexOf(current) : missions.length - 1
+  const ahead = frontier(progress)
+  const reached = ahead ? missions.indexOf(ahead) - Number(ahead !== current) : missions.length - 1
 
   useLayoutEffect(() => {
     // בסוף המפה אין שלב נוכחי, ונשארים למעלה
@@ -91,6 +104,7 @@ export function StoryMap() {
           <div className="chapter">
             <h2>{chapter.title}</h2>
             <Happened chapter={chapter} />
+            <Gate progress={progress} chapter={chapter} />
           </div>
         </section>
       ))}

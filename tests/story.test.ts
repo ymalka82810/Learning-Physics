@@ -5,7 +5,7 @@ import { topics } from '../content/topics'
 import { addResult } from '../src/practice/mastery'
 import { buildQuestion } from '../src/questions/engine'
 import { createRng } from '../src/questions/random'
-import { currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
+import { applesNeeded, chapterGate, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = subtopics.flatMap((s) => s.templates.map((t) => t.id))
@@ -134,12 +134,30 @@ describe('התקדמות במפה', () => {
     expect(currentMission(passed(upToFalls))).toBe(at('fall-1-speed'))
     expect(isOpen(passed(upToFalls), at('fall-2-top'))).toBe(false)
   })
-  it('פרק מסתיים פעם אחת, בתפוח הראשון של השלב האחרון שלו', () => {
+  it('פרק חדש נפתח רק עם מספיק תפוחים בפרק שלפניו', () => {
+    const [one, two] = chapters as [(typeof chapters)[0], (typeof chapters)[0]]
+    const low = passed(one.missions)
+    expect(chapterGate(low, two)).toBe(one)
+    expect(isOpen(low, two.missions[0]!)).toBe(false)
+    expect(currentMission(low)).toBe(one.missions[0])
+    const enough = passed(one.missions, 2)
+    expect(applesNeeded(one)).toBe(one.missions.length * 2)
+    expect(chapterGate(enough, two)).toBeNull()
+    expect(currentMission(enough)).toBe(two.missions[0])
+  })
+  it('מי שכבר התחיל את הפרק הבא לא ננעל', () => {
+    const [one, two] = chapters as [(typeof chapters)[0], (typeof chapters)[0]]
+    const progress = passed([...one.missions, two.missions[0]!])
+    expect(chapterGate(progress, two)).toBeNull()
+    expect(currentMission(progress)).toBe(two.missions[1])
+  })
+  it('פרק מסתיים פעם אחת, כשיש מספיק תפוחים לפרק הבא', () => {
     const { missions: list, title } = chapters[0]!
-    const almost = passed(list.slice(0, -1))
+    expect(finishedChapter(passed(list), passed(list, 2))?.title).toBe(title)
+    const almost = passed(list.slice(0, -1), 2)
     expect(finishedChapter({}, almost)).toBeNull()
-    expect(finishedChapter(almost, passed(list))?.title).toBe(title)
-    expect(finishedChapter(passed(list), passed(list, 3))).toBeNull()
+    expect(finishedChapter(almost, passed(list, 2))?.title).toBe(title)
+    expect(finishedChapter(passed(list, 2), passed(list, 3))).toBeNull()
   })
   it('שלושה תפוחים בלי עזרה, וכל עזרה מורידה אחד. הם לא יורדים', () => {
     const clean = { correct: true, hint: false, missed: false }
