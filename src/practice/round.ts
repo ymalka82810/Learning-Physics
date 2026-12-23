@@ -54,15 +54,21 @@ export const clearRound = (key: string) => sessionStorage.removeItem(key)
 const openSubtopics = () => topics.flatMap((t) => t.subtopics).filter((s) => s.templates.length > 0)
 
 /** מה כדאי לעשות אחרי סבב. null פירושו עוד סבב באותה רמה. */
-export function afterRound(subtopicId: string, difficulty: Difficulty, wins: number): { label: string; path: string } | null {
+export function afterRound(
+  subtopicId: string,
+  difficulty: Difficulty,
+  wins: number,
+  /** הרמות שפתוחות בתת הנושא אחרי הסבב */
+  open: readonly Difficulty[],
+): { label: string; path: string } | null {
   if (wins <= ROUND_LENGTH / 2) return { label: 'לחזור להסבר', path: `practice/${subtopicId}/learn` }
-  if (wins < ROUND_LENGTH) return null
   const all = openSubtopics()
   const at = all.findIndex((s) => s.id === subtopicId)
   const harder = DIFFICULTIES.slice(DIFFICULTIES.indexOf(difficulty) + 1).find((d) =>
     all[at]?.templates.some((t) => t.difficulty === d),
   )
-  if (harder) return { label: `לעלות לרמה ${DIFFICULTY_NAMES[harder]}`, path: `practice/${subtopicId}/${harder}` }
+  if (harder) return open.includes(harder) ? { label: `לעלות לרמה ${DIFFICULTY_NAMES[harder]}`, path: `practice/${subtopicId}/${harder}` } : null
+  if (wins < ROUND_LENGTH) return null
   const next = all[at + 1]
   return next ? { label: `לנושא הבא: ${next.title}`, path: `practice/${next.id}/learn` } : null
 }

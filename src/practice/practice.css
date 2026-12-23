@@ -7,3 +7,8 @@
 .chapter-fold ul { list-style: none; margin: 0; padding: 0; }
 .chapter-fold li { border-top: 1px solid var(--line); padding-inline-start: 10px; }
 .chapter-fold > p { margin: 0; padding: 10px 16px; }
+
+/* ההסבר בחלון מעל התרגיל */
+dialog.lesson { width: min(560px, calc(100vw - 24px)); max-height: 86dvh; padding: 16px; border: 2px solid var(--ink); border-radius: 16px; background: var(--bg); color: var(--ink); overflow-y: auto; }
+dialog.lesson::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog.lesson > article > .actions:last-child { position: sticky; bottom: -16px; margin-bottom: 0; padding-block: 10px; background: var(--bg); }

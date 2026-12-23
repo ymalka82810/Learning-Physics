@@ -5,12 +5,12 @@ import { LevelCard } from '../game/LevelCard'
 import { Celebration } from '../game/Celebration'
 import { activeSkins, formatPoints, gameState, practiceHalves, practicePoints, rewardBetween, type GameState, type Reward } from '../game/rules'
 import { buildQuestion, nextQuestion } from '../questions/engine'
-import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
+import { DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
-import { Tabs } from '../shared/Tabs'
 import type { SubtopicProgress } from '../shared/types'
 import { Lesson } from './LessonPage'
 import { addResult, afterSolution, EMPTY } from './mastery'
+import { levelsOf, openLevels } from './open-levels'
 import { afterRound, clearRound, isHalf, isWin, loadRound, NEW_ATTEMPT, ROUND_LENGTH, roundKey, saveRound, TRIES, type Outcome } from './round'
 import { RewardNote } from './RewardNote'
 import { saveAnswer, saveProgress } from './save'
@@ -21,20 +21,36 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import { Loading } from '../nerdy/Loading'
 import { currentMission, practiceMission, sectionPart } from '../story/story'
 import { PageHead } from '../shared/PageHead'
+import './practice.css'
 import { extraOf } from '../understanding/logic'
 import { Run } from '../understanding/Run'
 import { understandingOf } from '../understanding/subtopic'
 
 export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wanted?: string }) {
-  const { profile } = useSession()
+  const { user, profile } = useSession()
   const plan = useStudyPlan()
   const found = findSubtopic(subtopicId)
-  const levels = found ? DIFFICULTIES.filter((d) => found.subtopic.templates.some((t) => t.difficulty === d)) : []
-  // נושא חדש נפתח בהסבר, אלא אם ביקשו רמה מסוימת
+  const progress = profile.progress[subtopicId]
+  const levels = found ? openLevels(levelsOf(found.subtopic), progress) : []
   const understanding = wanted === 'understand'
-  const learning = wanted === 'learn' || (!wanted && !profile.progress[subtopicId]?.answered)
   const items = understandingOf(subtopicId)
-  const difficulty = levels.find((d) => d === wanted)
+  // בפעם הראשונה בנושא ההסבר בא קודם. אחרי שראו אותו הוא רק כפתור
+  const seenKey = `lesson/${user.uid}/${subtopicId}`
+  const [seen, setSeen] = useState(() => !!progress?.answered || localStorage.getItem(seenKey) !== null)
+  const learning = wanted === 'learn' || (!understanding && !seen)
+  // כשפתוחה רק רמה אחת אין מה לבחור, ונכנסים ישר לשאלות. רמה נעולה מתנהגת כאילו לא ביקשו רמה
+  const difficulty = levels.find((d) => d === wanted) ?? (levels.length === 1 ? levels[0] : undefined)
+  // הכתובת תמיד אומרת באיזו רמה נמצאים, כדי שרמה שנפתחת באמצע הסבב לא תקטע אותו
+  const redirect = !learning && !understanding && difficulty !== undefined && wanted !== difficulty
+  useEffect(() => {
+    if (redirect) location.replace(`#/practice/${subtopicId}/${difficulty}`)
+  }, [redirect, subtopicId, difficulty])
+  function understood() {
+    localStorage.setItem(seenKey, '1')
+    setSeen(true)
+    location.hash = `#/practice/${subtopicId}`
+    window.scrollTo(0, 0)
+  }
   if (!found || levels.length === 0)
     return (
       <>
@@ -59,31 +75,39 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   return (
     <>
       <PageHead to="practice" place="תרגול" note={found.topic.title} title={found.subtopic.title} />
-      {/* בזמן פתרון לא מציגים את הרמה, ולא עוברים בין רמות באמצע */}
-      {!learning && !understanding && difficulty ? (
-        difficulty === levels[0] ? (
-          <UnderstandingFirst key={subtopicId} subtopicId={subtopicId}>
-            <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
-          </UnderstandingFirst>
-        ) : (
-          <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
-        )
+      {learning ? (
+        <Lesson
+          subtopic={found.subtopic}
+          footer={
+            <div className="actions">
+              <button className="button primary" onClick={understood}>
+                הבנתי, לתרגיל
+              </button>
+              <BackToStory subtopicId={subtopicId} />
+            </div>
+          }
+        />
       ) : (
         <>
-          <Tabs
-            label="הסבר או תרגול"
-            tabs={[
-              { path: `practice/${subtopicId}/learn`, name: 'הסבר', current: learning },
-              ...(items.length > 0 ? [{ path: `practice/${subtopicId}/understand`, name: 'הבנה', current: understanding }] : []),
-              { path: `practice/${subtopicId}/choose`, name: 'תרגול', current: !learning && !understanding },
-            ]}
-          />
-          {learning ? (
-            <Lesson subtopic={found.subtopic} />
-          ) : understanding ? (
+          <div className="actions">
+            <LessonButton subtopic={found.subtopic} />
+            {items.length > 0 && !understanding && (
+              <a className="button small" href={`#/practice/${subtopicId}/understand`}>
+                הבנה
+              </a>
+            )}
+          </div>
+          {understanding ? (
             <Understanding subtopicId={subtopicId} />
-          ) : (
+          ) : !difficulty ? (
             <ChooseLevel subtopicId={subtopicId} levels={levels} />
+          ) : difficulty === levels[0] ? (
+            // בזמן פתרון לא מציגים את הרמה, ולא עוברים בין רמות באמצע
+            <UnderstandingFirst key={subtopicId} subtopicId={subtopicId}>
+              <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
+            </UnderstandingFirst>
+          ) : (
+            <Round key={difficulty} subtopic={found.subtopic} difficulty={difficulty} />
           )}
         </>
       )}
@@ -91,7 +115,33 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   )
 }
 
-/** לפני הסבב בוחרים רמה. כל השאלות בסבב הן ברמה הזאת. */
+/** ההסבר בחלון מעל התרגיל, כדי לקרוא בו בלי לאבד את המקום בשאלה */
+function LessonButton({ subtopic }: { subtopic: Subtopic }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="button small" onClick={() => setOpen(true)}>
+        הסבר
+      </button>
+      {open && (
+        <dialog ref={(d) => void (d && !d.open && d.showModal())} className="lesson" aria-label="הסבר" onClose={() => setOpen(false)}>
+          <Lesson
+            subtopic={subtopic}
+            footer={
+              <div className="actions">
+                <button className="button primary" onClick={() => setOpen(false)}>
+                  חזרה לתרגול
+                </button>
+              </div>
+            }
+          />
+        </dialog>
+      )}
+    </>
+  )
+}
+
+/** לפני הסבב בוחרים מהרמות שכבר נפתחו. כל השאלות בסבב הן ברמה הזאת. */
 function ChooseLevel({ subtopicId, levels }: { subtopicId: string; levels: readonly Difficulty[] }) {
   return (
     <section>
@@ -149,7 +199,7 @@ function Understanding({ subtopicId }: { subtopicId: string }) {
       storageKey={`understand-all/${user.uid}/${subtopicId}`}
       end={(_, again) => (
         <div className="actions">
-          <a className="button primary" href={`#/practice/${subtopicId}/choose`}>
+          <a className="button primary" href={`#/practice/${subtopicId}`}>
             לחישובים
           </a>
           <button className="button" onClick={again}>
@@ -329,7 +379,8 @@ function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: 
   const wins = outcomes.filter((o) => o.won).length
   const points = outcomes.reduce((sum, o) => sum + o.points, 0)
   const plan = useStudyPlan() ?? null
-  const after = afterRound(subtopic.id, difficulty, wins)
+  const levels = openLevels(levelsOf(subtopic), profile.progress[subtopic.id])
+  const after = afterRound(subtopic.id, difficulty, wins, levels)
   // לא שולחים לנושא שעוד סגור בציר הלימוד של הכיתה
   const next = after && canPractice(plan, after.path.split('/')[1]!, dayOf(), profile.progress) ? after : null
   // מי שבא להתחזק והצליח ברוב השאלות, מוכן לחזור לסיפור
@@ -351,9 +402,11 @@ function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: 
         <button className={next || ready ? 'button' : 'button primary'} onClick={onAgain}>
           עוד סבב
         </button>
-        <a className="button quiet" href={`#/practice/${subtopic.id}/choose`}>
-          לבחור רמה
-        </a>
+        {levels.length > 1 && (
+          <a className="button quiet" href={`#/practice/${subtopic.id}`}>
+            לבחור רמה
+          </a>
+        )}
         <a className="button quiet" href="#/practice">
           לכל הנושאים
         </a>
