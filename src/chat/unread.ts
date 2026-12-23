@@ -2,6 +2,8 @@ import { collection, doc, FieldPath, limit, onSnapshot, orderBy, query, serverTi
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { db } from '../shared/firebase'
+import { isExpired } from './expiry'
+import { siteSeenKey } from '../messages/timeline'
 import type { Profile, Time } from '../shared/types'
 import { isTeacher, seenKey, sweepExpired, type ChatPlace } from './chat'
 
@@ -25,6 +27,9 @@ export function seenAt(seen: Profile['chatSeen'], key: string) {
 /** מחכה לי: הצד השני כתב אחרון, ועוד לא ראיתי */
 export const isWaiting = (thread: Thread, asTeacher: boolean, seen: number) =>
   thread.fromAdmin !== asTeacher && (thread.at?.toMillis() ?? Infinity) > seen
+
+export const markSiteSeen = (uid: string, of: string) =>
+  updateDoc(doc(db, 'users', uid), new FieldPath('chatSeen', siteSeenKey(of)), serverTimestamp())
 
 export const markChatSeen = (uid: string, place: ChatPlace) =>
   updateDoc(doc(db, 'users', uid), new FieldPath('chatSeen', seenKey(place)), serverTimestamp())
@@ -67,7 +72,8 @@ export function useAllChatNews(session: Session): ChatNews {
       const since = seenAt(profile.chatSeen, id)
       return onSnapshot(
         query(collection(db, 'classes', id, 'chat'), where('at', '>', new Date(since)), orderBy('at'), limit(MOST)),
-        (s) => setRoom((old) => ({ ...old, [id]: s.docs.filter((d) => d.data().uid !== uid).length })),
+        // תמונה שפגה לא מוצגת בצ'אט, ולכן גם לא נספרת
+        (s) => setRoom((old) => ({ ...old, [id]: s.docs.filter((d) => d.data().uid !== uid && !isExpired(d.data().kind, d.data().at?.toMillis())).length })),
         console.error,
       )
     })

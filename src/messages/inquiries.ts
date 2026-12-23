@@ -22,7 +22,6 @@ export const TYPE_NAMES: Record<InquiryType, string> = {
   idea: 'הצעה',
   personal: 'הודעה בפרטי',
 }
-export const STATUS_NAMES: Record<InquiryStatus, string> = { new: 'חדשה', working: 'בטיפול', answered: 'נענתה' }
 
 const all = collection(db, 'inquiries')
 
@@ -53,21 +52,30 @@ export function useInbox({ role }: Session) {
   return useInquiries(source, role ? (role.role === 'head' ? 'head' : role.classIds.join()) : 'none')
 }
 
-export function useReplies(inquiryId: string) {
-  const [items, setItems] = useState<Reply[]>([])
-  useEffect(
-    () =>
-      onSnapshot(
-        collection(db, 'inquiries', inquiryId, 'replies'),
-        (s) => {
-          const list = s.docs.map((d) => ({ id: d.id, ...d.data() }) as Reply)
-          const time = (r: Reply) => r.at?.toMillis() ?? Infinity
-          setItems(list.sort((a, b) => time(a) - time(b)))
-        },
-        console.error,
-      ),
-    [inquiryId],
-  )
+/** התשובות של כמה פניות, לפי פנייה */
+export function useReplies(ids: string[]) {
+  const [items, setItems] = useState<Record<string, Reply[]>>({})
+  const key = ids.join()
+  useEffect(() => {
+    const stops = ids.map((id) => {
+      let stop = () => {}
+      let again: ReturnType<typeof setTimeout>
+      const listen = (tries: number) => {
+        stop = onSnapshot(
+          collection(db, 'inquiries', id, 'replies'),
+          (s) => setItems((old) => ({ ...old, [id]: s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }) as Reply) })),
+          // פנייה שנשלחה ממש עכשיו עוד לא הגיעה לשרת, והוא מסרב לקרוא את התשובות שלה
+          (e) => (tries > 0 ? (again = setTimeout(listen, 1500, tries - 1)) : console.error(e)),
+        )
+      }
+      listen(5)
+      return () => {
+        clearTimeout(again)
+        stop()
+      }
+    })
+    return () => stops.forEach((stop) => stop())
+  }, [key])
   return items
 }
 

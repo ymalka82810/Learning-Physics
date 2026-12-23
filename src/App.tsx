@@ -16,11 +16,11 @@ import { HomePage } from './home/HomePage'
 import { GuestInfoPage, infoRoute } from './info/InfoPage'
 import { isInfo } from './info/pages'
 import { MePage } from './me/MePage'
-import { AdminMessagesPage } from './messages/AdminMessagesPage'
-import { InquiryPage } from './messages/InquiryPage'
-import { MessagesPage } from './messages/MessagesPage'
 import { isUnread, useNews } from './messages/news'
 import { OldNewsPage } from './messages/OldNewsPage'
+import { SiteChat } from './messages/SiteChat'
+import { SiteList } from './messages/SiteList'
+import { people } from './messages/timeline'
 import { useInbox, useMyInquiries } from './messages/inquiries'
 import { Avatar, GEAR, PERSON } from './me/Avatar'
 import { NerdyNote } from './nerdy/NerdyNote'
@@ -97,28 +97,33 @@ function SignedIn() {
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
   const needsClass = !session.profile.classId && !session.role
-  // אצל מנהל מחכות פניות שלא נענו, ואצל תלמיד תשובות והודעות לכיתה שלא נקראו
+  // רק מה שעוד לא ראו: אצל מנהל פניות, ואצל תלמיד תשובות. ואצל שניהם הודעות לכיתה
   const siteWaiting = session.role
-    ? (inbox?.filter((i) => i.status !== 'answered').length ?? 0)
+    ? people(inbox ?? [], session.profile.chatSeen).filter((p) => p.unread).length
     : (mine?.filter((i) => !i.ownerSeen).length ?? 0)
-  const oldUnread = news.filter((n) => isUnread(n, session.profile.newsSeen)).length
+  const oldUnread = news.filter((n) => n.uid !== session.user.uid && isUnread(n, session.profile.newsSeen)).length
   const unread = chats.total + siteWaiting + oldUnread
-  const chatOpen = area === 'messages' && !!second && (first === 'chat' || (first === 'private' && !!third))
+  // הפניות על האתר: תלמיד נכנס ישר לשיחה שלו, ומנהל בוחר אדם מרשימה
+  const siteOpen = area === 'messages' && first === 'site' && (!session.role || !!second)
+  const chatOpen = siteOpen || (area === 'messages' && !!second && (first === 'chat' || (first === 'private' && !!third)))
 
   let page: ReactNode
   // הודעות פתוחות גם למי שעוד לא בכיתה, כי מנהל ראשי יכול לכתוב גם לו
   let messages: ReactNode
-  if (chatOpen) messages = <ChatPage key={route.join('/')} classId={second!} uid={first === 'private' ? third : undefined} />
-  else if (first === 'site' && second)
-    messages = <InquiryPage key={second} inquiry={(session.role ? inbox : mine)?.find((i) => i.id === second)} loading={!(session.role ? inbox : mine)} admin={session.role !== null} />
+  if (siteOpen) {
+    // קישור ישן מכיל מזהה של פנייה, ולא של אדם
+    const person = session.role ? (inbox?.find((i) => i.id === second)?.uid ?? second!) : session.user.uid
+    const theirs = session.role ? (inbox?.filter((i) => i.uid === person) ?? null) : mine
+    messages = <SiteChat key={person} uid={person} inquiries={theirs} admin={session.role !== null} />
+  } else if (chatOpen) messages = <ChatPage key={route.join('/')} classId={second!} uid={first === 'private' ? third : undefined} />
   else if (first === 'site' || first === 'old')
     messages = (
       <>
         <p className="crumb">
           <a href="#/messages">‹ כל ההודעות</a>
         </p>
-        <h1>{first === 'old' ? 'הודעות ישנות לכיתה' : session.role ? 'פניות על האתר' : 'תקלה, טעות או רעיון'}</h1>
-        {first === 'old' ? <OldNewsPage news={news} /> : session.role ? <AdminMessagesPage inbox={inbox} /> : <MessagesPage inquiries={mine} />}
+        <h1>{first === 'old' ? 'הודעות ישנות לכיתה' : 'פניות על האתר'}</h1>
+        {first === 'old' ? <OldNewsPage news={news} /> : <SiteList inbox={inbox} />}
       </>
     )
   else messages = <HubPage siteWaiting={siteWaiting} oldNews={news.length} oldUnread={oldUnread} />
