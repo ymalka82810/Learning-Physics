@@ -11,9 +11,11 @@ export interface Result {
   half: boolean
   /** שלב בסיפור. הנקודות שלו לפי התפוחים, ולכן הוא לא נספר כתרגול */
   story?: boolean
+  /** החזרה היומית. יש לה נקודות משלה, והיא לא מנצלת את התקרה של התרגול */
+  daily?: boolean
 }
 
-export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, half, story }: Result): SubtopicProgress {
+export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficulty, half, story, daily }: Result): SubtopicProgress {
   const streak = correct ? (progress.streak ?? 0) + 1 : 0
   const practice = practiceHalves(progress)
   const next: SubtopicProgress = {
@@ -28,7 +30,8 @@ export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficu
   if (correct) {
     const kind = half ? 'hintedWins' : 'wins'
     next[kind] = { ...progress[kind], [difficulty]: (progress[kind]?.[difficulty] ?? 0) + 1 }
-    if (!story) next.practice = { ...practice, [difficulty]: (practice[difficulty] ?? 0) + (half ? 1 : 2) }
+    if (daily) next.daily = (progress.daily ?? 0) + (half ? 1 : 2)
+    else if (!story) next.practice = { ...practice, [difficulty]: (practice[difficulty] ?? 0) + (half ? 1 : 2) }
   }
   return next
 }
