@@ -9,6 +9,7 @@
 .map [data-land='village'] { --land: #f58a3c; --stage: #b84c0a; }
 .land { position: absolute; inset-inline: 0; background: linear-gradient(to top, color-mix(in srgb, var(--land) 66%, transparent), color-mix(in srgb, var(--land) 46%, transparent)); }
 .chapter { position: absolute; bottom: 30px; left: 50%; display: grid; justify-items: center; gap: 8px; width: min(100% - 32px, 360px); transform: translateX(-50%); z-index: 1; }
+.gate { margin: 0; padding: 6px 12px; border: 2px dashed var(--ink); border-radius: 8px; background: var(--card); font-family: var(--hand); font-size: 0.92rem; line-height: 1.4; text-align: center; }
 .land h2 { margin: 0; padding: 5px 18px; border: 2px solid var(--ink); border-radius: 6px; background: var(--card); font-family: var(--hand); rotate: -1.5deg; }
 .happened { margin: 0; padding: 8px 12px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); box-shadow: 3px 4px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
 .happened figcaption { font-family: var(--hand); font-size: 0.92rem; line-height: 1.5; text-align: center; }
