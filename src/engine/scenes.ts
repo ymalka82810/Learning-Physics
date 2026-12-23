@@ -35,7 +35,7 @@ export function moveScene(input: {
   reveal?: number
   /** היחידות בסרגל, בתווית המהירות ובשעון, כשאינן מטרים ושניות */
   units?: { distance: string; speed: string; time: string }
-  /** רכב שני מאותו סוג, שיוצא מאותה נקודה ונוסע בנתיב שמאחור. המהירות שלו לא כתובה, כי היא בדרך כלל התשובה */
+  /** רכב שני (מאותו סוג, אלא אם כתוב who), שיוצא מאותה נקודה ונוסע בנתיב שמאחור. המהירות שלו לא כתובה, כי היא בדרך כלל התשובה */
   other?: { position: (t: number) => number; names: [mine: string, theirs: string]; who?: 'car' | 'truck' }
 }): Scene {
   const { who, duration, meters, position, speed, units, reveal = 0.4, other } = input
@@ -556,8 +556,7 @@ export function spaceScene(input: { label: string; a: number; thrust: number; co
   }
 }
 
-/** שני ארגזים, אחד על השני. הכוח מושך את התחתון, החיכוך ביניהם גורר את העליון, ושניהם מאיצים יחד */
-/** pushTop: דוחפים את הגוף העליון, והחיכוך גורר את התחתון */
+/** שני ארגזים, אחד על השני. הכוח מושך את התחתון, החיכוך ביניהם גורר את העליון, ושניהם מאיצים יחד. pushTop: דוחפים את העליון, והחיכוך גורר את התחתון */
 export function stackScene(input: { label: string; top: string; bottom: string; pull: string; pushTop?: boolean }): Scene {
   return {
     duration: 1 + MOVE_TIME,
