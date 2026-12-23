@@ -130,7 +130,7 @@ describe('סקינים', () => {
       // סקין שכבר אפשר להשיג חייב תמונה
       if (i.subtopicId) expect(Object.keys(i.images ?? {}).length, i.id).toBeGreaterThan(0)
       for (const path of Object.values(i.images ?? {}))
-        for (const tier of [1, 2, 3] as const) expect(existsSync(`public/${tierImage(path, tier)}`), tierImage(path, tier)).toBe(true)
+        for (const tier of [1, 2, 3, 4, 5, 6, 7] as const) expect(existsSync(`public/${tierImage(path, tier)}`), tierImage(path, tier)).toBe(true)
     }
   })
   it('מוצג בשאלות רק סקין שנבחר וגם הושג', () => {
@@ -141,25 +141,18 @@ describe('סקינים', () => {
   })
 })
 
-describe('דרגות סקין', () => {
-  const stages = missions.filter((m) => m.subtopicId === 'velocity-4')
-  const withApples = (...apples: number[]) => ({
-    'velocity-4': {
-      ...play(...Array(5).fill(win('easy'))),
-      stages: Object.fromEntries(stages.map((m, i) => [m.templateId, apples[i] ?? apples[0]!])),
-    },
+describe('רמות סקין', () => {
+  const withWins = (n: number) => ({ 'velocity-4': play(...Array(n).fill(win('easy'))) })
+  const tier = (n: number) => gameState(withWins(n)).tiers['steam-train']
+  it('לפי מספר התשובות הנכונות בתת הנושא, עד יהלום', () => {
+    expect([5, 9, 10, 20, 30, 45, 60, 80, 200].map(tier)).toEqual([1, 1, 2, 3, 4, 5, 6, 7, 7])
   })
-  const tier = (progress: ReturnType<typeof withApples>) => gameState(progress).tiers['steam-train']
-  it('לפי התפוח הנמוך ביותר בשלבי תת הנושא', () => {
-    expect([1, 2, 3].map((a) => tier(withApples(a)))).toEqual([1, 2, 3])
-    expect(tier(withApples(3, 1))).toBe(1)
-  })
-  it('עלייה בדרגה נכנסת לתגמול, בלי נקודות על הדרגה עצמה', () => {
-    const reward = rewardBetween(gameState(withApples(1)), gameState(withApples(2)))
+  it('עלייה ברמה נכנסת לתגמול, בלי נקודות על הרמה עצמה', () => {
+    const reward = rewardBetween(gameState(withWins(9)), gameState(withWins(10)))
     expect(reward.items).toEqual([])
     expect(reward.upgrades).toMatchObject([{ item: { id: 'steam-train' }, tier: 2 }])
   })
-  it('אין דרגה לסקין שלא הושג', () => {
+  it('אין רמה לסקין שלא הושג', () => {
     expect(gameState({}).tiers).toEqual({})
   })
 })

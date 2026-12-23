@@ -4,7 +4,7 @@ import { BLUE, INK, RED } from './scene'
 /** הסקין שנבחר לכל סוג כלי, כמו ששמור בפרופיל */
 export type SkinChoice = Partial<Record<VehicleKind, string>>
 
-/** הסקינים שמצוירים, עם הדרגה של כל אחד */
+/** הסקינים שמצוירים, עם הרמה של כל אחד */
 export type Skins = Partial<Record<VehicleKind, { id: string; tier: Tier }>>
 
 const loaded = new Map<string, HTMLImageElement>()
@@ -56,21 +56,12 @@ export function drawSkin(c: CanvasRenderingContext2D, skins: Skins, kind: Vehicl
 function drawImage(
   c: CanvasRenderingContext2D,
   image: HTMLImageElement,
-  at: { left: number; bottom: number; length: number; flip: boolean; tier?: Tier },
+  at: { left: number; bottom: number; length: number; flip: boolean },
 ) {
   const height = (at.length * image.naturalHeight) / image.naturalWidth
   c.save()
   c.translate(at.flip ? at.left + at.length : at.left, at.bottom - height)
   if (at.flip) c.scale(-1, 1)
-  // בדרגה 3 נשאר מאחורי הכלי שובל של ניצוצות, שמתחלפים תוך כדי נסיעה
-  if (at.tier === 3) {
-    c.fillStyle = '#f2bc35'
-    for (let i = 0; i < 4; i++) {
-      const size = 3.6 - i * 0.7
-      const y = height * (0.45 + 0.3 * Math.sin(at.left / 9 + i * 2))
-      c.fillRect(-7 - i * 8, y - size / 2, size, size)
-    }
-  }
   c.drawImage(image, 0, 0, at.length, height)
   c.restore()
 }
@@ -85,8 +76,7 @@ export function drawTrain(
   const { x, rail, facing, variant, skins } = at
   const left = facing === 'left' ? x : x - TRAIN_LENGTH
   const image = skinImage(skins, 'train', variant)
-  const tier = skins.train?.tier
-  if (image) return drawImage(c, image, { left, bottom: rail + 1, length: TRAIN_LENGTH, flip: facing === 'left', tier })
+  if (image) return drawImage(c, image, { left, bottom: rail + 1, length: TRAIN_LENGTH, flip: facing === 'left' })
   c.fillStyle = variant === 'red' ? RED : BLUE
   c.beginPath()
   c.roundRect(left, rail - 32, TRAIN_LENGTH, 27, facing === 'left' ? [14, 3, 3, 5] : [3, 14, 5, 3])
@@ -105,7 +95,7 @@ export function drawTrain(
 export function drawSled(c: CanvasRenderingContext2D, at: { x: number; ground: number; skins: Skins }) {
   const { x, ground, skins } = at
   const image = skinImage(skins, 'sled', 'plain')
-  if (image) return drawImage(c, image, { left: x - 25, bottom: ground - 2, length: 57, flip: false, tier: skins.sled?.tier })
+  if (image) return drawImage(c, image, { left: x - 25, bottom: ground - 2, length: 57, flip: false })
   c.strokeStyle = INK
   c.lineWidth = 3
   c.beginPath()
@@ -138,7 +128,7 @@ export function drawCar(c: CanvasRenderingContext2D, at: { x: number; ground: nu
   const { x, ground, skins } = at
   const left = x - CAR_LENGTH
   const image = skinImage(skins, 'car', 'plain')
-  if (image) return drawImage(c, image, { left, bottom: ground, length: CAR_LENGTH, flip: false, tier: skins.car?.tier })
+  if (image) return drawImage(c, image, { left, bottom: ground, length: CAR_LENGTH, flip: false })
   c.fillStyle = RED
   c.beginPath()
   c.roundRect(left, ground - 20, CAR_LENGTH, 14, [6, 8, 4, 4])
@@ -155,7 +145,7 @@ export function drawTruck(c: CanvasRenderingContext2D, at: { x: number; ground: 
   const { x, ground, skins } = at
   const left = x - TRUCK_LENGTH
   const image = skinImage(skins, 'truck', 'plain')
-  if (image) return drawImage(c, image, { left, bottom: ground, length: TRUCK_LENGTH, flip: false, tier: skins.truck?.tier })
+  if (image) return drawImage(c, image, { left, bottom: ground, length: TRUCK_LENGTH, flip: false })
   c.fillStyle = '#e9eef1'
   c.fillRect(left, ground - 42, 48, 33)
   c.strokeStyle = INK

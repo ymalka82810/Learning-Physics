@@ -56,12 +56,19 @@ nav .avatar > img, nav .avatar > span { background: var(--card); color: var(--in
   filter: brightness(0);
   opacity: 0.25;
 }
-.collection li[data-tier='3'] {
-  border-color: #c9930a;
-  box-shadow: 0 0 0 2px #f2bc35 inset;
+/* המסגרת והתווית בצבע החומר של הרמה */
+.collection li[data-tier='2'] { --tier: #a9622f; }
+.collection li[data-tier='3'] { --tier: #8e99a6; }
+.collection li[data-tier='4'] { --tier: #c9930a; }
+.collection li[data-tier='5'] { --tier: #0f9d58; }
+.collection li[data-tier='6'] { --tier: #8d99bd; }
+.collection li[data-tier='7'] { --tier: #1aa9dc; }
+.collection li:not([data-tier='0'], [data-tier='1']) {
+  border-color: var(--tier);
+  box-shadow: 0 0 0 2px var(--tier) inset;
 }
-.collection .tiers {
-  color: #c9930a;
-  letter-spacing: 2px;
+.collection .tier {
+  color: var(--tier, inherit);
+  font-weight: 700;
 }
 :root[data-theme='dark'] .collection li[data-tier='0'] img { filter: brightness(0) invert(1); }
