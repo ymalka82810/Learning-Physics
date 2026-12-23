@@ -3,8 +3,8 @@ import { STAT_KEYS, type MyCard, type StatKey } from '../game/card'
 import { gameState } from '../game/rules'
 
 const STAT_NAMES: Record<StatKey, string> = {
-  record: 'ניצחונות והפסדים',
-  rate: 'אחוז ניצחונות',
+  record: 'הצלחות וכישלונות',
+  rate: 'אחוז הצלחות',
   streak: 'הרצף הארוך ביותר',
   items: 'סקינים',
 }
@@ -13,7 +13,7 @@ export function StatsPage({ card }: { card: MyCard }) {
   const { profile } = useSession()
   const game = gameState(profile.progress)
   const values: Record<StatKey, string> = {
-    record: `ניצחונות: ${game.wins}, הפסדים: ${game.losses}`,
+    record: `הצלחות: ${game.wins}, כישלונות: ${game.losses}`,
     rate: game.rate === null ? 'עוד אין' : `${game.rate}%`,
     streak: String(game.streak),
     items: String(game.items.length),
@@ -21,7 +21,7 @@ export function StatsPage({ card }: { card: MyCard }) {
   return (
     <>
       <p className="muted">
-        ניצחון הוא תשובה נכונה בניסיון הראשון או השני.
+        הצלחה היא שלב שעברתם בסיפור, או שאלה בתרגול שפתרתם לפחות חצי ממנה.
         {profile.classId && ' הכיתה רואה תמיד את השם והנקודות, וכאן בוחרים מה עוד להראות. מנהל הכיתה רואה את כל התשובות.'}
       </p>
       {card.error && <p className="feedback wrong">{card.error}</p>}

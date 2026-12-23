@@ -4,7 +4,7 @@ import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty } from '../questions/ty
 /** כמה שאלות יש בסבב. בכל שאלה כמה סעיפים */
 export const ROUND_LENGTH = 3
 
-/** שאלה עם סעיפים נחשבת ניצחון כשהושגה לפחות חצי מהשאלה, לפי משקלי הסעיפים */
+/** שאלה עם סעיפים נחשבת הצלחה כשהושגה לפחות חצי מהשאלה, לפי משקלי הסעיפים */
 export const isWin = (share: number) => share >= 0.5 - 1e-9
 
 /** מה קרה בשאלה עד עכשיו */
