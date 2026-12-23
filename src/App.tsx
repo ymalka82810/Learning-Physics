@@ -83,6 +83,8 @@ function currentRoute(route: string[]) {
   if (route[0] === 'admin' && route[1] === 'inbox') return ['messages', 'site', ...route.slice(2)]
   if (route[0] === 'admin' && route[2] === 'chat') return ['messages']
   if (route[0] === 'class' && (route[1] === 'chat' || route[1] === 'private')) return ['messages', ...route.slice(1)]
+  // המטלות היו לשונית בניהול
+  if (route[0] === 'admin' && route[2] === 'tasks') return ['tasks', 'class', route[1]!, ...route.slice(3)]
   if (route[0] === 'account') return ['me', 'settings']
   if (isInfo(route[0])) return ['me', route[0]]
   return route
@@ -103,7 +105,7 @@ function SignedIn() {
   const waiting = requests.filter((r) => r.status === 'waiting').length
   const [area = '', first, second, third] = route
   // זמן תרגול נמדד רק בתוך שלב, הסבר או שאלה, ורק למי שבכיתה
-  usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice' || area === 'bonus' || area === 'tasks') && !!first)
+  usePracticeTime(session.user.uid, session.profile.classId !== null && (area === 'story' || area === 'practice' || area === 'bonus' || (area === 'tasks' && first !== 'class')) && !!first)
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
   const needsClass = !session.profile.classId && !session.role
@@ -151,7 +153,8 @@ function SignedIn() {
   else if (area === 'practice' && first === 'daily') page = <DailyPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
-  else if (area === 'tasks') page = first ? <TaskPage key={first} taskId={first} /> : <TasksPage />
+  else if (area === 'tasks') page = first === 'class' ? <TasksPage classId={second} item={third} />
+    : first ? <TaskPage key={first} taskId={first} /> : <TasksPage />
   else if (area === 'me') page = <MePage page={first} card={card} />
   else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />
   else page = <HomePage />
@@ -181,7 +184,7 @@ function SignedIn() {
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first) && !chatOpen
+  const hasNote = area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first && first !== 'class') && !chatOpen
 
   return (
     <div className="app">

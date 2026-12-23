@@ -52,7 +52,7 @@ export function NewTask({ info }: { info: ClassInfo }) {
     try {
       await giveTask(info.id, { title: draft.title.trim() || `מטלה ${showDay(today)}`, items, due })
       sessionStorage.removeItem(key)
-      go(`admin/${info.id}/tasks`)
+      go(`tasks/class/${info.id}`)
     } catch (e) {
       setError(`המטלה לא נשלחה. ${errorText(e) ?? ''}`)
       setBusy(false)
@@ -61,7 +61,7 @@ export function NewTask({ info }: { info: ClassInfo }) {
 
   return (
     <>
-      <PageHead to={`admin/${info.id}/tasks`} place="כל המטלות" title="מטלה חדשה" />
+      <PageHead to={`tasks/class/${info.id}`} place="כל המטלות" title="מטלה חדשה" />
       {items.length > 0 && (
         <ol className="list">
           {items.map((item, i) => (
