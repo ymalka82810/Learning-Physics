@@ -8,6 +8,16 @@ import type { Daily, SubtopicProgress } from '../shared/types'
 export const saveProgress = (uid: string, subtopicId: string, progress: SubtopicProgress) =>
   updateDoc(doc(db, 'users', uid), { [`progress.${subtopicId}`]: progress, lastActive: serverTimestamp() })
 
+/** מה קרה בסעיף אחד של שאלה עם סעיפים */
+export interface PartAnswer {
+  /** null כשפתחו את הפתרון בלי לענות */
+  value: number | null
+  expected: number
+  correct: boolean
+  /** השתמשו ברמז */
+  hint: boolean
+}
+
 /** שומר את התשובה שהכריעה את השאלה ומעדכן את השליטה. value הוא null כשהתלמיד פתח את הפתרון בלי לענות. */
 export async function saveAnswer(input: {
   uid: string
@@ -20,8 +30,12 @@ export async function saveAnswer(input: {
   hintUsed: boolean
   /** מצב החזרה היומית אחרי התשובה, כשהשאלה שייכת לה */
   daily?: Daily
+  /** בשאלה עם סעיפים: כל הסעיפים לפי הסדר */
+  parts?: PartAnswer[]
+  /** מזהה המבחן לדוגמה שהשאלה שייכת לו */
+  exam?: string
 }) {
-  const { uid, progress, subtopicId, question, value, correct, hintUsed, daily } = input
+  const { uid, progress, subtopicId, question, value, correct, hintUsed, daily, parts, exam } = input
   const user = doc(db, 'users', uid)
   const batch = writeBatch(db)
   batch.set(doc(collection(user, 'answers')), {
@@ -34,6 +48,8 @@ export async function saveAnswer(input: {
     expected: question.answer,
     correct,
     hintUsed,
+    ...(parts && { parts }),
+    ...(exam && { exam }),
     at: serverTimestamp(),
   })
   batch.update(user, {

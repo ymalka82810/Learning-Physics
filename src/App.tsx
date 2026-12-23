@@ -28,6 +28,9 @@ import { NerdyNote } from './nerdy/NerdyNote'
 import { hideSplash } from './nerdy/splash'
 import { CompletionPage } from './practice/CompletionPage'
 import { DailyPage } from './practice/DailyPage'
+import { ExamPage } from './practice/ExamPage'
+import { FormulasPage } from './practice/FormulasPage'
+import { MistakesPage } from './practice/MistakesPage'
 import { PracticePage } from './practice/PracticePage'
 import { QuestionPage } from './practice/QuestionPage'
 import { TryPage } from './practice/TryPage'
@@ -153,6 +156,9 @@ function SignedIn() {
   else if (area === 'practice' && first === 'extra') page = <CompletionPage />
   else if (area === 'practice' && first === 'types') page = <ExtraPage key={second ?? ''} skillId={second} />
   else if (area === 'practice' && first === 'daily') page = <DailyPage />
+  else if (area === 'practice' && first === 'exam') page = <ExamPage />
+  else if (area === 'practice' && first === 'mistakes') page = <MistakesPage />
+  else if (area === 'practice' && first === 'formulas') page = <FormulasPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
   else if (area === 'tasks') page = first === 'class' ? <TasksPage classId={second} item={third} />
