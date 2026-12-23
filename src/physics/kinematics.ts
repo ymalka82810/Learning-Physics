@@ -57,3 +57,19 @@ export function areaUnder(points: [number, number][]) {
 
 /** מקילומטר לשעה למטר לשנייה */
 export const toMetersPerSecond = (kmPerHour: number) => (kmPerHour * 1000) / 3600
+
+/** המקום אחרי time שניות, כשיוצאים ממנוחה, מאיצים עד המהירות המרבית וממשיכים בה */
+export function positionWithTopSpeed(input: { acceleration: number; top: number; time: number }) {
+  const { acceleration, top, time } = input
+  const rise = top / acceleration
+  if (time <= rise) return distanceWithAcceleration({ acceleration, time })
+  return distanceWithAcceleration({ acceleration, time: rise }) + top * (time - rise)
+}
+
+/** כמה זמן לוקח לעבור דרך, כשיוצאים ממנוחה ומאיצים עד המהירות המרבית */
+export function timeWithTopSpeed(input: { acceleration: number; top: number; distance: number }) {
+  const { acceleration, top, distance } = input
+  const rise = brakingDistance(top, acceleration)
+  if (distance <= rise) return Math.sqrt((2 * distance) / acceleration)
+  return top / acceleration + (distance - rise) / top
+}

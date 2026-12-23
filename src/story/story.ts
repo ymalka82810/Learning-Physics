@@ -1,5 +1,6 @@
 import { mapNumbers } from '../../content/map-numbers'
 import { practiceEvents } from '../../content/practice-events'
+import { extras } from '../../content/extra'
 import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, groupDigits } from '../questions/engine'
@@ -25,10 +26,22 @@ export function starsOf(progress: Progress, { subtopicId, templateId }: Mission)
 /** תת נושאים שנוספו למפה אחרי שאנשים כבר התקדמו בה */
 const ADDED = new Set(['units-1', 'fall-1', 'fall-2', 'fall-3', 'newton-10', 'newton-11', 'newton-12', 'newton-13'])
 
+/** שלבים בודדים שנוספו לתת נושאים קיימים */
+export const ADDED_STAGES = new Set([
+  'velocity-2-pace', 'velocity-2-equal', 'velocity-5-tree', 'velocity-6-ambulance',
+  'velocity-7-cover', 'velocity-7-third', 'velocity-7-must', 'velocity-7-headstart',
+  'velocity-7-trains', 'velocity-7-police', 'velocity-7-roadworks', 'velocity-7-gap',
+])
+
+const isAdded = (m: Mission) => ADDED.has(m.subtopicId) || ADDED_STAGES.has(m.templateId)
+
+/** השלבים שקובעים התקדמות ותארים: בלי הבונוסים ובלי שלבים בודדים שנוספו אחר כך */
+export const coreMissions = (chapter: Chapter) => chapter.missions.filter((m) => !m.bonus && !ADDED_STAGES.has(m.templateId))
+
 /** שלב שנוסף מאחורי מי שכבר עבר אותו: הוא פתוח, אבל לא חוסם. עובר אותו מי שיש לו תפוח בשלב ותיק שמעליו */
 function isSkippable(progress: Progress, mission: Mission) {
-  if (!ADDED.has(mission.subtopicId)) return false
-  return missions.slice(missions.indexOf(mission) + 1).some((later) => !ADDED.has(later.subtopicId) && starsOf(progress, later) > 0)
+  if (!isAdded(mission)) return false
+  return missions.slice(missions.indexOf(mission) + 1).some((later) => !isAdded(later) && !later.bonus && starsOf(progress, later) > 0)
 }
 
 const isBehind = (progress: Progress, mission: Mission) => starsOf(progress, mission) > 0 || isSkippable(progress, mission)
@@ -39,7 +52,7 @@ export const APPLES_PER_STAGE = 2
 export const chapterApples = (progress: Progress, chapter: Chapter) =>
   chapter.missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
 
-export const applesNeeded = (chapter: Chapter) => Math.ceil(chapter.missions.length * APPLES_PER_STAGE)
+export const applesNeeded = (chapter: Chapter) => Math.ceil(coreMissions(chapter).length * APPLES_PER_STAGE)
 
 /**
  * הפרק שחסרים בו תפוחים כדי לפתוח את הפרק הזה, או null כשהוא פתוח.
@@ -57,13 +70,13 @@ export function chapterGate(progress: Progress, chapter: Chapter) {
 export function finishedChapter(before: Progress, after: Progress) {
   const done = (progress: Progress, chapter: Chapter) => {
     const next = chapters[chapters.indexOf(chapter) + 1]
-    return chapter.missions.every((m) => isBehind(progress, m)) && !(next && chapterGate(progress, next))
+    return chapter.missions.every((m) => m.bonus || isBehind(progress, m)) && !(next && chapterGate(progress, next))
   }
   return chapters.find((c) => done(after, c) && !done(before, c)) ?? null
 }
 
 /** השלב הראשון שעוד אין בו תפוח, או null כשעברו את כל המפה */
-export const frontier = (progress: Progress) => missions.find((m) => !isBehind(progress, m)) ?? null
+export const frontier = (progress: Progress) => missions.find((m) => !m.bonus && !isBehind(progress, m)) ?? null
 
 /** השלב שכדאי לשחק עכשיו: הבא בדרך, ואם הפרק שלו עוד נעול, השלב עם הכי מעט תפוחים בפרק שלפניו */
 export function currentMission(progress: Progress) {
@@ -86,8 +99,13 @@ export function cloudedChapter(progress: Progress) {
 }
 
 /** שלב פתוח אם כבר עברו אותו או את המקום שלו, או אם הוא הבא בתור */
-export const isOpen = (progress: Progress, mission: Mission) =>
-  isBehind(progress, mission) || currentMission(progress) === mission
+export function isOpen(progress: Progress, mission: Mission): boolean {
+  if (isBehind(progress, mission) || currentMission(progress) === mission) return true
+  // בונוס נפתח כשעוברים את השלב החובה שלפניו
+  if (!mission.bonus) return false
+  const before = missions.slice(0, missions.indexOf(mission)).findLast((m) => !m.bonus)
+  return !before || isBehind(progress, before)
+}
 
 /** כל עזרה מורידה תפוח: רמז, או ניסיון ראשון שגוי. תפוחים של שלב אף פעם לא יורדים. */
 export function starsAfter(before: number, result: { correct: boolean; hint: boolean; missed: boolean }) {
@@ -131,12 +149,16 @@ export const triesOf = (progress: Progress, { subtopicId, templateId }: Mission)
 /** התבנית של השלב. עם MAP_SEED אלה המספרים הקבועים שלו, ועם כל זרע אחר הם מוגרלים. בשלבים עם עלילה מלאה השאלה מנוסחת בתוך הסיפור. */
 export function missionTemplate(mission: Mission, seed = MAP_SEED): Template {
   const source = findSubtopic(mission.subtopicId)!.subtopic.templates.find((t) => t.id === mission.templateId)!
-  return { ...source, numbers: seed === MAP_SEED ? () => mapNumbers[mission.templateId]! : source.numbers, text: mission.text ?? source.text }
+  return { ...source, numbers: seed === MAP_SEED && mapNumbers[mission.templateId] ? () => mapNumbers[mission.templateId]! : source.numbers, text: mission.text ?? source.text }
 }
+
+/** האם יש לתבנית שאלה עם סעיפים: שלב במפה, או שאלה של התרגול בלבד */
+export const hasSections = (templateId: string) =>
+  missions.some((m) => m.templateId === templateId && m.sections) || extras.some((e) => e.mission.templateId === templateId)
 
 /** אותה שאלה כמו בשלב, עם אותם סעיפים ואותו ציור, בלי העלילה. לתרגול */
 export function practiceMission(templateId: string): Mission {
-  const mission = missions.find((m) => m.templateId === templateId)!
+  const mission = missions.find((m) => m.templateId === templateId) ?? extras.find((e) => e.mission.templateId === templateId)!.mission
   const event = practiceEvents[templateId]
   if (!event) return mission
   const parts = mission.sections!.parts.map((part) => {

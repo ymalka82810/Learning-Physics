@@ -211,6 +211,7 @@ function Stop({ mission, number, place, extra, side, stars, current, open }: Sto
       <span className="number">{number}</span>
       <span className="sr">
         : {mission.title}
+        {mission.bonus && ', בונוס'}
         {!open && ', עוד נעול'}
       </span>
     </>
@@ -232,6 +233,11 @@ function Stop({ mission, number, place, extra, side, stars, current, open }: Sto
         {/* שלב פתוח שעוד לא עברו, למשל כזה שנוסף מאחור, מראה תבניות ריקות */}
         {(stars > 0 || !current) && <Apples count={stars} />}
       </a>
+      {mission.bonus && (
+        <small className="bonus-name" aria-hidden="true">
+          בונוס
+        </small>
+      )}
     </>
   )
 }
