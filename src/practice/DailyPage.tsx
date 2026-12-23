@@ -137,6 +137,7 @@ function DailyQuestionView(props: {
         attempt={attempt}
         onAttempt={setAttempt}
         onFinish={finish}
+        solutionNote="פתיחת הפתרון: בלי נקודות על השאלה הזאת."
         worth={(a) => dailyPoints(isHalf(a) ? 1 : 2)}
         after={
           <>

@@ -164,6 +164,7 @@ export function Sections({ mission, onAgain }: { mission: Mission; onAgain: () =
         }}
         onFinish={finish}
         endOnLoss
+        solutionNote="פתיחת הפתרון: בלי נקודות על הסעיף בניסיון הזה. בניסיון חוזר אפשר לקבל את כולן."
         sceneOpen={sceneIsOpen(mission, outcomes.length)}
         note={gained > 0 ? `תשובה נכונה עכשיו מוסיפה ${formatPoints(gained)} נקודות.${isHalf(attempt) ? '' : ' רמז או טעות מורידים חצי.'}` : 'הנקודות על הסעיף הזה לא יתווספו שוב.'}
         after={

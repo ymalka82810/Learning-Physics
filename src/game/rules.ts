@@ -49,6 +49,9 @@ export const practicePoints = (difficulty: Difficulty, halves: number) =>
 /** הנקודות על החזרה היומית, לפי החצאים שנצברו בה */
 export const dailyPoints = (halves: number) => (DAILY_POINTS * halves) / 2
 
+/** כמה חצאים נשארים בתרגול אחרי פתיחת פתרון: יורד חצי תשובה, ולא מתחת לאפס. מי שעבר את התקרה יורד ממנה */
+export const halvesAfterSolution = (halves: number) => Math.max(0, Math.min(halves, PAID_PRACTICE * 2) - 1)
+
 /** הנקודות על שלב עם סעיפים: החלק שהושג מהשלב, לפי משקלי הסעיפים */
 export const sectionPoints = (difficulty: Difficulty, share: number) => Math.round(WIN_POINTS[difficulty] * Math.min(share, 1))
 
