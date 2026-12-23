@@ -107,4 +107,13 @@ export const mapNumbers: Record<string, Numbers> = {
   'fall-2-together': { h: 80, d: 2 },
   'fall-2-rocket': { a: 8, h: 100 },
   'fall-3-stairs': { v0: 2, d: 0.25 },
+  'newton-4-two-pulls': { m: 10, F1: 20, t1: 4, F2: 50, t2: 2 },
+  'newton-5-scales': { m: 70, up: 2, down: 1 },
+  'newton-5-cable': { M: 800, L: 1550, a: 1 },
+  'newton-4-clay': { h: 5, dt: 0.1, m: 4 },
+  'newton-4-toss': { m: 0.5, F: 15, dt: 0.3 },
+  'newton-1-ropes': { angle: 37, sin: 0.6, cos: 0.8, m: 12, max: 600 },
+  'newton-3-belt': { M: 1000, a: 8, d: 0.36 },
+  'newton-4-bounce': { h: 5, dt: 0.1, m: 0.5 },
+  'newton-1-hanging-in-truck': { m: 1.6 },
 }

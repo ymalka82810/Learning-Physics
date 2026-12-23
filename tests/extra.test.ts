@@ -34,6 +34,12 @@ describe('שאלות תרגול בסגנון הספר', () => {
     ['fall-2-roof', { v0: 10, h: 40 }, [2, 30, 4]],
     ['fall-3-ledge', { h: 45, v0: 40 }, [3, 120, 50]],
     ['fall-3-window', { t: 2, v0: 15 }, [15, 25]],
+    ['newton-4-push-and-run', { m: 5, F: 30, T: 4 }, [6, 24, 48]],
+    ['newton-4-release', { m: 5, F: 40, k: 10, T: 6 }, [6, 36, 18]],
+    ['newton-4-turn-back', { m: 4, F: 12, v: 15 }, [3, 5, 10]],
+    ['newton-5-planets', { m: 20, x: 9 }, [200, 32, 9]],
+    ['newton-4-through-wall', { g: 10, cm: 10, a: 200, b: 100 }, [150000, 1500]],
+    ['newton-5-lift-trip', { m: 80, a: 1, t1: 4, t2: 5, t3: 2 }, [880, 640, 32]],
   ] as const)('%s: תשובות ידועות', (id, numbers, answers) => {
     const mission = practiceMission(id)
     const got = mission.sections!.parts.map((p) => p.answer(numbers))
@@ -65,6 +71,15 @@ describe('שאלות תרגול בסגנון הספר', () => {
     ['fall-2-together', [4, 2, 30]],
     ['fall-2-rocket', [40, 180, 15]],
     ['fall-3-stairs', [0.4, 0.8, 4]],
+    ['newton-4-two-pulls', [8, 18, 42]],
+    ['newton-5-scales', [70, 840]],
+    ['newton-5-cable', [1550, 750, 10]],
+    ['newton-4-clay', [10, 100, 440]],
+    ['newton-4-toss', [20, 6, 1.8]],
+    ['newton-1-ropes', [200, 160, 36]],
+    ['newton-3-belt', [8, 0.3, 2.4]],
+    ['newton-4-bounce', [10, 200, 105]],
+    ['newton-1-hanging-in-truck', [7.5, 20]],
   ] as const)('%s: תשובות ידועות', (id, answers) => {
     const mission = practiceMission(id)
     expect(mission.sections!.parts.length).toBe(answers.length)
