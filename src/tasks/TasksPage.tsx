@@ -2,48 +2,70 @@ import { useSession } from '../account/session'
 import { loadClasses } from '../admin/data'
 import { useLoaded } from '../admin/useLoaded'
 import { Loading } from '../nerdy/Loading'
+import { Picker } from '../play/Picker'
 import { PageHead } from '../shared/PageHead'
+import { go } from '../shared/router'
 import type { Role } from '../shared/types'
-import { useMisses, useTasks } from './data'
+import { useMisses, useTasks, type MyTasks } from './data'
 import { isClosed, showDue, timeLeft, useNow } from './deadline'
+import { TasksTab } from './TasksTab'
 import { countQuestions, isDone, rightCount, type Task, type Work } from './tasks'
 import './tasks.css'
 
-/** אזור המטלות: תלמיד רואה את מה שקיבל, ומורה בוחר כיתה לתת לה מטלה. */
-export function TasksPage() {
+/**
+ * אזור המטלות, לגמרי בנפרד מאזור הניהול. תלמיד רואה את מה שקיבל.
+ * מורה רואה את המטלות של הכיתה שלו, ומי שמנהל כמה כיתות מחליף ביניהן בראש הרשימה.
+ * הכתובות: tasks, tasks/class/<כיתה>, ומתחתיה new או מטלה.
+ */
+export function TasksPage({ classId, item }: { classId?: string; item?: string }) {
   const { role } = useSession()
   const mine = useTasks()
+  if (role) return <Teacher role={role} classId={classId} item={item} mine={mine} />
   return (
     <>
       <PageHead to="" place="לומדים" title="מטלות" />
-      {role && <Teacher role={role} />}
-      {mine === undefined ? <Loading /> : mine && <Student tasks={mine.tasks} work={mine.work} />}
+      <Received mine={mine} />
     </>
   )
 }
 
-function Teacher({ role }: { role: Role }) {
+/** מה שקיבלתי. מורה שלומד גם בכיתה של מורה אחר רואה את זה מתחת לשלו */
+function Received({ mine }: { mine: MyTasks | null | undefined }) {
+  if (mine === undefined) return <Loading />
+  return mine && <Student tasks={mine.tasks} work={mine.work} />
+}
+
+function Teacher({ role, classId, item, mine }: { role: Role; classId?: string; item?: string; mine: MyTasks | null | undefined }) {
   const { data: classes, error } = useLoaded(() => loadClasses(role))
   const { fresh } = useMisses()
-  if (error) return <p className="feedback wrong">{error}</p>
-  if (!classes) return <Loading />
-  if (classes.length === 0) return <p>כדי לתת מטלה צריך קודם לפתוח כיתה, באזור הניהול.</p>
+  const info = classes && (classes.find((c) => c.id === classId) ?? classes[0])
+  // מטלה חדשה ומטלה שנפתחה הן מסכים משלהן, עם כותרת וחזרה משלהן
+  if (info && item) return <TasksTab key={`${info.id}/${item}`} info={info} item={item} />
   return (
     <>
-      <p>בוחרים כיתה, ורואים את המטלות שלה או נותנים מטלה חדשה.</p>
-      <ul className="list">
-        {classes.map((c) => (
-          <li key={c.id}>
-            <a className="row" href={`#/admin/${c.id}/tasks`}>
-              <span>
-                <strong>{c.name}</strong>
-                {fresh[c.id]! > 0 && <small>תשובות לא נכונות חדשות: {fresh[c.id]}</small>}
-              </span>
-              <span aria-hidden="true">‹</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      <PageHead to="" place="לומדים" title="מטלות" />
+      {error && <p className="feedback wrong">{error}</p>}
+      {!classes && !error && <Loading />}
+      {classes && !info && <p>כדי לתת מטלה צריך קודם לפתוח כיתה, באזור הניהול.</p>}
+      {info && (
+        <>
+          {classes.length > 1 && (
+            <Picker
+              label="כיתה"
+              value={info.id}
+              options={classes.map((c) => ({ value: c.id, name: fresh[c.id] ? `${c.name} (${fresh[c.id]})` : c.name }))}
+              onChange={(id) => id !== info.id && go(`tasks/class/${id}`)}
+            />
+          )}
+          <TasksTab key={info.id} info={info} />
+        </>
+      )}
+      {mine && (
+        <>
+          <h2>מטלות שקיבלתם</h2>
+          <Received mine={mine} />
+        </>
+      )}
     </>
   )
 }

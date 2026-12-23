@@ -31,14 +31,14 @@ function Given({ info, taskId }: { info: ClassInfo; taskId?: string }) {
     if (task) return <TaskReport info={info} task={task} students={students} work={work} />
     return (
       <>
-        <PageHead to={`admin/${info.id}/tasks`} place="כל המטלות" title="המטלה לא נמצאה" />
+        <PageHead to={`tasks/class/${info.id}`} place="כל המטלות" title="המטלה לא נמצאה" />
       </>
     )
   }
   return (
     <>
       <p>
-        <a className="button primary" href={`#/admin/${info.id}/tasks/new`}>
+        <a className="button primary" href={`#/tasks/class/${info.id}/new`}>
           מטלה חדשה
         </a>
       </p>
@@ -51,7 +51,7 @@ function Given({ info, taskId }: { info: ClassInfo; taskId?: string }) {
           <ul className="list">
             {tasks.map((t) => (
               <li key={t.id}>
-                <a className="row" href={`#/admin/${info.id}/tasks/${t.id}`}>
+                <a className="row" href={`#/tasks/class/${info.id}/${t.id}`}>
                   <span>
                     <strong>{t.title}</strong>
                     <small>
@@ -99,7 +99,7 @@ function Misses({ info, tasks, students, work }: { info: ClassInfo; tasks: Task[
       <ul>
         {all.slice(0, SHOWN).map(({ student, task, miss }) => (
           <li key={`${student.uid}/${task.id}/${miss.question}/${miss.at}`} data-fresh={miss.at > seenBefore || undefined}>
-            <a className="row" href={`#/admin/${info.id}/tasks/${task.id}`}>
+            <a className="row" href={`#/tasks/class/${info.id}/${task.id}`}>
               <span>
                 <strong>{student.name}</strong>
                 <small>
@@ -134,7 +134,7 @@ function TaskReport({ info, task, students, work }: { info: ClassInfo; task: Tas
   const answered = students.flatMap((s) => work[s.uid]?.[task.id] ?? [])
   return (
     <>
-      <PageHead to={`admin/${info.id}/tasks`} place="כל המטלות" title={task.title} />
+      <PageHead to={`tasks/class/${info.id}`} place="כל המטלות" title={task.title} />
       <p className="muted">
         ניתנה: {lastSeen(task.createdAt)}
         {task.due && `. ${closed ? 'נסגרה' : 'פתוחה עד'}: ${showDue(task.due.toDate())}`}
@@ -205,7 +205,7 @@ function TaskReport({ info, task, students, work }: { info: ClassInfo; task: Tas
         action="כן, למחוק"
         onConfirm={async () => {
           await deleteTask(info.id, task.id)
-          go(`admin/${info.id}/tasks`)
+          go(`tasks/class/${info.id}`)
         }}
       >
         <p>היא תיעלם אצל כל התלמידים, ולא תראו יותר את התשובות שלהם בה.</p>

@@ -12,8 +12,6 @@ import { JoinRequests } from './JoinRequests'
 import { StudentPage } from './StudentPage'
 import { StudentsTab } from './StudentsTab'
 import { StudyPlanTab } from './StudyPlanTab'
-import { useMisses } from '../tasks/data'
-import { TasksTab } from '../tasks/TasksTab'
 import { useLoaded } from './useLoaded'
 import { BackButton, PageHead } from '../shared/PageHead'
 
@@ -28,7 +26,6 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   const { data: classes, error, run } = useLoaded(() => loadClasses(role))
   const [wanted, tab = 'students', item] = path
   const waiting = useWaiting()
-  const misses = useMisses()
   // אחרי אישור רשימת התלמידים נטענת מחדש
   const [approved, setApproved] = useState(0)
   const count = (classId: string) => waiting.filter((r) => r.classId === classId).length
@@ -55,14 +52,13 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
 
   const tabs = [
     ['students', count(info.id) > 0 ? `תלמידים (${count(info.id)})` : 'תלמידים'],
-    ['tasks', misses.fresh[info.id] ? `מטלות (${misses.fresh[info.id]})` : 'מטלות'],
     ['plan', 'ציר לימוד'],
     ...(head ? [['settings', 'הגדרות הכיתה']] : []),
   ] as [string, string][]
   return (
     <>
-      {/* במסך של תלמיד או של מטלה חוזרים לרשימה, ולא לכיתות */}
-      <ClassBar classes={classes} info={info} tab={tab === 'student' ? 'students' : tab} back={tab !== 'student' && !(tab === 'tasks' && item) && (head || classes.length > 1)} />
+      {/* במסך של תלמיד חוזרים לרשימת התלמידים, ולא לכיתות */}
+      <ClassBar classes={classes} info={info} tab={tab === 'student' ? 'students' : tab} back={tab !== 'student' && (head || classes.length > 1)} />
       <Tabs
         label={`ניהול ${info.name}`}
         tabs={tabs.map(([id, name]) => ({ path: `admin/${info.id}/${id}`, name, current: tab === id || (tab === 'student' && id === 'students') }))}
@@ -70,8 +66,6 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
       {/* key: מעבר בין כיתות מתחיל כל מסך מחדש, כדי שלא יישאר בו שום דבר מהכיתה הקודמת */}
       {tab === 'student' && item ? (
         <StudentPage key={item} info={info} uid={item} />
-      ) : tab === 'tasks' ? (
-        <TasksTab key={`${info.id}/${item ?? ''}`} info={info} item={item} />
       ) : tab === 'plan' ? (
         <StudyPlanTab key={info.id} info={info} />
       ) : tab === 'settings' && head ? (
