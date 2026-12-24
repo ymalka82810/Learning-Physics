@@ -848,3 +848,28 @@ describe('מבחנים וציונים', () => {
     await assertFails(getDocs(collection(as('dana'), 'taskImages')))
   })
 })
+
+describe('מחיקת כיתה', () => {
+  const emptied = { classId: null, joinCode: null }
+
+  it('רק מנהל ראשי מוציא תלמיד מהכיתה ומוחק אותה', async () => {
+    await assertFails(updateDoc(doc(as('teacher'), 'users/dana'), emptied))
+    await assertFails(updateDoc(doc(as('omer'), 'users/dana'), emptied))
+    await assertFails(deleteDoc(doc(as('teacher'), 'classes/a')))
+    await assertFails(updateDoc(doc(as('head'), 'users/dana'), { ...emptied, name: 'אחר' }))
+    await assertSucceeds(updateDoc(doc(as('head'), 'users/dana'), emptied))
+    await assertSucceeds(deleteDoc(doc(as('head'), 'classes/a')))
+  })
+
+  it('מנהל ראשי מוחק תשובות ושיחה פרטית של תלמיד, ומורה לא', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore()
+      await setDoc(doc(db, 'classes/a/taskResults/dana'), { tasks: {}, last: 't' })
+      await setDoc(doc(db, 'classes/a/private/dana'), { name: 'dana', fromAdmin: false, at: new Date(0) })
+    })
+    for (const path of ['classes/a/taskResults/dana', 'classes/a/private/dana']) {
+      await assertFails(deleteDoc(doc(as('teacher'), path)))
+      await assertSucceeds(deleteDoc(doc(as('head'), path)))
+    }
+  })
+})

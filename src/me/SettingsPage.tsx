@@ -2,6 +2,7 @@ import { signOut } from 'firebase/auth'
 import type { ClassInfo } from '../admin/data'
 import { useClassName } from '../account/classes'
 import { deleteAccount } from '../account/deleteAccount'
+import { deleteClass } from '../admin/deleteClass'
 import { JoinStatus } from '../account/JoinClassPage'
 import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
@@ -19,7 +20,7 @@ import { OWNER_UID } from '../shared/owner'
 import { setStudentMode, useStudentMode } from '../shared/studentMode'
 import { teachesClass } from '../game/card'
 import { currentNotation } from '../shared/notation'
-import { useTeacher } from '../teacher/current'
+import { chooseClass, useTeacher } from '../teacher/current'
 import { usePlanSaver } from '../teacher/usePlanSaver'
 import { useTheme, type Theme } from '../shared/theme'
 import { Icon, MenuRow } from './Rows'
@@ -32,12 +33,14 @@ const THEMES: { value: Theme; name: string }[] = [
 ]
 
 /** מסך ההגדרות: בחירה קצרה נעשית בשורה עצמה, וכל השאר נפתח בעמוד משלו */
-export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: boolean }) {
+export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; needsClass?: boolean; siteWaiting: number }) {
   const [theme, setTheme] = useTheme()
   const notation = currentNotation()
   const [gravity, setGravity] = useGravity()
   const { user, profile, role } = useSession()
   const className = useClassName(profile.classId)
+  // למורה אין ציונים, נקודות או כרטיס בכיתה. רק מורה של כיתה שגם לומד אצל מורה אחר רואה כאן את הכיתה ההיא
+  const studies = !role || (role.role === 'class' && profile.classId !== null && !teachesClass(role, profile.classId))
   return (
     <>
       {user.uid === OWNER_UID && <ModeSwitch inClass={profile.classId !== null} />}
@@ -72,25 +75,66 @@ export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: 
 
       <h2 className="menu-group">{needsClass ? 'חשבון' : 'כיתה וחשבון'}</h2>
       <ul className="list">
-        {!needsClass && (
+        {!needsClass && role && <TeacherClassRows head={role.role === 'head'} />}
+        {!needsClass && studies && (
           <>
-            {/* הכיתה שמורה לומד בה, לא זו שהוא מלמד. למורה שלא לומד בשום כיתה אין כאן מה להציג */}
-            {(profile.classId || !role) && <MenuRow href="#/me/class" icon="class" name={role ? 'הכיתה שאני לומד בה' : 'הכיתה שלי'} value={profile.classId ? (className ?? 'טוען…') : 'לא בכיתה'} />}
-            {profile.classId && !teachesClass(role, profile.classId) && (
-              <MenuRow href="#/me/stats" icon="eye" name="מה הכיתה רואה עליי" value={card.shown.length === 0 ? 'שם ונקודות' : `ועוד ${card.shown.length}`} />
-            )}
+            <MenuRow href="#/me/class" icon="class" name={role ? 'הכיתה שאני לומד בה' : 'הכיתה שלי'} value={profile.classId ? (className ?? 'טוען…') : 'לא בכיתה'} />
+            {profile.classId && <MenuRow href="#/me/stats" icon="eye" name="מה הכיתה רואה עליי" value={card.shown.length === 0 ? 'שם ונקודות' : `ועוד ${card.shown.length}`} />}
           </>
         )}
-        <MenuRow href="#/me/account" icon="account" name="יציאה ומחיקת חשבון" />
+        <MenuRow href="#/me/account" icon="account" name={role ? 'יציאה מהחשבון' : 'יציאה ומחיקת חשבון'} />
+        {!needsClass && role?.role === 'head' && <DeleteClassRow />}
       </ul>
 
       <h2 className="menu-group">על האתר</h2>
       <ul className="list">
         <MenuRow href="#/me/about" icon="about" name={INFO.about} />
         <MenuRow href="#/me/privacy" icon="privacy" name={INFO.privacy} />
+        <MenuRow href="#/messages/site" icon="weak" name={role ? 'פניות על האתר' : 'פנייה לצוות האתר'} badge={siteWaiting} />
         <MenuRow href="#/me/terms" icon="terms" name={INFO.terms} />
       </ul>
     </>
+  )
+}
+
+/** הכיתה שהמורה עובד איתה, ופתיחת כיתה נוספת. רק מנהל ראשי פותח כיתות */
+function TeacherClassRows({ head }: { head: boolean }) {
+  const { classes, info } = useTeacher()
+  return (
+    <>
+      {info && classes && (
+        <li className="menu-pick">
+          <Icon name="class" />
+          <span className="menu-name">הכיתה</span>
+          {classes.length > 1 ? (
+            <Picker bare label="הכיתה שעובדים איתה עכשיו" value={info.id} options={classes.map((c) => ({ value: c.id, name: c.name }))} onChange={chooseClass} />
+          ) : (
+            <small>{info.name}</small>
+          )}
+        </li>
+      )}
+      {head && <MenuRow href="#/admin/classes" icon="class" name={classes?.length === 0 ? 'פתיחת כיתה' : 'פתיחת כיתה נוספת'} />}
+    </>
+  )
+}
+
+/** מוחקים את הכיתה שכתובה בראש המסך */
+function DeleteClassRow() {
+  const { info } = useTeacher()
+  if (!info) return null
+  return (
+    <li className="menu-pick">
+      <Icon name="trash" />
+      <span className="menu-name">
+        מחיקת כיתה
+        <small>{info.name}</small>
+      </span>
+      {/* key: אחרי החלפת כיתה לא נשארת פתוחה אזהרה על הקודמת */}
+      <Confirm key={info.id} label="מחיקה" className="button small quiet danger" title={`למחוק את הכיתה ״${info.name}״?`} action="כן, למחוק את הכיתה" onConfirm={() => deleteClass(info.id)}>
+        <p>המטלות, המבחנים, התשובות והציונים בהם, הצ'אט, השיחות הפרטיות ולוח המובילים של הכיתה יימחקו, ואי אפשר לשחזר אותם.</p>
+        <p>התלמידים יוצאים מהכיתה, והנקודות והסקינים נשארים אצלם.</p>
+      </Confirm>
+    </li>
   )
 }
 

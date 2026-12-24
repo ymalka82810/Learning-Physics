@@ -88,7 +88,7 @@ export function SiteChat({ uid, inquiries, admin }: { uid: string; inquiries: In
   return (
     <div className="chat" ref={screen}>
       <header>
-        <BackButton to={admin ? 'messages/site' : 'messages'} />
+        <BackButton to={admin ? 'messages/site' : 'me/settings'} />
         <div>
           <h1>{name}</h1>
           <small>{admin ? 'על האתר' : 'תקלה, טעות בשאלה או רעיון'}</small>
