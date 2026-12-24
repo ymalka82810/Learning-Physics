@@ -233,7 +233,7 @@ function Recording({ onDone, onError }: { onDone: (result: Awaited<ReturnType<Re
 
   return (
     <div className="recording">
-      <button type="button" className="composer-side" aria-label="ביטול ההקלטה" onClick={() => onDone(null)}>
+      <button type="button" className="composer-side delete-icon" aria-label="ביטול ההקלטה" onClick={() => onDone(null)}>
         <Icon name="trash" />
       </button>
       <span role="status">{seconds === null ? 'מחכים למיקרופון…' : full ? 'ההקלטה מוכנה, זה האורך המרבי' : 'מקליטים. נמחק אחרי שבועיים'}</span>

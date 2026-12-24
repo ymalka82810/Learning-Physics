@@ -62,7 +62,7 @@ export function Bubble({ message: m, place, teacher, first }: { message: Message
             </button>
           )}
           {canDelete && (
-            <Confirm label="מחיקה" className="button small danger" title="למחוק את ההודעה?" action="כן, למחוק" onConfirm={() => removeMessage(place, m)}>
+            <Confirm label="מחיקה" className="button small delete" title="למחוק את ההודעה?" action="כן, למחוק" onConfirm={() => removeMessage(place, m)}>
               <p>היא תיעלם אצל כולם.</p>
             </Confirm>
           )}

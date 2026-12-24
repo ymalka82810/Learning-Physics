@@ -245,7 +245,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
       </ol>
       <Confirm
         label="למחוק את המטלה"
-        className="button danger"
+        className="button delete"
         title="למחוק את המטלה?"
         action="כן, למחוק"
         onConfirm={async () => {
