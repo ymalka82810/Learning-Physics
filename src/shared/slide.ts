@@ -3,9 +3,10 @@ export type Way = 'forward' | 'back'
 /** סדר הכפתורים בסרגל התחתון, מימין לשמאל. עמודים שנפתחים מתוך אזור שייכים אליו */
 const AREAS = [['', 'story', 'bonus', 'practice', 'tasks'], ['class', 'messages', 'admin'], ['me', 'account']]
 
-/** ההודעות והניהול נמצאים בתוך אזור הכיתה, מדרגה אחת פנימה */
+/** ההודעות והניהול נמצאים בתוך אזור הכיתה, והפניות על האתר בתוך ההגדרות, מדרגה אחת פנימה */
 const parts = (hash: string) => {
   const found = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  if (found[0] === 'messages' && found[1] === 'site') return ['me', 'settings', ...found.slice(1)]
   return found[0] === 'messages' || found[0] === 'admin' ? ['class', ...found] : found
 }
 

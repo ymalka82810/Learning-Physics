@@ -20,7 +20,7 @@ export function ClassHubPage({ unread, waiting, elsewhere }: { unread: number; w
           מי צבר הכי הרבה נקודות
         </Tile>
         <Tile href="#/messages" name="הודעות" picture={<Doodle name="chat" />} badge={unread}>
-          {unread === 0 ? 'צ׳אט ופניות' : unread === 1 ? 'הודעה אחת מחכה' : `${unread} הודעות מחכות`}
+          {unread === 0 ? 'צ׳אט הכיתה והשיחות הפרטיות' : unread === 1 ? 'הודעה אחת מחכה' : `${unread} הודעות מחכות`}
         </Tile>
       </Tiles>
     </>
