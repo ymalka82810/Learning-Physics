@@ -101,6 +101,7 @@ export async function createClass(name: string) {
   batch.set(ref, { name: name.trim(), createdAt: serverTimestamp() })
   batch.set(doc(db, 'classCodes', newCode()), { classId: ref.id, className: name.trim() })
   await batch.commit()
+  return ref.id
 }
 
 /** קוד חדש מבטל את הקודם. מי שכבר הצטרף נשאר בכיתה. */

@@ -41,7 +41,7 @@ function ManagedClass() {
       {!error && !classes && <Loading />}
       {classes?.length === 0 && (
         <p>
-          עוד אין כיתות. <a href="#/admin/classes">פתיחת כיתה</a>
+          עוד אין כיתות. <a href="#/me/new-class">פתיחת כיתה</a>
         </p>
       )}
       {info && <Leaderboard key={info.id} classId={info.id} />}

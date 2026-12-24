@@ -18,6 +18,19 @@ export function useRoute(): string[] {
   return hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
 }
 
+const pathOf = (hash: string) => hash.replace(/^#\/?/, '')
+
+/**
+ * לכפתור החזרה שבאתר. אם המסך הקודם הוא to, או ש־came מבקש לחזור לאן שהיינו, חוזרים אחורה בהיסטוריה,
+ * כדי ש״אחורה״ של הטלפון לא יחזיר למסך שיצאו ממנו. מחזיר false כשצריך לפתוח את to כקישור רגיל.
+ */
+export function goBack(to: string, came?: boolean): boolean {
+  const from = (window.history.state as { from?: string } | null)?.from
+  if (from === undefined || (!came && from !== to)) return false
+  window.history.back()
+  return true
+}
+
 export function go(path: string) {
   window.location.hash = `#/${path}`
 }
@@ -33,9 +46,10 @@ export const SHOWN = 'screen'
 export function startRouter() {
   const positions = new Map<string, number>()
   window.history.scrollRestoration = 'manual'
-  const mark = () => {
+  // from: המסך שממנו הגיעו, כדי שכפתור החזרה יחזור אליו באמת
+  const mark = (from?: string) => {
     const id = Math.random().toString(36).slice(2)
-    window.history.replaceState({ id }, '')
+    window.history.replaceState({ id, from }, '')
     return id
   }
   let current = (window.history.state as { id?: string } | null)?.id ?? mark()
@@ -46,11 +60,11 @@ export function startRouter() {
   })
   /** עולה בכל מעבר, כדי שמעבר שנקטע באמצע לא יחליף מסך פעמיים */
   let turn = 0
-  window.addEventListener('hashchange', () => {
+  window.addEventListener('hashchange', (e) => {
     positions.set(current, window.scrollY)
     const known = (window.history.state as { id?: string } | null)?.id
     const way = direction(shown, window.location.hash, known !== undefined)
-    current = known ?? mark()
+    current = known ?? mark(pathOf(new URL(e.oldURL).hash))
     const to = positions.get(current) ?? 0
     const show = () => {
       shown = window.location.hash

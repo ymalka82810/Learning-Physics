@@ -27,7 +27,7 @@ export function TeacherArea({ title, home, bare, children }: Props) {
         {role!.role === 'head' ? (
           <>
             <p>קודם פותחים כיתה, ואז אפשר לקבוע מה פתוח בה ולתת מטלות.</p>
-            <a className="button primary" href="#/admin/classes">
+            <a className="button primary" href="#/me/new-class">
               פתיחת כיתה
             </a>
           </>

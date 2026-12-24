@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import { Confirm } from '../shared/Confirm'
+import { go } from '../shared/router'
+import { deleteClass } from './deleteClass'
 import { loadManagers, replaceCode, setManager, type ClassInfo } from './data'
 import { useLoaded } from './useLoaded'
 
@@ -11,6 +13,30 @@ export function ClassSettings({ info, onReplace }: { info: ClassInfo; onReplace:
     <>
       <Invite info={info} onReplace={() => onReplace(() => replaceCode(info))} />
       <Managers info={info} />
+      <Delete info={info} />
+    </>
+  )
+}
+
+function Delete({ info }: { info: ClassInfo }) {
+  return (
+    <>
+      <h2>מחיקת הכיתה</h2>
+      <div className="card">
+        <Confirm
+          label={`מחיקת הכיתה ${info.name}`}
+          className="button quiet danger"
+          title={`למחוק את הכיתה ״${info.name}״?`}
+          action="כן, למחוק את הכיתה"
+          onConfirm={async () => {
+            await deleteClass(info.id)
+            go('class')
+          }}
+        >
+          <p>המטלות, המבחנים, התשובות והציונים בהם, הצ'אט, השיחות הפרטיות ולוח המובילים של הכיתה יימחקו, ואי אפשר לשחזר אותם.</p>
+          <p>התלמידים יוצאים מהכיתה, והנקודות והסקינים נשארים אצלם.</p>
+        </Confirm>
+      </div>
     </>
   )
 }

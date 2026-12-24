@@ -15,6 +15,7 @@ import { AwardsPage } from './AwardsPage'
 import { ImprovementPage } from './ImprovementPage'
 import { ProgressPage } from './ProgressPage'
 import { MenuRow } from './Rows'
+import { NewClassPage } from './NewClassPage'
 import { AccountPage, MyClassPage, NotationPage, SettingsPage } from './SettingsPage'
 import { sourceOf, SkinsPage } from './SkinsPage'
 import { StatsPage } from './StatsPage'
@@ -30,6 +31,7 @@ const SUB = {
   notation: ['סימונים בנוסחאות', 'me/settings'],
   class: ['הכיתה שלי', 'me/settings'],
   account: ['החשבון', 'me/settings'],
+  'new-class': ['פתיחת כיתה', 'me/settings'],
   about: [INFO.about, 'me/settings'],
   privacy: [INFO.privacy, 'me/settings'],
   terms: [INFO.terms, 'me/settings'],
@@ -67,13 +69,15 @@ export function MePage(props: {
   else if (page === 'awards') content = <AwardsPage />
   else if (page === 'notation') content = <NotationPage />
   else if (page === 'class') content = <MyClassPage />
+  // רק מנהל ראשי פותח כיתות
+  else if (page === 'new-class') content = role?.role === 'head' ? <NewClassPage /> : <AccountPage />
   else if (isInfo(page)) content = <InfoText page={page} />
   else content = <AccountPage />
 
   const [title, back] = SUB[page]
   return (
     <>
-      <PageHead to={back} title={title} />
+      <PageHead to={back} title={title} came />
       {content}
     </>
   )

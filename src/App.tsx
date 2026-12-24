@@ -162,7 +162,7 @@ function SignedIn() {
   else if (first === 'site' || first === 'old')
     messages = (
       <>
-        <PageHead to={first === 'old' ? 'messages' : 'me/settings'} place={first === 'old' ? 'כל ההודעות' : 'הגדרות'} title={first === 'old' ? 'הודעות ישנות לכיתה' : 'פניות על האתר'} />
+        <PageHead came to={first === 'old' ? 'messages' : 'me/settings'} place={first === 'old' ? 'כל ההודעות' : 'הגדרות'} title={first === 'old' ? 'הודעות ישנות לכיתה' : 'פניות על האתר'} />
         {first === 'old' ? <OldNewsPage news={shownNews} /> : <SiteList inbox={inbox} />}
       </>
     )
@@ -236,7 +236,7 @@ function SignedIn() {
         {session.role && !chatOpen && (
           <ClassBar
             count={perClass}
-            onPick={area === 'admin' && first !== 'classes' ? (id) => go(`admin/${id}/${second && second !== 'student' ? second : 'students'}`) : undefined}
+            onPick={area === 'admin' ? (id) => go(`admin/${id}/${second && second !== 'student' ? second : 'students'}`) : undefined}
           />
         )}
         <PlanContext value={plan}>

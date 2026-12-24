@@ -2,7 +2,6 @@ import { signOut } from 'firebase/auth'
 import type { ClassInfo } from '../admin/data'
 import { useClassName } from '../account/classes'
 import { deleteAccount } from '../account/deleteAccount'
-import { deleteClass } from '../admin/deleteClass'
 import { JoinStatus } from '../account/JoinClassPage'
 import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
@@ -83,7 +82,6 @@ export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; 
           </>
         )}
         <MenuRow href="#/me/account" icon="account" name={role ? 'יציאה מהחשבון' : 'יציאה ומחיקת חשבון'} />
-        {!needsClass && role?.role === 'head' && <DeleteClassRow />}
       </ul>
 
       <h2 className="menu-group">על האתר</h2>
@@ -113,28 +111,8 @@ function TeacherClassRows({ head }: { head: boolean }) {
           )}
         </li>
       )}
-      {head && <MenuRow href="#/admin/classes" icon="class" name={classes?.length === 0 ? 'פתיחת כיתה' : 'פתיחת כיתה נוספת'} />}
+      {head && <MenuRow href="#/me/new-class" icon="class" name={classes?.length === 0 ? 'פתיחת כיתה' : 'פתיחת כיתה נוספת'} />}
     </>
-  )
-}
-
-/** מוחקים את הכיתה שכתובה בראש המסך */
-function DeleteClassRow() {
-  const { info } = useTeacher()
-  if (!info) return null
-  return (
-    <li className="menu-pick">
-      <Icon name="trash" />
-      <span className="menu-name">
-        מחיקת כיתה
-        <small>{info.name}</small>
-      </span>
-      {/* key: אחרי החלפת כיתה לא נשארת פתוחה אזהרה על הקודמת */}
-      <Confirm key={info.id} label="מחיקה" className="button small quiet danger" title={`למחוק את הכיתה ״${info.name}״?`} action="כן, למחוק את הכיתה" onConfirm={() => deleteClass(info.id)}>
-        <p>המטלות, המבחנים, התשובות והציונים בהם, הצ'אט, השיחות הפרטיות ולוח המובילים של הכיתה יימחקו, ואי אפשר לשחזר אותם.</p>
-        <p>התלמידים יוצאים מהכיתה, והנקודות והסקינים נשארים אצלם.</p>
-      </Confirm>
-    </li>
   )
 }
 
