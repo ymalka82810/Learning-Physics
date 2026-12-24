@@ -1,0 +1,493 @@
+import type { Step as Line } from '../../questions/types'
+import type { TaskGraph } from '../graph'
+import { placed, still } from './line'
+import { f, q, sectionName } from './say'
+import { topicOf } from './topics'
+import type { Answer, AskDef, Field, Moment, Name, Solved, Start, State, Step, Topic } from './types'
+
+/** מה שהתלמיד כתב, לפי ״סעיף:שאלה״ */
+export type Given = Record<string, number>
+
+export interface Options {
+  /** ממשיכים מהמספרים של התלמיד במקום מהנכונים, לבדיקת טעות נגררת */
+  given?: Given
+  /** משנה את המצב אחרי כל שינוי, לבדיקת טעויות מוכרות */
+  slip?: (s: State) => void
+}
+
+const DUST = 1e-9
+const clean = (s: State) => {
+  for (const key of Object.keys(s)) if (Math.abs(s[key]!) < DUST) s[key] = 0
+  return s
+}
+const same = (p: number | undefined, r: number | undefined) => p !== undefined && r !== undefined && Math.abs(p - r) <= 1e-7 * Math.max(1, Math.abs(p))
+
+/** מקדם את המצב ב־dt שניות */
+function advance(topic: Topic, from: State, dt: number, start: Start): State {
+  const s = { ...from }
+  if (topic.move) topic.move(s, dt, start)
+  else {
+    topic.axes.forEach(([x, v, a], i) => {
+      const [v0, acc] = [s[v]!, s[a]!]
+      const place = (t: number) => v0 * t + (acc * t * t) / 2
+      if (i === 0 && s.path !== undefined) {
+        // הדרך סופרת גם את החזרה
+        const turn = acc ? -v0 / acc : -1
+        s.path += turn > 0 && turn < dt ? Math.abs(place(turn)) + Math.abs(place(dt) - place(turn)) : Math.abs(place(dt))
+      }
+      s[x]! += place(dt)
+      s[v] = v0 + acc * dt
+    })
+    s.t! += dt
+  }
+  // אחרי שהגוף זז, מהירות הזריקה והזווית כבר לא מתארות אותו
+  if (s.fresh) for (const key of ['fresh', 'speed', 'angle']) delete s[key]
+  return clean(s)
+}
+
+interface Ready {
+  before: State
+  problem: string | null
+}
+/** מצב תחילת הסעיף: אחרי השינוי, ועם כל מה שיוצא מהנתונים */
+function prepare(topic: Topic, prior: State, step: Step, g: number, use: (key: string, value: number) => number, options: Options, override?: [string, number]): Ready {
+  const before = { ...prior }
+  let problem: string | null = null
+  if (step.type === 'change') {
+    const change = topic.changes.find((c) => c.id === step.change?.id)
+    if (!change) return { before, problem: 'צריך לבחור מה משתנה.' }
+    const values = step.change!.values
+    problem = fieldsProblem(change.fields, values)
+    if (!problem) {
+      // הבדיקה צריכה את המצב כמו שהוא אחרי הסעיף הקודם, למשל גוף שכבר הגיע לרצפה
+      topic.derive(before, g, (_, value) => value)
+      problem = change.allowed?.(before, values) ?? null
+      if (!problem) change.apply(before, values, g)
+    }
+  }
+  if (override) before[override[0]] = override[1]
+  options.slip?.(before)
+  topic.derive(before, g, use)
+  return { before: clean(before), problem: problem ?? topic.sane?.(before) ?? null }
+}
+
+/** ערכים שלא ייתכנו בשדות, או null */
+export function fieldsProblem(fields: Field[], values: Record<string, number>): string | null {
+  for (const x of fields) {
+    const value = values[x.key]
+    const name = bareName(x)
+    if (value === undefined || !Number.isFinite(value)) return `${name}: צריך למלא מספר.`
+    if (x.positive && value <= 0) return `${name} ${x.gender === 'f' ? 'צריכה' : 'צריך'} להיות ${x.gender === 'f' ? 'גדולה' : 'גדול'} מאפס.`
+    if (x.min0 && value < 0) return `${name} לא ${x.gender === 'f' ? 'יכולה' : 'יכול'} להיות ${x.gender === 'f' ? 'שלילית' : 'שלילי'}.`
+  }
+  return null
+}
+export const bareName = (x: { name: string }) => x.name.replace(/ \(.*\)$/, '')
+
+export function startProblem(start: Start): string | null {
+  const topic = topicOf(start.topic)
+  if (!topic) return 'הנושא הזה כבר לא נמצא באתר.'
+  if (topic.bodies.some((_, i) => !start.names[i]?.text.trim())) return 'כתבו איזה גוף נע.'
+  return fieldsProblem(topic.fields, start.values) ?? topic.check?.(start.values, start) ?? null
+}
+
+/** משך הקטע והמצב בסופו, או למה זה לא יכול לקרות */
+function run(topic: Topic, before: State, step: Step, start: Start, g: number, myTime?: number): { dt: number; after: State } | string {
+  if (!step.end || !topic.ends.length) return { dt: 0, after: before }
+  const end = topic.ends.find((e) => e.id === step.end!.id)
+  if (!end) return 'צריך לבחור מתי הקטע מסתיים.'
+  if (end.unit && !Number.isFinite(step.end.value)) return 'מתי הקטע מסתיים? צריך מספר.'
+  const event = topic.event?.(before, start.names, g)
+  const dt = end.dt(before, step.end.value, g)
+  if (typeof dt === 'string') {
+    // הגוף נעצר או נוחת לפני שמגיע לשם
+    return event && end.unit ? `${dt} ${event.say}` : dt
+  }
+  if (event && dt > event.dt + 1e-7) return event.say
+  const time = myTime ?? dt
+  return { dt: time, after: advance(topic, before, time, start) }
+}
+
+const LIST = 'list:'
+const BETWEEN = 'between:'
+/** שאלות שאפשר לשאול גם על כמה זמנים באותו קטע */
+export const listable = (topic: Topic) => topic.asks.filter((ask) => ask.timed && ask.sets && !['t', 'path'].includes(ask.id))
+export const askOf = (topic: Topic, id: string) => topic.asks.find((ask) => ask.id === id.replace(/^(list|between):/, '')) ?? null
+
+const atTimes = (text: string, when: string) => text.replace(/ (?:בסוף הקטע|בקטע זה|בקטע)/, ` ${when}`)
+const exact = (value: number) => (Math.abs(value) < DUST ? 0 : Number(value.toPrecision(11)))
+
+interface Context {
+  topic: Topic
+  start: Start
+  step: Step
+  g: number
+  before: State
+  after: State
+  dt: number
+}
+
+function solution(c: Context, ask: AskDef, moment: Moment, value: number, unit: string): Line[] {
+  const { topic, step, before, g } = c
+  const own = ask.how(moment)
+  let lines = own
+  // משך קטע שנקבע לפי זמן לא תלוי בתאוצה
+  const timeOnly = /^(dt|t)$/.test(ask.id) && /^(time|atTime)$/.test(step.end?.id ?? '')
+  if (timeOnly) lines = [...(step.end!.id === 'atTime' && ask.id === 'dt' ? topic.ends.find((e) => e.id === 'atTime')!.how!(before, step.end!.value, c.dt) : []), ...own]
+  else if (!ask.bare) {
+    const change = step.type === 'change' ? topic.changes.find((x) => x.id === step.change?.id) : undefined
+    const end = ask.timed && step.end ? topic.ends.find((e) => e.id === step.end!.id) : undefined
+    lines = [...(change?.how?.(before, step.change!.values) ?? []), ...(topic.how?.(before, g) ?? []), ...(end?.how?.(before, step.end!.value, c.dt) ?? []), ...own]
+  }
+  return lines.length ? lines : [{ text: 'הערך כתוב בשאלה:', math: q(value, unit) }]
+}
+
+function answer(c: Context, id: string, answers: Answer[]): string | null {
+  const { topic, start, g, before, after, dt, step } = c
+  const ask = askOf(topic, id)
+  if (!ask) return 'אחת השאלות כבר לא נמצאת בנושא הזה. בחרו שאלה אחרת.'
+  if (ask.timed && !step.end) return `כדי לשאול על ״${ask.name}״ צריך לבחור מתי הקטע מסתיים.`
+  const moment = (t: number): Moment => ({ names: start.names, before, after: t === dt ? after : advance(topic, before, t, start), dt: t, g, start })
+  const add = (key: string, m: Moment, value: number | string, label: string, text: string) => {
+    if (typeof value === 'string') return value
+    if (!Number.isFinite(value)) return `אי אפשר לחשב את ״${ask.name}״ במצב הזה.`
+    const unit = typeof ask.unit === 'string' ? ask.unit : ask.unit(m)
+    answers.push({ key, label, ask: text, unit, value: exact(value), how: solution(c, ask, m, value, unit), ...(ask.marks && { marks: ask.marks(m) }) })
+    return null
+  }
+  const [many, between] = [id.startsWith(LIST), id.startsWith(BETWEEN)]
+  if (!many && !between) {
+    const m = moment(dt)
+    return add(ask.id, m, ask.value(m), ask.label(m), ask.ask(m))
+  }
+  const times = [...new Set(step.times ?? [])].sort((p, r) => p - r)
+  if (times.length < (between ? 2 : 1)) return between ? 'כתבו לפחות שני זמנים, עם פסיק ביניהם.' : 'כתבו באילו שניות לשאול, עם פסיק ביניהן.'
+  const late = times.find((t) => t > dt + 1e-7)
+  if (late !== undefined) return `ביקשתם לשאול על ${q(late, 's')}, אבל הקטע נמשך רק ${q(dt, 's')}.`
+  if (times.some((t) => !(t > 0))) return 'הזמנים צריכים להיות גדולים מאפס.'
+  for (const [i, t] of times.entries()) {
+    const m = moment(t)
+    const value = ask.value(m)
+    if (many) {
+      const when = `לאחר ${q(t, 's')} מתחילת הקטע`
+      const problem = add(`${ask.id}@${t}`, m, value, atTimes(ask.label(m), `לאחר ${q(t, 's')}`), atTimes(ask.ask(m), when))
+      if (problem) return problem
+      continue
+    }
+    if (!i) continue
+    const from = times[i - 1]!
+    const earlier = moment(from)
+    const was = ask.value(earlier)
+    if (typeof value === 'string' || typeof was === 'string') return typeof value === 'string' ? value : (was as string)
+    const when = `בין ${q(from, 's')} ל־${q(t, 's')} מתחילת הקטע`
+    const unit = typeof ask.unit === 'string' ? ask.unit : ask.unit(m)
+    answers.push({
+      key: `${ask.id}@${from}-${t}`,
+      label: atTimes(ask.label(m), `בין ${q(from, 's')} ל־${q(t, 's')}`),
+      ask: atTimes(ask.ask(m), when),
+      unit,
+      value: exact(value - was),
+      how: [...solution(c, ask, earlier, was, unit), ...ask.how(m), { text: 'מחסירים את הראשון מהשני:', math: `${f(value)} − ${was < 0 ? `(${f(was)})` : f(was)} = ${q(value - was, unit)}` }],
+    })
+  }
+  return null
+}
+
+/** הנתונים שאפשר לשאול עליהם ״מה אם״, עם המפתח שלהם במצב */
+export function whatIfKeys(topic: Topic, before: State): { key: string; field: Field; name: string }[] {
+  return topic.fields.flatMap((x) => {
+    const key = x.state ?? x.key
+    if (x.pick || before[key] === undefined || /^(x0|x1|x2|h0|wait|d)$/.test(x.key)) return []
+    const name = bareName(x).replace('ההתחלתית', 'בתחילת הקטע').replace('ההתחלתי', 'בתחילת הקטע')
+    return [{ key, field: x, name }]
+  })
+}
+
+interface Segment {
+  prior: State
+  step: Step
+  index: number
+}
+
+/** ערך השאלה בקטע, כשאחד הנתונים אחר. NaN כשזה לא יכול לקרות */
+function tryValue(topic: Topic, segment: Segment, ask: AskDef, start: Start, g: number, options: Options, override?: [string, number]): { value: number; m: Moment; problem: string | null } {
+  const { before, problem } = prepare(topic, segment.prior, segment.step, g, (_, value) => value, options, override)
+  const step = ask.timed ? segment.step : { ...segment.step, end: undefined }
+  const got = problem ?? run(topic, before, step, start, g)
+  const m: Moment = { names: start.names, before, after: typeof got === 'string' ? before : got.after, dt: typeof got === 'string' ? 0 : got.dt, g, start }
+  if (typeof got === 'string') return { value: NaN, m, problem: got }
+  const value = ask.value(m)
+  return typeof value === 'string' ? { value: NaN, m, problem: value } : { value, m, problem: null }
+}
+
+/** ערך הנתון שנותן את התוצאה המבוקשת. מחפש בכל הטווח שהגיוני לו */
+function findRoots(x: Field, now: number, value: (at: number) => number, target: number): number[] | 'many' {
+  const top = /°/.test(x.unit) ? 90 : /מקדם/.test(x.name) ? 3 : Math.max(1, Math.abs(now)) * 300
+  const grid = new Set<number>([now])
+  const N = 400
+  for (let i = 0; i <= N; i++) {
+    // צפוף ליד אפס ודליל רחוק ממנו
+    const at = top * (i / N) ** 3
+    if (at > 0 || !x.positive) grid.add(at)
+    if (!x.positive && !x.min0) grid.add(-at)
+  }
+  const points = [...grid].sort((p, r) => p - r).map((at) => ({ at, off: value(at) - target }))
+  const close = Math.max(1e-7, Math.abs(target) * 1e-7)
+  const roots: number[] = []
+  let flat = 0
+  points.forEach((p, i) => {
+    const next = points[i + 1]
+    if (Math.abs(p.off) <= close) {
+      flat += 1
+      roots.push(p.at)
+      return
+    }
+    if (!next || !Number.isFinite(p.off) || !Number.isFinite(next.off) || p.off * next.off >= 0 || Math.abs(next.off) <= close) return
+    let [low, high] = [p.at, next.at]
+    for (let k = 0; k < 100; k++) {
+      const middle = (low + high) / 2
+      if ((value(middle) - target) * p.off > 0) low = middle
+      else high = middle
+    }
+    const at = (low + high) / 2
+    // קפיצה, כמו ברגע שהחיכוך הסטטי נשבר, אינה פתרון
+    if (Math.abs(value(at) - target) <= Math.max(1e-5, Math.abs(target) * 1e-5)) roots.push(at)
+  })
+  const apart = roots.filter((r, i) => !roots.slice(0, i).some((e) => Math.abs(e - r) <= 1e-5 * Math.max(1, Math.abs(r))))
+  return flat > 2 ? 'many' : apart
+}
+
+function whatIf(topic: Topic, segment: Segment, step: Step, start: Start, g: number, options: Options): { answers: Answer[]; problem: string | null } {
+  const fail = (problem: string) => ({ answers: [], problem })
+  const w = step.whatif
+  const base = prepare(topic, segment.prior, segment.step, g, (_, value) => value, options).before
+  const known = whatIfKeys(topic, base).find((k) => k.key === w?.key)
+  const ask = w && askOf(topic, w.ask)
+  if (!w || !known || !ask) return fail('צריך לבחור איזה נתון משתנה ומה שואלים עליו.')
+  if (!Number.isFinite(w.value)) return fail(w.how === 'find' ? 'איזו תוצאה רוצים? צריך מספר.' : 'צריך לכתוב את הערך האחר.')
+  const { field: x, name } = known
+  const now = tryValue(topic, segment, ask, start, g, options)
+  if (now.problem) return fail(now.problem)
+  const what = ask.label(now.m)
+  const where = segment.index >= 0 ? ` ב${sectionName(segment.index)}` : ''
+  const short = what.replace(/ בקטע$/, '')
+  const unit = typeof ask.unit === 'string' ? ask.unit : ask.unit(now.m)
+  const was = x.gender === 'f' ? 'הייתה' : 'היה'
+  const old = base[w.key]!
+  if (w.how === 'find') {
+    const roots = findRoots(x, old, (at) => tryValue(topic, segment, ask, start, g, options, [w.key, at]).value, w.value)
+    if (roots === 'many') return fail(`ערכים רבים של ״${name}״ נותנים את התוצאה הזאת, ולכן אין תשובה אחת.`)
+    if (!roots.length) return fail(`אין ערך של ״${name}״ שנותן ${short} של ${q(w.value, unit)}.`)
+    if (roots.length > 1) return fail(`יש כמה תשובות: ${roots.map((r) => q(r, x.unit)).join(', ')}. בחרו תוצאה אחרת.`)
+    if (same(roots[0], old)) return fail('זו כבר התוצאה בסעיף הזה. בחרו תוצאה אחרת.')
+    const value = roots[0]!
+    const { m } = tryValue(topic, segment, ask, start, g, options, [w.key, value])
+    const context: Context = { topic, start, step: ask.timed ? segment.step : { ...segment.step, end: undefined }, g, before: m.before, after: m.after, dt: m.dt }
+    return {
+      problem: null,
+      answers: [
+        {
+          key: 'find',
+          label: `${name}, כדי ש${short} ${ask.gender === 'f' ? 'תהיה' : ask.gender === 'm' ? 'יהיה' : 'יהיו'} ${q(w.value, unit)}`,
+          ask: `מה ${x.gender === 'f' ? 'צריכה' : 'צריך'} להיות ${name} כדי ש${short}${where} ${ask.gender === 'f' ? 'תהיה' : ask.gender === 'm' ? 'יהיה' : 'יהיו'} ${q(w.value, unit)}?`,
+          unit: x.unit,
+          value: exact(value),
+          how: [{ text: `כותבים את אותם חישובים, אבל ${name} לא ${x.gender === 'f' ? 'ידועה' : 'ידוע'}, ומבודדים ${x.gender === 'f' ? 'אותה' : 'אותו'}:`, math: q(value, x.unit) }, { text: `בודקים: עם ${q(value, x.unit)} מקבלים את התוצאה המבוקשת.` }, ...solution(context, ask, m, w.value, unit)],
+        },
+      ],
+    }
+  }
+  if (w.how === 'times' && !(w.value > 0)) return fail('כתבו פי כמה, מספר גדול מאפס.')
+  if (w.how === 'times' && still(old)) return fail(`${name} ${was} 0, ולכן אי אפשר להגדיל ${x.gender === 'f' ? 'אותה' : 'אותו'} פי מספר.`)
+  const next = w.how === 'times' ? old * w.value : w.value
+  const wrong = fieldsProblem([x], { [x.key]: next })
+  if (wrong) return fail(wrong)
+  const other = tryValue(topic, segment, ask, start, g, options, [w.key, next])
+  if (other.problem) return fail(`במקרה הזה: ${other.problem}`)
+  const context: Context = { topic, start, step: ask.timed ? segment.step : { ...segment.step, end: undefined }, g, before: other.m.before, after: other.m.after, dt: other.m.dt }
+  const how = solution(context, ask, other.m, other.value, unit)
+  const would = ask.gender === 'f' ? 'הייתה' : ask.gender === 'm' ? 'היה' : 'היו'
+  if (w.how === 'times') {
+    if (still(now.value)) return fail(`${short} ${would} 0, ולכן אי אפשר לשאול פי כמה.`)
+    const [big, k] = w.value >= 1 ? [x.gender === 'f' ? 'גדולה' : 'גדול', w.value] : [x.gender === 'f' ? 'קטנה' : 'קטן', 1 / w.value]
+    return {
+      problem: null,
+      answers: [
+        {
+          key: 'times',
+          label: `פי כמה ${short} ${ask.gender === 'f' ? 'משתנה' : 'משתנה'}`,
+          ask: `אילו ${name} ${was} ${big} פי ${f(k)}, וכל השאר לא היה משתנה, פי כמה ${would} ${ask.gender === 'f' ? 'גדלה' : 'גדל'} ${short}${where}? (אם ${ask.gender === 'f' ? 'הייתה קטנה' : 'היה קטן'}, כתבו מספר קטן מ־1. אם לא היה שינוי, כתבו 1.)`,
+          unit: '',
+          value: exact(other.value / now.value),
+          how: [{ text: 'מחשבים עם הנתון החדש:' }, ...how, { text: 'ומחלקים בתוצאה המקורית:', math: `${f(other.value)} / ${f(now.value)} = ${f(other.value / now.value)}` }],
+        },
+      ],
+    }
+  }
+  return {
+    problem: null,
+    answers: [
+      {
+        key: 'set',
+        label: `${short}, אילו ${name} ${was} ${q(next, x.unit)}`,
+        ask: `אילו ${name} ${was} ${q(next, x.unit)}, וכל השאר לא היה משתנה, ${ask.gender === 'f' ? 'מה הייתה' : ask.gender === 'm' ? 'מה היה' : 'מה היו'} ${short}${where}?`,
+        unit,
+        value: exact(other.value),
+        how,
+        ...(ask.marks && { marks: ask.marks(other.m) }),
+      },
+    ],
+  }
+}
+
+/** האם יש לנושא מהירות אחת לאורך כל השאלה, שאפשר לצייר */
+export const drawable = (topic: Topic) => topic.id !== 'graph' && topic.id !== 'throw' && topic.asks.some((ask) => ask.id === 'v') && topic.ends.length > 0
+function drawAnswers(done: Solved[], names: Name[]): Answer[] {
+  const points: { t: number; v: number }[] = []
+  for (const s of done) {
+    if (!(s.dt > 0)) continue
+    const last = points.at(-1)
+    if (!last || !same(last.v, s.before.v)) points.push({ t: s.before.t!, v: s.before.v! })
+    points.push({ t: s.after.t!, v: s.after.v! })
+  }
+  return points.map((p, i) => {
+    const jump = [points[i - 1], points[i + 1]].findIndex((o) => o && same(o.t, p.t))
+    const when = `t = ${q(p.t, 's')}${jump < 0 ? '' : jump ? ' (רגע לפני השינוי)' : ' (רגע אחרי השינוי)'}`
+    return { key: `g${i}`, label: `המהירות ב־${when}`, ask: `המהירות של ה${names[0]!.text} ב־${when}`, unit: 'm/s', value: exact(p.v), graphAt: p.t, how: [{ text: 'זו המהירות שחישבנו לרגע הזה.', math: `v = ${q(p.v, 'm/s')}` }] }
+  })
+}
+
+const failed = (state: State, problem: string): Solved => ({ before: state, after: state, dt: 0, answers: [], problem })
+
+/** מחשב את כל השרשרת */
+export function solve(start: Start, steps: Step[], g: number, options: Options = {}): Solved[] {
+  const topic = topicOf(start.topic)
+  const bad = startProblem(start)
+  if (!topic || bad) return steps.map(() => failed({}, bad!))
+  const { given } = options
+  // כשממשיכים מהתלמיד, הולכים לצד החישוב הנכון ומשווים
+  const truth = given ? solve(start, steps, g) : null
+  let state = clean(topic.begin(start))
+  let kept: Record<string, { mine: number; real: number }> = {}
+  const done: Solved[] = []
+  let last: Segment | null = topic.ends.length ? null : { prior: state, step: { type: 'ask', asks: [], mode: 'type' }, index: -1 }
+  steps.forEach((step, i) => {
+    const real = truth?.[i]
+    if (step.recap && real) {
+      state = { ...(i ? truth[i - 1]!.after : state) }
+      kept = {}
+    }
+    if (step.words) {
+      const { text, options: list, right } = step.words
+      const problem = !text.trim() || list.filter((o) => o.trim()).length < 2 || !list[right]?.trim() ? 'כתבו שאלה, לפחות שתי תשובות, וסמנו את הנכונה.' : null
+      if (step.type === 'whatif') {
+        done.push({ before: state, after: state, dt: 0, answers: problem ? [] : [wordsAnswer(step)], problem })
+        return
+      }
+    }
+    if (step.type === 'whatif') {
+      done.push(last ? { before: state, after: state, dt: 0, ...whatIf(topic, last, step, start, g, options) } : failed(state, '״מה אם״ מתייחס לסעיף שלפניו. הוסיפו קודם סעיף רגיל.'))
+      return
+    }
+    const mine = (id: string) => given?.[`${i}:${id}`]
+    if (step.type === 'change') kept = {}
+    const use = (key: string, value: number) => {
+      const here = mine(key)
+      if (here !== undefined) return here
+      const old = kept[key]
+      return old && real && same(old.real, readReal(topic, real, start, g, key)) ? old.mine : value
+    }
+    const prior = state
+    const { before, problem: early } = prepare(topic, prior, step, g, use, options)
+    const got = early ?? run(topic, before, step, start, g, mine('dt'))
+    if (typeof got === 'string') {
+      done.push(failed(before, got))
+      return
+    }
+    const { dt, after } = got
+    const solved: Solved = { before, after, dt, answers: [], problem: null }
+    done.push(solved)
+    last = { prior, step, index: i }
+    const context: Context = { topic, start, step, g, before, after, dt }
+    if (step.words) {
+      if (!step.words.text.trim() || step.words.options.filter((o) => o.trim()).length < 2 || !step.words.options[step.words.right]?.trim()) solved.problem = 'כתבו שאלה, לפחות שתי תשובות, וסמנו את הנכונה.'
+      else solved.answers.push(wordsAnswer(step))
+    } else
+      for (const id of step.asks) {
+        const problem = id === 'draw' ? (drawable(topic) && dt > 0 ? (solved.answers.push(...drawAnswers(done, start.names)), null) : 'כדי לבקש גרף צריך קטע תנועה.') : answer(context, id, solved.answers)
+        solved.problem ??= problem
+      }
+    state = after
+    if (!given) return
+    // מכאן ממשיכים מהמספרים שהתלמיד כתב
+    state = { ...after }
+    for (const ask of topic.asks) {
+      const value = mine(ask.id)
+      if (value === undefined) continue
+      ask.sets?.(state, value, before)
+      if (!ask.timed && real) {
+        const right = readReal(topic, real, start, g, ask.id)
+        if (right !== undefined) kept[ask.id] = { mine: value, real: right }
+      }
+    }
+  })
+  return done
+}
+
+function readReal(topic: Topic, real: Solved, start: Start, g: number, key: string): number | undefined {
+  const ask = topic.asks.find((a) => a.id === key)
+  if (!ask || real.problem) return undefined
+  const value = ask.value({ names: start.names, before: real.before, after: real.after, dt: real.dt, g, start })
+  return typeof value === 'number' ? value : undefined
+}
+
+function wordsAnswer(step: Step): Answer {
+  const { text, options, right } = step.words!
+  return { key: 'words', label: text, ask: text, unit: '', value: right, words: options, how: [{ text: `התשובה הנכונה: ${options[right]}` }] }
+}
+
+/* ---------- הטקסט ---------- */
+
+/** מה קורה בסעיף, נכתב לבד ממה שהמורה בחר */
+export function leadText(start: Start, step: Step, solved: Solved, index: number): string {
+  const topic = topicOf(start.topic)
+  if (!topic || step.type === 'whatif') return ''
+  const first = index === 0
+  const { names } = start
+  const end = step.end && topic.ends.find((e) => e.id === step.end!.id)
+  const until = end ? ` ${end.text(names, step.end!.value)}` : ''
+  const change = step.type === 'change' ? topic.changes.find((c) => c.id === step.change?.id) : undefined
+  const happens = change ? `${first ? '' : 'לאחר מכן '}${change.text(names, step.change!.values)}` : ''
+  if (solved.problem && !solved.answers.length) return happens && `${happens}.`
+  const { before } = solved
+  if (change && (before.rest || !end)) return `${happens}.${end ? ` ${topic.goes(names, false, before)}${until}.` : ''}`
+  if (change) return `${happens},${until}.`
+  return end ? `${topic.goes(names, first, before)}${until}.` : ''
+}
+
+/** ״ידוע כי״: מה שנכון ברגע שבו הסעיף מתחיל */
+export function recapText(start: Start, before: State, names = start.names): string {
+  const topic = topicOf(start.topic)
+  if (!topic) return ''
+  if (!topic.recap && before.x === undefined) return ''
+  const says = topic.recap ? topic.recap(names, before) : placed(names[0]!, before.x!, before.v!)
+  return topic.ends.length ? `ידוע כי לאחר ${q(before.t!, 's')} מתחילת התנועה ${says}.` : `ידוע כי ${says}.`
+}
+
+export const givensOf = (start: Start, g: number): string[] => {
+  const topic = topicOf(start.topic)
+  if (!topic || startProblem(start)) return []
+  return [...topic.givens(start), ...(topic.gravity ? [`g = ${q(g, 'm/s²')}`] : [])]
+}
+
+export const usesG = (start: Start) => !!topicOf(start.topic)?.gravity
+
+/** גרף המהירות של כל השאלה, נבנה לבד מהקטעים */
+export function velocityGraph(start: Start, solved: Solved[]): TaskGraph | null {
+  if (start.topic === 'graph') return start.points?.length ? { kind: 'v', vector: true, points: start.points } : null
+  const topic = topicOf(start.topic)
+  if (!topic || !drawable(topic)) return null
+  const points = solved.flatMap((s) => (s.problem || !(s.dt > 0) ? [] : [{ t: Number(s.before.t!.toFixed(3)), v: s.before.v! }, { t: Number(s.after.t!.toFixed(3)), v: s.after.v! }]))
+  return points.length > 1 ? { kind: 'v', vector: true, points: points.slice(0, 40) } : null
+}
+

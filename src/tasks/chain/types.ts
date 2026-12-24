@@ -133,11 +133,15 @@ export interface AskDef {
   gender: Gender
   label: (m: Moment) => string
   ask: (m: Moment) => string
-  unit: string
+  unit: string | ((m: Moment) => string)
   /** מספר, או הסבר למה אי אפשר לשאול */
   value: (m: Moment) => number | string
   /** הפתרון: הנוסחה וההצבה */
   how: (m: Moment) => Line[]
+  /** הפתרון שלם גם בלי מציאת התאוצה */
+  bare?: boolean
+  /** סימון כמה מתוך רשימה */
+  marks?: (m: Moment) => string[]
   /** צריך קטע תנועה, ולכן לא נשאל על רגע אחד */
   timed?: boolean
   /** מעדכן את המצב לפי מה שהתלמיד קיבל, כדי להמשיך מהמספרים שלו */
@@ -173,9 +177,8 @@ export interface EndDef {
 /** משהו שקורה מעצמו באמצע קטע: עצירה, פגיעה בקרקע */
 export interface Event {
   dt: number
+  /** הקטע לא יכול להימשך אחרי זה, וזה ההסבר */
   say: string
-  /** ממשיכים אחריו: כך המצב משתנה. בלעדיו הקטע לא יכול להימשך */
-  go?: (s: State) => void
 }
 
 export interface Topic {
@@ -193,7 +196,7 @@ export interface Topic {
   derive: (s: State, g: number, use: (key: string, value: number) => number) => void
   /** מצב שלא ייתכן, אחרי derive */
   sane?: (s: State) => string | null
-  /** [מיקום, מהירות, תאוצה] */
+  /** [מיקום, מהירות, תאוצה]. בלי ends אין תנועה, והסעיפים שואלים על המצב עצמו */
   axes: [string, string, string][]
   /** תנועה שלא נקבעת רק מהצירים */
   move?: (s: State, dt: number, start: Start) => void

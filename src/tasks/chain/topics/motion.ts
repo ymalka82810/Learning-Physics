@@ -26,7 +26,7 @@ const straight: Topic = {
   event: (s, names) => stopEvent(s, X, names),
   changes: speedChanges(X),
   ends: lineEnds(X),
-  asks: [...timeAsks, ...lineAsks(X), ...wholeAsks],
+  asks: [...timeAsks, ...lineAsks(X), ...wholeAsks()],
   givens: ({ names, values: { x0, v0, a } }) => [`המיקום ההתחלתי של ${the(names[0]!)} הוא x₀ = ${q(x0!, 'm')}.`, ...startMotion(names[0]!, v0!, a!)],
   gravity: false,
   goes,
@@ -76,7 +76,7 @@ const graphAsks: AskDef[] = [
     },
     timed: true,
   },
-  ...wholeAsks,
+  ...wholeAsks(),
   timeAsks[0]!,
 ]
 const graph: Topic = {
@@ -228,7 +228,7 @@ const ball: Name = { text: 'כדור', gender: 'm' }
 const Y: Axis = { x: 'y', v: 'v', a: 'a' }
 /** מתי מגיעים לקרקע, y = 0 */
 const groundTime = (y: number, v: number, g: number) => (v + Math.sqrt(Math.max(0, v * v + 2 * g * y))) / g
-const landed = (dt: number) => `הגוף פוגע בקרקע לאחר ${q(dt, 's')} מתחילת הקטע. בחרו ״עד לפגיעה בקרקע״ או זמן קטן יותר.`
+const landed = (dt: number) => `הגוף פוגע בקרקע לאחר ${q(dt, 's')} מתחילת הקטע. בחרו ״בפגיעה בקרקע״ או זמן קטן יותר.`
 const ON_GROUND = 'הגוף כבר על הקרקע.'
 const groundHow = (v: string) => (s: State, _: number, dt: number) => [
   { text: 'בפגיעה בקרקע הגובה הוא 0:', math: `0 = ${n(s.y!)} + ${n(s[v]!)} · t − (${n(-s.ay!)} · t²) / 2` },

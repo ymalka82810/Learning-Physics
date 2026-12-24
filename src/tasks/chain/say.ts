@@ -2,7 +2,7 @@ import { showAnswer } from '../../questions/engine'
 import type { Name } from './types'
 
 /** מספר ויחידה, כמו בספר הקורס */
-export const f = (n: number) => showAnswer(n)
+export const f = (n: number) => showAnswer(Math.abs(n) < 1e-6 ? 0 : n)
 export const q = (n: number, unit: string) => (unit === '°' ? `${f(n)}°` : unit ? `${f(n)} ${unit}` : f(n))
 export const by = (name: Name, male: string, female: string, plural: string) => ({ m: male, f: female, p: plural })[name.gender]
 /** ״הרכב״ */
