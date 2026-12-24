@@ -134,7 +134,7 @@ describe('שאלות במטלה', () => {
           expect(new Set(q.choices!.map((c) => c.label)).size, `${t.id}/${seed}`).toBe(4)
           expect(q.choices!.filter((c) => checkAnswer(q, c.value).correct), `${t.id}/${seed}`).toHaveLength(1)
         }
-  })
+  }, 30_000) // עוברת על כל השאלות באתר: במחשב של GitHub זה עובר את 5 השניות
   it('תשובות שגויות גם כשהתשובה היא אפס, שלילית או קטנה מאוד', () => {
     for (const answer of [0, -8, 0.004, 1e6]) {
       const wrong = wrongAnswers(answer, [], 3)
