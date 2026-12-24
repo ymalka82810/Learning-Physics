@@ -25,11 +25,15 @@ service cloud.firestore {
     function userOf(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
 
     // הצ'אט: אותם כללים לצ'אט הכיתתי ולשיחה פרטית. polls: האם מותר כאן סקר
+    // מורה מסומן כמורה ותלמיד כתלמיד. מנהל האתר יכול לכתוב גם כתלמיד, במצב תלמיד
+    function markedRight(fromAdmin, classId) {
+      return fromAdmin == isAdminOf(classId) || (fromAdmin == false && isHead());
+    }
     function validMessage(data, classId, polls) {
       return data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'kind', 'text', 'size', 'seconds', 'options', 'closed', 'question', 'at'])
         && isMe(data.uid)
         && data.name == userOf(data.uid).name
-        && data.fromAdmin == isAdminOf(classId)
+        && markedRight(data.fromAdmin, classId)
         && data.at == request.time
         && data.text is string && data.text.size() <= 2000
         && ('question' in data) == (data.kind == 'question')
@@ -276,7 +280,7 @@ service cloud.firestore {
         allow create, update: if open()
           && request.resource.data.keys().hasOnly(['name', 'fromAdmin', 'at'])
           && request.resource.data.name == userOf(uid).name
-          && request.resource.data.fromAdmin == isAdminOf(classId)
+          && markedRight(request.resource.data.fromAdmin, classId)
           && request.resource.data.at == request.time;
         allow delete: if isMe(uid) || isHead();
 

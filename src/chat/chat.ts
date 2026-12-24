@@ -117,8 +117,8 @@ export const isTeacher = ({ role }: Pick<Session, 'role'>, classId: string) =>
 /** ההודעה מופיעה מיד אצל הכותב, וההבטחה מסתיימת כשהיא נשמרה בשרת. studentName: שם התלמיד בשיחה פרטית. */
 export async function send(session: Session, place: ChatPlace, draft: Draft, studentName: string) {
   const { user, profile } = session
-  // לפי התפקיד האמיתי: כללי האבטחה לא מקבלים ממנהל הודעה שמסומנת כשל תלמיד
-  const fromAdmin = isTeacher({ role: session.actualRole }, place.classId)
+  // לפי מה שמוצג: מנהל האתר שבמצב תלמיד כותב כתלמיד, בלי תג ״מורה״
+  const fromAdmin = isTeacher(session, place.classId)
   const ref = doc(collection(db, roomPath(place)))
   const batch = writeBatch(db)
   const message = {
