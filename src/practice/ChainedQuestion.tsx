@@ -43,9 +43,12 @@ export function ChainedQuestion(props: SectionedProps) {
   useInExercise()
   const { parts } = mission.sections!
   const { subtopic } = findSubtopic(mission.subtopicId)!
-  const [outcomes, setOutcomes] = useState<Outcome[]>([])
-  const [index, setIndex] = useState(0)
-  const [attempt, setAttempt] = useState<Attempt>(NEW_ATTEMPT)
+  // ממשיכים מתחילת הסעיף שבו עצרו. מקום שנשמר כשהשאלה הייתה בנויה אחרת כבר לא מתאים, ומתחילים מההתחלה
+  const at = props.start?.sections.length ?? 0
+  const start = at < parts.length && parts[at]!.section !== parts[at - 1]?.section ? props.start : undefined
+  const [outcomes, setOutcomes] = useState<Outcome[]>(start?.sections ?? [])
+  const [index, setIndex] = useState(start ? parts[at]!.section! : 0)
+  const [attempt, setAttempt] = useState<Attempt>(start?.attempt ?? NEW_ATTEMPT)
   const [results, setResults] = useState<Record<string, Result>>({})
   const [typed, set] = useTyped({})
   const [done, setDone] = useState(false)
