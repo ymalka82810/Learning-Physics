@@ -39,7 +39,9 @@ export const coreMissions = (chapter: Chapter) => chapter.missions.filter((m) =>
 /** שלב שנוסף מאחורי מי שכבר עבר אותו: הוא פתוח, אבל לא חוסם. עובר אותו מי שיש לו תפוח בשלב ותיק שמעליו */
 function isSkippable(progress: Progress, mission: Mission) {
   if (!isAdded(mission)) return false
-  return missions.slice(missions.indexOf(mission) + 1).some((later) => !isAdded(later) && !later.bonus && starsOf(progress, later) > 0)
+  // שלב בודד נוסף אחרי תתי הנושאים, ולכן מי שעבר תת נושא כזה כבר עבר גם אותו
+  const older = (later: Mission) => (ADDED_STAGES.has(mission.templateId) ? !ADDED_STAGES.has(later.templateId) : !isAdded(later))
+  return missions.slice(missions.indexOf(mission) + 1).some((later) => older(later) && !later.bonus && starsOf(progress, later) > 0)
 }
 
 const isBehind = (progress: Progress, mission: Mission) => starsOf(progress, mission) > 0 || isSkippable(progress, mission)
@@ -155,6 +157,21 @@ export function missionTemplate(mission: Mission, seed = MAP_SEED): Template {
 export const hasSections = (templateId: string) =>
   missions.some((m) => m.templateId === templateId && m.sections) || extras.some((e) => e.mission.templateId === templateId)
 
+/** האם זו שאלה מתגלגלת (Mission.chain) */
+export const isChained = (templateId: string) => [...extras, ...stageExtras].some((e) => e.mission.templateId === templateId && e.mission.chain)
+
+const LETTERS = 'אבגדהוזחטי'
+/** האות של הסעיף שבו נמצאת התשובה הזאת. בשאלה מתגלגלת יכולות להיות בסעיף כמה תשובות, ו־each מוסיף איזו מהן: ״ב (2)״ */
+export function partLetter(templateId: string, part: number, each = false) {
+  const mission = missions.find((m) => m.templateId === templateId) ?? extras.find((e) => e.mission.templateId === templateId)?.mission
+  const parts = mission?.sections?.parts ?? []
+  const section = parts[part]?.section
+  if (section === undefined) return LETTERS[part]!
+  const first = parts.findIndex((p) => p.section === section)
+  const many = parts.filter((p) => p.section === section).length > 1
+  return `${LETTERS[section]}${each && many ? ` (${part - first + 1})` : ''}`
+}
+
 /** אותה שאלה כמו בשלב, עם אותם סעיפים ואותו ציור, בלי העלילה. לתרגול */
 export function practiceMission(templateId: string): Mission {
   const mission = missions.find((m) => m.templateId === templateId) ?? extras.find((e) => e.mission.templateId === templateId)!.mission
@@ -175,7 +192,7 @@ export const sectionsIntro = (mission: Mission, seed = MAP_SEED) =>
 export function sectionQuestion(mission: Mission, index: number, seed = MAP_SEED): Question {
   const source = missionTemplate(mission, seed)
   const { parts } = mission.sections!
-  const { ask, scene = mission.sections!.scene ?? source.scene, weight: _, found: __, id: ___, uses: ____, ...part } = parts[index]!
+  const { ask, scene = mission.sections!.scene ?? source.scene, weight: _, found: __, id: ___, uses: ____, section: _____, ...part } = parts[index]!
   const question = buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene }, seed)
   const sky = mission.sky === null ? undefined : skies[mission.templateId]
   return sky && question.scene ? { ...question, scene: withSky(question.scene, sky) } : question

@@ -461,8 +461,8 @@ export function leadText(start: Start, step: Step, solved: Solved, index: number
   const happens = change ? `${first ? '' : 'לאחר מכן '}${change.text(names, step.change!.values)}` : ''
   if (solved.problem && !solved.answers.length) return happens && `${happens}.`
   const { before } = solved
-  // ״גודל הכוח משתנה״ או ״החוט נקרע״ לא אומר מה הגוף עושה, ולכן התנועה נכתבת במשפט משלה
-  if (change && (before.rest || !end || /משתנ|נקרע|לפעול/.test(happens))) return `${happens}.${end ? ` ${topic.goes(names, false, before)}${until}.` : ''}`
+  // ״גודל הכוח משתנה״, ״החוט נקרע״ או ״עובר למשטח חלק״ לא אומר מה הגוף עושה, ולכן התנועה נכתבת במשפט משלה
+  if (change && (before.rest || !end || /משתנ|נקרע|לפעול|למשטח/.test(happens))) return `${happens}.${end ? ` ${topic.goes(names, false, before)}${until}.` : ''}`
   if (change) return `${happens},${until}.`
   return end ? `${topic.goes(names, first, before)}${until}.` : ''
 }

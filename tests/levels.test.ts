@@ -10,7 +10,7 @@ describe('רמה בתוך שאלה', () => {
   })
 
   it('לכל שלב יש חלוקה, ואין חלוקה בלי שלב', () => {
-    expect(Object.keys(stageLevels).sort()).toEqual(missions.map((m) => m.templateId).sort())
+    expect(Object.keys(stageLevels).sort()).toEqual(missions.filter((m) => !m.chain).map((m) => m.templateId).sort())
   })
 
   it.each(missions.map((m) => [m.templateId, m] as const))('%s: עולה מדרגה אחת בלבד, לפי רמת השאלה', (_, mission) => {
@@ -25,7 +25,8 @@ describe('רמה בתוך שאלה', () => {
     // בחיכוך סטטי משווים לגבול כדי לדעת אם הגוף זז, ולכן הגבול נדרש גם כשהוא לא בחשבון
     const checks: string[] = ['newton-10-below 1', 'newton-10-start 1']
     const numbers = (text: string): string[] => text.replace(/,(?=\d{3})/g, '').match(/\d+(\.\d+)?/g) ?? []
-    const leftover = missions.flatMap((mission) =>
+    // לשאלות המתגלגלות יש בדיקה משלהן ב־chained.test
+    const leftover = missions.filter((m) => !m.chain).flatMap((mission) =>
       mission.sections!.parts.flatMap((_, i) => {
         const math = sectionQuestion(mission, i).solution.map((s) => s.math ?? '')
         const unused = math.slice(0, -1).some((line, at) => {

@@ -21,9 +21,10 @@ import { useTasks } from '../tasks/data'
 import { loadMyAnswers } from './history'
 import './practice.css'
 import { QuestionCard, Solution } from './QuestionCard'
-import { allMistakes, LETTERS, rebuild, sectionContext, type Mistake } from './review'
+import { partLetter } from '../story/story'
+import { allMistakes, rebuild, sectionContext, type Mistake } from './review'
 import { NEW_ATTEMPT, type Attempt } from './round'
-import { Say } from '../tasks/chain/ui'
+import { Ask, Words } from './Words'
 
 /** כמה תשובות אחורה מחפשים טעויות */
 const ANSWERS = 150
@@ -55,7 +56,7 @@ export function MistakesPage() {
                     <strong>{m.title}</strong>
                     <small>
                       {showDay(dayOf(new Date(m.at)))}
-                      {m.part !== undefined && `, סעיף ${LETTERS[m.part]}`}
+                      {m.part !== undefined && `, סעיף ${partLetter(m.question.templateId, m.part, true)}`}
                     </small>
                   </span>
                   <span aria-hidden="true">{open === m.key ? '⌃' : '⌄'}</span>
@@ -71,17 +72,17 @@ export function MistakesPage() {
 }
 
 /** הפתיח של השאלה ומה שנמצא לפני הסעיף */
-function Context({ context }: { context: ReturnType<typeof sectionContext> }) {
+function Context({ context, question }: { context: ReturnType<typeof sectionContext>; question: Question }) {
   return (
     <>
-      <p className="ask">{context.intro}</p>
+      <Ask question={question} text={context.intro} />
       {context.known.length > 0 && (
         <section className="card">
           <strong>מה כבר מצאנו</strong>
           <ul className="found">
             {context.known.map((step) => (
               <li key={step.at}>
-                {step.letter}. {step.text}{' '}
+                {step.letter}. <Words question={question} text={step.text} />{' '}
                 {step.math && (
                   <span className="math" dir="ltr">
                     <Formula math={step.math} />
@@ -112,8 +113,8 @@ function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
   const context = useMemo(() => (part === undefined ? null : sectionContext(question.templateId, question.seed, part)), [question, part])
   return (
     <div className="mistake">
-      {context && <Context context={context} />}
-      <p className="ask">{question.templateId === 'own' ? <Say own text={question.text} /> : question.text}</p>
+      {context && <Context context={context} question={question} />}
+      <Ask question={question} />
       {question.math && (
         <p className="math given" dir="ltr">
           {question.math.map((math) => (
@@ -160,7 +161,7 @@ function Again({ mistake, seed, skins, onNext }: { mistake: Mistake; seed: numbe
   return (
     <section className="card">
       <p className="muted">אותו סוג שאלה, מספרים אחרים. בלי נקודות.</p>
-      {context && <Context context={context} />}
+      {context && <Context context={context} question={question} />}
       <QuestionCard
         question={fresh}
         subtopic={subtopic}

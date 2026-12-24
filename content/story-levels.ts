@@ -294,6 +294,8 @@ export const stageLevels: Record<string, Split> = {
 }
 
 export function levelled(mission: Mission): Mission {
+  // בשאלה מתגלגלת הרמה כתובה בכל סעיף
+  if (mission.chain) return mission
   const stage = stageLevels[mission.templateId]
   if (!stage) throw new Error(`${mission.templateId}: אין חלוקה לרמות`)
   return regroup(mission, stage.groups, stage.extra)

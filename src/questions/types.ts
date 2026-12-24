@@ -36,6 +36,10 @@ export interface Template<N extends Numbers = Numbers> {
   solution: (n: N) => Step[]
   mistakes?: (n: N) => Mistake[]
   scene?: (n: N) => Scene
+  /** תשובות לבחירה במקום הקלדה. answer הוא הערך של הנכונה */
+  choices?: (n: N) => Choice[]
+  /** בודק תשובה בעצמו, במקום ההשוואה הרגילה. יש בשאלות שמחושבות במנוע הסעיפים */
+  judge?: (n: N, value: number) => Verdict
 }
 
 /** מספר שאפשר לשנות בדף ההסבר */
@@ -84,6 +88,9 @@ export interface Choice {
   label: string
 }
 
+/** explain: למה לא, כשאפשר לזהות */
+export type Verdict = { correct: true } | { correct: false; explain: string | null }
+
 /** שאלה מוכנה להצגה, אחרי שנבחרו המספרים. */
 export interface Question {
   templateId: string
@@ -106,6 +113,7 @@ export interface Question {
   scene?: Scene
   /** מה הייתה התשובה לו g היה אחר מזה שנבחר. לזיהוי מי שחישב עם ערך אחר */
   otherG: { g: number; value: number }[]
+  judge?: (value: number) => Verdict
 }
 
 /** עוזר לכתיבת משחק עם נוסחה, עם שמות מדויקים למספרים שלו. */

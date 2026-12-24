@@ -31,12 +31,15 @@ describe('שאלות התרגול, עם סעיפים כמו בסיפור', () =>
         expect(q.scene, where).toBeDefined()
         expect(q.numbers).toEqual(questions[0]!.numbers)
         expect(q.difficulty).toBe(source.difficulty)
-        if (!(Number.isFinite(q.answer) && q.answer > 0)) problems.add(`${where}: תשובה ${q.answer}`)
+        // בשאלה מתגלגלת בוחרים כיוון חיובי, ולכן מהירות או תאוצה יכולות להיות שליליות. תשובה במילים היא מספר האפשרות
+        const choosing = mission.chain && (q.judge && q.choices ? q.answer >= 0 : q.answer !== 0)
+        if (!(Number.isFinite(q.answer) && (q.answer > 0 || choosing))) problems.add(`${where}: תשובה ${q.answer}`)
         // תשובה שאפשר להקליד: עד שתי ספרות אחרי הנקודה
         if (Math.abs(q.answer * 100 - Math.round(q.answer * 100)) > 1e-6) problems.add(`${where}: תשובה ארוכה ${q.answer}`)
-        if (!q.solution.at(-1)!.math!.includes(formatNumber(q.answer))) problems.add(`${where}: הפתרון לא מגיע לתשובה`)
+        const wordy = q.solution.at(-1)!.text.startsWith('התשובה הנכונה')
+        if (!wordy && !q.solution.at(-1)!.math!.includes(formatNumber(q.answer))) problems.add(`${where}: הפתרון לא מגיע לתשובה`)
         for (const m of q.mistakes) expect(checkAnswer(q, m.value).correct).toBe(false)
-        const text = [intro, q.text, q.hint, ...q.solution.flatMap((s) => [s.text, s.math]), ...findings(mission, q.numbers, i).flatMap((f) => [f.text, f.math])].join(' ')
+        const text = [intro, q.text, q.hint, ...q.solution.flatMap((s) => [s.text, s.math ?? '']), ...findings(mission, q.numbers, i).flatMap((f) => [f.text, f.math ?? ''])].join(' ')
         if (/NaN|undefined|Infinity|\d{4}|(^|[ ־])1 שניות/.test(text)) problems.add(`${where}: ${text}`)
 
         const shown = writtenOn(q.scene!, sceneIsOpen(mission, i) ? q.scene!.duration : q.scene!.revealUntil)

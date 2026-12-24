@@ -11,7 +11,8 @@ import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { withG } from '../physics/dynamics'
 import { QuestionCard } from '../practice/QuestionCard'
-import { LETTERS } from '../practice/review'
+import { Ask, Words } from '../practice/Words'
+import { partLetter } from '../story/story'
 import { NEW_ATTEMPT } from '../practice/round'
 import { Formula } from '../questions/Formula'
 import { underG } from '../questions/engine'
@@ -105,12 +106,12 @@ function FromSite({ q, back }: { q: SiteHelp; back: ReactNode }) {
   const open = Array.from({ length: parts }, (_, i) => i).filter((i) => i === q.part || role || !waitingSite(q, viewer, i))
   return (
     <>
-      {intro && <p className="ask">{intro}</p>}
+      {intro && <Ask question={question} text={intro} />}
       {open.length > 1 && (
         <div className="actions" role="group" aria-label="הסעיפים של השאלה">
           {open.map((i) => (
             <button key={i} type="button" className="button small" aria-pressed={i === part} onClick={() => setPart(i)}>
-              סעיף {LETTERS[i]}׳
+              סעיף {partLetter(q.templateId, i, true)}
             </button>
           ))}
         </div>
@@ -122,7 +123,7 @@ function FromSite({ q, back }: { q: SiteHelp; back: ReactNode }) {
           <ul className="found">
             {known.map((step) => (
               <li key={step.letter}>
-                {step.letter}. {step.text}{' '}
+                {step.letter}. <Words question={question} text={step.text} />{' '}
                 {step.math && (
                   <span className="math" dir="ltr">
                     <Formula math={step.math} />
@@ -259,7 +260,7 @@ function Shown(props: { question: Question; subtopic?: Subtopic; sceneOpen?: { a
     )
   return (
     <article className="question">
-      <p className="ask">{question.templateId === 'own' ? <Say own text={question.text} /> : question.text}</p>
+      <Ask question={question} />
       {question.image && <TaskImage id={question.image} />}
       {question.math && (
         <p className="math given" dir="ltr">

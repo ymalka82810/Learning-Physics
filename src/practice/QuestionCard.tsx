@@ -15,10 +15,10 @@ import { said } from '../shared/notation'
 import type { Question, Subtopic } from '../questions/types'
 import { Formulas } from './LessonPage'
 import { useInExercise } from '../study/activity'
-import { Say } from '../tasks/chain/ui'
 import { TaskImage } from '../tasks/TaskImage'
 import '../tasks/tasks.css'
 import './question.css'
+import { Ask, Words } from './Words'
 import { isHalf, TRIES, type Attempt } from './round'
 
 export interface Stakes {
@@ -137,7 +137,7 @@ export function QuestionCard(props: {
 
   return (
     <article className="question">
-      <p className="ask">{question.templateId === 'own' ? <Say own text={question.text} /> : question.text}</p>
+      <Ask question={question} />
       {question.image && <TaskImage id={question.image} />}
       {question.math && (
         <p className="math given" dir="ltr">
@@ -210,13 +210,13 @@ export function QuestionCard(props: {
         {done && feedback && <p className="feedback wrong">{feedback}</p>}
         {phase === 'solved' && (
           <p className="feedback right">
-            נכון! התשובה היא {question.choices?.find((c) => c.value === question.answer)?.label ?? showAnswer(question.answer)} {question.unit}.
+            נכון! התשובה היא {question.choices?.find((c) => c.value === question.answer)?.label.replace(/\.$/, '') ?? showAnswer(question.answer)} {question.unit}.
           </p>
         )}
         {phase === 'solved' && given !== null && Math.abs(given - roundAnswer(question.answer)) > 1e-9 && (
           <p className="feedback hint">{deviation(question, given)}</p>
         )}
-        {attempt.hint && !done && <p className="feedback hint">רמז: {said(question.hint)}</p>}
+        {attempt.hint && !done && <p className="feedback hint">רמז: <Words question={question} text={question.hint} /></p>}
         {!done && note && <p className="muted">{note}</p>}
       </div>
 
@@ -280,7 +280,9 @@ export function Solution({ question }: { question: Question }) {
       <ol className="steps">
         {question.solution.map((step, i) => (
           <li key={i}>
-            <span>{question.templateId === 'own' ? step.text : said(step.text)}</span>
+            <span>
+              <Words question={question} text={step.text} />
+            </span>
             {step.math && (
               <p className="math" dir="ltr">
                 <Formula math={step.math} />
