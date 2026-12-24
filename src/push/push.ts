@@ -68,13 +68,26 @@ async function save(teaches: string[], hello = false) {
   })
 }
 
-/** false כשהמשתמש או הדפדפן לא הרשו */
+/** תשובה מהר מזה פירושה שהדפדפן ענה לבד, בלי להציג בקשה */
+const NOBODY_ASKED = 500
+
+/** מה הדפדפן באמת ענה. מוצג למשתמש, כדי שאפשר יהיה לאבחן טלפון שאין לנו */
+async function refusal(answer: string, ms: number) {
+  const status = await navigator.permissions?.query({ name: 'notifications' }).then((s) => s.state, () => '?')
+  const chrome = /Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] ?? '?'
+  const app = window.matchMedia('(display-mode: standalone)').matches ? 'app' : 'tab'
+  return { silent: ms < NOBODY_ASKED, details: `${answer}/${Notification.permission}/${status}, ${ms}ms, Chrome ${chrome}, ${app}` }
+}
+
+/** null כשההתראות הודלקו, ואחרת פרטי הסירוב */
 export async function turnOn(teaches: string[]) {
-  if ((await Notification.requestPermission()) !== 'granted') return false
+  const started = performance.now()
+  const answer = await Notification.requestPermission()
+  if (answer !== 'granted') return refusal(answer, Math.round(performance.now() - started))
   await save(teaches, true)
   localStorage.setItem(ON, '1')
   stopOffering()
-  return true
+  return null
 }
 
 export async function turnOff() {

@@ -73,3 +73,4 @@ nav .avatar > img, nav .avatar > span { background: var(--card); color: var(--in
   font-weight: 700;
 }
 :root[data-theme='dark'] .collection li[data-tier='0'] img { filter: brightness(0) invert(1); }
+.push-details { font-size: 13px; opacity: 0.7; }
