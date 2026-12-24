@@ -5,6 +5,7 @@ import type { Choice, Question, Step as Line } from '../questions/types'
 import { wrongOptions } from './chain/diagnose'
 import { givensOf, leadText, recapText, solve } from './chain/engine'
 import type { ChainItem, Solved, Start, Step } from './chain/types'
+import { wrongProblem } from './choices'
 import { headOf, isPart } from './parts'
 import { questionOf, type Item } from './tasks'
 
@@ -73,7 +74,9 @@ function choicesOf(chain: Chain, item: ChainItem, k: number): Choice[] | undefin
   const answer = chain.solved[chain.index]!.answers[k]!
   if (answer.words) return answer.words.map((label, value) => ({ value, label })).filter((c) => c.label.trim())
   if (item.step.mode !== 'choice' || answer.marks) return undefined
-  const wrong = item.step.wrong?.[answer.key] ?? wrongOptions(chain, answer, item.seed + k)
+  // שינוי בסעיף קודם יכול להפוך תשובה שהמורה כתב לנכונה, ואז חוזרים להצעות של האתר
+  const own = item.step.wrong?.[answer.key]
+  const wrong = own && !wrongProblem(answer.value, own) ? own : wrongOptions(chain, answer, item.seed + k)
   return [answer.value, ...wrong].sort((p, q) => p - q).map((value) => ({ value, label: showAnswer(value) }))
 }
 

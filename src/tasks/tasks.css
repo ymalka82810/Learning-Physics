@@ -82,3 +82,14 @@ label.file { margin: 0; }
 .feedback bdi {
   white-space: nowrap;
 }
+/* שאלה בסעיפים */
+.known { margin: 0 0 12px; padding-inline-start: 20px; }
+.answers p { margin: 4px 0; color: var(--right); }
+.item-text .number { color: var(--ink); }
+.item-text p { margin: 4px 0; }
+/* מספר ויחידה נשארים באותה שורה */
+.qty { white-space: nowrap; }
+/* ההסבר למה אי אפשר, אחרי לחיצה על הכפתור */
+[data-flash] { outline: 4px solid var(--wrong); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { [data-flash] { animation: flash 0.45s ease-in-out 3; } }
+@keyframes flash { 50% { transform: scale(1.04); outline-color: transparent; } }
