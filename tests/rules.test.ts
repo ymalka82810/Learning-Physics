@@ -622,6 +622,24 @@ describe("צ'אט", () => {
     await assertFails(say('teacher', DANA, poll('teacher')))
     await assertFails(say('teacher', ROOM, { ...poll('teacher'), options: ['אחת'] }))
   })
+  it('קישור עזרה שולח כל תלמיד, ופותחים אותו רק בכיתה או בשיחה הפרטית', async () => {
+    const question = { from: 'story', subtopicId: 'velocity-1', templateId: 'velocity-1-speed', seed: 0, numbers: { distance: 300 }, g: 9.81, part: 1 }
+    const help = (uid: string, more: object = {}) => ({ ...text(uid), kind: 'question', text: '', question, ...more })
+    const shared = (await assertSucceeds(say('dana', ROOM, help('dana', { text: 'למה מחלקים?' })))).path
+    for (const uid of ['omer', 'teacher']) await assertSucceeds(getDoc(doc(as(uid), shared)))
+    for (const uid of ['noa', 'new']) await assertFails(getDoc(doc(as(uid), shared)))
+    const secret = (await assertSucceeds(say('dana', DANA, help('dana')))).path
+    await assertSucceeds(getDoc(doc(as('teacher'), secret)))
+    await assertFails(getDoc(doc(as('omer'), secret)))
+    const { part: _, ...whole } = question
+    for (const good of [whole, { from: 'task', id: 't1', at: 3, g: 10 }, { from: 'exam', id: 'e1', at: 0, g: 9.8 }, { from: 'concept', id: 'race-halves' }])
+      await assertSucceeds(say('dana', ROOM, help('dana', { question: good })))
+    for (const bad of ['https://example.com', { ...question, url: 'https://example.com' }, { ...question, g: 3 }, { ...question, part: -1 }, { from: 'task', id: 't1', at: 99, g: 10 }, { from: 'concept' }, { from: 'else', id: 'a' }])
+      await assertFails(say('dana', ROOM, help('dana', { question: bad })))
+    await assertFails(say('dana', ROOM, { ...text('dana'), question }))
+    await assertFails(say('dana', ROOM, { ...text('dana'), kind: 'question' }))
+    await assertFails(say('noa', ROOM, help('noa')))
+  })
   it('כל אחד מצביע פעם אחת בשם עצמו, ולא אחרי שהסקר נסגר', async () => {
     const id = (await say('teacher', ROOM, poll('teacher'))).path
     const cast = (uid: string, of: string, choice: number) => setDoc(doc(as(uid), `${id}/votes/${of}`), { name: of, choice })

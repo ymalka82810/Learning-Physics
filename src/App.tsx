@@ -13,6 +13,7 @@ import { Focus } from './focus/Focus'
 import { useMyCard } from './game/card'
 import { ClassHubPage } from './game/ClassHubPage'
 import { ClassPage } from './game/ClassPage'
+import { HelpPage } from './help/HelpPage'
 import { HomePage } from './home/HomePage'
 import { GuestInfoPage, infoRoute } from './info/InfoPage'
 import { isInfo } from './info/pages'
@@ -150,7 +151,10 @@ function SignedIn() {
   const unread = chatUnread + oldUnread
   // הפניות על האתר: כל אחד נכנס ישר לשיחה שלו, וצוות האתר בוחר אדם מרשימה
   const siteOpen = area === 'messages' && first === 'site' && (!staff || !!second)
-  const chatOpen = siteOpen || (area === 'messages' && !!second && (first === 'chat' || (first === 'private' && !!third)))
+  // קישור עזרה שנפתח מתוך שיחה
+  const helpAt = area === 'messages' ? (first === 'chat' ? 3 : first === 'private' ? 4 : 0) : 0
+  const helpId = helpAt && route[helpAt] === 'question' ? route[helpAt + 1] : undefined
+  const chatOpen = siteOpen || (!helpId && area === 'messages' && !!second && (first === 'chat' || (first === 'private' && !!third)))
 
   const home = session.role ? <TeacherHome /> : <HomePage />
   let page: ReactNode
@@ -161,7 +165,8 @@ function SignedIn() {
     const person = staff ? (inbox?.find((i) => i.id === second)?.uid ?? second!) : session.user.uid
     const theirs = staff ? (inbox?.filter((i) => i.uid === person) ?? null) : mine
     messages = <SiteChat key={person} uid={person} inquiries={theirs} admin={staff} />
-  } else if (chatOpen) messages = <ChatPage key={route.join('/')} classId={second!} uid={first === 'private' ? third : undefined} />
+  } else if (helpId) messages = <HelpPage key={route.join('/')} place={{ classId: second!, uid: first === 'private' ? third : undefined }} messageId={helpId} />
+  else if (chatOpen) messages = <ChatPage key={route.join('/')} classId={second!} uid={first === 'private' ? third : undefined} />
   else if (first === 'site' || first === 'old')
     messages = (
       <>
@@ -229,7 +234,7 @@ function SignedIn() {
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = !(session.role && (area === 'practice' || area === 'tasks')) && area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first && first !== 'class') && !chatOpen
+  const hasNote = !(session.role && (area === 'practice' || area === 'tasks')) && area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first && first !== 'class') && !chatOpen && !helpId
 
   return (
     <div className="app">

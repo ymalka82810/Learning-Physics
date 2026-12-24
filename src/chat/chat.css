@@ -104,3 +104,8 @@
 @media (prefers-reduced-motion: reduce) { .recording b[data-live]::before { animation-name: none; } }
 .msg-question { margin: 2px 0 6px; padding: 8px 10px; border-inline-start: 4px solid var(--mark); border-radius: 8px; background: var(--bg); font-size: 0.9rem; }
 .msg-question p { margin: 2px 0; }
+/* קישור עזרה: פותח את השאלה שהתלמיד נתקל בה */
+.msg-help { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; margin: 3px 0; padding: 7px 10px; border: 1.5px solid var(--edge); border-radius: 11px; background: var(--card); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.msg-help svg { flex: none; width: 30px; height: 30px; color: var(--main); }
+.msg-help span { min-width: 0; }
+.msg-help strong, .msg-help small { display: block; line-height: 1.35; }

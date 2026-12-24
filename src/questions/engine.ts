@@ -1,4 +1,4 @@
-import { G, G_OPTIONS, setG } from '../physics/dynamics'
+import { G, G_OPTIONS, setG, withG } from '../physics/dynamics'
 import { createRng, newSeed } from './random'
 import type { Difficulty, Numbers, Question, Subtopic, Template } from './types'
 
@@ -22,6 +22,13 @@ export function buildQuestion(source: Template, seed: number): Question {
     scene: source.scene?.(n),
     otherG: otherGravities(source, n),
   }
+}
+
+/** שאלה שה־g שלה קבוע, ולכן תוצאה לפי g אחר לא מתקבלת. גם האנימציה רצה לפיו */
+export function underG(g: number, build: () => Question): Question {
+  const question = withG(g, build)
+  const { scene } = question
+  return { ...question, otherG: [], ...(scene && { scene: { ...scene, draw: (c, view) => withG(g, () => scene.draw(c, view)) } }) }
 }
 
 function otherGravities(source: Template, n: Numbers) {

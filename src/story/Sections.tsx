@@ -112,6 +112,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
       )}
       <SectionedQuestion
         mission={mission}
+        from="story"
         seed={seed}
         skins={skins}
         start={start}

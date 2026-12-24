@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useSession } from '../account/session'
 import { Confirm } from '../shared/Confirm'
-import { filePath, messagePath, removeMessage, type ChatPlace, type Message } from './chat'
+import { helpTitle } from '../help/help'
+import { go } from '../shared/router'
+import { chatRoute, filePath, messagePath, removeMessage, type ChatPlace, type Message } from './chat'
 import { useFile, useNear } from './files'
 import { Poll } from './Poll'
 import { withLinks } from './text'
@@ -44,6 +46,18 @@ export function Bubble({ message: m, place, teacher, first }: { message: Message
         {!mine && first && place.uid && m.fromAdmin && <strong className="msg-name">{m.name}</strong>}
         {m.kind === 'image' && <Picture path={filePath(place, m.id)} size={m.size} from={m.name} />}
         {m.kind === 'voice' && <Voice path={filePath(place, m.id)} seconds={m.seconds} />}
+        {/* כפתור ולא קישור, כדי שלא תהיה כתובת להעתיק למקום אחר */}
+        {m.kind === 'question' && (
+          <button type="button" className="msg-help" onClick={() => go(`${chatRoute(place)}/question/${m.id}`)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9.2 9.2a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2.9-1.2 1.9M12 17v.1M12 3a9 9 0 1 0 .1 0" />
+            </svg>
+            <span>
+              <strong>{helpTitle(m.question)}</strong>
+              <small>לפתיחת השאלה</small>
+            </span>
+          </button>
+        )}
         {m.kind === 'poll' ? <Poll message={m} path={messagePath(place, m.id)} teacher={teacher} /> : m.text && <p dir="auto">{withLinks(m.text)}</p>}
         <small className="msg-time">
           {m.at?.toDate().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}

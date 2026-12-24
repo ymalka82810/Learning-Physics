@@ -7,6 +7,8 @@ import type { Skins } from '../engine/vehicles'
 import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { checkAnswer } from '../questions/engine'
+import { itemHelp, siteHelp } from '../help/help'
+import { HelpButton } from '../help/HelpButton'
 import { said } from '../shared/notation'
 import { Formula } from '../questions/Formula'
 import { newSeed } from '../questions/random'
@@ -103,7 +105,7 @@ function why(question: Question, given: number | null) {
 }
 
 function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
-  const { question, given, subtopicId, part } = mistake
+  const { question, given, subtopicId, part, task } = mistake
   const [again, setAgain] = useState<number | null>(null)
   const plan = useStudyPlan()
   const context = useMemo(() => (part === undefined ? null : sectionContext(question.templateId, question.seed, part)), [question, part])
@@ -126,6 +128,7 @@ function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
       )}
       <p className="feedback hint">{said(why(question, given))}</p>
       <Solution question={question} />
+      <HelpButton question={task ? itemHelp('task', task.id, task.at) : siteHelp(part === undefined ? 'single' : 'practice', subtopicId!, question, part)} />
       {/* מאותו סוג, במספרים אחרים. שאלה של מורה היא תמיד אותה שאלה, ולכן אין לה */}
       {subtopicId && again === null && (
         <button className="button primary" onClick={() => setAgain(newSeed())}>
@@ -165,6 +168,7 @@ function Again({ mistake, seed, skins, onNext }: { mistake: Mistake; seed: numbe
         onAttempt={setAttempt}
         onFinish={() => setDone(true)}
         sceneOpen={context?.sceneOpen}
+        help={siteHelp(part === undefined ? 'single' : 'practice', subtopicId!, fresh, part)}
         guest
         after={
           done && (

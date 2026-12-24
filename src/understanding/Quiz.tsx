@@ -3,6 +3,7 @@ import { useInExercise } from '../study/activity'
 import { SceneView } from '../engine/SceneView'
 import type { Skins } from '../engine/vehicles'
 import { Formula, TextWithUnits } from '../questions/Formula'
+import { HelpButton } from '../help/HelpButton'
 import { clearRound } from '../practice/round'
 import { ForcesBuilder, ForcesDrawing } from './ForcesBuilder'
 import { misplaced, problems, scrambled, shuffled, TRIES, type Chosen, type Credit } from './logic'
@@ -64,8 +65,10 @@ export function Quiz(props: {
   /** שאלה אחת בתוך שלב או בתוך סבב תרגול: בלי מונה, והכפתור שאחריה ממשיך */
   single?: () => void
   singleLabel?: string
+  /** השאלה כבר נפתחה מקישור עזרה */
+  noHelp?: boolean
 }) {
-  const { items, storageKey, skins, onAnswer, onDone, note, end, single, singleLabel = 'ממשיכים לסעיף' } = props
+  const { items, storageKey, skins, onAnswer, onDone, note, end, single, singleLabel = 'ממשיכים לסעיף', noHelp } = props
   const [state, setState] = useState<Saved>(() => {
     const saved = sessionStorage.getItem(storageKey)
     const parsed = saved ? (JSON.parse(saved) as Saved) : null
@@ -157,6 +160,7 @@ export function Quiz(props: {
           </>
         )}
       </div>
+      {!noHelp && <HelpButton question={{ from: 'concept', id: item.id }} />}
     </article>
   )
 }

@@ -145,6 +145,7 @@ export const triesOf = (progress: Progress, { subtopicId, templateId }: Mission)
 /** התבנית של השלב. עם MAP_SEED אלה המספרים הקבועים שלו, ועם כל זרע אחר הם מוגרלים. בשלבים עם עלילה מלאה השאלה מנוסחת בתוך הסיפור. */
 export function missionTemplate(mission: Mission, seed = MAP_SEED): Template {
   const source = findSubtopic(mission.subtopicId)!.subtopic.templates.find((t) => t.id === mission.templateId)!
+  if (mission.fixed) return { ...source, numbers: () => mission.fixed!, text: mission.text ?? source.text }
   return { ...source, numbers: seed === MAP_SEED && mapNumbers[mission.templateId] ? () => mapNumbers[mission.templateId]! : source.numbers, text: mission.text ?? source.text }
 }
 

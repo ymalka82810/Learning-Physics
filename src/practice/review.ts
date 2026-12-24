@@ -29,6 +29,8 @@ export interface Mistake {
   subtopicId?: string
   /** באיזה סעיף, בשאלה עם סעיפים. מ־0 */
   part?: number
+  /** המטלה והמקום של השאלה בה, כשהטעות ממטלה */
+  task?: { id: string; at: number }
   question: Question
   /** null כשפתחו את הפתרון בלי לענות, או כשנגמר הזמן */
   given: number | null
@@ -84,6 +86,7 @@ export function taskMistakes(tasks: Task[], work: Record<string, Work>): Mistake
           key: `${task.id}/${i}`,
           at: miss?.at ?? task.createdAt?.toMillis() ?? 0,
           title: task.title,
+          task: { id: task.id, at: i },
           ...(item.kind === 'site' && { subtopicId: item.subtopicId }),
           question,
           given: miss?.value ?? null,

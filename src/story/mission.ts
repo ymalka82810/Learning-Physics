@@ -47,6 +47,8 @@ export interface Mission<N extends Numbers = Numbers> {
   fail: string
   /** שלב בונוס: לא חוסם את ההמשך, ולא נדרש לפרק הבא או לגביע */
   bonus?: boolean
+  /** מספרים קבועים במקום אלה של הזרע, כשפותחים שאלה מקישור עזרה */
+  fixed?: Numbers
 }
 
 export interface Chapter {

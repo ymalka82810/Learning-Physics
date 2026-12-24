@@ -10,6 +10,7 @@ import { addResult, countTry } from '../practice/mastery'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
 import { saveAnswer } from '../practice/save'
+import { siteHelp } from '../help/help'
 import { errorText } from '../shared/errors'
 import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
@@ -204,6 +205,7 @@ function Play({ mission }: { mission: Mission }) {
         worth={worth}
         endOnLoss
         miss={mission.miss}
+        help={siteHelp('story', subtopicId, question)}
         after={
           ending?.won ? (
             <section className="card result">
