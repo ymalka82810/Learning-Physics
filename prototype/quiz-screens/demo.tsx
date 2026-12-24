@@ -4,6 +4,7 @@
  */
 import { useMemo } from 'react'
 import { forcesScene, moveScene } from '../../src/engine/scenes'
+import type { Skins } from '../../src/engine/vehicles'
 import { SceneView } from '../../src/engine/SceneView'
 import { f, type Section, type Solved, type Start } from './model'
 
@@ -14,12 +15,14 @@ function scene(start: Start, section: Section, solved: Solved) {
   const { before, dt } = solved
   const label = `הדגמה: ה${start.body} בתנועה`
   if (start.topic === 'forces') {
-    const friction = before.mu * before.m * 10
+    // הגודל יוצא מ־ΣF = ma, ולכן לא תלוי ב־g
+    const drag = before.F - before.m * before.a
+    const still = before.v === 0 && before.a === 0
     const forces = [
       { to: 'right' as const, size: Math.max(1, before.F), text: `F = ${f(before.F)} N` },
-      ...(before.mu && (before.v || before.F) ? [{ to: 'left' as const, size: Math.max(1, Math.min(friction, before.v ? friction : before.F)), text: 'f', color: '#7a4a00' }] : []),
+      ...(drag > 1e-9 ? [{ to: 'left' as const, size: drag, text: still ? 'fₛ' : 'fₖ', color: '#7a4a00' }] : []),
     ]
-    return forcesScene({ label, bodies: [{ text: start.body, look: who === 'box' ? undefined : who, forces }], move: { kind: 'along', a: before.a, v: before.v } })
+    return forcesScene({ label, bodies: [{ text: start.body, look: who === 'box' || who === 'crate' ? undefined : who, forces }], move: { kind: 'along', a: before.a, v: before.v } })
   }
   const position = (t: number) => before.v * t + (before.a * t * t) / 2
   const places = Array.from({ length: 41 }, (_, i) => position((i / 40) * dt))
@@ -28,10 +31,10 @@ function scene(start: Start, section: Section, solved: Solved) {
   return moveScene({ who, label, duration: dt, meters: meters || (west ? 0 : 1), west, position, marks: false, reveal: section.asks.some((a) => a === 'dt' || a === 't') ? 0.4 : 1 })
 }
 
-export function Live({ start, section, solved }: { start: Start; section: Section; solved: Solved }) {
+export function Live({ start, section, solved, skins = {} }: { start: Start; section: Section; solved: Solved; skins?: Skins }) {
   const made = useMemo(
     () => (solved.dt > 0 && !solved.problem ? scene(start, section, solved) : null),
     [JSON.stringify([start, section.asks, solved.before, solved.dt, solved.problem])],
   )
-  return made && <SceneView scene={made} revealed={false} skins={{}} />
+  return made && <SceneView scene={made} revealed={false} skins={skins} />
 }

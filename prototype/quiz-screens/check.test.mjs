@@ -26,3 +26,14 @@ assert.match(givens(back, 10)[2], /^התאוצה שלו קבועה: −2 /)
 const brake = { ...q.sections[1], change: { kind: 'brake', a: 2 } }
 assert.equal(solve({ ...back, a: 0 }, [brake], 10)[0].dt, 5)
 console.log('direction ok')
+
+// חיכוך סטטי וקינטי: מתחת לסף הגוף נשאר במנוחה, ומעליו החיכוך קינטי
+const heavy = { ...fq.start, F: 25 }
+const ask = { ...fq.sections[0], asks: ['a', 'friction'] }
+const [stays] = solve(heavy, [ask], 10)
+assert.deepEqual(stays.answers.map((x) => [x.label, x.value]), [['התאוצה בקטע', 0], ['כוח החיכוך הסטטי', 25]])
+assert.match(questionText(heavy, ask, stays), /^הארגז נשאר במנוחה/)
+const [moves] = solve(fq.start, [ask], 10)
+assert.deepEqual(moves.answers.map((x) => [x.label, x.value]), [['התאוצה בקטע', 2], ['כוח החיכוך הקינטי', 20]])
+assert.equal(givens(fq.start, 10).filter((t) => t.startsWith('מקדם החיכוך')).length, 2)
+console.log('friction ok')

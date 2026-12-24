@@ -37,7 +37,10 @@ export interface Start {
   /** כוחות */
   m: number
   F: number
+  /** מקדם החיכוך הקינטי: כשהגוף זז */
   mu: number
+  /** מקדם החיכוך הסטטי: כל עוד הגוף במנוחה */
+  mus: number
 }
 
 export type Change =
@@ -46,7 +49,7 @@ export type Change =
   | { kind: 'brake'; a: number }
   | { kind: 'steady' }
   | { kind: 'force'; F: number }
-  | { kind: 'mu'; mu: number }
+  | { kind: 'mu'; mu: number; mus: number }
   | { kind: 'mass'; m: number }
 export type End = { kind: 'time' | 'atTime' | 'dist' | 'atPos' | 'speed'; value: number } | { kind: 'stop' }
 export type AskId = 'v' | 'x' | 'dx' | 'dt' | 't' | 'a' | 'avg' | 'friction' | 'xList' | 'massOld' | 'forceOld' | 'words'
@@ -101,6 +104,7 @@ export interface State {
   m: number
   F: number
   mu: number
+  mus: number
   /** התאוצה הקודמת, שהייתה שונה מהנוכחית */
   old?: number
 }
@@ -129,8 +133,8 @@ export const q = (n: number, unit: string) => `${f(n)} ${unit}`
 
 export const emptyStart = (topic: TopicId = 'motion'): Start =>
   topic === 'motion'
-    ? { topic, story: '', body: 'רכב', gender: 'm', x0: 0, v0: 0, a: 2, m: 1000, F: 0, mu: 0 }
-    : { topic, story: '', body: 'ארגז', gender: 'm', x0: 0, v0: 0, a: 0, m: 10, F: 40, mu: 0.2 }
+    ? { topic, story: '', body: 'רכב', gender: 'm', x0: 0, v0: 0, a: 2, m: 1000, F: 0, mu: 0, mus: 0 }
+    : { topic, story: '', body: 'ארגז', gender: 'm', x0: 0, v0: 0, a: 0, m: 10, F: 40, mu: 0.2, mus: 0.3 }
 
 export const newSettings = (): Settings => ({ title: '', minutes: 30, g: 10, carried: 'keep', change: 'lock', tolerance: 1, shuffle: false, versions: 1, hints: false, opens: '', due: '' })
 
@@ -149,13 +153,18 @@ export const newSection = (type: Section['type'] = 'ask'): Section => ({
 })
 
 const forceAccel = (s: State, g: number) => {
-  const friction = s.mu * s.m * g
-  if (s.v <= 1e-9 && Math.abs(s.F) <= friction + 1e-9) return 0
-  return (s.F - friction) / s.m
+  // במנוחה: כל עוד הכוח לא גדול מהחיכוך הסטטי המרבי, הגוף לא זז
+  if (s.v <= 1e-9 && Math.abs(s.F) <= s.mus * s.m * g + 1e-9) return 0
+  return (s.F - s.mu * s.m * g) / s.m
 }
 
+const resting = (s: State) => s.v <= 1e-9 && s.a === 0
+
+/** כוח החיכוך: במנוחה סטטי, ושווה לכוח שמנסה להזיז. בתנועה קינטי */
+export const friction = (s: State, g: number) => (resting(s) ? Math.abs(s.F) : s.mu * s.m * g)
+
 export function startState(start: Start, g: number): State {
-  const s: State = { t: 0, x: start.x0, v: start.v0, a: start.a, m: start.m, F: start.F, mu: start.mu }
+  const s: State = { t: 0, x: start.x0, v: start.v0, a: start.a, m: start.m, F: start.F, mu: start.mu, mus: start.mus }
   if (start.topic === 'forces') s.a = forceAccel(s, g)
   return s
 }
@@ -167,7 +176,10 @@ function applyChange(s: State, change: Change, topic: TopicId, g: number): State
   if (change.kind === 'brake') next.a = -way * Math.abs(change.a)
   if (change.kind === 'steady') next.a = 0
   if (change.kind === 'force') next.F = change.F
-  if (change.kind === 'mu') next.mu = change.mu
+  if (change.kind === 'mu') {
+    next.mu = change.mu
+    next.mus = change.mus
+  }
   if (change.kind === 'mass') next.m = change.m
   if (topic === 'forces') next.a = forceAccel(next, g)
   if (next.a !== s.a) next.old = s.a
@@ -233,7 +245,10 @@ export function solveOne(state: State, section: Section, start: Start, g: number
     if (ask === 't') add('t', 'הזמן מתחילת התנועה', 'כמה זמן חלף מתחילת התנועה עד סוף הקטע?', u.t, after.t)
     if (ask === 'a') add('a', 'התאוצה בקטע', `מהי תאוצת ה${body} בקטע זה?`, u.a, before.a)
     if (ask === 'avg') add('avg', 'המהירות הממוצעת בקטע', `מהי המהירות הממוצעת של ה${body} בקטע זה?`, u.v, (after.x - before.x) / dt)
-    if (ask === 'friction') add('friction', 'כוח החיכוך', 'מהו גודלו של כוח החיכוך בקטע זה?', u.F, before.mu * before.m * g)
+    if (ask === 'friction') {
+      const kind = topic === 'forces' && resting(before) ? 'הסטטי' : 'הקינטי'
+      add('friction', `כוח החיכוך ${kind}`, `מהו גודלו של כוח החיכוך ${kind} בקטע זה?`, u.F, friction(before, g))
+    }
     if (ask === 'xList')
       for (const time of section.times) {
         if (time <= dt + 1e-9) add(`x${time}`, `ההעתק לאחר ${q(time, 's')}`, `מהו העתק ה${body} לאחר ${q(time, 's')} מתחילת הקטע?`, u.x, at(before, time).x - before.x)
@@ -274,7 +289,7 @@ export function changeText(start: Start, change: Change): string {
   if (change.kind === 'brake') return `${begins} להאט בתאוטה קבועה של ${q(change.a, 'm/s²')}`
   if (change.kind === 'steady') return `${body} ${by(start, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע במהירות קבועה`
   if (change.kind === 'force') return `גודל הכוח האופקי משתנה ל־${q(change.F, 'N')}`
-  if (change.kind === 'mu') return `${body} ${by(start, 'עובר', 'עוברת', 'עוברים')} למשטח ${change.mu ? `שמקדם החיכוך בו הוא ${f(change.mu)}` : 'חלק'}`
+  if (change.kind === 'mu') return `${body} ${by(start, 'עובר', 'עוברת', 'עוברים')} למשטח ${change.mu || change.mus ? `שמקדם החיכוך הקינטי בו הוא ${f(change.mu)} והסטטי ${f(change.mus)}` : 'חלק'}`
   if (change.kind === 'mass') return `מסת ${body} משתנה ל־${q(change.m, 'kg')}`
   return ''
 }
@@ -291,6 +306,10 @@ export function endText(start: Start, end: End): string {
 export function leadText(start: Start, section: Section, solved: Solved): string {
   if (section.type === 'whatif') return ''
   const first = solved.before.t === 0
+  if (start.topic === 'forces' && resting(solved.before)) {
+    const happens = section.type === 'change' && section.change.kind !== 'keep' ? `${first ? '' : 'לאחר מכן '}${changeText(start, section.change)}. ` : ''
+    return `${happens}ה${start.body} ${by(start, 'נשאר', 'נשארת', 'נשארים')} במנוחה ${endText(start, section.end)}.`
+  }
   if (section.type === 'change' && section.change.kind !== 'keep') return `${first ? '' : 'לאחר מכן '}${changeText(start, section.change)}, ${endText(start, section.end)}.`
   const moves = first ? by(start, 'נע', 'נעה', 'נעים') : `${by(start, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע`
   return `ה${start.body} ${moves} ${endText(start, section.end)}.`
@@ -307,14 +326,18 @@ export function givens(start: Start, g: number): string[] {
   const its = by(start, 'שלו', 'שלה', 'שלהם')
   const list = [
     `המיקום ההתחלתי של ${body} הוא x₀ = ${q(start.x0, 'm')}.`,
-    start.v0 ? `המהירות ההתחלתית ${its} היא ${q(start.v0, 'm/s')}.` : `${body} ${by(start, 'מתחיל', 'מתחילה', 'מתחילים')} לנוע ממנוחה.`,
+    start.v0
+      ? `המהירות ההתחלתית ${its} היא ${q(start.v0, 'm/s')}.`
+      : start.topic === 'forces'
+        ? `${body} ${by(start, 'נמצא', 'נמצאת', 'נמצאים')} במנוחה.`
+        : `${body} ${by(start, 'מתחיל', 'מתחילה', 'מתחילים')} לנוע ממנוחה.`,
   ]
   if (start.topic === 'motion') list.push(start.a * start.v0 < 0 ? `התאוטה ${its} קבועה: ${q(Math.abs(start.a), 'm/s²')}.` : start.a ? `התאוצה ${its} קבועה: ${q(start.a, 'm/s²')}.` : `המהירות ${its} קבועה.`)
   else
     list.push(
       `מסת ${body} היא ${q(start.m, 'kg')}.`,
       `כוח אופקי שגודלו ${q(start.F, 'N')} פועל על ${body}.`,
-      start.mu ? `מקדם החיכוך בין ${body} למשטח הוא ${f(start.mu)}.` : 'המשטח חלק.',
+      ...(start.mu || start.mus ? [`מקדם החיכוך הסטטי בין ${body} למשטח הוא\u00a0${f(start.mus)}.`, `מקדם החיכוך הקינטי בין ${body} למשטח הוא\u00a0${f(start.mu)}.`] : ['המשטח חלק.']),
       `g = ${q(g, 'm/s²')}`,
     )
   return list
@@ -365,6 +388,10 @@ export function diagnose(quiz: Quiz, index: number, key: string, value: number, 
   }
   if (changed && same(solveOne(state, sections[index]!, start, settings.g).answers.find((a) => a.key === key)?.value)) return { note: 'טעות נגררת: חישוב נכון מתשובה קודמת שגויה', points: 'carried' }
   for (const g of [9.8, 9.81, 10]) if (g !== settings.g && start.topic === 'forces' && same(solve(start, sections, g)[index]?.answers.find((a) => a.key === key)?.value)) return { note: `נכון לפי g = ${g}, והמבחן הוגדר עם ${settings.g}`, points: 'teacher' }
+  if (start.topic === 'forces') {
+    const swapped = solve({ ...start, mu: start.mus }, sections.map((s) => (s.change.kind === 'mu' ? { ...s, change: { ...s.change, mu: s.change.mus } } : s)), settings.g)
+    if (same(swapped[index]?.answers.find((a) => a.key === key)?.value)) return { note: 'כנראה השתמש במקדם הסטטי במקום בקינטי', points: 'none' }
+  }
   if (start.v0 !== 0 && same(solve({ ...start, v0: 0 }, sections, settings.g)[index]?.answers.find((a) => a.key === key)?.value)) return { note: 'כנראה שכח את המהירות ההתחלתית', points: 'none' }
   if (same(-right.value)) return { note: 'טעות סימן', points: 'none' }
   return null
@@ -396,7 +423,7 @@ export function example(topic: TopicId): Quiz {
     start: { ...emptyStart('forces'), x0: 7, story: 'ארגז מונח על משטח אופקי.' },
     sections: [
       s('ask', { end: { kind: 'time', value: 10 }, asks: ['a', 'v', 'x'], live: true }),
-      s('change', { change: { kind: 'mu', mu: 0.15 }, end: { kind: 'time', value: 5 }, asks: ['a', 'v'], recap: true }),
+      s('change', { change: { kind: 'mu', mu: 0.15, mus: 0.25 }, end: { kind: 'time', value: 5 }, asks: ['a', 'v'], recap: true }),
       s('whatif', { asks: ['massOld'], times: [2] }),
     ],
     settings: newSettings(),

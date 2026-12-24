@@ -1,4 +1,6 @@
+import { useSession } from '../account/session'
 import { SceneView } from '../engine/SceneView'
+import { activeSkins } from '../game/rules'
 import { Formula } from '../questions/Formula'
 import { GraphView } from './GraphForm'
 import { headOf, numberOf, stemOf } from './parts'
@@ -18,6 +20,7 @@ export function StemView({ stem }: { stem: Stem }) {
 
 /** מעל כל סעיף: הפתיח של השאלה. במטלות מלפני שהיה פתיח, מעל סעיפי ההמשך מוצגת השאלה הראשונה */
 export function PartContext({ items, at }: { items: Item[]; at: number }) {
+  const { profile } = useSession()
   const head = headOf(items, at)
   const stem = stemOf(items, at)
   const question = stem || head === at ? null : questionOf(items[head]!)
@@ -37,7 +40,7 @@ export function PartContext({ items, at }: { items: Item[]; at: number }) {
             </p>
           )}
           {question.image && <TaskImage id={question.image} />}
-          {question.scene && <SceneView scene={question.scene} revealed skins={{}} />}
+          {question.scene && <SceneView scene={question.scene} revealed skins={profile ? activeSkins(profile) : {}} />}
         </>
       )}
     </aside>

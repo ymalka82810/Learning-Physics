@@ -3,6 +3,7 @@ import { NumberField } from '../../src/play/NumberField'
 import { Warning } from '../../src/shared/Confirm'
 import { by, f, leadText, q, solve, wrongOptions, isNear, type Answer, type Quiz } from './model'
 import { Live } from './demo'
+import { SKINS } from './skins'
 import { Head, Help, LETTERS, sectionName, Say, StoryCard, toNumber, Unit } from './ui'
 
 /** התשובות נשמרות לפי ״סעיף:גודל״ */
@@ -272,7 +273,7 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
             <Say text={`ידוע כי לאחר ${q(before.t, 's')} מתחילת התנועה ה${start.body} ${by(start, 'נמצא', 'נמצאת', 'נמצאים')} במיקום x = ${q(before.x, 'm')}, ו${by(start, 'מהירותו', 'מהירותה', 'מהירותם')} ${q(before.v, 'm/s')}.`} />
           </p>
         )}
-        {s.live && s.type !== 'whatif' && <Live start={start} section={s} solved={sol} />}
+        {s.live && s.type !== 'whatif' && <Live start={start} section={s} solved={sol} skins={SKINS} />}
         {s.type !== 'whatif' && (
           <p className="ask">
             <Say text={leadText(start, s, sol)} />

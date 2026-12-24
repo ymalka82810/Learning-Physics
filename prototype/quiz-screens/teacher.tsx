@@ -116,7 +116,7 @@ export function Teacher(props: Props) {
   if (screen.at === 'kind') {
     const pick = (type: Section['type']) => {
       const draft = newSection(type)
-      if (type === 'change') draft.change = { kind: start.topic === 'motion' ? 'accel' : 'mu', ...(start.topic === 'motion' ? { a: 2 } : { mu: 0.1 }) } as Change
+      if (type === 'change') draft.change = { kind: start.topic === 'motion' ? 'accel' : 'mu', ...(start.topic === 'motion' ? { a: 2 } : { mu: 0.1, mus: 0.2 }) } as Change
       if (type === 'whatif') {
         draft.asks = [start.topic === 'forces' ? 'massOld' : 'words']
         draft.words = { text: 'אם התאוצה תוכפל, מה יקרה למהירות בסוף אותו זמן (כשיוצאים ממנוחה)?', options: ['תוכפל פי 2', 'תגדל פי 4', 'לא תשתנה'], right: 0 }
@@ -384,9 +384,9 @@ export function Teacher(props: Props) {
 function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Quiz) => void; back: () => void; next: () => void }) {
   const { start, settings } = quiz
   const forces = start.topic === 'forces'
-  const keys = forces ? (['x0', 'v0', 'm', 'F', 'mu'] as const) : (['x0', 'v0', 'a'] as const)
+  const keys = forces ? (['x0', 'v0', 'm', 'F', 'mus', 'mu'] as const) : (['x0', 'v0', 'a'] as const)
   const [text, setText] = useState(() => Object.fromEntries(keys.map((k) => [k, String(start[k])])))
-  const info = { x0: ['מיקום התחלתי', 'm'], v0: ['מהירות התחלתית (0 = ממנוחה)', 'm/s'], a: ['תאוצה', 'm/s²'], m: ['מסה', 'kg'], F: ['כוח אופקי', 'N'], mu: ['מקדם החיכוך (0 = משטח חלק)', ''] } as const
+  const info = { x0: ['מיקום התחלתי', 'm'], v0: ['מהירות התחלתית (0 = ממנוחה)', 'm/s'], a: ['תאוצה', 'm/s²'], m: ['מסה', 'kg'], F: ['כוח אופקי', 'N'], mus: ['מקדם החיכוך הסטטי (כשהגוף במנוחה)', ''], mu: ['מקדם החיכוך הקינטי (כשהגוף זז)', ''] } as const
   const [custom, setCustom] = useState(() => !BODIES.some(([n]) => n === start.body))
   /** שם מהרשימה שנשאר בסיפור אחרי שהחליפו את מי שזז */
   const stale = BODIES.map(([n]) => n).find((n) => n !== start.body && new RegExp(`(^|[^א-ת])[הולב]?${n}($|[^א-ת])`).test(start.story))
@@ -434,6 +434,7 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
       </section>
       <section className="card task-form">
         <h2>הנתונים</h2>
+        {forces && <p className="muted">למשטח חלק כותבים 0 בשני המקדמים. בדרך כלל הסטטי גדול מהקינטי.</p>}
         {keys.map((k) => (
           <Num
             key={k}
@@ -447,6 +448,7 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
             }}
           />
         ))}
+        {forces && start.mus < start.mu && <p className="feedback hint">המקדם הסטטי קטן מהקינטי. זה לא המצב הרגיל, כדאי לבדוק.</p>}
       </section>
       <h2>כך התלמיד יראה את זה</h2>
       <section className="as-student">
@@ -459,7 +461,7 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
 
 const changeValue = (c: Change) => (c.kind === 'accel' || c.kind === 'brake' ? c.a : c.kind === 'force' ? c.F : c.kind === 'mu' ? c.mu : c.kind === 'mass' ? c.m : 0)
 const makeChange = (kind: Change['kind'], n: number): Change =>
-  kind === 'accel' || kind === 'brake' ? { kind, a: n } : kind === 'force' ? { kind, F: n } : kind === 'mu' ? { kind, mu: n } : kind === 'mass' ? { kind, m: n } : ({ kind } as Change)
+  kind === 'accel' || kind === 'brake' ? { kind, a: n } : kind === 'force' ? { kind, F: n } : kind === 'mu' ? { kind, mu: n, mus: n } : kind === 'mass' ? { kind, m: n } : ({ kind } as Change)
 
 /** סעיף אחד: מה משתנה, עד מתי, מה שואלים ואיך עונים. הכול עם תשובה חיה */
 function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial: Section; edit?: number; back: () => void; save: (s: Section) => void }) {
@@ -468,6 +470,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
   const at = edit ?? sections.length
   const [s, setS] = useState(initial)
   const [changeText, setChangeText] = useState(String(changeValue(initial.change)))
+  const [musText, setMusText] = useState(String(initial.change.kind === 'mu' ? initial.change.mus : 0.2))
   const [endText, setEndText] = useState(initial.end.kind === 'stop' ? '' : String(initial.end.value))
   const [timesText, setTimesText] = useState(initial.times.join(', '))
   const [showWhy, setShowWhy] = useState(false)
@@ -530,6 +533,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
 
   const why =
     (s.type === 'change' && s.change.kind !== 'steady' && Number.isNaN(toNumber(changeText)) ? 'כמה? צריך מספר.' : null) ??
+    (s.change.kind === 'mu' && s.type === 'change' && Number.isNaN(s.change.mus) ? 'כמה המקדם הסטטי? צריך מספר.' : null) ??
     (s.type !== 'whatif' && s.end.kind !== 'stop' && Number.isNaN(toNumber(endText)) ? 'מתי הקטע מסתיים? צריך מספר.' : null) ??
     (s.asks.length === 0 ? 'עוד לא בחרתם מה שואלים.' : null) ??
     (words && (!s.words.text.trim() || s.words.options.filter((o) => o.trim()).length < 2 || !s.words.options[s.words.right]?.trim()) ? 'כתבו שאלה, לפחות שתי תשובות, וסמנו את הנכונה.' : null) ??
@@ -563,17 +567,32 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
             label="השינוי"
             value={s.change.kind}
             options={changes.map((k) => ({ value: k, name: changeName(start, k) }))}
-            onChange={(kind) => set({ change: makeChange(kind, toNumber(changeText) || 1) })}
+            onChange={(kind) => {
+              if (kind !== 'mu') return set({ change: makeChange(kind, toNumber(changeText) || 1) })
+              setChangeText('0.1')
+              set({ change: { kind, mu: 0.1, mus: 0.2 } })
+            }}
           />
           {s.change.kind !== 'steady' && (
             <Num
               id="change"
-              label={s.change.kind === 'mu' ? 'המקדם החדש (לא בכמה ירד)' : 'הערך החדש'}
+              label={s.change.kind === 'mu' ? 'המקדם הקינטי החדש (לא בכמה ירד)' : 'הערך החדש'}
               unit={changeUnit[s.change.kind]}
               text={changeText}
               onText={(t) => {
                 setChangeText(t)
-                set({ change: makeChange(s.change.kind, toNumber(t)) })
+                set({ change: s.change.kind === 'mu' ? { ...s.change, mu: toNumber(t) } : makeChange(s.change.kind, toNumber(t)) })
+              }}
+            />
+          )}
+          {s.change.kind === 'mu' && (
+            <Num
+              id="change-mus"
+              label="המקדם הסטטי החדש"
+              text={musText}
+              onText={(t) => {
+                setMusText(t)
+                if (s.change.kind === 'mu') set({ change: { ...s.change, mus: toNumber(t) } })
               }}
             />
           )}
