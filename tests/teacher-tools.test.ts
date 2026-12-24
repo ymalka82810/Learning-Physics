@@ -11,7 +11,7 @@ import { missions, practiceMission, sectionQuestion } from '../src/story/story'
 import { playable } from '../src/study/plan'
 import { answersOpen, endsAt, examGrade, examState, isExamRight, type Exam, type Sheet } from '../src/tasks/exams'
 import { finalGrade, gradeOf, pointsOf } from '../src/tasks/grade'
-import { average, gradeColumns, gradeRows, gradeSheet } from '../src/tasks/gradeTable'
+import { average, gradeColumns, gradeRows, gradeSheet, totals, totalTitles, type GradeColumn } from '../src/tasks/gradeTable'
 import { questionOf, type Item, type Task } from '../src/tasks/tasks'
 import { columnName, crc32, xlsx } from '../src/tasks/xlsx'
 
@@ -87,14 +87,27 @@ describe('טבלת הציונים', () => {
     { uid: 'b', name: 'ב', email: 'b@x', createdAt: at(0) },
     { uid: 'c', name: 'ג', email: 'c@x', createdAt: at(NOW) },
   ]
+  const joint = { split: false, exams: null }
   it('מי שלא הגיש בזמן מקבל אפס, ומי שהגיע אחרי המועד לא', () => {
-    expect(gradeRows(columns, students).map((r) => r.average)).toEqual([100, 0, null])
+    expect(gradeRows(joint, columns, students).map((r) => r.totals)).toEqual([[100], [0], [null]])
     expect(average([100, null, 50])).toBe(75)
   })
   it('שורת כותרת ושורה לכל תלמיד', () => {
-    const sheet = gradeSheet(columns, gradeRows(columns, students))
+    const sheet = gradeSheet(joint, columns, gradeRows(joint, columns, students))
     expect(sheet[0]).toEqual(['שם', 'דואר', 'מטלה', 'ממוצע'])
     expect(sheet).toHaveLength(4)
+  })
+  it('ציון כולל: ביחד, משוקלל, או כל סוג לחוד', () => {
+    const three = [false, false, true].map((exam, i): GradeColumn => ({ key: String(i), title: '', exam, grade: () => null }))
+    const grades = [100, 81, 60]
+    expect(totals(joint, three, grades)).toEqual([80])
+    // 0.7 · 60 + 0.3 · 90.5 = 69.15
+    expect(totals({ split: false, exams: 70 }, three, grades)).toEqual([69])
+    expect(totals({ split: true, exams: 70 }, three, grades)).toEqual([91, 60])
+    // בלי מבחן אין מה לשקלל, ולחוד אין ציון מבחנים
+    expect(totals({ split: false, exams: 70 }, three, [100, 81, null])).toEqual([91])
+    expect(totals({ split: true, exams: null }, three, [100, 81, null])).toEqual([91, null])
+    expect(totalTitles({ split: true, exams: null })).toHaveLength(2)
   })
 })
 
