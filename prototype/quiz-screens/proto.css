@@ -1,0 +1,65 @@
+/* מה שחדש מעל העיצוב של האתר */
+:root { --strip: 0px; }
+.demo-bar { position: sticky; top: 0; z-index: 3; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 6px; background: #23200f; color: #fff; }
+.demo-bar button { min-height: 36px; padding: 2px 18px; border: 2px solid #fff; border-radius: 20px; background: none; color: #fff; font: inherit; cursor: pointer; }
+.demo-bar button[aria-pressed='true'] { background: var(--mark); border-color: var(--mark); color: var(--on-mark); font-weight: 700; }
+.app main { padding-top: 14px; }
+.wide { width: 100%; margin-top: 10px; }
+.builder-foot .wide { margin-top: 12px; }
+.what-now { padding: 8px 14px; border-inline-start: 5px solid var(--mark); border-radius: 8px; background: var(--card); }
+.choice-card { width: 100%; font: inherit; text-align: start; cursor: pointer; }
+.choice-card[aria-pressed='true'] { background: var(--mark); color: var(--on-mark); }
+.choice-card[aria-pressed='true'] span { color: var(--on-mark); }
+.steps-bar button { display: flex; align-items: center; gap: 4px; width: 100%; padding: 6px 0 0; border: 0; border-top: 5px solid var(--right); background: none; color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.givens { margin: 0 0 12px; padding-inline-start: 20px; }
+.answers > span { display: block; color: var(--right); }
+.card[data-bad] { border: 3px solid var(--wrong); }
+.num label { margin-bottom: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px 8px; margin-bottom: 4px; }
+.ask-group { padding: 10px 0 8px; border-top: 1px solid var(--line); }
+.ask-group h3 { margin: 0 0 8px; }
+/* שדה ה״אחר״ לא נוגע בכפתורים שמעליו, גם עם הצל והמסגרת של השדה */
+.part .choices + .answer { margin-top: 14px; }
+.chips .button[aria-pressed='true']::before { content: '✓\00a0'; }
+.option-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.option-row input[type='radio'] { flex: none; width: 24px; height: 24px; accent-color: var(--right); }
+.option-row input:not([type]) { flex: 1; min-width: 0; }
+.task-form input:not([type]), .task-form label > input { max-width: 100%; }
+.toggle .muted { margin-bottom: 10px; }
+.now-state { color: var(--soft); }
+.computed p { margin: 6px 0 0; }
+.timeline table { width: 100%; border-collapse: collapse; background: var(--card); }
+.timeline :is(th, td) { padding: 6px 4px; border: 1px solid var(--line); font-size: 0.9rem; text-align: center; }
+.keylist { margin: 0; padding: 0; list-style: none; }
+.report { margin: 0; padding: 0; list-style: none; }
+.report li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.report small { display: block; }
+/* מסך התלמיד במבחן */
+.exam-top { position: sticky; top: 48px; z-index: 2; display: flex; align-items: center; gap: 12px; margin: -14px -16px 12px; padding: 8px 16px; border-bottom: 2px solid var(--line); background: var(--card); }
+.exam-top > span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.dots { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.dots button { position: relative; width: 44px; height: 44px; border: 2px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--ink); font: 700 1.05rem var(--hand); cursor: pointer; }
+.dots button[data-status='full'] { border-color: var(--right); background: var(--right-bg); }
+.dots button[aria-current] { border: 3px solid var(--edge); background: var(--mark); color: var(--on-mark); }
+.dots button:disabled { opacity: 0.45; cursor: default; }
+.dots small { position: absolute; inset: auto -4px -6px auto; font-size: 0.75rem; color: var(--right); }
+.app[data-who='student'] main { padding-bottom: 130px; }
+.exam-foot { position: fixed; inset: auto 0 0; z-index: 2; display: flex; justify-content: center; gap: 10px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 2px solid var(--line); background: var(--card); }
+.exam-foot .button { flex: 1; max-width: 340px; min-height: 52px; }
+.app:has(.keypad[data-open]) .exam-foot { display: none; }
+.part { margin: 0 0 12px; padding: 0; border: 0; }
+.part legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.part:disabled { opacity: 0.6; }
+.saved { min-height: 1.5em; }
+.extras.mine { margin: 0; padding-inline-start: 30px; }
+.row.plain { width: 100%; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+.howto { padding-inline-start: 22px; font-size: 1.1rem; }
+.notice { margin: 0 0 12px; }
+.num .answer { flex-wrap: nowrap; }
+.num .answer input { flex: 1; min-width: 0; width: auto; }
+.keylist .answers { display: block; margin-bottom: 6px; }
+
+/* מספר ויחידה נשארים באותה שורה */
+.qty {
+  white-space: nowrap;
+}

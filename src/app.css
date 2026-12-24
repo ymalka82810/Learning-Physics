@@ -305,3 +305,8 @@ textarea { width: 100%; resize: vertical; }
 .welcome .arc { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 6 6; }
 .welcome .ball { fill: #e2472b; }
 .welcome .muted { margin-top: 12px; }
+
+/* חלון שמקלידים בו נצמד לראש המסך, כדי שהמקלדת לא תכסה את השדה */
+@media (pointer: coarse) {
+  dialog:has(input:focus, textarea:focus) { margin-top: 8px; margin-bottom: auto; }
+}

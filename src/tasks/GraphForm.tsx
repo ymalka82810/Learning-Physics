@@ -5,6 +5,7 @@ import { Picker } from '../play/Picker'
 import { parseAnswer } from '../questions/engine'
 import { TextWithUnits } from '../questions/Formula'
 import { GRAPH_KINDS, graphProblem, MAX_POINTS, quantityName, taskGraphScene, unitOf, type GraphKind, type TaskGraph } from './graph'
+import { problemClass } from './problemClass'
 
 /** מה שכתוב בטופס, גם כשזה עוד לא מספר */
 export interface GraphDraft {
@@ -108,7 +109,7 @@ export function GraphForm({ draft, onChange }: { draft: GraphDraft; onChange: (d
           {range('max', 'ציר אנכי עד')}
         </div>
       </details>
-      {scene ? <SceneView scene={scene} revealed skins={NOTHING} /> : <p className="muted">{problem}</p>}
+      {scene ? <SceneView scene={scene} revealed skins={NOTHING} /> : <p className={problemClass(problem!)}>{problem}</p>}
     </div>
   )
 }

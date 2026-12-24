@@ -15,6 +15,7 @@ import { GRAVITY, lawOf, LAWS, quantityOf, solveLaw } from './laws'
 import { newId } from './parts'
 import { ImageField } from './ImageField'
 import type { OwnItem } from './tasks'
+import { problemClass } from './problemClass'
 
 const LAW_OPTIONS: Option<string>[] = LAWS.map((l) => ({ value: l.id, name: l.name, group: l.group }))
 
@@ -312,7 +313,7 @@ export function OwnForm(props: {
         </div>
       </details>
       {built && preview?.(built)}
-      {problem && <p className="muted">{problem}</p>}
+      {problem && <p className={problemClass(problem)}>{problem}</p>}
       <div className="actions">
         <button type="button" className="button primary" disabled={!built || uploading} onClick={() => built && onSave(built)}>
           {saveLabel}

@@ -46,6 +46,8 @@ export function moveScene(input: {
   /** בלי speed לא מוצגת מהירות, למשל כשהיא התשובה */
   speed?: (t: number) => number
   reveal?: number
+  /** false: בלי סרגל מרחק, כשהמקום הוא התשובה */
+  marks?: false
   /** היחידות בסרגל, בתווית המהירות ובשעון, כשאינן מטרים ושניות */
   units?: { distance: string; speed: string; time: string }
   /** רכב שני (מאותו סוג, אלא אם כתוב who), שיוצא מאותה נקודה ונוסע בנתיב שמאחור. המהירות שלו לא כתובה, כי היא בדרך כלל התשובה */
@@ -164,7 +166,7 @@ export function moveScene(input: {
         arrow(c, from, ground - 58, from + (54 * now) / fastest, ground - 58, BLUE)
         label(c, `${f(now, 1)} ${units?.speed ?? 'm/s'}`, from + 20, ground - 70, BLUE)
       }
-      ruler(c, { x0: zero, pxPerMeter: scale, meters, y: ground + 6, unit: units?.distance })
+      if (input.marks !== false) ruler(c, { x0: zero, pxPerMeter: scale, meters, y: ground + 6, unit: units?.distance })
     },
   }
 }
