@@ -41,7 +41,32 @@ export const RED = '#c4321a'
 export const BLUE = '#0a5cbd'
 const FONT = '"Rubik Variable", Rubik, Arial, sans-serif'
 
+function drawSpaceLand(c: CanvasRenderingContext2D, w: number, h: number, ground: number, where: 'moon' | 'planet') {
+  c.fillStyle = where === 'moon' ? '#10233d' : '#2b1b3d'
+  c.fillRect(0, 0, w, ground)
+  c.fillStyle = '#fff'
+  for (let i = 0; i < 34; i++) c.fillRect((i * 97) % w, (i * 53) % Math.max(1, ground - 10), i % 5 ? 1.5 : 2.5, i % 5 ? 1.5 : 2.5)
+  // מהירח רואים את כדור הארץ, ומכוכב אחר ירח שלו
+  c.fillStyle = where === 'moon' ? '#4a9bd4' : '#e8d5a8'
+  c.beginPath()
+  c.arc(w * 0.86, h * 0.17, Math.min(20, h * 0.09), 0, Math.PI * 2)
+  c.fill()
+  const [fill, edge] = GROUNDS[where]
+  c.fillStyle = fill
+  c.fillRect(0, ground, w, h - ground)
+  c.fillStyle = edge
+  c.fillRect(0, ground, w, 3)
+  for (let x = 24; x < w; x += 70) {
+    c.beginPath()
+    c.ellipse(x, ground + 14, 11, 3.5, 0, 0, Math.PI * 2)
+    c.fill()
+  }
+}
+
 export function drawLandscape(c: CanvasRenderingContext2D, w: number, h: number, ground: number) {
+  const under = groundNow()
+  // על הירח ועל כוכב אחר השמיים שחורים, בלי מזג אוויר ובלי שמש
+  if (under === 'moon' || under === 'planet') return drawSpaceLand(c, w, h, ground, under)
   const weather = skyNow()
   const look = weather ? SKIES[weather] : null
   const sky = c.createLinearGradient(0, 0, 0, ground)
@@ -82,8 +107,7 @@ export function drawLandscape(c: CanvasRenderingContext2D, w: number, h: number,
     c.lineTo(w, ground)
     c.fill()
   }
-  const under = groundNow()
-  const [fill, edge] = under ? GROUNDS[under] : (look?.ground ?? GROUNDS.dirt)
+  const [fill, edge] = under && under !== 'plank' ? GROUNDS[under] : (look?.ground ?? GROUNDS.dirt)
   c.fillStyle = fill
   c.fillRect(0, ground, w, h - ground)
   c.fillStyle = edge

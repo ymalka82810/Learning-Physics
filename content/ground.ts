@@ -20,4 +20,9 @@ export const grounds: Record<string, Ground | (Ground | null)[]> = {
   'newton-12-hold-and-release': 'ice',
   'newton-13-rough': 'mud',
   'intuition-glide': 'ice',
+  // רמפה: קרשים, ולא גבעת עפר
+  'newton-9-hold': 'plank',
+  'newton-9-rough': 'plank',
+  'newton-12-climb': 'plank',
+  'newton-12-drag': 'plank',
 }

@@ -1,3 +1,5 @@
+import { withGround } from '../../src/engine/ground'
+import { inTurn } from '../../src/engine/sequence'
 import { arrow, drawLandscape, label, type Scene } from '../../src/engine/scene'
 import { drawThing } from '../../src/engine/things'
 import { forcesScene, moveScene } from '../../src/engine/scenes'
@@ -108,8 +110,10 @@ const reverse = extraQuestion<Back>({
 })
 
 type Planet = { m: number; x: number }
-const weighed = (n: Planet, weight: string) =>
-  forcesScene({ label: 'ארגז עומד על רצפה', bodies: [{ text: `${n.m} kg`, forces: [{ to: 'down', size: 1, text: weight }, { to: 'up', size: 1, text: 'N', color: '#0a5cbd' }] }] })
+const weighed = (n: Planet, weight: string, where?: 'moon' | 'planet') => {
+  const scene = forcesScene({ label: 'ארגז עומד על רצפה', bodies: [{ text: `${n.m} kg`, forces: [{ to: 'down', size: 1, text: weight }, { to: 'up', size: 1, text: 'N', color: '#0a5cbd' }] }] })
+  return where ? withGround(scene, where) : scene
+}
 const planet = extraQuestion<Planet>({
   subtopicId: 'newton-5',
   id: 'newton-5-planets',
@@ -119,12 +123,12 @@ const planet = extraQuestion<Planet>({
   parts: [
     part<Planet>({ scene: (n) => weighed(n, 'mg'), weight: 2, ...FORCE, sym: 'W', got: 'המשקל בארץ:', ask: () => 'מה משקלו על כדור הארץ?', answer: (n) => clean(n.m * G),
       hint: 'משקל הוא כוח.', how: 'מסה כפול תאוצת הכובד.', math: (n) => `W = ${n.m} · ${G}` }),
-    part<Planet>({ scene: (n) => weighed(n, 'mg'), weight: 2, ...FORCE, sym: 'Wₘ', got: 'המשקל בירח:', ask: () => 'מה משקלו על הירח, שם תאוצת הכובד 1.6 מטר לשנייה בריבוע?', answer: (n) => clean(n.m * 1.6),
+    part<Planet>({ scene: (n) => weighed(n, 'mg', 'moon'), weight: 2, ...FORCE, sym: 'Wₘ', got: 'המשקל בירח:', ask: () => 'מה משקלו על הירח, שם תאוצת הכובד 1.6 מטר לשנייה בריבוע?', answer: (n) => clean(n.m * 1.6),
       hint: 'המסה לא משתנה.', how: 'אותה מסה, תאוצה אחרת.', math: (n) => `Wₘ = ${n.m} · 1.6` }),
-    part<Planet>({ weight: 3, ...ACCEL, sym: 'gₓ', got: 'תאוצת הכובד בכוכב:', ask: (n) => `על כוכב אחר הארגז שוקל ${f(n.m * n.x)} ניוטון. מה תאוצת הכובד שם?`, answer: (n) => n.x,
+    part<Planet>({ scene: (n) => weighed(n, `W = ${f(n.m * n.x)} N`, 'planet'), weight: 3, ...ACCEL, sym: 'gₓ', got: 'תאוצת הכובד בכוכב:', ask: (n) => `על כוכב אחר הארגז שוקל ${f(n.m * n.x)} ניוטון. מה תאוצת הכובד שם?`, answer: (n) => n.x,
       hint: 'שוב המסה זהה.', how: 'משקל חלקי מסה.', math: (n) => `gₓ = ${f(n.m * n.x)} / ${n.m}` }),
   ],
-  scene: (n) => weighed(n, `W = ${f(n.m * n.x)} N`),
+  scene: (n) => inTurn([weighed(n, 'mg'), weighed(n, 'mg', 'moon'), weighed(n, `W = ${f(n.m * n.x)} N`, 'planet')]),
 })
 
 type Bullet = { g: number; cm: number; a: number; b: number }
@@ -385,8 +389,18 @@ const ropes = extraQuestion<Ropes>({
   ],
   scene: (n) =>
     pathScene({ label: 'פנס תלוי בחבל אלכסוני ובחבל אופקי', looks: ['lantern'], duration: 1, width: 10, height: 10, reveal: 1,
-      lines: [[[0, 0], [0, 10], [10, 10]], [[0, 5], [5, 5], [5 + (5 * n.cos) / n.sin, 10]]],
-      bodies: [() => [5, 5]], decor: (c, { px, py }) => label(c, `Tₘₐₓ = ${n.max} N`, px(10) + 18, py(6), '#c4321a', 'right') }),
+      lines: [[[0, 0], [0, 10], [10, 10]], [[0, 5], [5, 5]]],
+      bodies: [() => [5, 5]], decor: (c, { px, py }) => {
+        // החבל האלכסוני בזווית שלו בפיקסלים, כי הציור לא באותו קנה מידה לרוחב ולגובה
+        const [x, y] = [px(5), py(5)]
+        const end = x + ((y - py(10)) * n.cos) / n.sin
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(end, py(10))
+        c.stroke()
+        label(c, `Tₘₐₓ = ${n.max} N`, px(10) + 18, py(6), '#c4321a', 'right')
+        label(c, `${Math.round((Math.atan2(n.sin, n.cos) * 180) / Math.PI)}°`, end - 14, py(10) + 16, '#0d2438', 'right')
+      } }),
 })
 
 export const forceVariants = [twoPulls, scales, cable, clay, toss, ropes]
@@ -440,17 +454,26 @@ function beltScene(duration: number, braking: string): Scene {
       c.beginPath()
       c.roundRect(x - 100, ground - 42, 200, 30, [8, 16, 6, 6])
       c.fill()
-      c.strokeStyle = '#c4321a'
-      c.lineWidth = 7
+      // חלונות שקופים, כדי שיראו מכונית וגם את מי שבתוכה
+      c.fillStyle = 'rgba(70, 125, 170, 0.45)'
       c.beginPath()
       c.moveTo(x - 72, ground - 40)
-      c.lineTo(x - 66, ground - 106)
+      c.lineTo(x - 56, ground - 104)
+      c.lineTo(x + 30, ground - 104)
+      c.lineTo(x + 66, ground - 40)
+      c.fill()
+      c.strokeStyle = '#c4321a'
+      c.lineWidth = 7
+      c.lineJoin = 'round'
+      c.beginPath()
+      c.moveTo(x - 72, ground - 40)
+      c.lineTo(x - 56, ground - 106)
       c.lineTo(x + 30, ground - 106)
-      c.lineTo(x + 62, ground - 42)
+      c.lineTo(x + 66, ground - 42)
       c.stroke()
       c.fillStyle = '#3d4a55'
       c.fillRect(x + 34, ground - 62, 22, 20)
-      c.fillRect(x - 52, ground - 86, 10, 46)
+      c.fillRect(x - 54, ground - 76, 12, 36)
       c.fillStyle = '#0d2438'
       for (const wx of [x - 62, x + 62]) {
         c.beginPath()

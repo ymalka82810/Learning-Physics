@@ -1,4 +1,4 @@
-import { label } from '../../src/engine/scene'
+import { inTurn } from '../../src/engine/sequence'
 import { drawThing } from '../../src/engine/things'
 import { forcesScene, moveScene, pulleyScene, stackScene } from '../../src/engine/scenes'
 import { clean, G } from '../../src/physics/dynamics'
@@ -112,7 +112,7 @@ const angled = extraQuestion<Tilted>({
     part<Tilted>({ weight: 4, ...ACCEL, sym: 'a', uses: ['f'], got: 'התאוצה:', ask: () => 'מה תאוצת הארגז?', answer: (n) => clean((0.8 * n.F - n.k * tiltedNormal(n)) / n.m),
       hint: 'בכיוון האופקי רק רכיב של הכוח.', how: 'הרכיב האופקי פחות החיכוך, חלקי המסה.', math: (n) => `a = (${n.F} · 0.8 − ${f(clean(n.k * tiltedNormal(n)))}) / ${n.m}` }),
   ],
-  scene: (n) => forcesScene({ label: 'ארגז נמשך בכוח אלכסוני', move: { kind: 'along', a: 2 }, helper: 'pull', front: (c, { w, ground }) => label(c, `F = ${n.F} N, 37°`, w / 2 + 96, ground + 22), bodies: [{ text: `${n.m} kg`, forces: [{ to: 'right', size: 1.2, text: 'F·cos37°' }, { to: 'up', size: 0.8, text: 'F·sin37°' }, { to: 'left', size: 0.6, text: 'f', color: '#b4232a' }] }] }),
+  scene: (n) => forcesScene({ label: 'ארגז נמשך בכוח אלכסוני', move: { kind: 'along', a: 2 }, bodies: [{ text: `${n.m} kg`, forces: [{ to: 'right', size: 1.5, text: `F = ${n.F} N, 37°`, tip: 37, color: '#6b2fa0' }, { to: 'right', size: 1.2, text: 'F·cos37°' }, { to: 'up', size: 0.8, text: 'F·sin37°' }, { to: 'left', size: 0.6, text: 'f', color: '#b4232a' }] }] }),
 })
 
 type Up = { v: number }
@@ -149,7 +149,7 @@ const upAndBack = extraQuestion<Up>({
 
 type Wall = { m: number; mu: number; F2: number }
 const pressed = (n: Wall, push: string) =>
-  forcesScene({ label: 'ספר לחוץ אל קיר', hanging: true,
+  forcesScene({ label: 'ספר לחוץ אל קיר', hanging: true, string: false,
     decor: (c, { cx, h }) => {
       c.fillStyle = '#c9b8a0'
       c.fillRect(cx + 8, 0, 60, h)
@@ -182,6 +182,8 @@ const wall = extraQuestion<Wall>({
 })
 
 type Pair = { a: number; b: number; F: number }
+const pushedPair = (n: Pair, fromFront?: boolean) =>
+  touchingScene({ label: fromFront ? 'אותם ארגזים, נדחפים מהצד של ארגז ב' : 'שני ארגזים צמודים נדחפים', back: `${n.a} kg`, front: `${n.b} kg`, force: `${n.F} N`, fromFront })
 const pairAccel = (n: Pair) => clean(n.F / (n.a + n.b))
 const contact = extraQuestion<Pair>({
   subtopicId: 'newton-13',
@@ -195,16 +197,17 @@ const contact = extraQuestion<Pair>({
     `שני ארגזים צמודים על רצפה חלקה: ארגז א של ${n.a} ק״ג וארגז ב של ${n.b} ק״ג. כוח אופקי של ${n.F} ניוטון דוחף את ארגז א, וארגז א דוחף את ארגז ב.`,
   parts: [
     part<Pair>({ weight: 3, ...ACCEL, sym: 'a', got: 'התאוצה:', ask: () => 'מה התאוצה המשותפת?', answer: pairAccel,
-      hint: 'שני הארגזים כגוף אחד.', how: 'כוח חלקי סכום המסות.', math: (n) => `a = ${n.F} / (${n.a} + ${n.b})` }),
+      hint: 'שני הארגזים כגוף אחד.', scene: (n) => pushedPair(n), how: 'כוח חלקי סכום המסות.', math: (n) => `a = ${n.F} / (${n.a} + ${n.b})` }),
     part<Pair>({ weight: 3, ...FORCE, sym: 'N₁', uses: ['a'], got: 'כוח המגע:', ask: () => 'איזה כוח מפעיל ארגז א על ארגז ב?', answer: (n) => clean(n.b * pairAccel(n)),
-      hint: 'על ארגז ב פועל בכיוון האופקי רק כוח המגע.', how: 'המסה של ב כפול התאוצה.', math: (n) => `N₁ = ${n.b} · ${f(pairAccel(n))}`,
+      hint: 'על ארגז ב פועל בכיוון האופקי רק כוח המגע.', scene: (n) => pushedPair(n), how: 'המסה של ב כפול התאוצה.', math: (n) => `N₁ = ${n.b} · ${f(pairAccel(n))}`,
       mistakes: (n) => [{ value: n.F, explain: 'חלק מהכוח משמש להאצת ארגז א.' }] }),
     part<Pair>({ weight: 4, ...FORCE, sym: 'N₂', uses: ['a'], got: 'כוח המגע מהצד השני:', ask: (n) => `עכשיו אותו כוח של ${n.F} ניוטון דוחף את ארגז ב, מהצד השני. מה כוח המגע?`, answer: (n) => clean(n.a * pairAccel(n)),
       hint: 'התאוצה לא משתנה. מי נדחף עכשיו רק מכוח המגע?', how: 'המסה של א כפול התאוצה.', math: (n) => `N₂ = ${n.a} · ${f(pairAccel(n))}`,
-      scene: (n) => touchingScene({ label: 'אותם ארגזים, נדחפים מהצד של ארגז ב', back: `${n.a} kg`, front: `${n.b} kg`, force: `${n.F} N`, fromFront: true }),
+      scene: (n) => pushedPair(n, true),
       mistakes: (n) => [{ value: clean(n.b * pairAccel(n)), explain: 'זה המקרה הקודם.' }] }),
   ],
-  scene: (n) => touchingScene({ label: 'שני ארגזים צמודים נדחפים', back: `${n.a} kg`, front: `${n.b} kg`, force: `${n.F} N` }),
+  // השאלה כולה מתארת את שתי הדחיפות, ולכן רואים את שתיהן
+  scene: (n) => inTurn([pushedPair(n), pushedPair(n, true)]),
 })
 
 export const frictionPractice = [start, stop, angled, upAndBack, wall, contact]
@@ -263,16 +266,19 @@ const together = extraQuestion<Stack>({
     `מזוודה של ${n.top} ק״ג מונחת על עגלה של ${n.bottom} ק״ג, שנמצאת על רצפה חלקה. מקדם החיכוך הסטטי בין המזוודה לעגלה ${f(n.mu)}. (g = ${G})`,
   parts: [
     part<Stack>({ weight: 3, ...ACCEL, sym: 'aₘₐₓ', got: 'התאוצה המרבית:', ask: () => 'מה התאוצה הגדולה ביותר שבה המזוודה לא מחליקה?', answer: stackMax,
-      hint: 'רק החיכוך מאיץ את המזוודה.', how: 'המקדם כפול g.', math: (n) => `aₘₐₓ = ${f(n.mu)} · ${G}` }),
+      hint: 'רק החיכוך מאיץ את המזוודה.', scene: (n) => onCart(n), how: 'המקדם כפול g.', math: (n) => `aₘₐₓ = ${f(n.mu)} · ${G}` }),
     part<Stack>({ weight: 3, ...FORCE, sym: 'F₁', uses: ['aₘₐₓ'], got: 'הכוח על העגלה:', ask: () => 'מה הכוח הגדול ביותר שאפשר להפעיל על העגלה?', answer: (n) => clean((n.top + n.bottom) * stackMax(n)),
-      hint: 'שני הגופים מאיצים יחד.', how: 'סכום המסות כפול התאוצה המרבית.', math: (n) => `F₁ = (${n.top} + ${n.bottom}) · ${f(stackMax(n))}`,
+      hint: 'שני הגופים מאיצים יחד.', scene: (n) => onCart(n), how: 'סכום המסות כפול התאוצה המרבית.', math: (n) => `F₁ = (${n.top} + ${n.bottom}) · ${f(stackMax(n))}`,
       mistakes: (n) => [{ value: clean(n.bottom * stackMax(n)), explain: 'הכוח מאיץ גם את המזוודה.' }] }),
     part<Stack>({ weight: 4, ...FORCE, sym: 'F₂', got: 'הכוח על המזוודה:', ask: () => 'עכשיו דוחפים בכוח אופקי את המזוודה, ולא את העגלה. מהו הכוח הגדול ביותר שבו המזוודה עדיין לא מחליקה על העגלה?', answer: (n) => clean((n.mu * n.top * G * (n.top + n.bottom)) / n.bottom),
-      hint: 'עכשיו החיכוך הוא שמאיץ את העגלה.', scene: (n) => stackScene({ label: 'דוחפים את המזוודה שעל העגלה', load: 'suitcase', carrier: 'cart', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F', pushTop: true }), how: 'תאוצת העגלה היא חיכוך חלקי מסת העגלה, והכוח הוא סכום המסות כפול התאוצה הזאת.', math: (n) => `F₂ = (${n.top} + ${n.bottom}) · ((${f(n.mu)} · ${n.top} · ${G}) / ${n.bottom})`,
+      hint: 'עכשיו החיכוך הוא שמאיץ את העגלה.', scene: (n) => onCart(n, true), how: 'תאוצת העגלה היא חיכוך חלקי מסת העגלה, והכוח הוא סכום המסות כפול התאוצה הזאת.', math: (n) => `F₂ = (${n.top} + ${n.bottom}) · ((${f(n.mu)} · ${n.top} · ${G}) / ${n.bottom})`,
       mistakes: (n) => [{ value: clean((n.top + n.bottom) * stackMax(n)), explain: 'זה המקרה שבו דוחפים את העגלה.' }] }),
   ],
-  scene: (n) => stackScene({ label: 'מזוודה על עגלה', load: 'suitcase', carrier: 'cart', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F' }),
+  scene: (n) => inTurn([onCart(n), onCart(n, true)]),
 })
+
+const onCart = (n: Stack, pushTop?: boolean) =>
+  stackScene({ label: pushTop ? 'דוחפים את המזוודה שעל העגלה' : 'מזוודה על עגלה', load: 'suitcase', carrier: 'cart', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F', pushTop })
 
 type Atwood = { a: number; b: number; t: number }
 const atwoodAccel = (n: Atwood) => clean(((n.b - n.a) * G) / (n.a + n.b))

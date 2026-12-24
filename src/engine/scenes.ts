@@ -307,6 +307,8 @@ export interface Force {
   shift?: number
   /** כוח אופקי, גם כשהגוף על מדרון */
   flat?: boolean
+  /** זווית מעל כיוון החץ, במעלות: כוח אלכסוני ימינה או שמאלה */
+  tip?: number
   /** מגלה את התשובה, ולכן מופיע רק אחרי שעונים */
   late?: boolean
 }
@@ -339,6 +341,14 @@ function groundMarks(c: CanvasRenderingContext2D, from: number, to: number, move
     // על קרח ושלג אין כביש ושיחים: סימנים בהירים, כדי שעדיין יראו את התנועה
     c.fillStyle = under === 'ice' ? '#fff' : '#b7cbd9'
     for (const x of near(34)) c.fillRect(x, under === 'ice' ? 9 : 6, under === 'ice' ? 14 : 5, under === 'ice' ? 2 : 3)
+    return
+  }
+  if (under === 'moon' || under === 'planet') return
+  if (under === 'plank') {
+    // חריצים בין הקרשים, בלי שיחים
+    c.fillStyle = '#8a5a2b'
+    for (const x of near(34)) c.fillRect(x, 2, 2, 14)
+    c.fillRect(from, 16, to - from, 3)
     return
   }
   c.fillStyle = under === 'mud' ? '#3f2a14' : '#8a6a45'
@@ -379,12 +389,14 @@ export function forcesScene(input: {
   helper?: 'push' | 'pull'
   /** גוף שלא עומד על רצפה, למשל מנורה תלויה */
   hanging?: boolean
+  /** false: מה שלא עומד על רצפה גם לא תלוי בחוט, למשל ספר שלחוץ אל קיר */
+  string?: boolean
   /** מה שמצויר מאחורי הגופים: cx ו־cy הם מרכז הגופים */
   decor?: (c: CanvasRenderingContext2D, at: Around & { cx: number; cy: number }) => void
   /** מה שמצויר לפניהם */
   front?: (c: CanvasRenderingContext2D, at: Around & { cx: number; cy: number }) => void
 }): Scene {
-  const { bodies, angle = 0, rope, touching, move, helper, hanging, floor, decor, front } = input
+  const { bodies, angle = 0, rope, touching, move, helper, hanging, string = true, floor, decor, front } = input
   const all = bodies.flatMap((b) => b.forces)
   const largest = Math.max(...all.map((force) => force.size))
   const hidden = all.some((force) => force.late)
@@ -466,7 +478,7 @@ export function forcesScene(input: {
         groundMarks(c, -w, w, moved)
         c.restore()
       }
-      if (hanging) {
+      if (hanging && string) {
         c.strokeStyle = INK
         c.lineWidth = 3
         c.beginPath()
@@ -518,7 +530,8 @@ export function forcesScene(input: {
           const grown = Math.min(1, Math.max(0, force.late ? t - lateFrom : t) * 1.4)
           if (grown === 0) continue
           // המשקל תמיד ישר למטה, גם במדרון. שאר הכוחות ביחס למשטח
-          const turn = force.to === 'down' || force.flat ? 0 : tilt
+          const up = ((force.tip ?? 0) * Math.PI) / 180
+          const turn = (force.to === 'down' || force.flat ? 0 : tilt) + (force.to === 'left' ? up : -up)
           const [ux, uy] = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[force.to] as [number, number]
           const dx = ux * Math.cos(turn) - uy * Math.sin(turn)
           const dy = ux * Math.sin(turn) + uy * Math.cos(turn)
@@ -530,7 +543,8 @@ export function forcesScene(input: {
           arrow(c, x + shift + dx * start, y + dy * start, ex, ey, color)
           const middle = start + size * 0.6
           // במדרון הכיתוב עומד לצד החץ, כדי לא לשבת עליו
-          if (ux && turn) label(c, force.text, x + dx * middle + 12 * Math.sin(turn), y + dy * middle - 12 * Math.cos(turn), color, 'left')
+          if (force.tip) label(c, force.text, ex - 4, ey - 8, color, ux > 0 ? 'left' : 'right')
+          else if (ux && turn) label(c, force.text, x + dx * middle + 12 * Math.sin(turn), y + dy * middle - 12 * Math.cos(turn), color, 'left')
           else if (ux) label(c, force.text, x + dx * (start + size * 0.6), y + dy * (start + size * 0.6) - 12, color)
           else label(c, force.text, ex + (shift < 0 ? -9 : 9), ey + (uy > 0 ? 2 : 12), color, shift < 0 ? 'right' : 'left')
         }

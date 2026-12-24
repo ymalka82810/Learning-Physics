@@ -150,7 +150,8 @@ export function chained<N extends Numbers>(o: {
   /** האם בסעיף שאחרי i לא קרה שום דבר חדש */
   const sameState = (n: N, i: number) => {
     const next = made(n).steps[i + 1]!
-    return next.type !== 'change'
+    // סעיף עם סיום משלו הוא קטע תנועה חדש, גם בלי שינוי
+    return next.type !== 'change' && !next.end
   }
   const answer = (n: N, i: number, k: number) => {
     const found = answersOf(made(n).solved[i]!, i, o.id)[k]

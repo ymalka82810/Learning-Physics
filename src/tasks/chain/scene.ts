@@ -221,8 +221,9 @@ function build(start: Start, step: Step, solved: Solved, extra: Extra): Scene | 
       const slope = start.topic === 'slope'
       const F = slope ? -s.F! : s.F!
       const angle = s.angle && !slope ? `, ${f(s.angle)}°` : ''
+      const tip = !slope && s.angle ? { tip: s.angle } : {}
       const look = lookOf(name)
-      const forces = [...(F ? [pushed(F, `F = ${q(Math.abs(F), 'N')}${angle}`)] : []), ...(s.B ? [pushed(-s.B, q(s.B, 'N'))] : []), ...(s.f ? [{ ...pushed(s.f, 'f'), color: FRICTION }] : []), { to: 'down' as const, size: Math.max(1, Math.abs(F), Math.abs(s.f ?? 0)), text: 'W' }, { to: 'up' as const, size: Math.max(1, Math.abs(F), Math.abs(s.f ?? 0)), text: 'N', color: BLUE }]
+      const forces = [...(F ? [{ ...pushed(F, `F = ${q(Math.abs(F), 'N')}${angle}`), ...tip }] : []), ...(s.B ? [pushed(-s.B, q(s.B, 'N'))] : []), ...(s.f ? [{ ...pushed(s.f, 'f'), color: FRICTION }] : []), { to: 'down' as const, size: Math.max(1, Math.abs(F), Math.abs(s.f ?? 0)), text: 'W' }, { to: 'up' as const, size: Math.max(1, Math.abs(F), Math.abs(s.f ?? 0)), text: 'N', color: BLUE }]
       return forcesScene({ label: `הדגמה: ${the(name!)} והכוחות`, ...(slope && s.angle && { angle: s.angle }), bodies: [{ text: q(s.m!, 'kg'), forces, ...(look !== 'box' && look !== 'crate' && { look }) }], move: { kind: 'along', a: s.a!, v: s.v! } })
     }
     case 'lift':
