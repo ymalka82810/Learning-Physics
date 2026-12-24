@@ -50,8 +50,8 @@ const start = extraQuestion<Start>({
   parts: [
     part<Start>({ weight: 2, ...FORCE, sym: 'Fₘᵢₙ', got: 'כוח ההזזה:', ask: () => 'מה הכוח שמעליו הארגז מתחיל לזוז?', answer: (n) => clean(n.s * n.m * G),
       hint: 'החיכוך הסטטי המרבי.', how: 'המקדם הסטטי כפול הנורמל.', math: (n) => `Fₘᵢₙ = ${f(n.s)} · ${n.m} · ${G}` }),
-    part<Start>({ weight: 2, ...FORCE, sym: 'f', got: 'החיכוך במנוחה:', ask: (n) => `מה כוח החיכוך כשדוחפים ב־${n.F1} ניוטון?`, answer: (n) => n.F1,
-      hint: 'האם הארגז זז בכלל?', how: 'הכוח קטן מכוח ההזזה, ולכן החיכוך שווה לו.', math: (n) => `f = F = ${n.F1}`,
+    part<Start>({ weight: 2, ...FORCE, sym: 'fₛ', got: 'החיכוך במנוחה:', ask: (n) => `מה כוח החיכוך כשדוחפים ב־${n.F1} ניוטון?`, answer: (n) => n.F1,
+      hint: 'האם הארגז זז בכלל?', how: 'הכוח קטן מכוח ההזזה, ולכן החיכוך שווה לו.', math: (n) => `fₛ = F = ${n.F1}`,
       mistakes: (n) => [{ value: clean(n.s * n.m * G), explain: 'זה החיכוך המרבי. כאן הוא לא נדרש.' }] }),
     part<Start>({ weight: 3, ...ACCEL, sym: 'a', got: 'התאוצה:', ask: (n) => `ומה התאוצה כשדוחפים ב־${n.F2} ניוטון?`, answer: (n) => clean(n.F2 / n.m - n.k * G),
       hint: 'עכשיו הארגז זז.', how: 'כוח פחות חיכוך קינטי, חלקי מסה.', math: (n) => `a = (${n.F2} − ${f(n.k)} · ${n.m} · ${G}) / ${n.m}`,
@@ -153,9 +153,9 @@ const wall = extraQuestion<Wall>({
   },
   intro: (n) => `לוחצים ספר של ${n.m} ק״ג אל קיר בכוח אופקי. מקדם החיכוך בין הספר לקיר ${f(n.mu)}, גם סטטי וגם קינטי. (g = ${G})`,
   parts: [
-    part<Wall>({ weight: 2, ...FORCE, sym: 'f', got: 'החיכוך:', ask: () => 'הספר נשאר במקום. מה כוח החיכוך?', answer: (n) => clean(n.m * G),
-      hint: 'בכיוון האנכי אין תנועה.', how: 'החיכוך מאזן את המשקל.', math: (n) => `f = ${n.m} · ${G}` }),
-    part<Wall>({ weight: 2, ...FORCE, sym: 'Fₘᵢₙ', uses: ['f'], got: 'הכוח המינימלי:', ask: () => 'מה הכוח הקטן ביותר שמחזיק אותו?', answer: (n) => clean((n.m * G) / n.mu),
+    part<Wall>({ weight: 2, ...FORCE, sym: 'fₛ', got: 'החיכוך:', ask: () => 'הספר נשאר במקום. מה כוח החיכוך?', answer: (n) => clean(n.m * G),
+      hint: 'בכיוון האנכי אין תנועה.', how: 'החיכוך מאזן את המשקל.', math: (n) => `fₛ = ${n.m} · ${G}` }),
+    part<Wall>({ weight: 2, ...FORCE, sym: 'Fₘᵢₙ', uses: ['fₛ'], got: 'הכוח המינימלי:', ask: () => 'מה הכוח הקטן ביותר שמחזיק אותו?', answer: (n) => clean((n.m * G) / n.mu),
       hint: 'כאן הנורמל שווה לכוח הלחיצה.', how: 'המשקל חלקי המקדם.', math: (n) => `Fₘᵢₙ = (${n.m} · ${G}) / ${f(n.mu)}`,
       mistakes: (n) => [{ value: clean(n.m * G * n.mu), explain: 'צריך לחלק במקדם, לא לכפול.' }] }),
     part<Wall>({ weight: 3, ...ACCEL, sym: 'a', got: 'התאוצה:', ask: (n) => `לוחצים רק ב־${n.F2} ניוטון. באיזו תאוצה הספר מחליק?`, answer: (n) => clean(G - (n.mu * n.F2) / n.m),

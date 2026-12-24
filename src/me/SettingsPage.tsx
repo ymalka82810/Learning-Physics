@@ -1,4 +1,5 @@
 import { signOut } from 'firebase/auth'
+import type { ClassInfo } from '../admin/data'
 import { useClassName } from '../account/classes'
 import { deleteAccount } from '../account/deleteAccount'
 import { JoinStatus } from '../account/JoinClassPage'
@@ -10,14 +11,16 @@ import { INFO } from '../info/pages'
 import { G_OPTIONS } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
 import { Formula } from '../questions/Formula'
-import { NOTATION, QUANTITIES } from '../questions/notation'
+import { NOTATION, QUANTITIES, type Quantity } from '../questions/notation'
 import { Confirm } from '../shared/Confirm'
 import { auth } from '../shared/firebase'
 import { useGravity } from '../shared/gravity'
 import { OWNER_UID } from '../shared/owner'
 import { setStudentMode, useStudentMode } from '../shared/studentMode'
 import { teachesClass } from '../game/card'
-import { useNotation } from '../shared/notation'
+import { currentNotation } from '../shared/notation'
+import { useTeacher } from '../teacher/current'
+import { usePlanSaver } from '../teacher/usePlanSaver'
 import { useTheme, type Theme } from '../shared/theme'
 import { Icon, MenuRow } from './Rows'
 
@@ -31,7 +34,7 @@ const THEMES: { value: Theme; name: string }[] = [
 /** מסך ההגדרות: בחירה קצרה נעשית בשורה עצמה, וכל השאר נפתח בעמוד משלו */
 export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: boolean }) {
   const [theme, setTheme] = useTheme()
-  const [notation] = useNotation()
+  const notation = currentNotation()
   const [gravity, setGravity] = useGravity()
   const { user, profile, role } = useSession()
   const className = useClassName(profile.classId)
@@ -53,7 +56,7 @@ export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: 
           <Icon name="gravity" />
           <span className="menu-name">
             תאוצת הכובד
-            <small>במטר לשנייה בריבוע</small>
+            <small>{role ? 'במטר לשנייה בריבוע, לתצוגה שלכם. כל תלמיד בוחר לעצמו' : 'במטר לשנייה בריבוע. במבחן המורה קובע'}</small>
           </span>
           <Picker
             bare
@@ -64,7 +67,7 @@ export function SettingsPage({ card, needsClass }: { card: MyCard; needsClass?: 
             onChange={(g) => setGravity(G_OPTIONS.find((o) => String(o) === g)!)}
           />
         </li>
-        <MenuRow href="#/me/notation" icon="notation" name="סימונים בנוסחאות" value={<bdi>{QUANTITIES.map((q) => notation[q]).join(', ')}</bdi>} />
+        <MenuRow href="#/me/notation" icon="notation" name={role ? 'הסימונים בכיתה' : 'סימונים בנוסחאות'} value={<bdi>{QUANTITIES.slice(0, 5).map((q) => notation[q]).join(', ')}</bdi>} />
       </ul>
 
       <h2 className="menu-group">{needsClass ? 'חשבון' : 'כיתה וחשבון'}</h2>
@@ -113,25 +116,54 @@ function ModeSwitch({ inClass }: { inClass: boolean }) {
   )
 }
 
+/** הסימונים של הכיתה: המורה בוחר לכיתה שבראש המסך, והתלמיד רק רואה */
 export function NotationPage() {
-  const [notation, setNotation] = useNotation()
+  const { profile, role } = useSession()
+  const { info } = useTeacher()
+  if (role) return info ? <ClassNotation key={info.id} info={info} /> : <p>קודם צריך כיתה, ואז אפשר לקבוע איך מסמנים בה.</p>
   return (
     <>
-      <p className="muted">ברירת המחדל היא הסימון הנפוץ. אם במקום שבו אתם לומדים מסמנים אחרת, בחרו כאן.</p>
-      <ul className="list">
-        {QUANTITIES.map((q) => (
-          <li key={q} className="row">
-            <span>
-              <strong>{NOTATION[q].name}</strong>
-              <small dir="ltr" style={{ textAlign: 'right' }}>
-                <Formula math={NOTATION[q].sample} />
-              </small>
-            </span>
-            <Picker bare dir="ltr" label={NOTATION[q].name} value={notation[q]} options={NOTATION[q].options.map((sign) => ({ value: sign, name: sign }))} onChange={(sign) => setNotation(q, sign)} />
-          </li>
-        ))}
-      </ul>
+      <p className="muted">{profile.classId ? 'כך מסמנים בכיתה שלכם. את הסימונים קובע המורה.' : 'אלה הסימונים הנפוצים. אחרי שתצטרפו לכיתה יופיעו כאן הסימונים שקבע המורה.'}</p>
+      <Signs />
     </>
+  )
+}
+
+function ClassNotation({ info }: { info: ClassInfo }) {
+  const { error, save } = usePlanSaver(info.id)
+  return (
+    <>
+      <p className="muted">כך ייכתבו הנוסחאות, הפתרונות והתרשימים אצל כל תלמידי {info.name}. כל שינוי נשמר מיד. טקסט שכתבתם בעצמכם לא משתנה.</p>
+      {error && (
+        <p className="feedback wrong" role="alert">
+          {error}
+        </p>
+      )}
+      <Signs onPick={(quantity, sign) => save({ [`notation.${quantity}`]: sign })} />
+    </>
+  )
+}
+
+function Signs({ onPick }: { onPick?: (quantity: Quantity, sign: string) => void }) {
+  const notation = currentNotation()
+  return (
+    <ul className="list">
+      {QUANTITIES.map((q) => (
+        <li key={q} className="row">
+          <span>
+            <strong>{NOTATION[q].name}</strong>
+            <small dir="ltr" style={{ textAlign: 'right' }}>
+              <Formula math={NOTATION[q].sample} />
+            </small>
+          </span>
+          {onPick ? (
+            <Picker bare dir="ltr" label={NOTATION[q].name} value={notation[q]} options={NOTATION[q].options.map((sign) => ({ value: sign, name: sign }))} onChange={(sign) => onPick(q, sign)} />
+          ) : (
+            <bdi>{notation[q]}</bdi>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 

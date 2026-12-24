@@ -1,5 +1,6 @@
 import { groupDigits } from '../questions/engine'
 import { splitUnits } from '../questions/formulaParts'
+import { said, written } from '../shared/notation'
 import type { Skins } from './vehicles'
 
 /** ציור של אירוע לפי זמן. draw מצייר את המצב ברגע t, ולא זוכר דבר בין ציור לציור. */
@@ -68,7 +69,7 @@ export function drawLandscape(c: CanvasRenderingContext2D, w: number, h: number,
   c.fillRect(0, ground, w, 3)
 }
 
-/** כותב על הציור. יחידות עם חלוקה, כמו m/s, מצוירות כשבר עם קו אופקי. */
+/** כותב על הציור, בסימונים של הכיתה. יחידות עם חלוקה, כמו m/s, מצוירות כשבר עם קו אופקי. */
 export function label(
   c: CanvasRenderingContext2D,
   text: string,
@@ -81,7 +82,7 @@ export function label(
   c.direction = 'ltr'
   c.font = `600 14px ${FONT}`
   c.lineJoin = 'round'
-  const pieces = splitUnits(text)
+  const pieces = splitUnits(/[א-ת]/.test(text) ? said(text) : written(text))
   if (pieces.every((piece) => typeof piece === 'string')) {
     c.textAlign = align
     outlined(c, text, x, y, color)

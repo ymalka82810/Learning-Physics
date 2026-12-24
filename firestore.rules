@@ -82,14 +82,20 @@ service cloud.firestore {
           && data.plan.get('daily', true) is bool
           && data.plan.get('opens', {}) is map && data.plan.get('opens', {}).size() <= 300);
       }
+      // איך מסמנים גדלים בכיתה. אותם מפתחות מופיעים ב־src/questions/notation.ts
+      function validNotation(data) {
+        return !('notation' in data) || (data.notation is map
+          && data.notation.keys().hasOnly(['displacement', 'start', 'average', 'time', 'net', 'weight', 'normal', 'friction', 'tension', 'angle', 'second'])
+          && data.notation.values().join('').size() <= 60);
+      }
       allow create, update: if isHead()
-        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'plan'])
+        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'plan', 'notation'])
         && shortText(request.resource.data.name, 60)
-        && validPlan(request.resource.data);
-      // מנהל כיתה משנה בכיתה שלו רק את הציר
+        && validPlan(request.resource.data) && validNotation(request.resource.data);
+      // מנהל כיתה משנה בכיתה שלו רק את הציר ואת הסימונים
       allow update: if managesClass(classId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan'])
-        && validPlan(request.resource.data);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'notation'])
+        && validPlan(request.resource.data) && validNotation(request.resource.data);
 
       // מה שהכיתה רואה על כל תלמיד: שם ונקודות תמיד, וסטטיסטיקות רק אם בחר להראות אותן
       match /players/{uid} {
@@ -146,8 +152,9 @@ service cloud.firestore {
         function exam() { return get(/databases/$(database)/documents/classes/$(classId)/exams/$(examId)).data; }
         function optionalTime(value) { return value == null || value is timestamp; }
         function validExam(data) {
-          return data.keys().hasOnly(['title', 'minutes', 'count', 'questions', 'opens', 'due', 'noHints', 'noFormulas', 'createdAt'])
+          return data.keys().hasOnly(['title', 'minutes', 'count', 'questions', 'opens', 'due', 'noHints', 'noFormulas', 'g', 'createdAt'])
             && shortText(data.title, 80)
+            && data.get('g', 10) in [10, 9.8, 9.81]
             && data.minutes is int && data.minutes >= 1 && data.minutes <= 600
             && data.count is int && data.count >= 1 && data.count <= 30
             && (!('questions' in data) || (data.questions is int && data.questions >= 1 && data.questions <= data.count))

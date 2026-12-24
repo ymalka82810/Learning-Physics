@@ -7,6 +7,7 @@ import type { Skins } from '../engine/vehicles'
 import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { checkAnswer } from '../questions/engine'
+import { said } from '../shared/notation'
 import { Formula } from '../questions/Formula'
 import { newSeed } from '../questions/random'
 import type { Question } from '../questions/types'
@@ -123,7 +124,7 @@ function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
           עניתם: <bdi>{labelOf(question, given)}</bdi>
         </p>
       )}
-      <p className="feedback hint">{why(question, given)}</p>
+      <p className="feedback hint">{said(why(question, given))}</p>
       <Solution question={question} />
       {/* מאותו סוג, במספרים אחרים. שאלה של מורה היא תמיד אותה שאלה, ולכן אין לה */}
       {subtopicId && again === null && (

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { topics } from '../../content/topics'
 import type { ClassInfo } from '../admin/data'
 import { Picker } from '../play/Picker'
+import { G_OPTIONS } from '../physics/dynamics'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty } from '../questions/types'
 import { Confirm } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
@@ -11,6 +12,7 @@ import { dayOf, playable, showDay } from '../study/plan'
 import { giveTask } from './data'
 import { showDue } from './deadline'
 import { clearDraft, dueOf, emptyDraft, loadDraft, opensOf, saveDraft, timesProblem, type Draft } from './draft'
+import { changeG, needsG, stampG } from './examG'
 import { giveExam } from './examData'
 import { MINUTES } from './exams'
 import { graphProblem } from './graph'
@@ -56,7 +58,8 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
   const [undo, setUndo] = useState<Item[] | null>(null)
   /** מה שנשלח עכשיו, למסך הסיום */
   const [gone, setGone] = useState<Draft | null>(null)
-  const { items, stem: story } = draft
+  const { stem: story, g } = draft
+  const items = useMemo(() => (exam ? stampG(draft.items, g) : draft.items), [exam, draft.items, g])
 
   function change(next: Partial<Draft>) {
     const all = { ...draft, ...next }
@@ -152,6 +155,7 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
         <OwnForm
           key={`${options.path}/${kind}`}
           kind={known.value}
+          g={exam ? g : undefined}
           initial={initial}
           part={part}
           stemGraph={stem?.graph}
@@ -620,6 +624,19 @@ function Settings({ exam, word, draft, onChange }: { exam: boolean; word: string
         {time('מתי זה נפתח?', 'opensDay', 'opensTime', 'בלי תאריך: נפתח מיד כששולחים.')}
         {time('עד מתי?', 'day', 'time', exam ? 'בלי תאריך: נשאר פתוח, וכל תלמיד רואה את התשובות מיד אחרי שהגיש.' : 'בלי תאריך: נשאר פתוח.')}
       </section>
+      {exam && (
+        <section className="card task-form">
+          <h2>תאוצת הכובד</h2>
+          <Picker
+            dir="ltr"
+            label="עם איזה g מחשבים במבחן"
+            value={String(draft.g)}
+            options={G_OPTIONS.map((g) => ({ value: String(g), name: `g = ${g}` }))}
+            onChange={(next) => onChange({ g: Number(next), items: changeG(draft.items, draft.g, Number(next)) })}
+          />
+          <p className="muted">זה חל על כל הכיתה. תלמיד שרגיל ל־g אחר מקבל אזהרה לפני המבחן ובמהלכו.</p>
+        </section>
+      )}
       <section className="card task-form">
         <h2>עזרה לתלמידים</h2>
         <div>
@@ -643,7 +660,8 @@ function Settings({ exam, word, draft, onChange }: { exam: boolean; word: string
 function Send({ info, exam, word, draft, base, onSent }: { info: ClassInfo; exam: boolean; word: string; draft: Draft; base: string; onSent: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const { items } = draft
+  const items = exam ? stampG(draft.items, draft.g) : draft.items
+  const withGravity = exam && needsG(items, draft.g)
   const [opens, due] = [opensOf(draft), dueOf(draft)]
   const title = draft.title.trim() || `${word} ${showDay(dayOf())}`
 
@@ -655,7 +673,7 @@ function Send({ info, exam, word, draft, base, onSent }: { info: ClassInfo; exam
     setError(null)
     try {
       const data = { title, items, due, ...(draft.noHints && { noHints: true as const }), ...(draft.noFormulas && { noFormulas: true as const }) }
-      if (exam) await giveExam([info.id], { ...data, opens, minutes: draft.minutes })
+      if (exam) await giveExam([info.id], { ...data, opens, minutes: draft.minutes, ...(withGravity && { g: draft.g }) })
       else await giveTask([info.id], { ...data, ...(opens && { opens }) })
       onSent()
     } catch (e) {
@@ -668,6 +686,7 @@ function Send({ info, exam, word, draft, base, onSent }: { info: ClassInfo; exam
     ['למי', info.name],
     ['מה', describe(items)],
     ...(exam ? [['כמה זמן', `${draft.minutes} דקות מרגע שהתלמיד מתחיל`] as [string, string]] : []),
+    ...(withGravity ? [['תאוצת הכובד', `${draft.g} מטר לשנייה בריבוע`] as [string, string]] : []),
     ['נפתח', opens ? showDue(opens) : 'מיד'],
     ['עד', due ? showDue(due) : 'בלי הגבלה'],
     ['עזרה', helpOff(draft) || 'רמזים ונוסחאות פתוחים'],

@@ -1,34 +1,28 @@
-import { useState } from 'react'
-import { inNotation, NOTATION, QUANTITIES, type Notation, type Quantity } from '../questions/notation'
+import { inNotation, toNotation, type Notation } from '../questions/notation'
 
-/** נשמר במכשיר, כמו צבעי האתר. */
+/** העותק האחרון של מה שהמורה קבע, כדי שהסימונים יהיו נכונים עוד לפני שהכיתה נטענת */
 const KEY = 'notation'
 
 function load(): Notation {
-  const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Notation>
-  return Object.fromEntries(
-    QUANTITIES.map((q) => {
-      const options: readonly string[] = NOTATION[q].options
-      return [q, options.find((o) => o === saved[q]) ?? options[0]]
-    }),
-  ) as Notation
+  try {
+    return toNotation(JSON.parse(localStorage.getItem(KEY) ?? '{}'))
+  } catch {
+    // אין דפדפן (בבדיקות), או שהעותק לא קריא
+    return toNotation({})
+  }
 }
 
 // נטען בשימוש הראשון, כי הבדיקות מייבאות את הקובץ בלי דפדפן
 let chosen: Notation | undefined
-const current = () => (chosen ??= load())
+export const currentNotation = () => (chosen ??= load())
 
-/** הנוסחה בסימונים שהמשתמש בחר */
-export const written = (math: string) => inNotation(math, current())
-
-export function useNotation(): [Notation, (quantity: Quantity, sign: string) => void] {
-  const [notation, setNotation] = useState(current)
-  return [
-    notation,
-    (quantity, sign) => {
-      chosen = { ...current(), [quantity]: sign }
-      localStorage.setItem(KEY, JSON.stringify(chosen))
-      setNotation(chosen)
-    },
-  ]
+export function setNotation(next: Notation) {
+  chosen = next
+  localStorage.setItem(KEY, JSON.stringify(next))
 }
+
+/** נוסחה או סימון, כמו שמסמנים בכיתה */
+export const written = (math: string) => inNotation(math, currentNotation())
+
+/** משפט בעברית שיש בו סימונים. לא לטקסט שהמורה או התלמיד כתבו בעצמם */
+export const said = (text: string) => inNotation(text, currentNotation(), true)

@@ -426,6 +426,26 @@ describe('מנהלים והודעות', () => {
   })
 })
 
+describe('סימונים ו־g של המורה', () => {
+  const at = (uid: string) => doc(as(uid), 'classes/a')
+  it('רק המנהלים של הכיתה קובעים סימונים, ורק מה שמוכר', async () => {
+    await assertSucceeds(updateDoc(at('teacher'), { 'notation.net': 'R' }))
+    await assertSucceeds(updateDoc(at('head'), { 'notation.angle': 'α' }))
+    await assertSucceeds(getDoc(at('dana')))
+    await assertFails(updateDoc(at('dana'), { 'notation.net': 'ΣF' }))
+    await assertFails(updateDoc(at('teacher'), { 'notation.other': 'x' }))
+    await assertFails(updateDoc(at('teacher'), { 'notation.net': 'x'.repeat(61) }))
+    await assertFails(updateDoc(at('teacher'), { notation: 'R' }))
+  })
+  it('g של מבחן הוא אחד מהערכים המוכרים, ולא משתנה אחרי השליחה', async () => {
+    const exam = (g: number) => ({ title: 'מבחן', minutes: 30, count: 1, opens: null, due: null, createdAt: serverTimestamp(), g })
+    const of = (id: string) => doc(as('teacher'), `classes/a/exams/${id}`)
+    await assertSucceeds(setDoc(of('g'), exam(9.81)))
+    await assertFails(setDoc(of('h'), exam(3)))
+    await assertFails(updateDoc(of('g'), { g: 10 }))
+  })
+})
+
 describe('ציר לימוד', () => {
   const plan = { on: true, opens: { 'velocity-1': '2026-12-23' } }
   const at = (uid: string, classId = 'a') => doc(as(uid), `classes/${classId}`)

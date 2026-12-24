@@ -79,3 +79,6 @@ label.file { margin: 0; }
 .question-stats { margin-top: 8px; }
 .question-stats small { display: block; }
 .question-stats .common { color: var(--wrong); }
+.feedback bdi {
+  white-space: nowrap;
+}
