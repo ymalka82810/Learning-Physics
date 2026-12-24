@@ -1,12 +1,20 @@
 import { useState } from 'react'
-import { nerdyNotes, pick } from '../../content/nerdy'
-import { Doodle, DOODLES } from './Doodle'
+import { nextFail, nextNote } from './bag'
+import { Doodle, DOODLES, type DoodleName } from './Doodle'
 import './nerdy.css'
 
-/** הערת שוליים בכתב יד, כמו במחברת. בכל כניסה למסך מופיעה אחרת. */
-export function NerdyNote() {
-  const [text] = useState(() => pick(nerdyNotes))
-  const [doodle] = useState(() => DOODLES[Math.floor(Math.random() * DOODLES.length)]!)
+let last: DoodleName | undefined
+/** ציור אקראי, אבל לא זה שהוצג הרגע */
+function nextDoodle() {
+  const others = DOODLES.filter((name) => name !== last)
+  last = others[Math.floor(Math.random() * others.length)]!
+  return last
+}
+
+/** הערת שוליים בכתב יד, כמו במחברת. בכל כניסה למסך מופיעה אחרת. failed: אחרי ניסיון שלא הצליח, משפט מעודד. */
+export function NerdyNote({ failed }: { failed?: boolean }) {
+  const [text] = useState(() => (failed ? nextFail() : nextNote()))
+  const [doodle] = useState(nextDoodle)
   return (
     <aside className="nerdy-note" aria-label="תזכורת פיזיקה">
       <Doodle name={doodle} />

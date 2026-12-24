@@ -223,7 +223,7 @@ function Play({ mission }: { mission: Mission }) {
                   לנסות שוב
                 </button>
               </div>
-              <NerdyNote />
+              <NerdyNote failed />
             </>
           )
         }

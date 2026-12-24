@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { loadingLines, pick } from '../../content/nerdy'
+import { nextLoading } from './bag'
 import './nerdy.css'
 
 /** טעינה קצרה בתוך מסך: תפוח שנופל וקופץ, ומשפט חנוני. */
 export function Loading() {
-  const [line] = useState(() => pick(loadingLines))
+  const [line] = useState(nextLoading)
   return (
     <p className="loading" role="status">
       <svg viewBox="0 0 40 64" aria-hidden="true">

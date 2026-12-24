@@ -151,7 +151,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
                   </>
                 )}
               </div>
-              {!ending.passed && <NerdyNote />}
+              {!ending.passed && <NerdyNote failed />}
             </section>
           )
         }
