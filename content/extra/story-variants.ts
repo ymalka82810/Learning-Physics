@@ -189,7 +189,22 @@ const cover = extraQuestion<Cover>({
       hint: 'אותה נוסחה, עם הזמן שמצאתם.', how: 'חצי מהתאוצה כפול הזמן בריבוע.', math: (n) => `x₂ = (${n.a} · ${n.t2}²) / 2`,
       mistakes: (n) => [{ value: n.a * n.t2 * n.t2, explain: 'חסר החצי. המכונית לא נסעה כל הזמן במהירות הסופית.' }] }),
   ],
-  scene: (n) => moveScene({ who: 'car', label: 'מכונית מאיצה ממנוחה', duration: n.t2, meters: fromRest(n.a, n.t2), position: (t) => fromRest(n.a, t) }),
+  scene: (n) =>
+    moveScene({
+      who: 'car', label: 'מכונית מאיצה ממנוחה אל מחסה', duration: n.t2, meters: fromRest(n.a, n.t2), position: (t) => fromRest(n.a, t),
+      // המחסה בסוף הדרך, והמכונית נעצרת מתחת לגג שלו
+      decor: (c, { x, ground }) => {
+        const end = x(fromRest(n.a, n.t2))
+        c.fillStyle = '#8a6a45'
+        for (const post of [end - 70, end + 6]) c.fillRect(post, ground - 46, 5, 46)
+        c.fillStyle = '#b4533a'
+        c.beginPath()
+        c.moveTo(end - 80, ground - 44)
+        c.lineTo(end - 32, ground - 66)
+        c.lineTo(end + 20, ground - 44)
+        c.fill()
+      },
+    }),
 })
 
 type Third = { v0: number; a: number }

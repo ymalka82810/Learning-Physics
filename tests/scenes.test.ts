@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Scene } from '../src/engine/scene'
 import { buildQuestion, formatNumber } from '../src/questions/engine'
-import { MAP_SEED, missions, sceneIsOpen, sectionQuestion } from '../src/story/story'
+import { MAP_SEED, missions, practiceMission, sceneIsOpen, sectionQuestion } from '../src/story/story'
 import { allUnderstanding } from '../src/understanding/subtopic'
 import { BUS_LENGTH } from '../src/engine/vehicles'
 import { extras } from '../content/extra'
 import { topics } from '../content/topics'
+import { skies } from '../content/sky'
+import { SKIES } from '../src/engine/sky'
 import { numbersIn, textOn, writtenOn } from './scene-text'
 
 const allTemplates = topics.flatMap((t) => t.subtopics.flatMap((s) => s.templates))
@@ -141,5 +143,30 @@ describe('מה שטס בשאלה מצויר, ולא אדם על צוק', () => {
   ])('%s', (id, what) => {
     const scene = sectionQuestion(missions.find((m) => m.templateId === id)!, 0).scene!
     expect(scene.label).toContain(what)
+  })
+})
+
+describe('מזג האוויר של הסיפור', () => {
+  beforeAll(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null })
+  })
+
+  it('כל שלב ברשימה קיים במפה', () => {
+    expect(Object.keys(skies).filter((id) => !missions.some((m) => m.templateId === id))).toEqual([])
+  })
+
+  it('מכונית ועץ בסערה: הציור מצויר בלי שמיים בהירים, ובתרגול כאירוע רגיל הוא נשאר בהיר', () => {
+    const colors = (mission: (typeof missions)[number]) => {
+      const seen: string[] = []
+      const c = new Proxy({}, {
+        get: (_, key) => (key === 'createLinearGradient' ? () => ({ addColorStop: (_: number, color: string) => seen.push(color) }) : key === 'measureText' ? () => ({ width: 10 }) : () => {}),
+        set: () => true,
+      }) as CanvasRenderingContext2D
+      sectionQuestion(mission, 0).scene!.draw(c, { w: 340, h: 200, t: 1, skins: {} })
+      return seen
+    }
+    const story = missions.find((m) => m.templateId === 'velocity-5-overtake')!
+    expect(colors(story)).toContain(SKIES.storm.top)
+    expect(colors(practiceMission('velocity-5-overtake'))).not.toContain(SKIES.storm.top)
   })
 })

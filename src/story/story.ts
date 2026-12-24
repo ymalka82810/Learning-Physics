@@ -1,3 +1,5 @@
+import { skies } from '../../content/sky'
+import { withSky } from '../engine/sky'
 import { mapNumbers } from '../../content/map-numbers'
 import { practiceEvents } from '../../content/practice-events'
 import { extras, stageExtras } from '../../content/extra'
@@ -162,7 +164,7 @@ export function practiceMission(templateId: string): Mission {
     const own = event.parts?.[part.id]
     return own ? { ...part, ask: own.ask, found: (n: Numbers) => ({ ...part.found(n), ...(own.got && { text: own.got }) }) } : part
   })
-  return { ...mission, sections: { ...mission.sections!, intro: event.intro, scene: event.scene ?? mission.sections!.scene, parts } }
+  return { ...mission, sky: null, sections: { ...mission.sections!, intro: event.intro, scene: event.scene ?? mission.sections!.scene, parts } }
 }
 
 /** הפתיח של שאלה עם סעיפים: האירוע והנתונים */
@@ -174,7 +176,9 @@ export function sectionQuestion(mission: Mission, index: number, seed = MAP_SEED
   const source = missionTemplate(mission, seed)
   const { parts } = mission.sections!
   const { ask, scene = mission.sections!.scene ?? source.scene, weight: _, found: __, id: ___, uses: ____, ...part } = parts[index]!
-  return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene }, seed)
+  const question = buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene }, seed)
+  const sky = mission.sky === null ? undefined : skies[mission.templateId]
+  return sky && question.scene ? { ...question, scene: withSky(question.scene, sky) } : question
 }
 
 /** איזה חלק מהשאלה הוא הסעיף, לפי המשקלים */

@@ -33,6 +33,8 @@ export interface Mission<N extends Numbers = Numbers> {
   title: string
   event: string[]
   guess?: Guess
+  /** null: בלי מזג האוויר של הסיפור, כשמציגים את השלב כאירוע רגיל. בלי הערך לוקחים מ־content/sky.ts */
+  sky?: null
   /** השאלה בתוך הסיפור, עם כל הנתונים של התבנית. בלעדיה מוצגת השאלה של התבנית */
   text?: (n: N) => string
   /**

@@ -1,6 +1,7 @@
 import { groupDigits } from '../questions/engine'
 import { splitUnits } from '../questions/formulaParts'
 import { said, written } from '../shared/notation'
+import { SKIES, skyNow } from './sky'
 import type { Skins } from './vehicles'
 
 /** ציור של אירוע לפי זמן. draw מצייר את המצב ברגע t, ולא זוכר דבר בין ציור לציור. */
@@ -40,18 +41,35 @@ export const BLUE = '#0a5cbd'
 const FONT = '"Rubik Variable", Rubik, Arial, sans-serif'
 
 export function drawLandscape(c: CanvasRenderingContext2D, w: number, h: number, ground: number) {
+  const weather = skyNow()
+  const look = weather ? SKIES[weather] : null
   const sky = c.createLinearGradient(0, 0, 0, ground)
-  sky.addColorStop(0, '#8fd0f5')
-  sky.addColorStop(1, '#eaf7fb')
+  sky.addColorStop(0, look?.top ?? '#8fd0f5')
+  sky.addColorStop(1, look?.bottom ?? '#eaf7fb')
   c.fillStyle = sky
   c.fillRect(0, 0, w, ground)
-  c.fillStyle = '#fff6cf'
-  c.beginPath()
-  c.arc(w * 0.88, h * 0.16, Math.min(22, h * 0.09), 0, Math.PI * 2)
-  c.fill()
+  const sun = look ? look.sun : '#fff6cf'
+  if (sun) {
+    c.fillStyle = sun
+    c.beginPath()
+    c.arc(w * 0.88, h * 0.16, Math.min(22, h * 0.09), 0, Math.PI * 2)
+    c.fill()
+  }
+  if (look?.clouds) {
+    c.fillStyle = look.clouds
+    for (const [x, y, size] of [[0.14, 0.12, 1], [0.48, 0.07, 0.8], [0.82, 0.15, 1.2]] as const) {
+      const r = h * 0.075 * size
+      c.beginPath()
+      for (const [dx, dy, part] of [[-1.2, 0.2, 0.75], [0, -0.2, 1], [1.2, 0.2, 0.8], [0.2, 0.35, 0.85]] as const) {
+        c.moveTo(w * x + dx * r + part * r, h * y + dy * r)
+        c.arc(w * x + dx * r, h * y + dy * r, part * r, 0, Math.PI * 2)
+      }
+      c.fill()
+    }
+  }
   for (const [base, color, phase] of [
-    [0.34, '#a9cfd6', 1.3],
-    [0.18, '#7fb3a8', 4],
+    [0.34, look?.hills[0] ?? '#a9cfd6', 1.3],
+    [0.18, look?.hills[1] ?? '#7fb3a8', 4],
   ] as const) {
     c.fillStyle = color
     c.beginPath()
@@ -63,9 +81,9 @@ export function drawLandscape(c: CanvasRenderingContext2D, w: number, h: number,
     c.lineTo(w, ground)
     c.fill()
   }
-  c.fillStyle = '#d9b36c'
+  c.fillStyle = look?.ground[0] ?? '#d9b36c'
   c.fillRect(0, ground, w, h - ground)
-  c.fillStyle = '#b98d48'
+  c.fillStyle = look?.ground[1] ?? '#b98d48'
   c.fillRect(0, ground, w, 3)
 }
 
