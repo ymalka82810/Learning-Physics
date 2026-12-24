@@ -32,7 +32,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   const [far, setFar] = useState(false)
 
   const title = !uid ? (className ?? 'הכיתה') : teacher ? (student?.name ?? '') : 'שיחה עם המורה'
-  const note = !uid ? 'כל הכיתה והמורה' : teacher ? `בפרטי. רואים רק התלמיד ומנהלי הכיתה` : 'בפרטי. רואים רק אתם ומנהלי הכיתה'
+  const note = !uid ? 'כל הכיתה והמורה' : teacher ? `בפרטי. רואים רק התלמיד ומורי הכיתה` : 'בפרטי. רואים רק אתם ומורי הכיתה'
   const gone = uid !== undefined && teacher && student !== null && student.classId !== classId
   // ״חדשות״ מסומן פעם אחת, לפני ההודעה הראשונה שלא נקראה
   const firstNew = seenBefore > 0 ? messages?.find((m) => m.uid !== session.user.uid && (m.at?.toMillis() ?? 0) > seenBefore)?.id : undefined

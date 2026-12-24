@@ -83,12 +83,12 @@ function Managers({ info }: { info: ClassInfo }) {
   const person = data?.others.find((p) => p.uid === chosen)
   return (
     <>
-      <h2>מנהלי הכיתה</h2>
+      <h2>מורי הכיתה</h2>
       {error && <p className="feedback wrong">{error}</p>}
       {!data && !error && <Loading />}
       {data && (
         <>
-          <p className="muted">מנהל רואה את התלמידים של הכיתה, קובע מה פתוח להם ועונה להודעות. אפשר למנות אותו מורה לכמה כיתות.</p>
+          <p className="muted">מורה רואה את התלמידים של הכיתה, קובע מה פתוח להם ועונה להודעות. אפשר למנות אותו אדם למורה בכמה כיתות.</p>
           <ul className="list">
             {data.managers.map((p) => (
               <li key={p.uid} className="row">
@@ -102,9 +102,9 @@ function Managers({ info }: { info: ClassInfo }) {
           <div className="card">
             {data.others.length > 0 ? (
               <>
-                <Picker label="מינוי מנהל" value={person?.uid ?? ''} options={data.others.map((p) => ({ value: p.uid, name: p.name }))} onChange={setChosen} />
+                <Picker label="מינוי מורה" value={person?.uid ?? ''} options={data.others.map((p) => ({ value: p.uid, name: p.name }))} onChange={setChosen} />
                 {person && (
-                  <Confirm label={`מינוי ${person.name}`} title={`למנות את ${person.name} לניהול ${info.name}?`} action="כן, למנות" onConfirm={() => run(() => setManager(person.uid, info.id, true))}>
+                  <Confirm label={`מינוי ${person.name}`} title={`למנות את ${person.name} למורה של ${info.name}?`} action="כן, למנות" onConfirm={() => run(() => setManager(person.uid, info.id, true))}>
                     <p>תיפתח גישה לכל הנתונים וההודעות של התלמידים בכיתה הזאת.</p>
                   </Confirm>
                 )}
