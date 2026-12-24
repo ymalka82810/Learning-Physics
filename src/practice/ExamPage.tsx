@@ -8,6 +8,7 @@ import { NumberField } from '../play/NumberField'
 import { Picker } from '../play/Picker'
 import { checkAnswer, showAnswer } from '../questions/engine'
 import type { Question } from '../questions/types'
+import { said } from '../shared/notation'
 import { newSeed } from '../questions/random'
 import type { SubtopicProgress } from '../shared/types'
 import { Confirm } from '../shared/Confirm'
@@ -271,7 +272,7 @@ function Results({ exam, onAgain }: { exam: Exam; onAgain: () => void }) {
 
 function explain(question: Question, value: number) {
   const verdict = checkAnswer(question, value)
-  return (!verdict.correct && verdict.explain) || 'השוו את הדרך שלכם לפתרון, שלב אחר שלב.'
+  return (!verdict.correct && verdict.explain && said(verdict.explain)) || 'השוו את הדרך שלכם לפתרון, שלב אחר שלב.'
 }
 
 function Answered({ index, result, skins }: { index: number; result: ReturnType<typeof grade>[number]; skins: Skins }) {

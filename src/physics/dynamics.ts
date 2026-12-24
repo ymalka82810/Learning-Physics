@@ -18,6 +18,18 @@ export function setG(value: number) {
   G = value
 }
 
+/** מחשב עם g אחר ומחזיר את הקודם. בלי g מחשב עם הנוכחי */
+export function withG<T>(g: number | undefined, run: () => T): T {
+  if (g === undefined) return run()
+  const chosen = G
+  G = g
+  try {
+    return run()
+  } finally {
+    G = chosen
+  }
+}
+
 /** מנקה שאריות של שברים בינאריים, כדי ש־15 · 9.81 לא יוצג כ־147.15000000000003 */
 export const clean = (value: number) => Math.round(value * 1e6) / 1e6
 

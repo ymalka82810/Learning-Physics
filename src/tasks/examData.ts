@@ -24,6 +24,7 @@ export interface NewExam {
   minutes: number
   opens: Date | null
   due: Date | null
+  g?: number
   noHints?: true
   noFormulas?: true
 }

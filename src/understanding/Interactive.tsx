@@ -3,6 +3,7 @@ import { SceneView } from '../engine/SceneView'
 import type { Scene } from '../engine/scene'
 import { loadSkins, type Skins } from '../engine/vehicles'
 import { NumberField } from '../play/NumberField'
+import { written } from '../shared/notation'
 import { formatNumber, isClose, parseAnswer } from '../questions/engine'
 import { closeGuess, graphProblems } from './logic'
 import type { Calc, Graph, Guess } from './types'
@@ -28,7 +29,7 @@ export function DrawGraph({ item, values, done, onChange, onCheck }: Props<Graph
       <svg className="draw-graph" viewBox="0 0 346 232" direction="ltr" role="group" aria-label={`ציור גרף ${item.value} לפי הזמן`}>
         <path className="axis" d="M62 14V196H334" />
         <text x="68" y="14">{item.value}</text>
-        <text x="336" y="176" textAnchor="end">t [s]</text>
+        <text x="336" y="176" textAnchor="end">{written('t [s]')}</text>
         {levels.map((v) => (
           <text key={v} x="42" y={y(v) + 4} textAnchor="end">{v}</text>
         ))}

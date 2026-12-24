@@ -1,4 +1,5 @@
 import { auth } from '../shared/firebase'
+import { G } from '../physics/dynamics'
 import type { Item, Stem } from './tasks'
 
 /** מטלה או מבחן בזמן ההכנה */
@@ -15,6 +16,8 @@ export interface Draft {
   time: string
   noHints?: boolean
   noFormulas?: boolean
+  /** במבחן: תאוצת הכובד שכולם מחשבים איתה */
+  g: number
   /** במבחן: כמה דקות מרגע שמתחילים */
   minutes: number
 }
@@ -27,6 +30,7 @@ export const emptyDraft = (exam: boolean): Draft => ({
   opensTime: '08:00',
   day: '',
   time: '20:00',
+  g: G,
   minutes: 45,
   ...(exam && { noHints: true, noFormulas: true }),
 })

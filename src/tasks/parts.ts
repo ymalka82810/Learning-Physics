@@ -1,5 +1,6 @@
 import { showAnswer } from '../questions/engine'
 import { lawOf, quantityOf, showGiven, solveLaw } from './laws'
+import { written } from '../shared/notation'
 import type { Question } from '../questions/types'
 import { countQuestions, questionOf, type Item, type LawItem, type OwnItem, type Stem } from './tasks'
 
@@ -140,7 +141,7 @@ export function hideLinked(items: Item[], i: number): Question | null {
   const hidden = links.map(([sign]) => showGiven(quantityOf(law, sign), item.values[sign]!))
   const notes = links.map(([sign, id]) => {
     const at = indexOfId(items, id)
-    return `את ${sign} לוקחים מהתשובה שלכם לסעיף ${LETTERS[at - headOf(items, at)]}׳.`
+    return `את ${written(sign)} לוקחים מהתשובה שלכם לסעיף ${LETTERS[at - headOf(items, at)]}׳.`
   })
   return { ...question, math: question.math.filter((line) => !hidden.includes(line)), text: [question.text, ...notes].join(' ') }
 }

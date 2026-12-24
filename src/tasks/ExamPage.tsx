@@ -3,12 +3,14 @@ import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { activeSkins } from '../game/rules'
 import { SceneView } from '../engine/SceneView'
+import { G } from '../physics/dynamics'
 import { Loading } from '../nerdy/Loading'
 import { NumberField } from '../play/NumberField'
 import { Formulas } from '../practice/LessonPage'
 import { parseAnswer } from '../questions/engine'
 import { Formula } from '../questions/Formula'
 import { Confirm } from '../shared/Confirm'
+import { said } from '../shared/notation'
 import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { useInExercise } from '../study/activity'
@@ -79,6 +81,7 @@ function Stages({ classId, uid, exam, sheet, now }: { classId: string; uid: stri
           {helpOff(exam) && ` במבחן הזה עונים ${helpOff(exam)}.`}
           {exam.due && ` המבחן ננעל לכולם ב־${showDue(exam.due.toDate())}.`}
         </p>
+        <GravityNote exam={exam} />
         <button
           className="button primary big"
           disabled={busy}
@@ -97,6 +100,28 @@ function Stages({ classId, uid, exam, sheet, now }: { classId: string; uid: stri
   if (!items) return <Loading />
   if (state === 'running') return <Running classId={classId} uid={uid} exam={exam} sheet={sheet!} items={items} now={now} />
   return <Done exam={exam} sheet={sheet!} items={items} now={now} />
+}
+
+/** ב־g של המבחן, ואזהרה למי שבחר בהגדרות ערך אחר. במהלך המבחן רק האזהרה, בקצרה */
+function GravityNote({ exam, short }: { exam: Exam; short?: boolean }) {
+  if (exam.g === undefined) return null
+  if (exam.g === G) return short ? null : <p>במבחן הזה מחשבים עם <bdi>g = {exam.g}</bdi>, כמו שאתם רגילים.</p>
+  return (
+    <p className="feedback wrong" role={short ? undefined : 'alert'}>
+      {short ? (
+        <>
+          כאן <bdi>g = {exam.g}</bdi>, ולא {G}.
+        </>
+      ) : (
+        <>
+          <strong>
+            שימו לב: במבחן הזה מחשבים עם <bdi>g = {exam.g}</bdi>.
+          </strong>{' '}
+          אתם מתרגלים בדרך כלל עם <bdi>g = {G}</bdi>, ותשובה לפי הערך הזה יכולה להיחשב כטעות. ההגדרה שלכם לתרגול לא משתנה.
+        </>
+      )}
+    </p>
+  )
 }
 
 function Running({ classId, uid, exam, sheet, items, now }: { classId: string; uid: string; exam: Exam; sheet: Sheet; items: Item[]; now: number }) {
@@ -157,6 +182,7 @@ function Running({ classId, uid, exam, sheet, items, now }: { classId: string; u
       <p className="ask" role="timer">
         נשארו {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
       </p>
+      <GravityNote exam={exam} short />
       <div className="numbers" role="group" aria-label="מעבר בין השאלות">
         {items.map((_, i) => (
           <button key={i} className="button" aria-pressed={i === at} data-answered={answers[i] !== undefined || undefined} onClick={() => open(i)}>
@@ -219,7 +245,7 @@ function Running({ classId, uid, exam, sheet, items, now }: { classId: string; u
               </button>
             )}
           </div>
-          {hint && <p className="feedback hint">רמז: {question.hint}</p>}
+          {hint && <p className="feedback hint">רמז: {said(question.hint)}</p>}
           {formulas && subtopic && <Formulas subtopic={subtopic} />}
         </article>
       ) : (

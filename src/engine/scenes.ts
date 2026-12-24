@@ -1,6 +1,5 @@
 import { G } from '../physics/dynamics'
 import { formatNumber as f } from '../questions/engine'
-import { written } from '../shared/notation'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene, type Tried } from './scene'
 import { drawThing, hasRocketSkin, SIZE, type ThingName } from './things'
 import { BUS_LENGTH, CAR_LENGTH, drawBus, drawCar, drawDrone, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH, type Skins } from './vehicles'
@@ -503,9 +502,9 @@ export function forcesScene(input: {
           arrow(c, x + shift + dx * start, y + dy * start, ex, ey, color)
           const middle = start + size * 0.6
           // במדרון הכיתוב עומד לצד החץ, כדי לא לשבת עליו
-          if (ux && turn) label(c, written(force.text), x + dx * middle + 12 * Math.sin(turn), y + dy * middle - 12 * Math.cos(turn), color, 'left')
-          else if (ux) label(c, written(force.text), x + dx * (start + size * 0.6), y + dy * (start + size * 0.6) - 12, color)
-          else label(c, written(force.text), ex + (shift < 0 ? -9 : 9), ey + (uy > 0 ? 2 : 12), color, shift < 0 ? 'right' : 'left')
+          if (ux && turn) label(c, force.text, x + dx * middle + 12 * Math.sin(turn), y + dy * middle - 12 * Math.cos(turn), color, 'left')
+          else if (ux) label(c, force.text, x + dx * (start + size * 0.6), y + dy * (start + size * 0.6) - 12, color)
+          else label(c, force.text, ex + (shift < 0 ? -9 : 9), ey + (uy > 0 ? 2 : 12), color, shift < 0 ? 'right' : 'left')
         }
         // שני אנשים צמודים: כל כיתוב פונה החוצה
         const tall = body.look === 'car' || body.look === 'truck' || body.look === 'person' || body.look === 'boat'
@@ -707,9 +706,9 @@ export function stackScene(input: {
       const high = { from: x + 28, y: ground - 56, label: x + 74 }
       const [force, friction] = input.pushTop ? [high, low] : [low, high]
       arrow(c, force.from, force.y, force.from + 56 * grown, force.y, RED)
-      label(c, written(input.pull), force.label, force.y - 10, RED)
+      label(c, input.pull, force.label, force.y - 10, RED)
       arrow(c, friction.from, friction.y, friction.from + 40 * grown, friction.y, BLUE)
-      label(c, written('f'), friction.label, friction.y - 4, BLUE)
+      label(c, 'f', friction.label, friction.y - 4, BLUE)
     },
   }
 }
@@ -1048,12 +1047,12 @@ export function flightScene(input: {
       if (height) {
         const x = from ? 26 : edge + 44
         measure(c, x, from ? py(0) + 8 : 58, x, ground)
-        label(c, written(height), x + 9, (py(from ? 0 : up / G) + ground) / 2 + 5, INK, 'left')
+        label(c, height, x + 9, (py(from ? 0 : up / G) + ground) / 2 + 5, INK, 'left')
       }
       if (span) ruler(c, { x0: edge, pxPerMeter: (w - edge - 34) / span, meters: span, y: ground + 6 })
       if (range) {
         measure(c, edge, ground + 14, px(duration), ground + 14)
-        label(c, written(range), (edge + px(duration)) / 2, ground + 36)
+        label(c, range, (edge + px(duration)) / 2, ground + 36)
       }
       c.fillStyle = BLUE
       for (let i = 0; (i * duration) / 8 <= t; i++) {

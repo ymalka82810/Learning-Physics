@@ -38,6 +38,8 @@ const plain = (n: number) => String(n)
 /** המורה כותב סעיף אחד: המילים, הכמויות, ואיך עונים. את התשובה האתר מחשב לבד. */
 export function OwnForm(props: {
   kind: Kind
+  /** במבחן: ה־g שהמורה קבע לכולם */
+  g?: number
   initial?: OwnItem
   /** סעיף המשך של שאלה קודמת */
   part?: boolean
@@ -59,7 +61,7 @@ export function OwnForm(props: {
   const [wanted, setWanted] = useState(initial?.by === 'law' ? initial.find : '')
   const find = law && (law.find[wanted] ? wanted : Object.keys(law.find)[0]!)
   const [values, setValues] = useState<Record<string, string>>(() => ({
-    [GRAVITY]: plain(G),
+    [GRAVITY]: plain(props.g ?? G),
     ...(initial?.by === 'law' && Object.fromEntries(Object.entries(initial.values).map(([sign, n]) => [sign, plain(n)]))),
   }))
   const [exercise, setExercise] = useState(initial?.by === 'sum' ? initial.sum : '')
