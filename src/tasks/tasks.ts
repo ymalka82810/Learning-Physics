@@ -5,6 +5,7 @@ import { newSeed } from '../questions/random'
 import { DIFFICULTIES, type Choice, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import type { Time } from '../shared/types'
 import { calculate } from './calc'
+import type { ChainItem } from './chain/types'
 import { mixed, wrongAnswers } from './choices'
 import { readGraph, taskGraphScene, type Ask, type TaskGraph } from './graph'
 import { lawOf, quantityOf, showGiven, solveLaw, unitInWords } from './laws'
@@ -85,7 +86,7 @@ export interface WordsItem extends Written {
   options: string[]
 }
 export type OwnItem = LawItem | SumItem | WordsItem | GraphItem
-export type Item = SiteItem | OwnItem
+export type Item = SiteItem | OwnItem | ChainItem
 
 /** מטלה לכיתה, במסמך classes/<כיתה>/tasks/<מטלה> */
 export interface Task {
@@ -122,8 +123,9 @@ export interface Work {
 /** כמה שאלות יכולות להיות במטלה. אותו מספר מופיע ב־firestore.rules */
 export const MAX_ITEMS = 30
 
-/** השאלה עצמה. null כשהיא כבר לא קיימת באתר */
+/** השאלה עצמה. null כשהיא כבר לא קיימת באתר. לסעיף של chain אין שאלה אחת: ראו slots.ts */
 export function questionOf(item: Item): Question | null {
+  if (item.kind === 'chain') return null
   if (item.kind === 'site') {
     const source = findSubtopic(item.subtopicId)?.subtopic.templates.find((t) => t.id === item.templateId)
     if (!source) return null

@@ -1,4 +1,5 @@
 import { showAnswer } from '../questions/engine'
+import { newSeed } from '../questions/random'
 import { lawOf, quantityOf, showGiven, solveLaw } from './laws'
 import { written } from '../shared/notation'
 import type { Question } from '../questions/types'
@@ -11,7 +12,10 @@ import { countQuestions, questionOf, type Item, type LawItem, type OwnItem, type
 
 const LETTERS = 'אבגדהוזחטיכלמנ'
 
-export const isPart = (items: Item[], i: number) => i > 0 && items[i]?.kind === 'own' && !!(items[i] as OwnItem).part
+export const isPart = (items: Item[], i: number) => {
+  const item = items[i]
+  return i > 0 && item !== undefined && item.kind !== 'site' && !!item.part
+}
 
 /** המקום של השאלה הפותחת */
 export function headOf(items: Item[], i: number) {
@@ -100,6 +104,11 @@ export function removeItem(items: Item[], i: number): Item[] {
   const gone = items[i]!
   const rest = items.filter((_, j) => j !== i)
   const next = rest[i]
+  if (gone.kind === 'chain' && !isPart(items, i) && next?.kind === 'chain' && next.part) {
+    const { part: _, ...item } = next
+    rest[i] = { ...item, start: gone.start! }
+    return rest
+  }
   if (!isPart(items, i) && next?.kind === 'own' && next.part) rest[i] = { ...withoutPart(next), ...(gone.kind === 'own' && gone.stem && { stem: gone.stem }) }
   return relink(rest)
 }
@@ -119,7 +128,7 @@ export function copyGroup(items: Item[], at: number): Item[] {
   const ids = new Map<string, string>()
   const copies = group.map((i): Item => {
     const item = items[i]!
-    if (item.kind !== 'own') return item
+    if (item.kind !== 'own') return item.kind === 'chain' ? { ...item, seed: newSeed() } : item
     const id = newId()
     if (item.id) ids.set(item.id, id)
     if (item.by !== 'law' || !item.from) return { ...item, id }

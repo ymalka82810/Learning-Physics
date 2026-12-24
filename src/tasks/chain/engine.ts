@@ -11,8 +11,8 @@ export type Given = Record<string, number>
 export interface Options {
   /** ממשיכים מהמספרים של התלמיד במקום מהנכונים, לבדיקת טעות נגררת */
   given?: Given
-  /** משנה את המצב אחרי כל שינוי, לבדיקת טעויות מוכרות */
-  slip?: (s: State) => void
+  /** משנה את המצב בתחילת סעיף, לבדיקת טעויות מוכרות */
+  slip?: (s: State, index: number) => void
 }
 
 const DUST = 1e-9
@@ -50,7 +50,7 @@ interface Ready {
   problem: string | null
 }
 /** מצב תחילת הסעיף: אחרי השינוי, ועם כל מה שיוצא מהנתונים */
-function prepare(topic: Topic, prior: State, step: Step, g: number, use: (key: string, value: number) => number, options: Options, override?: [string, number]): Ready {
+function prepare(topic: Topic, prior: State, step: Step, g: number, use: (key: string, value: number) => number, options: Options, index: number, override?: [string, number]): Ready {
   const before = { ...prior }
   let problem: string | null = null
   if (step.type === 'change') {
@@ -66,7 +66,7 @@ function prepare(topic: Topic, prior: State, step: Step, g: number, use: (key: s
     }
   }
   if (override) before[override[0]] = override[1]
-  options.slip?.(before)
+  options.slip?.(before, index)
   topic.derive(before, g, use)
   return { before: clean(before), problem: problem ?? topic.sane?.(before) ?? null }
 }
@@ -211,7 +211,7 @@ interface Segment {
 
 /** ערך השאלה בקטע, כשאחד הנתונים אחר. NaN כשזה לא יכול לקרות */
 function tryValue(topic: Topic, segment: Segment, ask: AskDef, start: Start, g: number, options: Options, override?: [string, number]): { value: number; m: Moment; problem: string | null } {
-  const { before, problem } = prepare(topic, segment.prior, segment.step, g, (_, value) => value, options, override)
+  const { before, problem } = prepare(topic, segment.prior, segment.step, g, (_, value) => value, options, segment.index, override)
   const step = ask.timed ? segment.step : { ...segment.step, end: undefined }
   const got = problem ?? run(topic, before, step, start, g)
   const m: Moment = { names: start.names, before, after: typeof got === 'string' ? before : got.after, dt: typeof got === 'string' ? 0 : got.dt, g, start }
@@ -260,7 +260,7 @@ function findRoots(x: Field, now: number, value: (at: number) => number, target:
 function whatIf(topic: Topic, segment: Segment, step: Step, start: Start, g: number, options: Options): { answers: Answer[]; problem: string | null } {
   const fail = (problem: string) => ({ answers: [], problem })
   const w = step.whatif
-  const base = prepare(topic, segment.prior, segment.step, g, (_, value) => value, options).before
+  const base = prepare(topic, segment.prior, segment.step, g, (_, value) => value, options, segment.index).before
   const known = whatIfKeys(topic, base).find((k) => k.key === w?.key)
   const ask = w && askOf(topic, w.ask)
   if (!w || !known || !ask) return fail('צריך לבחור איזה נתון משתנה ומה שואלים עליו.')
@@ -398,7 +398,7 @@ export function solve(start: Start, steps: Step[], g: number, options: Options =
       return old && real && same(old.real, readReal(topic, real, start, g, key)) ? old.mine : value
     }
     const prior = state
-    const { before, problem: early } = prepare(topic, prior, step, g, use, options)
+    const { before, problem: early } = prepare(topic, prior, step, g, use, options, i)
     const got = early ?? run(topic, before, step, start, g, mine('dt'))
     if (typeof got === 'string') {
       done.push(failed(before, got))

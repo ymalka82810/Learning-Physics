@@ -72,6 +72,10 @@ export interface ChainItem {
   part?: boolean
   start?: Start
   step: Step
+  /** במבחן: ה־g שהמורה קבע. בלעדיו מחשבים לפי ההגדרה של מי שפותר */
+  g?: number
+  /** מתי המורה תיקן את הסעיף אחרי שנשלח, במילישניות */
+  fixed?: number
 }
 
 export interface Answer {
