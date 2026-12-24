@@ -141,11 +141,14 @@ export function previewText(m: Message) {
 }
 
 /**
- * הודעה מהצד השני, כלומר כזאת שצפייה בה מסמנת שנקראה. בשיחה פרטית הצדדים הם תלמיד ומורים,
- * ולא לפי מי כתב: מנהל האתר שכתב במצב תלמיד קורא את זה אחר כך במצב מורה מאותו חשבון.
+ * ההודעה שלי, כלומר בצד שלי. מנהל האתר כותב מאותו חשבון גם כמורה וגם כתלמיד,
+ * ולכן לא מספיק מי כתב: הודעה שנכתבה בתפקיד השני נראית כמו של מישהו אחר.
  */
+export const isMine = (m: Pick<Message, 'uid' | 'fromAdmin'>, me: string, asTeacher: boolean) => m.uid === me && m.fromAdmin === asTeacher
+
+/** הודעה מהצד השני, כלומר כזאת שצפייה בה מסמנת שנקראה. בשיחה פרטית הצדדים הם תלמיד ומורים. */
 export const isFromOtherSide = (m: Pick<Message, 'uid' | 'fromAdmin'>, place: ChatPlace, me: string, asTeacher: boolean) =>
-  place.uid ? m.fromAdmin !== asTeacher : m.uid !== me
+  place.uid ? m.fromAdmin !== asTeacher : !isMine(m, me, asTeacher)
 
 /** מנהל של הכיתה הזאת. בשיחה פרטית זה גם מה שמבדיל בין שני הצדדים. */
 export const isTeacher = ({ role }: Pick<Session, 'role'>, classId: string) =>

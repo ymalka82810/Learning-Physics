@@ -64,6 +64,19 @@ describe('מה חדש', () => {
   })
 })
 
+describe('צד ההודעה', () => {
+  it('מה שנכתב בתפקיד השני מאותו חשבון לא בצד שלי', async () => {
+    const { isMine, isFromOtherSide } = await import('../src/chat/chat')
+    const asTeacher = { uid: 'me', fromAdmin: true }
+    const asStudent = { uid: 'me', fromAdmin: false }
+    expect([isMine(asTeacher, 'me', true), isMine(asTeacher, 'me', false)]).toEqual([true, false])
+    expect([isMine(asStudent, 'me', false), isMine(asStudent, 'me', true)]).toEqual([true, false])
+    expect(isMine({ uid: 'dana', fromAdmin: false }, 'me', false)).toBe(false)
+    expect(isFromOtherSide(asTeacher, { classId: 'a' }, 'me', false)).toBe(true)
+    expect(isFromOtherSide(asTeacher, { classId: 'a' }, 'me', true)).toBe(false)
+  })
+})
+
 describe('הרקע', () => {
   it('כל ציור וכל נוסחה מופיעים, ואין מקום לציור שלא קיים', () => {
     const drawn = new Set(drawingPlaces.map(([id]) => id))

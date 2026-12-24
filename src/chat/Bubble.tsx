@@ -3,7 +3,7 @@ import { useSession } from '../account/session'
 import { Confirm } from '../shared/Confirm'
 import { helpTitle } from '../help/help'
 import { go } from '../shared/router'
-import { chatRoute, filePath, messagePath, removeMessage, type ChatPlace, type Message } from './chat'
+import { chatRoute, filePath, isMine, messagePath, removeMessage, type ChatPlace, type Message } from './chat'
 import { useFile, useNear } from './files'
 import { Poll } from './Poll'
 import { withLinks } from './text'
@@ -17,7 +17,7 @@ const colorOf = (uid: string) => [...uid].reduce((sum, c) => (sum * 31 + c.charC
 export function Bubble({ message: m, place, teacher, first }: { message: Message; place: ChatPlace; teacher: boolean; first: boolean }) {
   const { user } = useSession()
   const [open, setOpen] = useState(false)
-  const mine = m.uid === user.uid
+  const mine = isMine(m, user.uid, teacher)
   const canDelete = mine || teacher
   const menu = canDelete || m.kind === 'text'
 
