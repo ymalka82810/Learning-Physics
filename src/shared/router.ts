@@ -19,6 +19,19 @@ export function useRoute(): string[] {
   return hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
 }
 
+const pathOf = (hash: string) => hash.replace(/^#\/?/, '')
+
+/**
+ * לכפתור החזרה שבאתר. אם המסך הקודם הוא to, או ש־came מבקש לחזור לאן שהיינו, חוזרים אחורה בהיסטוריה,
+ * כדי ש״אחורה״ של הטלפון לא יחזיר למסך שיצאו ממנו. מחזיר false כשצריך לפתוח את to כקישור רגיל.
+ */
+export function goBack(to: string, came?: boolean): boolean {
+  const from = (window.history.state as { from?: string } | null)?.from
+  if (from === undefined || (!came && from !== to)) return false
+  window.history.back()
+  return true
+}
+
 export function go(path: string) {
   window.location.hash = `#/${path}`
 }
@@ -35,11 +48,12 @@ export function startRouter() {
   const positions = new Map<string, number>()
   window.history.scrollRestoration = 'manual'
   /** n עולה לאורך ההיסטוריה, וממנו יודעים אם הגיעו בצעד אחורה או קדימה */
-  type Entry = { id: string; n: number }
+  type Entry = { id: string; n: number; from?: string }
   const entry = () => window.history.state as Partial<Entry> | null
-  const mark = (n: number) => {
+  // from: המסך שממנו הגיעו, כדי שכפתור החזרה יחזור אליו באמת
+  const mark = (n: number, from?: string) => {
     const id = Math.random().toString(36).slice(2)
-    window.history.replaceState({ id, n }, '')
+    window.history.replaceState({ id, n, from }, '')
     return id
   }
   let depth = entry()?.n ?? 0
@@ -55,7 +69,7 @@ export function startRouter() {
   })
   /** עולה בכל מעבר, כדי שמעבר שנקטע באמצע לא יחליף מסך פעמיים */
   let turn = 0
-  window.addEventListener('hashchange', () => {
+  window.addEventListener('hashchange', (e) => {
     if (returned) {
       const ask = returned
       returned = null
@@ -64,7 +78,7 @@ export function startRouter() {
     }
     const known = entry()?.id
     const n = entry()?.n ?? depth + 1
-    const id = known ?? mark(n)
+    const id = known ?? mark(n, pathOf(new URL(e.oldURL).hash))
     const visited = approved?.visited ?? known !== undefined
     const warning = approved ? null : heldWarning()
     approved = null

@@ -25,6 +25,9 @@ export const TYPE_NAMES: Record<InquiryType, string> = {
 
 const all = collection(db, 'inquiries')
 
+/** צוות האתר: מי שקורא את הפניות ועונה. אין לזה קשר לכיתה או לתפקיד בה */
+export const isSiteStaff = ({ role }: Session) => role?.role === 'head'
+
 function useInquiries(source: Query | null, key: string) {
   const [items, setItems] = useState<Inquiry[] | null>(null)
   useEffect(() => {
@@ -47,9 +50,10 @@ function useInquiries(source: Query | null, key: string) {
 
 export const useMyInquiries = (uid: string) => useInquiries(query(all, where('uid', '==', uid)), uid)
 
-export function useInbox({ role }: Session) {
-  const source = !role ? null : role.role === 'head' ? all : query(all, where('classId', 'in', role.classIds))
-  return useInquiries(source, role ? (role.role === 'head' ? 'head' : role.classIds.join()) : 'none')
+/** כל הפניות, רק אצל צוות האתר. מורה של כיתה לא רואה אותן, ופונה לאתר כמו כולם */
+export function useInbox(session: Session) {
+  const staff = isSiteStaff(session)
+  return useInquiries(staff ? all : null, staff ? 'head' : 'none')
 }
 
 /** התשובות של כמה פניות, לפי פנייה */
@@ -98,7 +102,7 @@ export async function sendInquiry(
   })
 }
 
-/** מנהל פותח שיחה עם תלמיד. היא נשמרת כמו פנייה של התלמיד, ולכן הוא יכול לענות בה. */
+/** צוות האתר פותח שיחה עם משתמש. היא נשמרת כמו פנייה של התלמיד, ולכן הוא יכול לענות בה. */
 export async function sendPersonal({ user, profile }: Session, to: { uid: string; name: string; classId: string | null }, text: string) {
   await addDoc(all, {
     uid: to.uid,

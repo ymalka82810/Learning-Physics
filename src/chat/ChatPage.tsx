@@ -40,7 +40,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   return (
     <div className="chat" ref={screen}>
       <header>
-        <BackButton to="messages" />
+        <BackButton to="messages" came />
         <div>
           <h1>{title}</h1>
           {/* מורה של כמה כיתות צריך לדעת באיזו מהן הוא כותב, כי הפס שמעל שאר המסכים לא מוצג כאן */}

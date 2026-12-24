@@ -413,10 +413,11 @@ service cloud.firestore {
       function changesOnly(keys) {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
       }
+      // פניות לצוות האתר (המנהל הראשי). נפרדות מהכיתה: מורה של כיתה לא רואה אותן
       allow read: if signedIn()
-        && (resource.data.uid == request.auth.uid || isAdminOf(resource.data.classId));
-      // תלמיד פונה למנהלים. מנהל לא פונה למנהלים
-      allow create: if isMe(request.resource.data.uid) && !isAdmin()
+        && (resource.data.uid == request.auth.uid || isHead());
+      // כל מי שנכנס יכול לפנות, בלי קשר לתפקיד שלו בכיתה
+      allow create: if isMe(request.resource.data.uid)
         && request.resource.data.keys().hasOnly(['uid', 'name', 'classId', 'type', 'text', 'status', 'ownerSeen', 'question', 'device', 'createdAt', 'updatedAt'])
         && request.resource.data.classId == myClass()
         && request.resource.data.type in ['mistake', 'physics', 'bug', 'idea']
@@ -424,13 +425,13 @@ service cloud.firestore {
         && shortText(request.resource.data.name, 120)
         && request.resource.data.status == 'new'
         && request.resource.data.createdAt == request.time;
-      // מנהל פותח שיחה עם תלמיד שלו, ולא עם מנהל אחר
+      // צוות האתר פותח שיחה עם משתמש
       function student() { return get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data; }
       function studentIsAdmin() {
         return request.resource.data.uid == 'dsNEizPqjicg4XM1rO87buVsMOH3'
           || exists(/databases/$(database)/documents/roles/$(request.resource.data.uid));
       }
-      allow create: if isAdmin() && isAdminOf(student().classId) && !studentIsAdmin()
+      allow create: if isHead() && !studentIsAdmin()
         && request.resource.data.keys().hasOnly(['uid', 'name', 'classId', 'from', 'type', 'text', 'status', 'ownerSeen', 'question', 'device', 'createdAt', 'updatedAt'])
         && request.resource.data.type == 'personal'
         && request.resource.data.classId == student().classId
@@ -446,20 +447,20 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && changesOnly(['status', 'ownerSeen', 'updatedAt'])
         && request.resource.data.status in ['new', 'working', 'answered']
-        && (isAdminOf(resource.data.classId)
+        && (isHead()
           || (resource.data.uid == request.auth.uid
             && (request.resource.data.status == resource.data.status || request.resource.data.status == 'new')));
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
 
       match /replies/{replyId} {
         function inquiry() { return get(/databases/$(database)/documents/inquiries/$(inquiryId)).data; }
-        allow read: if signedIn() && (inquiry().uid == request.auth.uid || isAdminOf(inquiry().classId));
+        allow read: if signedIn() && (inquiry().uid == request.auth.uid || isHead());
         allow create: if isMe(request.resource.data.uid)
           && request.resource.data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'text', 'at'])
           && shortText(request.resource.data.text, 2000)
           && shortText(request.resource.data.name, 120)
           && request.resource.data.at == request.time
-          && ((request.resource.data.fromAdmin == true && isAdminOf(inquiry().classId))
+          && ((request.resource.data.fromAdmin == true && isHead())
             || (request.resource.data.fromAdmin == false && inquiry().uid == request.auth.uid));
         allow delete: if signedIn() && inquiry().uid == request.auth.uid;
       }

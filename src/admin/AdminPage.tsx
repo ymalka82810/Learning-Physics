@@ -1,23 +1,22 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useWaiting } from '../account/requests'
 import { Loading } from '../nerdy/Loading'
 import { Tabs } from '../shared/Tabs'
 import type { Role } from '../shared/types'
 import './admin.css'
 import { ClassSettings } from './ClassSettings'
-import { createClass, loadClasses } from './data'
+import { loadClasses } from './data'
 import { JoinRequests } from './JoinRequests'
 import { OverviewTab } from './OverviewTab'
 import { StudentPage } from './StudentPage'
 import { StudentsTab } from './StudentsTab'
 import { useLoaded } from './useLoaded'
 import { PageHead } from '../shared/PageHead'
-import { COLORS } from '../teacher/ClassBar'
 import { useTeacher } from '../teacher/current'
 
 /**
  * התלמידים והגדרות הכיתה. הכיתה היא חלק מהכתובת: admin/<כיתה>/<עמוד>, ולכן כל מסך שייך לכיתה אחת בלבד.
- * בלי כיתה בכתובת זו הכיתה שכתובה בראש המסך, וכאן גם מחליפים אותה. admin/classes היא רשימת הכיתות.
+ * בלי כיתה בכתובת זו הכיתה שכתובה בראש המסך, וכאן גם מחליפים אותה. כיתה חדשה פותחים רק באזור שלי.
  */
 export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   const { data: classes, error, run } = useLoaded(() => loadClasses(role))
@@ -30,22 +29,14 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   if (error && !classes) return <p className="feedback wrong">{error}</p>
   if (!classes) return <Loading />
   const head = role.role === 'head'
-  // הכיתה שבכתובת, ובלעדיה זו שכתובה בראש המסך
-  const info = wanted === 'classes' ? undefined : classes.find((c) => c.id === (wanted ?? current?.id))
+  // הכיתה שבכתובת, ובלעדיה (או אם כבר אין כזאת) זו שכתובה בראש המסך
+  const info = classes.find((c) => c.id === wanted) ?? classes.find((c) => c.id === current?.id) ?? classes[0]
   if (!info)
     return (
       <>
-        <PageHead to="class" place="הכיתה" title={classes.length > 1 ? 'איזו כיתה?' : 'ניהול'} />
+        <PageHead to="class" place="הכיתה" title="ניהול" />
         {error && <p className="feedback wrong">{error}</p>}
-        {classes.map((c, i) => (
-          <a key={c.id} className="class-card" data-color={i % COLORS} href={`#/admin/${c.id}`}>
-            <strong>{c.name}</strong>
-            {count(c.id) > 0 && <small>{count(c.id)} מחכים לאישור</small>}
-            <span aria-hidden="true">‹</span>
-          </a>
-        ))}
-        {classes.length === 0 && <p>{head ? 'כותבים שם לכיתה, ומקבלים קישור הזמנה לשליחה לתלמידים.' : 'אין כיתה שאתם מנהלים.'}</p>}
-        {head && <NewClass onCreate={(name) => run(() => createClass(name))} />}
+        <p>{head ? 'עוד אין כיתות. פותחים כיתה באזור שלי.' : 'אין כיתה שאתם מנהלים.'}</p>
       </>
     )
 
@@ -74,32 +65,6 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
           <StudentsTab key={`${info.id}-${approved}`} info={info} />
         </>
       )}
-      {head && tab !== 'student' && (
-        <p>
-          <a className="button" href="#/admin/classes">
-            כיתה חדשה
-          </a>
-        </p>
-      )}
     </>
-  )
-}
-
-function NewClass({ onCreate }: { onCreate: (name: string) => Promise<void> }) {
-  const [name, setName] = useState('')
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    if (name.trim()) void onCreate(name).then(() => setName(''))
-  }
-  return (
-    <form className="card" onSubmit={submit}>
-      <label>
-        שם כיתה חדשה
-        <input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <button className="button primary" disabled={!name.trim()}>
-        פתיחת כיתה
-      </button>
-    </form>
   )
 }
