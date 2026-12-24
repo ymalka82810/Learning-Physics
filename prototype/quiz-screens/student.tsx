@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NumberField } from '../../src/play/NumberField'
 import { Warning } from '../../src/shared/Confirm'
 import { TextWithUnits } from '../../src/questions/Formula'
-import { f, questionText, solve, wrongOptions, isNear, type Answer, type Quiz } from './model'
+import { by, f, questionText, solve, wrongOptions, isNear, type Answer, type Quiz } from './model'
 import { Head, Help, LETTERS, sectionName, StoryCard, toNumber, Unit } from './ui'
 
 /** התשובות נשמרות לפי ״סעיף:גודל״ */
@@ -263,7 +263,7 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
         </h2>
         {s.recap && (
           <p className="notice">
-            ידוע לכם: אחרי {f(before.t)} שניות ה{start.body} נמצא במטר {f(before.x)}, במהירות {f(before.v)} מטר לשנייה.
+            ידוע לכם: אחרי {f(before.t)} שניות ה{start.body} {by(start, 'נמצא', 'נמצאת', 'נמצאים')} במטר {f(before.x)}, במהירות {f(before.v)} מטר לשנייה.
           </p>
         )}
         <p className="ask">{questionText(start, s, sol)}</p>
@@ -289,9 +289,6 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
             </p>
           </details>
         )}
-        <p className="muted saved" aria-live="polite">
-          {filled(at) > 0 ? '✓ נשמר' : 'אפשר לדלג ולחזור אחר כך.'}
-        </p>
       </article>
       <div className="exam-foot">
         {at > 0 ? (

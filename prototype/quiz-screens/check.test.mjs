@@ -12,3 +12,9 @@ assert.deepEqual(e.answers.map((x) => x.value), [2.5, 32.5])
 assert.equal(h.answers[0].value, Number((40 / 3.5).toFixed(4)))
 assert.equal(diagnose(q, 1, 'dt', 8, { '0:v': 8 }).points, 'carried')
 console.log('ok')
+import { questionText, givens } from './model.ts'
+const truck = { ...q.start, body: 'משאית', gender: 'f' }
+assert.match(questionText(truck, q.sections[0], a), /^המשאית ממשיכה במשך 5 שניות\./)
+assert.match(questionText(truck, q.sections[1], b), /^עכשיו המשאית מתחילה להאט .*עד שהיא עוצרת\./)
+assert.equal(givens(truck, 10)[1], 'יוצאת ממנוחה')
+console.log('gender ok')

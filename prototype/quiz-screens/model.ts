@@ -2,14 +2,34 @@
  * הלוגיקה של ההדגמה: גוף אחד על קו ישר, שרשרת סעיפים, וכל סעיף ממשיך מהמקום שבו הקודם נגמר.
  * זו לא תשתית סופית. היא כאן כדי שהמסכים יציגו מספרים אמיתיים.
  */
-import { formatNumber } from '../../src/questions/engine'
+import { formatNumber, seconds } from '../../src/questions/engine'
 import type { TaskGraph } from '../../src/tasks/graph'
 
 export type TopicId = 'motion' | 'forces'
+/** זכר, נקבה או רבים. לפיו נכתבים הפעלים */
+export type Gender = 'm' | 'f' | 'p'
+export const by = (start: { gender: Gender }, male: string, female: string, plural: string) => ({ m: male, f: female, p: plural })[start.gender]
+
+/** מי שאפשר לבחור מהרשימה */
+export const BODIES: [name: string, gender: Gender][] = [
+  ['רכב', 'm'],
+  ['משאית', 'f'],
+  ['אוטובוס', 'm'],
+  ['רכבת', 'f'],
+  ['אופנוע', 'm'],
+  ['אופניים', 'p'],
+  ['רוכבת', 'f'],
+  ['רץ', 'm'],
+  ['ארגז', 'm'],
+  ['עגלה', 'f'],
+  ['מזחלת', 'f'],
+]
+
 export interface Start {
   topic: TopicId
   story: string
   body: string
+  gender: Gender
   x0: number
   v0: number
   /** תאוצה (תנועה) */
@@ -102,8 +122,8 @@ const u = { v: 'm/s', x: 'm', t: 's', a: 'm/s²', F: 'N', m: 'kg' }
 
 export const emptyStart = (topic: TopicId = 'motion'): Start =>
   topic === 'motion'
-    ? { topic, story: '', body: 'רכב', x0: 0, v0: 0, a: 2, m: 1000, F: 0, mu: 0 }
-    : { topic, story: '', body: 'ארגז', x0: 0, v0: 0, a: 0, m: 10, F: 40, mu: 0.2 }
+    ? { topic, story: '', body: 'רכב', gender: 'm', x0: 0, v0: 0, a: 2, m: 1000, F: 0, mu: 0 }
+    : { topic, story: '', body: 'ארגז', gender: 'm', x0: 0, v0: 0, a: 0, m: 10, F: 40, mu: 0.2 }
 
 export const newSettings = (): Settings => ({ title: '', minutes: 30, g: 10, carried: 'keep', change: 'lock', tolerance: 1, shuffle: false, versions: 1, hints: false, opens: '', due: '' })
 
@@ -231,23 +251,30 @@ function whatIf(s: State, section: Section, g: number): { answers: Answer[]; pro
   return { answers, problem }
 }
 
-export const CHANGE_NAMES: Record<Change['kind'], string> = { keep: 'ממשיך', accel: 'מאיץ', brake: 'מאט', steady: 'במהירות קבועה', force: 'הכוח משתנה', mu: 'החיכוך משתנה', mass: 'המסה משתנה' }
+export function changeName(start: Start, kind: Change['kind']): string {
+  if (kind === 'accel') return by(start, 'מאיץ', 'מאיצה', 'מאיצים')
+  if (kind === 'brake') return by(start, 'מאט', 'מאטה', 'מאטים')
+  if (kind === 'steady') return 'במהירות קבועה'
+  return { keep: 'בלי שינוי', force: 'הכוח משתנה', mu: 'החיכוך משתנה', mass: 'המסה משתנה' }[kind]
+}
 
-export function changeText(change: Change): string {
-  if (change.kind === 'accel') return `מתחיל להאיץ ב־${f(change.a)} מטר לשנייה בריבוע`
-  if (change.kind === 'brake') return `מתחיל להאט ב־${f(change.a)} מטר לשנייה בריבוע`
-  if (change.kind === 'steady') return 'עובר למהירות קבועה'
+export function changeText(start: Start, change: Change): string {
+  const begins = `ה${start.body} ${by(start, 'מתחיל', 'מתחילה', 'מתחילים')}`
+  if (change.kind === 'accel') return `${begins} להאיץ ב־${f(change.a)} מטר לשנייה בריבוע`
+  if (change.kind === 'brake') return `${begins} להאט ב־${f(change.a)} מטר לשנייה בריבוע`
+  if (change.kind === 'steady') return `ה${start.body} ${by(start, 'עובר', 'עוברת', 'עוברים')} למהירות קבועה`
   if (change.kind === 'force') return `הכוח משתנה ל־${f(change.F)} ניוטון`
   if (change.kind === 'mu') return `מקדם החיכוך משתנה ל־${f(change.mu)}`
   if (change.kind === 'mass') return `המסה משתנה ל־${f(change.m)} ק״ג`
   return ''
 }
-export function endText(end: End): string {
-  if (end.kind === 'stop') return 'עד שהגוף עוצר'
-  if (end.kind === 'time') return `במשך ${f(end.value)} שניות`
+export function endText(start: Start, end: End): string {
+  const reaches = `${by(start, 'שהוא מגיע', 'שהיא מגיעה', 'שהם מגיעים')}`
+  if (end.kind === 'stop') return `עד ${by(start, 'שהוא עוצר', 'שהיא עוצרת', 'שהם עוצרים')}`
+  if (end.kind === 'time') return `במשך ${seconds(end.value)}`
   if (end.kind === 'atTime') return `עד השנייה ה־${f(end.value)} מתחילת התנועה`
   if (end.kind === 'dist') return `לאורך ${f(end.value)} מטר`
-  if (end.kind === 'atPos') return `עד שהוא מגיע למטר ${f(end.value)}`
+  if (end.kind === 'atPos') return `עד ${reaches} למטר ${f(end.value)}`
   return `עד שהמהירות היא ${f(end.value)} מטר לשנייה`
 }
 
@@ -260,13 +287,19 @@ export function questionText(start: Start, section: Section, solved: Solved): st
       ? `איזו מסה צריכה להיות ל${start.body} כדי שהתאוצה תחזור להיות ${old} מטר לשנייה בריבוע?`
       : `איזה כוח צריך להפעיל כדי שהתאוצה תחזור להיות ${old} מטר לשנייה בריבוע?`
   }
-  const lead = section.type === 'change' && section.change.kind !== 'keep' ? `עכשיו ${changeText(section.change)}, ${endText(section.end)}.` : `ה${start.body} ממשיך ${endText(section.end)}.`
+  const lead =
+    section.type === 'change' && section.change.kind !== 'keep'
+      ? `עכשיו ${changeText(start, section.change)}, ${endText(start, section.end)}.`
+      : `ה${start.body} ${by(start, 'ממשיך', 'ממשיכה', 'ממשיכים')} ${endText(start, section.end)}.`
   const asked = solved.answers.map((a) => a.label)
   return `${lead} ${asked.length ? `מצאו: ${asked.join(', ')}.` : ''}${section.asks.includes('words') ? ` ${section.words.text}` : ''}`
 }
 
 export function givens(start: Start, g: number): string[] {
-  const list = [`ה${start.body} מתחיל במטר ${f(start.x0)}`, start.v0 ? `מהירות התחלתית ${f(start.v0)} מטר לשנייה` : 'יוצא ממנוחה']
+  const list = [
+    `ה${start.body} ${by(start, 'מתחיל', 'מתחילה', 'מתחילים')} במטר ${f(start.x0)}`,
+    start.v0 ? `מהירות התחלתית ${f(start.v0)} מטר לשנייה` : `${by(start, 'יוצא', 'יוצאת', 'יוצאים')} ממנוחה`,
+  ]
   if (start.topic === 'motion') list.push(`תאוצה ${f(start.a)} מטר לשנייה בריבוע`)
   else list.push(`מסה ${f(start.m)} ק״ג`, `כוח אופקי ${f(start.F)} ניוטון`, `מקדם חיכוך ${f(start.mu)}`, `g = ${g}`)
   return list

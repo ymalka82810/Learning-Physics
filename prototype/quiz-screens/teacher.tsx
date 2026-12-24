@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Picker } from '../../src/play/Picker'
 import { Confirm } from '../../src/shared/Confirm'
 import {
-  CHANGE_NAMES,
+  BODIES,
+  by,
+  changeName,
   diagnose,
   emptyStart,
   example,
@@ -16,6 +18,7 @@ import {
   wrongOptions,
   type AskId,
   type Change,
+  type Gender,
   type End,
   type Quiz,
   type Section,
@@ -124,8 +127,8 @@ export function Teacher(props: Props) {
         <Steps now={0} to={step} />
         <Cards
           options={[
-            { value: 'ask' as const, name: 'שואלים', about: `ה${start.body} ממשיך כמו עכשיו, ושואלים עליו.` },
-            { value: 'change' as const, name: 'משהו משתנה', about: start.topic === 'motion' ? 'מתחיל להאיץ, לבלום או לנסוע במהירות קבועה. ומשם ממשיכים.' : 'הכוח, החיכוך או המסה משתנים. ומשם ממשיכים.' },
+            { value: 'ask' as const, name: 'שואלים', about: `ה${start.body} ${by(start, 'ממשיך', 'ממשיכה', 'ממשיכים')} כמו עכשיו, ושואלים ${by(start, 'עליו', 'עליה', 'עליהם')}.` },
+            { value: 'change' as const, name: 'משהו משתנה', about: start.topic === 'motion' ? `${by(start, 'מתחיל', 'מתחילה', 'מתחילים')} להאיץ, לבלום או לנסוע במהירות קבועה. ומשם ממשיכים.` : 'הכוח, החיכוך או המסה משתנים. ומשם ממשיכים.' },
             { value: 'whatif' as const, name: 'מה אם', about: 'שאלה על אפשרות אחרת, למשל ״איזו מסה הייתה נותנת את אותה תאוצה?״. הסיפור לא משתנה.' },
           ]}
           onPick={pick}
@@ -363,8 +366,11 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
   const keys = forces ? (['x0', 'v0', 'm', 'F', 'mu'] as const) : (['x0', 'v0', 'a'] as const)
   const [text, setText] = useState(() => Object.fromEntries(keys.map((k) => [k, String(start[k])])))
   const info = { x0: ['איפה מתחיל', 'm'], v0: ['מהירות בהתחלה (0 = ממנוחה)', 'm/s'], a: ['תאוצה', 'm/s²'], m: ['מסה', 'kg'], F: ['כוח אופקי', 'N'], mu: ['מקדם החיכוך (0 = בלי חיכוך)', ''] } as const
+  const [custom, setCustom] = useState(() => !BODIES.some(([n]) => n === start.body))
+  /** שם מהרשימה שנשאר בסיפור אחרי שהחליפו את מי שזז */
+  const stale = BODIES.map(([n]) => n).find((n) => n !== start.body && new RegExp(`(^|[^א-ת])[הולב]?${n}($|[^א-ת])`).test(start.story))
   const update = (next: Partial<Start>) => setQuiz({ ...quiz, start: { ...start, ...next } })
-  const bad = keys.some((k) => Number.isNaN(toNumber(text[k]!))) ? 'צריך למלא את כל המספרים.' : forces && !(start.m > 0) ? 'המסה צריכה להיות גדולה מאפס.' : null
+  const bad = !start.body.trim() ? 'כתבו מי זז.' : keys.some((k) => Number.isNaN(toNumber(text[k]!))) ? 'צריך למלא את כל המספרים.' : forces && !(start.m > 0) ? 'המסה צריכה להיות גדולה מאפס.' : null
   return (
     <>
       <Head back={back} note="שאלה חדשה" title="ההתחלה" />
@@ -375,10 +381,35 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
           הסיפור
           <textarea rows={3} value={start.story} placeholder={forces ? 'למשל: דוחפים ארגז על רצפה אופקית.' : 'למשל: רכב יוצא ממנוחה בכביש ישר.'} onChange={(e) => update({ story: e.target.value })} />
         </label>
-        <label>
-          מי זז?
-          <input value={start.body} maxLength={20} onChange={(e) => update({ body: e.target.value })} />
-        </label>
+        {stale && <p className="feedback hint">בסיפור עוד כתוב ״{stale}״, ועכשיו בחרתם ״{start.body}״. כדאי לתקן את הסיפור.</p>}
+        <Picker
+          label="מי זז?"
+          value={custom ? 'other' : start.body}
+          options={[...BODIES.map(([name]) => ({ value: name, name })), { value: 'other', name: 'משהו אחר, אכתוב בעצמי' }]}
+          onChange={(name) => {
+            const known = BODIES.find(([n]) => n === name)
+            setCustom(!known)
+            update(known ? { body: known[0], gender: known[1] } : { body: '' })
+          }}
+        />
+        {custom && (
+          <>
+            <label>
+              השם
+              <input value={start.body} maxLength={20} placeholder="למשל: מונית" onChange={(e) => update({ body: e.target.value })} />
+            </label>
+            <Picker<Gender>
+              label="איך כותבים עליו?"
+              value={start.gender}
+              options={[
+                { value: 'm', name: 'זכר: הוא מאיץ' },
+                { value: 'f', name: 'נקבה: היא מאיצה' },
+                { value: 'p', name: 'רבים: הם מאיצים' },
+              ]}
+              onChange={(gender) => update({ gender })}
+            />
+          </>
+        )}
       </section>
       <section className="card task-form">
         <h2>הנתונים</h2>
@@ -425,28 +456,49 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
   const words = s.asks.includes('words')
   const state = solve(start, sections.slice(0, at), settings.g).at(-1)?.after
 
-  const asks: { value: AskId; name: string }[] =
+  type Ask = { value: AskId; name: string }
+  const mine: Ask = { value: 'words', name: 'שאלה משלי, עם תשובות שאני כותב' }
+  const groups: [title: string, asks: Ask[]][] =
     s.type === 'whatif'
       ? [
           ...(forces
             ? [
-                { value: 'massOld' as const, name: 'איזו מסה תחזיר את התאוצה הקודמת' },
-                { value: 'forceOld' as const, name: 'איזה כוח יחזיר את התאוצה הקודמת' },
+                [
+                  'להחזיר את התאוצה הקודמת',
+                  [
+                    { value: 'massOld', name: 'איזו מסה תחזיר אותה' },
+                    { value: 'forceOld', name: 'איזה כוח יחזיר אותה' },
+                  ],
+                ] as [string, Ask[]],
               ]
             : []),
-          { value: 'words' as const, name: 'שאלה משלי, עם תשובות שאני כותב' },
+          ['שאלה במילים', [mine]],
         ]
       : [
-          { value: 'v', name: 'מהירות בסוף' },
-          { value: 'x', name: 'מקום בסוף' },
-          { value: 'dx', name: 'העתק' },
-          { value: 'dt', name: 'כמה זמן לקח' },
-          { value: 't', name: 'זמן מההתחלה' },
-          { value: 'avg', name: 'מהירות ממוצעת' },
-          { value: 'xList', name: 'העתק בכמה זמנים' },
-          { value: 'a', name: 'תאוצה' },
-          ...(forces ? [{ value: 'friction' as const, name: 'כוח החיכוך' }] : []),
-          { value: 'words', name: 'שאלה משלי, עם תשובות שאני כותב' },
+          [
+            'זמן',
+            [
+              { value: 'dt', name: 'כמה זמן לקח הסעיף' },
+              { value: 't', name: 'זמן מתחילת התנועה' },
+            ],
+          ],
+          [
+            'מקום והעתק',
+            [
+              { value: 'x', name: 'מקום בסוף' },
+              { value: 'dx', name: 'העתק' },
+              { value: 'xList', name: 'העתק בכמה זמנים' },
+            ],
+          ],
+          [
+            'מהירות',
+            [
+              { value: 'v', name: 'מהירות בסוף' },
+              { value: 'avg', name: 'מהירות ממוצעת' },
+            ],
+          ],
+          [forces ? 'תאוצה וכוחות' : 'תאוצה', [{ value: 'a', name: 'תאוצה' }, ...(forces ? [{ value: 'friction', name: 'כוח החיכוך' } as Ask] : [])]],
+          ['שאלה במילים', [mine]],
         ]
   const pick = (ask: AskId) => {
     if (s.type === 'whatif') return set({ asks: [ask] })
@@ -464,13 +516,13 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
 
   const changes: Change['kind'][] = forces ? ['force', 'mu', 'mass'] : ['accel', 'brake', 'steady']
   const changeUnit: Partial<Record<Change['kind'], string>> = { accel: 'm/s²', brake: 'm/s²', force: 'N', mass: 'kg', mu: '' }
-  const ends: { value: End['kind']; name: string }[] = [
-    { value: 'time', name: 'אחרי כמה שניות' },
-    { value: 'atTime', name: 'בשנייה מסוימת מתחילת התנועה' },
-    { value: 'dist', name: 'אחרי כמה מטרים' },
-    { value: 'atPos', name: 'כשמגיעים למקום מסוים' },
-    { value: 'speed', name: 'כשהמהירות מגיעה לערך' },
-    { value: 'stop', name: 'כשהגוף עוצר' },
+  const ends: { value: End['kind']; name: string; group: string }[] = [
+    { value: 'time', name: 'אחרי כמה שניות', group: 'לפי זמן' },
+    { value: 'atTime', name: 'בשנייה מסוימת מתחילת התנועה', group: 'לפי זמן' },
+    { value: 'dist', name: 'אחרי כמה מטרים', group: 'לפי מקום' },
+    { value: 'atPos', name: 'כשמגיעים למקום מסוים', group: 'לפי מקום' },
+    { value: 'speed', name: 'כשמגיעים למהירות מסוימת', group: 'לפי מהירות' },
+    { value: 'stop', name: 'כשעוצרים', group: 'לפי מהירות' },
   ]
   const endUnit = { time: 's', atTime: 's', dist: 'm', atPos: 'm', speed: 'm/s', stop: '' }[s.end.kind]
 
@@ -489,7 +541,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
           <Picker
             label="השינוי"
             value={s.change.kind}
-            options={changes.map((k) => ({ value: k, name: CHANGE_NAMES[k] }))}
+            options={changes.map((k) => ({ value: k, name: changeName(start, k) }))}
             onChange={(kind) => set({ change: makeChange(kind, toNumber(changeText) || 1) })}
           />
           {s.change.kind !== 'steady' && (
@@ -529,13 +581,18 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
       <section className="card task-form">
         <h2>מה שואלים?</h2>
         <p className="muted">{s.type === 'whatif' ? 'בוחרים אחת.' : 'אפשר לבחור כמה. כולן יהיו בסעיף הזה, והניקוד מתחלק ביניהן.'}</p>
-        <div className="chips" role="group">
-          {asks.map((a) => (
-            <button key={a.value} type="button" className="button small" aria-pressed={s.asks.includes(a.value)} onClick={() => pick(a.value)}>
-              {a.name}
-            </button>
-          ))}
-        </div>
+        {groups.map(([title, asks]) => (
+          <div key={title} className="ask-group" role="group" aria-label={title}>
+            <h3>{title}</h3>
+            <div className="chips">
+              {asks.map((a) => (
+                <button key={a.value} type="button" className="button small" aria-pressed={s.asks.includes(a.value)} onClick={() => pick(a.value)}>
+                  {a.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
         {s.asks.includes('xList') && (
           <label>
             באילו שניות של הסעיף? (עם פסיק ביניהן)
