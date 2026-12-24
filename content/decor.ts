@@ -45,3 +45,12 @@ export function truckBed(c: CanvasRenderingContext2D, { cx, ground }: { cx: numb
     c.fill()
   }
 }
+
+/** עץ שנשבר לאט בזמן שהמכונית מתקרבת, וקורס על הכביש רק אחרי שהיא עברה. at במטרים, duration משך האירוע */
+export const collapsingTree = (at: number, duration: number) =>
+  (c: CanvasRenderingContext2D, view: Around & { x: (meter: number) => number }) => {
+    const done = view.t / duration
+    const fall = Math.max(0, (done - 0.75) / 0.25)
+    const lean = 0.12 + 0.18 * Math.min(1, done / 0.75) + 0.03 * Math.sin(done * 40) * (1 - fall)
+    drawThing(c, 'tree', view.x(at), view.ground, view.skins, 1.4, -(lean + (Math.PI / 2 - 0.12 - lean) * fall * fall))
+  }

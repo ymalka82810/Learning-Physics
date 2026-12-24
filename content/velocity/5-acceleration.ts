@@ -1,4 +1,4 @@
-import { along } from '../decor'
+import { along, collapsingTree } from '../decor'
 import { moveScene } from '../../src/engine/scenes'
 import { distanceWithAcceleration } from '../../src/physics/kinematics'
 import { formatNumber as f, seconds } from '../../src/questions/engine'
@@ -90,7 +90,7 @@ export const acceleration: Subtopic = {
         { value: final(n) / n.t, explain: 'חילקת את המהירות הסופית. צריך לחלק רק את השינוי במהירות.' },
         { value: (final(n) + n.v0) / n.t, explain: 'חיברת את המהירויות. שינוי הוא הסוף פחות ההתחלה.' },
       ],
-      scene: (n) => scene(n),
+      scene: (n) => scene(n, collapsingTree(distanceWithAcceleration({ speed: n.v0, acceleration: n.a, time: n.t }) * 0.55, n.t), 'מכונית מאיצה ועוברת לפני שעץ קורס על הכביש'),
     }),
     template<TwoStage>({
       id: 'velocity-5-two-stages',

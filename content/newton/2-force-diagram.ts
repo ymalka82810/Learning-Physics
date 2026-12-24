@@ -143,7 +143,7 @@ export const forceDiagram: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'מזוודה על הרצפה: משקל למטה, ומשיכה ונורמל למעלה',
-          decor: beside(['person', -62]),
+          decor: (c, at) => { truckBed(c, at); beside(['person', -62])(c, at) },
           bodies: [
             {
               text: `${n.mass} kg`,
