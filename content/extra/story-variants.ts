@@ -80,7 +80,7 @@ const equal = extraQuestion<Equal>({
   parts: [
     part<Equal>({ weight: 3, ...SECOND, sym: 't', got: 'כל הזמן:', ask: () => 'כמה זמן נמשכים ההלוך והחזור יחד?', answer: equalTime,
       hint: 'כל כיוון לחוד: דרך חלקי מהירות.', how: 'מחברים את שני הזמנים.', math: (n) => `t = ${n.d / n.v1} + ${n.d / n.v2}` }),
-    part<Equal>({ weight: 4, ...SPEED, sym: 'u', uses: ['t'], got: 'המהירות הממוצעת:', ask: () => 'מה כל הדרך חלקי כל הזמן?', answer: (n) => averageSpeed([{ distance: n.d, time: n.d / n.v1 }, { distance: n.d, time: n.d / n.v2 }]),
+    part<Equal>({ weight: 4, ...SPEED, sym: 'u', uses: ['t'], got: 'המהירות הממוצעת:', ask: () => 'מהי המהירות הממוצעת לאורך כל הדרך (הדרך הכוללת חלקי הזמן הכולל)?', answer: (n) => averageSpeed([{ distance: n.d, time: n.d / n.v1 }, { distance: n.d, time: n.d / n.v2 }]),
       hint: 'כל הדרך כוללת הלוך וגם חזור.', how: 'כל הדרך חלקי כל הזמן.', math: (n) => `u = ${2 * n.d} / ${f(equalTime(n))}`,
       mistakes: (n) => [{ value: (n.v1 + n.v2) / 2, explain: 'הרץ בילה יותר זמן בקטע האיטי, ולכן הממוצע קטן מזה.' }] }),
   ],
@@ -185,7 +185,7 @@ const cover = extraQuestion<Cover>({
       hint: 'תאוצה כפול זמן.', how: 'תאוצה כפול זמן.', math: (n) => `v₁ = ${n.a} · ${n.t1}` }),
     part<Cover>({ weight: 4, ...SECOND, sym: 't', got: 'הזמן למהירות:', ask: (n) => `אחרי כמה זמן מהיציאה מהירותה תהיה ${n.a * n.t2} מטר לשנייה?`, answer: (n) => n.t2,
       hint: 'מבודדים את הזמן.', how: 'מהירות חלקי תאוצה.', math: (n) => `t = ${n.a * n.t2} / ${n.a}` }),
-    part<Cover>({ weight: 4, ...METER, sym: 'x₂', uses: ['t'], got: 'הדרך עד אז:', ask: () => 'באיזה מרחק מנקודת היציאה היא תהיה ברגע הזה?', answer: (n) => fromRest(n.a, n.t2),
+    part<Cover>({ weight: 4, ...METER, sym: 'x₂', uses: ['t'], got: 'הדרך עד אז:', ask: (n) => `באיזה מרחק מנקודת היציאה תהיה המכונית ברגע שמהירותה ${n.a * n.t2} מטר לשנייה?`, answer: (n) => fromRest(n.a, n.t2),
       hint: 'אותה נוסחה, עם הזמן שמצאתם.', how: 'חצי מהתאוצה כפול הזמן בריבוע.', math: (n) => `x₂ = (${n.a} · ${n.t2}²) / 2`,
       mistakes: (n) => [{ value: n.a * n.t2 * n.t2, explain: 'חסר החצי. המכונית לא נסעה כל הזמן במהירות הסופית.' }] }),
   ],
@@ -302,7 +302,7 @@ const headstart = extraQuestion<Race>({
   parts: [
     part<Race>({ weight: 3, ...SECOND, sym: 't₁', got: 'הזמן של א:', ask: () => 'כמה זמן לוקח למכונית א?', answer: time1,
       hint: 'האצה, ואז מהירות קבועה.', how: 'זמן ההאצה, ועוד השאר חלקי המהירות המרבית.', math: (n) => `t₁ = ${f(n.top1 / n.a1)} + (${n.d} − ${f(brakingDistance(n.top1, n.a1))}) / ${n.top1}` }),
-    part<Race>({ weight: 3, ...SECOND, sym: 't₂', got: 'הזמן של ב:', ask: () => 'וכמה זמן לוקח למכונית ב?', answer: time2,
+    part<Race>({ weight: 3, ...SECOND, sym: 't₂', got: 'הזמן של ב:', ask: () => 'כמה זמן לוקח למכונית ב?', answer: time2,
       hint: 'אותו חישוב.', how: 'זמן ההאצה, ועוד השאר חלקי המהירות המרבית.', math: (n) => `t₂ = ${f(n.top2 / n.a2)} + (${n.d} − ${f(brakingDistance(n.top2, n.a2))}) / ${n.top2}` }),
     part<Race>({ weight: 4, ...SECOND, sym: 't', uses: ['t₁', 't₂'], got: 'היתרון:', ask: () => 'כמה שניות לפני מכונית א צריכה לצאת מכונית ב, כדי שיגיעו יחד?', answer: handicap,
       hint: 'ההפרש בין הזמנים.', how: 'מחסרים.', math: (n) => `t = ${f(time2(n))} − ${f(time1(n))}` }),

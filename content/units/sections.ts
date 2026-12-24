@@ -94,7 +94,7 @@ export const tripSections: NonNullable<Parameters<typeof mission<Trip>>[0]['sect
     }),
     part<Trip>({
       weight: 1, unit: 'שניות', sign: 's', sym: 't', got: 'זמן הנסיעה:',
-      ask: () => 'כמה שניות נמשכה הנסיעה עד עכשיו?',
+      ask: (n) => `כמה שניות יש ב־${n.minutes} דקות הנסיעה?`,
       answer: (n) => n.minutes * 60,
       hint: 'בדקה יש 60 שניות.',
       how: 'כופלים ב־60.', math: (n) => `t = ${n.minutes} · 60`,

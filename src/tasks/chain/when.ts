@@ -14,12 +14,14 @@ export const did = (names: Name[], who: number, male: string, female: string, pl
 export interface Clock {
   mark: string | null
   since: number
+  /** הזמן מתחילת התנועה, כשכל מה שקדם נתון בשניות. null: תלוי במה שהתלמיד מחשב */
+  total: number | null
   /** השינוי או האירוע האחרון. ממנו והלאה הכוחות והתאוצה כמו עכשיו */
   state: string | null
   /** כמה פעמים כל רגע כבר קרה */
   seen: Record<string, number>
 }
-export const newClock = (): Clock => ({ mark: null, since: 0, state: null, seen: {} })
+export const newClock = (): Clock => ({ mark: null, since: 0, total: 0, state: null, seen: {} })
 
 /** מה כותבים במקום ״בסוף הקטע״, ״בקטע זה״ וכו׳ */
 export interface When {
@@ -46,11 +48,12 @@ const START = 'מתחילת התנועה'
 const until = (mark: string) => (mark.startsWith('ה') ? `ועד ל${mark.slice(1)}` : `ועד ${mark}`)
 
 /** רושם את השינוי שבתחילת הסעיף */
-export function changed(clock: Clock, topic: Topic, start: Start, step: Step, t: number) {
+export function changed(clock: Clock, topic: Topic, start: Start, step: Step, t: number, moving = false) {
   const change = step.type === 'change' ? topic.changes.find((c) => c.id === step.change?.id) : undefined
   if (!change?.when) return
   clock.state = numbered(clock, change.when(start.names, step.change!.values))
-  if (t > 0) Object.assign(clock, { mark: clock.state, since: 0 })
+  // גוף שכבר נע בהתחלה: ״לאחר 2 s מרגע שהחל להאט״, ולא ״מתחילת התנועה״
+  if (t > 0 || moving) Object.assign(clock, { mark: clock.state, since: 0 })
 }
 
 /** הניסוחים של הסעיף, ומקדם את השעון לסופו */
@@ -59,18 +62,20 @@ export function whenOf(clock: Clock, topic: Topic, start: Start, step: Step): Wh
   const rel = mark ? `מרגע ${mark}` : START
   const after = (t: number) => `לאחר ${q(since + t, 's')} ${rel}`
   const between = (from: number, to: number) => (since + from ? `בין ${q(since + from, 's')} ל־${q(since + to, 's')} ${rel}` : `במשך ${q(to, 's')} ${rel}`)
-  const from = since ? `החל מ־${q(since, 's')} ${mark ? `לאחר ${mark}` : START}` : rel
+  const from = since ? (mark ? `מ־${q(since, 's')} לאחר ${mark}` : `מהרגע t = ${q(since, 's')}`) : rel
   const base = { first: since ? after(0) : mark ? `ברגע ${mark}` : 'בתחילת התנועה', state: clock.state ? `לאחר ${clock.state}` : '', after, between }
   const end = step.end && topic.ends.find((e) => e.id === step.end!.id)
-  const total = (whole: string): [string, string] => [`כמה זמן חלף ${whole}?`, `הזמן ${whole}`]
-  if (!end) return { ...base, at: '', span: '', whole: START, dt: total(START), t: total(START) }
+  const timeSince = (whole: string): [string, string] => [`כמה זמן חלף ${whole}?`, `הזמן ${whole}`]
+  if (!end) return { ...base, at: '', span: '', whole: START, dt: timeSince(START), t: timeSince(START) }
 
   const value = step.end!.value
   const absolute = end.id === 'atTime'
   if (end.id === 'time' || (absolute && !mark)) {
     const dt = absolute ? value - since : value
-    Object.assign(clock, { since: since + dt })
-    const whole = mark ? `${START} ועד ${q(since + dt, 's')} לאחר ${mark}` : `במשך ${q(since + dt, 's')} ${START}`
+    const total = clock.total === null ? null : clock.total + dt
+    Object.assign(clock, { since: since + dt, total })
+    const long = `${START} ועד ${q(since + dt, 's')} לאחר ${mark}`
+    const whole = !mark ? `במשך ${q(since + dt, 's')} ${START}` : total === null ? long : `במשך ${q(total, 's')} ${START}`
     return {
       ...base,
       at: after(dt),
@@ -78,27 +83,27 @@ export function whenOf(clock: Clock, topic: Topic, start: Start, step: Step): Wh
       whole,
       // המשך כתוב בסעיף עצמו, ולכן אין רגע שצריך להסביר
       dt: ['כמה זמן נמשכה התנועה שמתוארת בסעיף הזה?', 'משך התנועה בסעיף'],
-      t: mark ? total(whole) : ['כמה זמן חלף בסך הכול מתחילת התנועה?', `הזמן ${START}`],
+      t: mark ? timeSince(long) : ['כמה זמן חלף בסך הכול מתחילת התנועה?', `הזמן ${START}`],
     }
   }
   if (absolute) {
-    Object.assign(clock, { mark: null, since: value })
+    Object.assign(clock, { mark: null, since: value, total: value })
     const [to, whole] = [`${q(value, 's')} ${START}`, `במשך ${q(value, 's')} ${START}`]
-    return { ...base, at: `לאחר ${to}`, span: `${from} ועד ${to}`, whole, dt: total(`${from} ועד ${to}`), t: ['כמה זמן חלף בסך הכול מתחילת התנועה?', `הזמן ${START}`] }
+    return { ...base, at: `לאחר ${to}`, span: `${from} ועד ${to}`, whole, dt: timeSince(`${from} ועד ${to}`), t: ['כמה זמן חלף בסך הכול מתחילת התנועה?', `הזמן ${START}`] }
   }
   if (end.id === 'dist') {
     // ממשיכים אחרי זמן נתון, ולכן הדרך נוספת על מה שכבר עבר
-    const more = since > 0
+    const more = since > 0 || !!mark
     const mine = numbered(clock, end.when!(start.names, value).replace('דרך של', more ? 'דרך נוספת של' : 'דרך של'))
     const full = more ? mine : `${mine} ${rel}`
-    Object.assign(clock, { mark: full, since: 0 })
-    const whole = `${START} ועד ${mark ? full : mine}`
-    return { ...base, at: `לאחר ${full}`, span: `${from} ועד ${mine}`, whole, dt: total(`${from} ועד ${mine}`), t: total(whole) }
+    Object.assign(clock, { mark: full, since: 0, total: null })
+    const whole = `${START} ועד ${mine}`
+    return { ...base, at: `לאחר ${full}`, span: `${from} ועד ${mine}`, whole, dt: timeSince(`${from} ועד ${mine}`), t: timeSince(whole) }
   }
   const mine = numbered(clock, end.when!(start.names, value))
-  Object.assign(clock, { mark: mine, since: 0, state: mine })
+  Object.assign(clock, { mark: mine, since: 0, total: null, state: mine })
   const [span, whole] = [`${from} ${until(mine)}`, `${START} ${until(mine)}`]
-  return { ...base, at: `ברגע ${mine}`, span, whole, dt: total(span), t: total(whole) }
+  return { ...base, at: `ברגע ${mine}`, span, whole, dt: timeSince(span), t: timeSince(whole) }
 }
 
 /** שם שכבר כתוב בשאלה, או מיד לפני כן, לא נכתב שוב */

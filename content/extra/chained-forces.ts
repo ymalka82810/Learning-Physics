@@ -175,7 +175,7 @@ const liftRide = chained({
   start: (n) => start('lift', [person, lift], 'אדם עומד על מאזניים בתוך מעלית. הכיוון החיובי הוא כלפי מעלה.', { m: n.m, a: n.a }),
   sections: (n) => [
     { level: 2, end: { id: 'time', value: n.t }, asks: ['N'], hint: 'המעלית מאיצה כלפי מעלה, ולכן הנורמל גדול מהמשקל.' },
-    { level: 2, change: to('steady'), end: { id: 'time', value: 5 }, words: { text: 'מה המאזניים מראים עכשיו, לעומת משקלו של האדם כשהמעלית עומדת?', options: ['יותר.', 'פחות.', 'אותו דבר.'], right: 2 }, hint: 'מהי התאוצה כשהמהירות קבועה?' },
+    { level: 2, change: to('steady'), end: { id: 'time', value: 5 }, words: { text: 'המעלית נעה במהירות קבועה. האם המאזניים מראים יותר ממשקלו של האדם, פחות ממנו, או בדיוק את משקלו?', options: ['יותר.', 'פחות.', 'בדיוק את משקלו.'], right: 2 }, hint: 'מהי התאוצה כשהמהירות קבועה?' },
     { level: 3, change: to('brake', { a: n.b }), end: { id: 'stop', value: 0 }, asks: ['N', 'dt'], hint: 'המעלית עולה ומאטה, ולכן התאוצה כלפי מטה והנורמל קטן מהמשקל.' },
   ],
 })

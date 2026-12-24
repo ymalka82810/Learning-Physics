@@ -329,7 +329,7 @@ function whatIf(topic: Topic, segment: Segment, step: Step, start: Start, g: num
         {
           key: 'times',
           label: `פי כמה ${short} ${ask.gender === 'f' ? 'משתנה' : 'משתנה'}`,
-          ask: `אילו ${name} ${was} ${big} פי ${f(k)}, וכל השאר לא היה משתנה, פי כמה ${would} ${ask.gender === 'f' ? 'גדלה' : 'גדל'} ${short}${where}? (אם ${ask.gender === 'f' ? 'הייתה קטנה' : 'היה קטן'}, כתבו מספר קטן מ־1. אם לא היה שינוי, כתבו 1.)`,
+          ask: `אילו ${name} ${was} ${big} פי ${f(k)}, וכל השאר לא היה משתנה, פי כמה ${would} ${ask.gender === 'f' ? 'משתנה' : 'משתנה'} ${short}${where}? (אם ${ask.gender === 'f' ? 'לא הייתה משתנה' : 'לא היה משתנה'}, כתבו 1. אם ${ask.gender === 'f' ? 'הייתה קטנה' : 'היה קטן'}, כתבו מספר קטן מ־1.)`,
           unit: '',
           value: exact(other.value / now.value),
           how: [{ text: 'מחשבים עם הנתון החדש:' }, ...how, { text: 'ומחלקים בתוצאה המקורית:', math: `${f(other.value)} / ${f(now.value)} = ${f(other.value / now.value)}` }],
@@ -421,7 +421,7 @@ export function solve(start: Start, steps: Step[], g: number, options: Options =
     }
     const { dt, after } = got
     const solved: Solved = { before, after, dt, answers: [], problem: null }
-    changed(clock, topic, start, step, before.t!)
+    changed(clock, topic, start, step, before.t!, !still(prior.v ?? prior.v1 ?? 0))
     const when = whenOf(clock, topic, start, step)
     done.push(solved)
     last = { prior, step, index: i, when }
@@ -474,7 +474,10 @@ export function leadText(start: Start, step: Step, solved: Solved, index: number
   const end = step.end && topic.ends.find((e) => e.id === step.end!.id)
   const until = end ? ` ${end.text(names, step.end!.value)}` : ''
   const change = step.type === 'change' ? topic.changes.find((c) => c.id === step.change?.id) : undefined
-  const happens = change ? `${first ? '' : 'לאחר מכן '}${change.text(names, step.change!.values)}` : ''
+  const said = change?.text(names, step.change!.values) ?? ''
+  // ״לאחר מכן הרץ נע במהירות קבועה״ נשמע כמו מה שכבר קרה, ולכן אומרים שהמהירות השתנתה
+  const next = !first && /setv$/.test(change?.id ?? '') ? said.replace(/ (נע|נעה|נעים) במהירות/, (_, moves: string) => ` ${{ נע: 'משנה את מהירותו, ונע', נעה: 'משנה את מהירותה, ונעה', נעים: 'משנים את מהירותם, ונעים' }[moves]} במהירות`) : said
+  const happens = change ? `${first ? '' : 'לאחר מכן '}${next}` : ''
   if (solved.problem && !solved.answers.length) return happens && `${happens}.`
   const { before } = solved
   // ״גודל הכוח משתנה״, ״החוט נקרע״ או ״עובר למשטח חלק״ לא אומר מה הגוף עושה, ולכן התנועה נכתבת במשפט משלה

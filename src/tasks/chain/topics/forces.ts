@@ -571,7 +571,11 @@ const atwoodHow = (s: State, g: number): Line[] =>
 const heights = (axis: Axis, i: number) =>
   two(lineAsks(axis, { prefix: String(i + 1), full: false }), i).map((ask): AskDef => {
     const id = ask.id.slice(1)
-    if (id === 'x') return { ...ask, group: 'גובה', name: `הגובה מעל הרצפה (גוף ${i + 1})`, label: (m) => `הגובה של ${the(m.names[i]!)} בסוף הקטע`, ask: (m) => `באיזה גובה מעל הרצפה ${by(m.names[i]!, 'נמצא', 'נמצאת', 'נמצאים')} ${the(m.names[i]!)} בסוף הקטע?` }
+    if (id === 'x') return { ...ask, group: 'גובה', name: `הגובה מעל הרצפה (גוף ${i + 1})`, label: (m) => `הגובה של ${the(m.names[i]!)} בסוף הקטע`, ask: (m) =>
+      // כשזה הגוף שעלה ונעצר, שואלים בשמו, ולא ״בשיא הגובה של הגוף שעולה״
+      m.before[axis.v]! > 1e-9 && still(m.after[axis.v]!)
+        ? `מהו הגובה המרבי מעל הרצפה שאליו ${by(m.names[i]!, 'מגיע', 'מגיעה', 'מגיעים')} ${the(m.names[i]!)}?`
+        : `באיזה גובה מעל הרצפה ${by(m.names[i]!, 'נמצא', 'נמצאת', 'נמצאים')} ${the(m.names[i]!)} בסוף הקטע?` }
     if (id === 'v') return { ...ask, name: `גודל המהירות (גוף ${i + 1})`, gender: 'm', label: (m) => `גודל המהירות של ${the(m.names[i]!)} בסוף הקטע`, ask: (m) => `מהו גודל המהירות של ${the(m.names[i]!)} בסוף הקטע?`, value: (m) => Math.abs(m.after[axis.v]!), sets: undefined }
     if (id === 'a') return { ...ask, name: `גודל התאוצה (גוף ${i + 1})`, gender: 'm', label: (m) => `גודל התאוצה של ${the(m.names[i]!)}`, ask: (m) => `מהו גודל התאוצה של ${the(m.names[i]!)} בקטע זה?`, value: (m) => Math.abs(m.before[axis.a]!) }
     return { ...ask, group: 'גובה' }

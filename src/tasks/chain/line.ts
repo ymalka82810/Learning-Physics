@@ -57,7 +57,7 @@ export const timeEnds: EndDef[] = [
     unit: 's',
     start: 10,
     dt: (s, value) => (value - s.t! > EPS ? value - s.t! : `הזמן הזה כבר עבר. מתחילת התנועה חלפו ${q(s.t!, 's')}.`),
-    text: (_, value) => `עד ${q(value, 's')} מתחילת התנועה`,
+    text: (_, value) => `עד לרגע t = ${q(value, 's')}`,
     how: (s, value, dt) => [line('משך הקטע:', 't', `${n(value)} − ${n(s.t!)}`, '', dt, 's')],
   },
 ]
