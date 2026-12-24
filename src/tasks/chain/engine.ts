@@ -1,7 +1,7 @@
 import type { Step as Line } from '../../questions/types'
 import type { TaskGraph } from '../graph'
 import { placed, still } from './line'
-import { f, q, sectionName } from './say'
+import { f, q, sectionName, the } from './say'
 import { topicOf } from './topics'
 import { changed, newClock, told, whenOf, type When } from './when'
 import { givenGraph, graphKind } from './topics/graphs'
@@ -322,6 +322,8 @@ function whatIf(topic: Topic, segment: Segment, step: Step, start: Start, g: num
   const would = ask.gender === 'f' ? 'הייתה' : ask.gender === 'm' ? 'היה' : 'היו'
   if (w.how === 'times') {
     if (still(now.value)) return fail(`${short} ${would} 0, ולכן אי אפשר לשאול פי כמה.`)
+    const change = ask.gender === 'f' ? 'תשתנה' : ask.gender === 'm' ? 'ישתנה' : 'ישתנו'
+    const smaller = ask.gender === 'f' ? 'תקטן' : ask.gender === 'm' ? 'יקטן' : 'יקטנו'
     const [big, k] = w.value >= 1 ? [x.gender === 'f' ? 'גדולה' : 'גדול', w.value] : [x.gender === 'f' ? 'קטנה' : 'קטן', 1 / w.value]
     return {
       problem: null,
@@ -329,7 +331,7 @@ function whatIf(topic: Topic, segment: Segment, step: Step, start: Start, g: num
         {
           key: 'times',
           label: `פי כמה ${short} ${ask.gender === 'f' ? 'משתנה' : 'משתנה'}`,
-          ask: `אילו ${name} ${was} ${big} פי ${f(k)}, וכל השאר לא היה משתנה, פי כמה ${would} ${ask.gender === 'f' ? 'משתנה' : 'משתנה'} ${short}${where}? (אם ${ask.gender === 'f' ? 'לא הייתה משתנה' : 'לא היה משתנה'}, כתבו 1. אם ${ask.gender === 'f' ? 'הייתה קטנה' : 'היה קטן'}, כתבו מספר קטן מ־1.)`,
+          ask: `נניח ש${name} ${big} פי ${f(k)}, ושאר הנתונים זהים. פי כמה ${change} ${short}${where}? (אם לא ${change}, כתבו 1. אם ${smaller}, כתבו מספר קטן מ־1.)`,
           unit: '',
           value: exact(other.value / now.value),
           how: [{ text: 'מחשבים עם הנתון החדש:' }, ...how, { text: 'ומחלקים בתוצאה המקורית:', math: `${f(other.value)} / ${f(now.value)} = ${f(other.value / now.value)}` }],
@@ -343,7 +345,7 @@ function whatIf(topic: Topic, segment: Segment, step: Step, start: Start, g: num
       {
         key: 'set',
         label: `${short}, אילו ${name} ${was} ${q(next, x.unit)}`,
-        ask: `אילו ${name} ${was} ${q(next, x.unit)}, וכל השאר לא היה משתנה, ${ask.gender === 'f' ? 'מה הייתה' : ask.gender === 'm' ? 'מה היה' : 'מה היו'} ${short}${where}?`,
+        ask: `נניח ש${name} ${x.gender === 'f' ? 'הייתה' : 'היה'} ${q(next, x.unit)}, ושאר הנתונים זהים. מה ${would} ${short}${where}?`,
         unit,
         value: exact(other.value),
         how,
@@ -465,8 +467,8 @@ export function solve(start: Start, steps: Step[], g: number, options: Options =
       return
     }
     const { dt, after } = got
-    const solved: Solved = { before, after, dt, answers: [], problem: null }
-    changed(clock, topic, start, step, before.t!, !still(prior.v ?? prior.v1 ?? 0))
+    const solved: Solved = { before, after, dt, answers: [], problem: null, prior }
+    changed(clock, topic, start, step, before.t!, !still(prior.v ?? prior.v1 ?? 0), prior)
     const when = whenOf(clock, topic, start, step)
     done.push(solved)
     last = { prior, step, index: i, when }
@@ -519,14 +521,22 @@ export function leadText(start: Start, step: Step, solved: Solved, index: number
   const end = step.end && topic.ends.find((e) => e.id === step.end!.id)
   const until = end ? ` ${end.text(names, step.end!.value)}` : ''
   const change = step.type === 'change' ? topic.changes.find((c) => c.id === step.change?.id) : undefined
-  const said = change?.text(names, step.change!.values) ?? ''
+  const said = change?.text(names, step.change!.values, solved.prior) ?? ''
   // ״לאחר מכן הרץ נע במהירות קבועה״ נשמע כמו מה שכבר קרה, ולכן אומרים שהמהירות השתנתה
   const next = !first && /setv$/.test(change?.id ?? '') ? said.replace(/ (נע|נעה|נעים) במהירות/, (_, moves: string) => ` ${{ נע: 'משנה את מהירותו, ונע', נעה: 'משנה את מהירותה, ונעה', נעים: 'משנים את מהירותם, ונעים' }[moves]} במהירות`) : said
   const happens = change ? `${first ? '' : 'לאחר מכן '}${next}` : ''
   if (solved.problem && !solved.answers.length) return happens && `${happens}.`
   const { before } = solved
   // ״גודל הכוח משתנה״, ״החוט נקרע״ או ״עובר למשטח חלק״ לא אומר מה הגוף עושה, ולכן התנועה נכתבת במשפט משלה
-  if (change && (before.rest || !end || /משתנ|נקרע|לפעול|למשטח/.test(happens))) return `${happens}.${end ? ` ${topic.goes(names, false, before)}${until}.` : ''}`
+  if (change && (before.rest || !end || /משתנ|נקרע|לפעול|למשטח/.test(happens))) {
+    if (!end) return `${happens}.`
+    const goes = topic.goes(names, false, before)
+    if (happens.includes(', ו')) return `${happens}. ${goes}${until}.`
+    // אותו נושא בשני החלקים לא נכתב פעמיים: ״הארגז עובר למשטח חלק וממשיך לנוע״
+    const subject = names.length ? `${the(names[0]!)} ` : ''
+    const again = !!subject && happens.replace(/^לאחר מכן /, '').startsWith(subject) && goes.startsWith(subject)
+    return again ? `${happens} ו${goes.slice(subject.length)}${until}.` : `${happens}, ו${goes}${until}.`
+  }
   if (change) return `${happens},${until}.`
   return end ? `${topic.goes(names, first, before)}${until}.` : ''
 }

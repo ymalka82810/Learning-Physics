@@ -103,6 +103,8 @@ export interface Solved {
   dt: number
   answers: Answer[]
   problem: string | null
+  /** המצב לפני השינוי של הסעיף, כדי לקרוא בשם לכוח שמפסיק לפעול */
+  prior?: State
   /** שאלה על רגע שכבר עבר: המצב ברגע ההוא. הסיפור עצמו לא זז, ולכן dt הוא 0 */
   past?: { at: number; before: State; after: State; dt: number }
 }
@@ -160,9 +162,9 @@ export interface ChangeDef {
   id: string
   name: (names: Name[]) => string
   fields: Field[]
-  text: (names: Name[], values: Record<string, number>) => string
+  text: (names: Name[], values: Record<string, number>, was?: State) => string
   /** הרגע שבו זה קרה, כהמשך של ״מרגע״: ״שהחל להאט״ */
-  when?: (names: Name[], values: Record<string, number>) => string
+  when?: (names: Name[], values: Record<string, number>, was?: State) => string
   apply: (s: State, values: Record<string, number>, g: number) => void
   /** איך מוצאים מזה את התאוצה, כשהיא לא נתונה */
   how?: (s: State, values: Record<string, number>) => Line[]
