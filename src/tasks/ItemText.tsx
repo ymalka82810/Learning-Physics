@@ -19,7 +19,7 @@ export function ItemText({ items, at, label, bare }: { items: Item[]; at: number
         {number} {question.text}
       </span>
       {question.image && <TaskImage id={question.image} />}
-      {item.kind === 'own' && question.scene && <SceneView scene={question.scene} revealed skins={{}} stopped="" />}
+      {item.kind === 'own' && question.scene && <SceneView scene={question.scene} revealed skins={{}} />}
       {question.math && (
         <span className="givens" dir="ltr">
           {question.math.map((math) => (

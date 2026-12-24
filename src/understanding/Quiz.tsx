@@ -56,8 +56,6 @@ export function Quiz(props: {
   skins: Skins
   /** שאלה נגמרה */
   onAnswer: (item: Item, credit: Credit) => void
-  /** המשפט על הנקודות בשאלה פתוחה */
-  note?: (item: Item) => string
   /** נקרא פעם אחת, אחרי השאלה האחרונה */
   onDone?: (credits: Credit[]) => void
   /** מוצג אחרי השאלה האחרונה */
@@ -68,7 +66,7 @@ export function Quiz(props: {
   /** השאלה כבר נפתחה מקישור עזרה */
   noHelp?: boolean
 }) {
-  const { items, storageKey, skins, onAnswer, onDone, note, end, single, singleLabel = 'ממשיכים לסעיף', noHelp } = props
+  const { items, storageKey, skins, onAnswer, onDone, end, single, singleLabel = 'ממשיכים לסעיף', noHelp } = props
   const [state, setState] = useState<Saved>(() => {
     const saved = sessionStorage.getItem(storageKey)
     const parsed = saved ? (JSON.parse(saved) as Saved) : null
@@ -125,7 +123,7 @@ export function Quiz(props: {
         <TextWithUnits text={item.ask} />
       </p>
       {picture && !shown && <Still key={`picture-${item.id}`} scene={pictureScene(picture, 'ציור של המצב בשאלה')} skins={skins} />}
-      {shown && <SceneView key={`scene-${item.id}`} scene={scene} revealed full={scene.graph} skins={skins} stopped="" />}
+      {shown && <SceneView key={`scene-${item.id}`} scene={scene} revealed full={scene.graph} skins={skins} />}
       {item.kind === 'choice' && <Options key={item.id} item={item} now={now} onPick={answer} />}
       {item.kind === 'diagram' && <Build key={item.id} item={item} now={now} onChange={(chosen) => keep({ credits, at, now: { ...now, chosen } })} onCheck={answer} />}
       {item.kind === 'mistake' && <Spot key={item.id} item={item} now={now} onPick={answer} />}
@@ -140,7 +138,6 @@ export function Quiz(props: {
           </p>
         ))}
         {!done && now.tries > 0 && <p className="muted">נשאר ניסיון אחד.</p>}
-        {!done && note && <p className="muted">{note(item)}</p>}
         {done && (
           <>
             <div className={now.credit ? 'feedback right' : 'feedback hint'}>

@@ -8,7 +8,7 @@ import type { Question } from '../questions/types'
 import type { Mission } from '../story/mission'
 import { findings, sceneIsOpen, sectionQuestion, sectionShare, sectionsIntro } from '../story/story'
 import { QuestionCard, type Finish } from './QuestionCard'
-import { isHalf, NEW_ATTEMPT, type Attempt, type Outcome } from './round'
+import { NEW_ATTEMPT, type Attempt, type Outcome } from './round'
 import type { PartAnswer } from './save'
 
 const LETTERS = 'אבגדהוזחטי'
@@ -59,12 +59,6 @@ export function SectionedQuestion(props: {
   endOnLoss?: boolean
   /** נקרא פעם אחת, אחרי הסעיף האחרון */
   onFinish: (result: SectionsResult) => void
-  /** המשפט על הנקודות בכל סעיף. now הוא החלק שכבר נפתר, ו־next מה שיהיה אחרי תשובה נכונה */
-  note?: (points: { index: number; now: number; next: number; attempt: Attempt }) => string
-  /** מה עולה לפתוח את הפתרון של הסעיף */
-  solutionNote?: (index: number) => string | null
-  /** מוצג אחרי סעיף שנגמר, מעל הכפתור לסעיף הבא */
-  aside?: (index: number) => ReactNode
   /** משהו שעוברים לפני הסעיף שמספרו index, במקום להתחיל אותו מיד */
   step?: { index: number; render: (onward: () => void) => ReactNode }
   /** מוצג אחרי הסעיף האחרון, מעל הפתרון */
@@ -72,7 +66,7 @@ export function SectionedQuestion(props: {
   /** מה להגיד למי שיוצא באמצע. started: כבר נגמר לפחות סעיף אחד */
   leaving: (started: boolean) => LeaveWarning
 }) {
-  const { mission, from, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, note, solutionNote, aside, step, after, leaving } = props
+  const { mission, from, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, step, after, leaving } = props
   const { parts } = mission.sections!
   const { subtopic } = findSubtopic(mission.subtopicId)!
   // מקום שנשמר כשבשאלה היו יותר סעיפים כבר לא מתאים, ומתחילים אותה מההתחלה
@@ -88,7 +82,6 @@ export function SectionedQuestion(props: {
   const intro = useMemo(() => sectionsIntro(mission, seed), [mission, seed])
   const known = useMemo(() => findings(mission, question.numbers, index), [mission, question, index])
   const solved = sections.filter((s) => s.won).length
-  const credits = sections.map((s) => s.points)
 
   // מזהירים רק כשיש מה להפסיד, ולא למי שרק פתח את השאלה
   const under = sections.length < parts.length && (sections.length > 0 || attempt.wrong.length > 0 || attempt.hint)
@@ -173,19 +166,11 @@ export function SectionedQuestion(props: {
           onFinish={finish}
           onReveal={() => onReveal?.(index)}
           endOnLoss={endOnLoss}
-          solutionNote={solutionNote?.(index)}
           help={siteHelp(from, mission.subtopicId, question, index)}
           sceneOpen={{ asking: sceneIsOpen(mission, index), done: sceneIsOpen(mission, index + 1) }}
-          note={note?.({
-            index,
-            now: sectionShare(mission, credits),
-            next: sectionShare(mission, [...credits.slice(0, index), isHalf(attempt) ? 0.5 : 1]),
-            attempt,
-          })}
           after={
             sections.length <= index ? null : sections.length < parts.length ? (
               <>
-                {aside?.(index)}
                 <div className="actions">
                   <button className="button primary" onClick={onward}>
                     לסעיף הבא
