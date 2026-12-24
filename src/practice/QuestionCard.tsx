@@ -15,6 +15,7 @@ import { said } from '../shared/notation'
 import type { Question, Subtopic } from '../questions/types'
 import { Formulas } from './LessonPage'
 import { useInExercise } from '../study/activity'
+import { Say } from '../tasks/chain/ui'
 import { TaskImage } from '../tasks/TaskImage'
 import '../tasks/tasks.css'
 import './question.css'
@@ -136,7 +137,7 @@ export function QuestionCard(props: {
 
   return (
     <article className="question">
-      <p className="ask">{question.text}</p>
+      <p className="ask">{question.templateId === 'own' ? <Say own text={question.text} /> : question.text}</p>
       {question.image && <TaskImage id={question.image} />}
       {question.math && (
         <p className="math given" dir="ltr">

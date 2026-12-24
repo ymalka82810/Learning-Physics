@@ -259,7 +259,7 @@ function Shown(props: { question: Question; subtopic?: Subtopic; sceneOpen?: { a
     )
   return (
     <article className="question">
-      <p className="ask">{question.text}</p>
+      <p className="ask">{question.templateId === 'own' ? <Say own text={question.text} /> : question.text}</p>
       {question.image && <TaskImage id={question.image} />}
       {question.math && (
         <p className="math given" dir="ltr">

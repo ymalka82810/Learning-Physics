@@ -233,7 +233,7 @@ a.row:hover { background: color-mix(in srgb, var(--main) 7%, transparent); }
 .notice { display: block; text-decoration: none; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--hint-bg); color: var(--hint); font-weight: 500; }
 
 .round { margin-bottom: 12px; }
-.ask { font-size: 1.15rem; line-height: 1.65; }
+.ask { font-size: 1.15rem; line-height: 1.65; white-space: pre-line; }
 .scene { margin: 0 0 18px; }
 .scene canvas { display: block; width: 100%; height: clamp(200px, 40vw, 280px); border-radius: 14px; }
 .scene figcaption { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
@@ -308,5 +308,5 @@ textarea { width: 100%; resize: vertical; }
 
 /* חלון שמקלידים בו נצמד לראש המסך, כדי שהמקלדת לא תכסה את השדה */
 @media (pointer: coarse) {
-  dialog:has(input:focus, textarea:focus) { margin-top: 8px; margin-bottom: auto; }
+  dialog:has(input:not([type='radio'], [type='checkbox']):focus, textarea:focus) { margin-top: 8px; margin-bottom: auto; }
 }
