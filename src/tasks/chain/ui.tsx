@@ -122,7 +122,7 @@ export function useMySkins() {
 export function useLive(start: Start, step: Step, solved: Solved | undefined, g: number) {
   const key = JSON.stringify([start.topic, start.names, start.story, start.points, start.view, step.type, step.asks, solved?.before, solved?.dt, solved?.problem, g])
   return useMemo(() => {
-    const scene = solved ? liveScene(start, step, solved, g) : null
+    const scene = solved && !solved.past ? liveScene(start, step, solved, g) : null
     // קרח, שלג או בוץ שכתובים בסיפור של השאלה
     const ground = groundIn(start.story ?? '')
     return scene && ground ? withGround(scene, ground) : scene
@@ -205,7 +205,7 @@ export function Timeline({ start, steps, solved }: { start: Start; steps: Step[]
           </thead>
           <tbody>
             {solved.map((s, i) =>
-              steps[i]!.type === 'whatif' ? null : (
+              steps[i]!.type === 'whatif' || s.past ? null : (
                 <tr key={i}>
                   <th>{sectionName(i)}</th>
                   {s.problem && !s.dt ? (

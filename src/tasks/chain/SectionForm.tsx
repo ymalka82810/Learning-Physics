@@ -4,7 +4,7 @@ import { groupDigits, showAnswer } from '../../questions/engine'
 import { NumberField } from '../../play/NumberField'
 import { completeOptions, numberAnswer, wrongProblem, WRONG } from '../choices'
 import { wrongOptions } from './diagnose'
-import { drawable, leadText, listable, recapText, solve, whatIfKeys } from './engine'
+import { atMoment, drawable, leadText, listable, recapText, solve, whatIfKeys } from './engine'
 import { Fields, FrictionNote, textsOf, toNumber, valuesOf } from './StartForm'
 import { topicOf } from './topics'
 import { graphKind } from './topics/graphs'
@@ -105,8 +105,10 @@ export function SectionForm(props: {
     const plain: Step = { ...step, words: undefined, times: undefined }
     const base = whatif ? 'whatif' : solve(start, [...before, { ...plain, asks: [] }], g)[at]!.problem
     const fits = (id: string) => !isGiven(id, step.end?.id, at === 0) && (base !== null || !/לא מופיע/.test(solve(start, [...before, { ...plain, asks: [id] }], g)[at]!.problem ?? ''))
-    return askGroups(topic, !!step.end, fits)
-  }, [start, before, g, at, step.end, step.change])
+    const all = askGroups(topic, !!step.end, fits)
+    if (!solved.past) return all
+    return all.map(([title, asks]) => [title, asks.filter((a) => atMoment(a.id)).map((a) => ({ ...a, name: a.name.replace(' בסוף', '') }))] as const).filter(([, asks]) => asks.length > 0)
+  }, [start, before, g, at, step.end, step.change, !!solved.past])
 
   function pick(id: string) {
     if (step.asks.includes(id)) return set({ asks: step.asks.filter((a) => a !== id) })
@@ -193,7 +195,7 @@ export function SectionForm(props: {
 
   return (
     <>
-      {prior && !whatif && recapText(start, prior) && (
+      {prior && !whatif && !solved.past && recapText(start, prior) && (
         <p className="now-state">
           בתחילת הסעיף: <Say text={recapText(start, prior).replace(/^ידוע כי /, '')} />
         </p>
@@ -246,6 +248,11 @@ export function SectionForm(props: {
               set({ end: { id, value: next.unit ? toNumber(text) : 0 }, asks: step.asks.filter((a) => !isGiven(a, id, at === 0)) })
             }}
           />
+          {solved.past ? (
+            <p className="muted">הרגע הזה כבר עבר, ולכן רק שואלים עליו. הסעיף הבא ימשיך מאיפה שהסיפור נמצא עכשיו.</p>
+          ) : (
+            step.type === 'ask' && at > 0 && <p className="muted">לשאלה על רגע שכבר עבר בוחרים ״בזמן מסוים״, וכותבים את השנייה.</p>
+          )}
           {end?.unit && (
             <Num
               id="end"

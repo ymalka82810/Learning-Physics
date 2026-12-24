@@ -370,6 +370,38 @@ function drawAnswers(done: Solved[], names: Name[]): Answer[] {
   })
 }
 
+/** ברגע שכבר עבר אין ״קטע״, ולכן לא שואלים על מה שנמדד לאורכו */
+export const atMoment = (id: string) => !/^((\d?)(dt|t|dx|dy|dv|avg)|top|draw)$|:/.test(id)
+
+/**
+ * ״בזמן מסוים״ שכבר עבר, בסעיף ששואלים בו: לא ממשיכים את הסיפור, אלא חוזרים לקטע שבו זה קרה.
+ * null כשזה סעיף רגיל. real: החישוב הנכון, כשממשיכים מהמספרים של התלמיד.
+ */
+function lookBack(step: Step, now: State, real?: Solved): number | null {
+  if (step.type !== 'ask' || step.end?.id !== 'atTime') return null
+  if (real) return real.past?.at ?? null
+  const at = step.end.value
+  return at > 0 && now.t !== undefined && at <= now.t + 1e-7 ? at : null
+}
+
+function answerPast(topic: Topic, start: Start, step: Step, g: number, at: number, earlier: { solved: Solved; step: Step }[], answers: Answer[]): { past?: Solved['past']; problem: string | null } {
+  const moving = earlier.filter((e) => e.solved.dt > 0)
+  // אצל תלמיד שהמספרים שלו קיצרו את התנועה, ממשיכים את הקטע האחרון
+  const found = moving.find((e) => e.solved.after.t! >= at - 1e-7) ?? moving.at(-1)
+  if (!found) return { problem: 'עוד לא הייתה תנועה שאפשר לשאול עליה.' }
+  const { before } = found.solved
+  const dt = at - before.t!
+  const after = advance(topic, before, dt, start)
+  const past = { at, before, after, dt }
+  const moment = `לאחר ${q(at, 's')} מתחילת התנועה`
+  const when: When = { first: moment, at: moment, span: moment, whole: `במשך ${q(at, 's')} מתחילת התנועה`, state: moment, after: () => moment, between: () => moment, dt: ['', ''], t: ['', ''] }
+  const context: Context = { topic, start, step: { ...found.step, end: { id: 'time', value: dt } }, g, before, after, dt, when }
+  let problem: string | null = null
+  for (const id of step.asks) problem ??= atMoment(id) ? answer(context, id, answers) : 'ברגע שכבר עבר אפשר לשאול רק על מה שקורה ברגע עצמו. בחרו שאלה אחרת.'
+  for (const a of answers) a.how = a.how.map((line) => ({ ...line, text: line.text.replace('בסוף הקטע', 'ברגע הזה') }))
+  return { past, problem }
+}
+
 const failed = (state: State, problem: string): Solved => ({ before: state, after: state, dt: 0, answers: [], problem })
 
 /** מחשב את כל השרשרת */
@@ -405,6 +437,19 @@ export function solve(start: Start, steps: Step[], g: number, options: Options =
       return
     }
     const mine = (id: string) => given?.[`${i}:${id}`]
+    const at = lookBack(step, state, real)
+    if (at !== null) {
+      const answers: Answer[] = []
+      const earlier = done.map((solved, k) => ({ solved, step: steps[k]! }))
+      const got = answerPast(topic, start, step, g, at, earlier, answers)
+      if (step.words) {
+        const { text, options: list, right } = step.words
+        if (!text.trim() || list.filter((o) => o.trim()).length < 2 || !list[right]?.trim()) got.problem ??= 'כתבו שאלה, לפחות שתי תשובות, וסמנו את הנכונה.'
+        else answers.push(wordsAnswer(step))
+      }
+      done.push({ before: state, after: state, dt: 0, answers, ...got })
+      return
+    }
     if (step.type === 'change') kept = {}
     const use = (key: string, value: number) => {
       const here = mine(key)
@@ -468,7 +513,7 @@ function wordsAnswer(step: Step): Answer {
 /** מה קורה בסעיף, נכתב לבד ממה שהמורה בחר */
 export function leadText(start: Start, step: Step, solved: Solved, index: number): string {
   const topic = topicOf(start.topic)
-  if (!topic || step.type === 'whatif') return ''
+  if (!topic || step.type === 'whatif' || solved.past) return ''
   const first = index === 0
   const { names } = start
   const end = step.end && topic.ends.find((e) => e.id === step.end!.id)

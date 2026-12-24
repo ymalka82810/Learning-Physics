@@ -106,7 +106,7 @@ function slipValues(place: Place, answer: Answer): { value: number; slip: Slip }
     const value = valueIn({ ...place, start: slip.start?.(start) ?? start }, answer.key, slip.change && { slip: (s, i) => i === index && slip.change!(s) })
     return value === null ? [] : [{ value, slip }]
   })
-  const { before, after, dt } = now
+  const { before, after, dt } = now.past ?? now
   const place0 = before.x ?? before.y
   if (/^(dx|dy)(@|$)/.test(answer.key) && place0) all.push({ value: answer.value + place0, slip: { teacher: 'זה המיקום, ולא ההעתק.', student: 'כתבתם מיקום, ושאלו על ההעתק.' } })
   if (/^(x|y)(@|$)/.test(answer.key) && place0) all.push({ value: answer.value - place0, slip: { teacher: 'זה ההעתק, ולא המיקום.', student: 'כתבתם את ההעתק, ושאלו על המיקום.' } })
