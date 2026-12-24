@@ -75,7 +75,7 @@ describe('מבחן', () => {
   it('גם תשובה לפי g אחר מתקבלת, כי הבודק יכול להיות עם g אחר', () => {
     const item: Item = { kind: 'site', subtopicId: playable.find((s) => s.id.startsWith('fall'))!.id, templateId: playable.find((s) => s.id.startsWith('fall'))!.templates[0]!.id, seed: 3, american: false }
     const question = questionOf(item)!
-    for (const o of question.otherG) expect(isExamRight(item, sheet({ answers: { 0: o.value } }), 0)).toBe(true)
+    for (const o of question.otherG) expect(isExamRight([item], sheet({ answers: { 0: o.value } }), 0)).toBe(true)
   })
 })
 

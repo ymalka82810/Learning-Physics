@@ -26,6 +26,8 @@ export interface Scene {
   timeUnit?: string
   /** גרף שקוראים ממנו נתונים, ולכן הוא נשאר על המסך גם בזמן ההקלדה */
   graph?: boolean
+  /** ציור שלא זז, בלי כפתורי הפעלה */
+  still?: boolean
   /** תיאור לקוראי מסך */
   label: string
   draw: (c: CanvasRenderingContext2D, view: { w: number; h: number; t: number; skins: Skins }) => void

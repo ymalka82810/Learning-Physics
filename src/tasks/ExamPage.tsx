@@ -18,6 +18,8 @@ import { loadPaper, saveAnswers, startExam, submitExam } from './examData'
 import { answersOpen, endsAt, examGrade, examState, isExamRight, type Exam, type Sheet } from './exams'
 import { givenLabel } from './grade'
 import { TaskImage } from './TaskImage'
+import { PartContext } from './PartContext'
+import { hideLinked, numberOf } from './parts'
 import { countQuestions, helpOff, labelOf, questionOf, type Item } from './tasks'
 import './tasks.css'
 import '../practice/question.css'
@@ -146,7 +148,7 @@ function Running({ classId, uid, exam, sheet, items, now }: { classId: string; u
   }
 
   const item = items[at]!
-  const question = questionOf(item)
+  const question = hideLinked(items, at)
   const subtopic = item.kind === 'site' ? findSubtopic(item.subtopicId)?.subtopic : undefined
   const left = Math.max(0, Math.ceil((endsAt(exam, sheet, now) - now) / 1000))
   const missing = items.length - Object.keys(answers).length
@@ -158,7 +160,7 @@ function Running({ classId, uid, exam, sheet, items, now }: { classId: string; u
       <div className="numbers" role="group" aria-label="מעבר בין השאלות">
         {items.map((_, i) => (
           <button key={i} className="button" aria-pressed={i === at} data-answered={answers[i] !== undefined || undefined} onClick={() => open(i)}>
-            {i + 1}
+            {numberOf(items, i)}
           </button>
         ))}
       </div>
@@ -169,6 +171,7 @@ function Running({ classId, uid, exam, sheet, items, now }: { classId: string; u
       )}
       {question ? (
         <article className="question" key={at}>
+          <PartContext items={items} at={at} />
           <p className="ask">{question.text}</p>
           {question.image && <TaskImage id={question.image} />}
           {question.math && (
@@ -262,11 +265,11 @@ function Done({ exam, sheet, items, now }: { exam: Exam; sheet: Sheet; items: It
           return (
             <li key={i} className="row">
               <span>
-                {i + 1}. {question?.text ?? 'שאלה שהוסרה'}
+                {numberOf(items, i)}. {question?.text ?? 'שאלה שהוסרה'}
                 <small>{value === undefined ? 'בלי תשובה' : `עניתם: ${givenLabel(item, value, sheet.startedAt?.toMillis() ?? 0)}`}</small>
                 {open && question && <small>התשובה: {labelOf(question, question.answer)}</small>}
               </span>
-              {open && <small>{isExamRight(item, sheet, i) ? '✓ נכון' : '✗ לא נכון'}</small>}
+              {open && <small>{isExamRight(items, sheet, i) ? '✓ נכון' : '✗ לא נכון'}</small>}
             </li>
           )
         })}

@@ -113,7 +113,7 @@ export const LAWS: Law[] = [
 
 /** היחידה במילים, ליד התשובה בתוך משפט בעברית */
 const IN_WORDS: Record<string, string> = { m: 'מטר', s: 'שניות', 'm/s': 'מטר לשנייה', 'm/s²': 'מטר לשנייה בריבוע', kg: 'קילוגרם', N: 'ניוטון' }
-export const unitInWords = (q: Quantity) => IN_WORDS[q.unit] ?? q.unit
+export const unitInWords = (q: Pick<Quantity, 'unit'>) => IN_WORDS[q.unit] ?? q.unit
 
 export const lawOf = (id: string) => LAWS.find((l) => l.id === id)
 export const quantityOf = (law: Law, sign: string) => law.quantities.find((q) => q.sign === sign)!

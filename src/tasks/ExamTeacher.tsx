@@ -12,8 +12,11 @@ import { showDue } from './deadline'
 import { deleteExam, loadClassExams, loadExamReport, updateExam } from './examData'
 import { examGrade, examState, examStatus, isExamRight, MINUTES, type Exam } from './exams'
 import { givenLabel } from './grade'
+import { insights } from './insights'
+import { Overview, QuestionStats } from './Insights'
 import { draftKey, emptyDraft, ItemText } from './NewTask'
 import { Picker } from '../play/Picker'
+import { isCarried, numberOf } from './parts'
 import { countQuestions, helpOff, type Item } from './tasks'
 import './tasks.css'
 
@@ -67,7 +70,24 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
   const { exam, students, items, sheets } = data
   if (!exam) return <PageHead to={back} place="כל המבחנים" title="המבחן לא נמצא" />
   const now = Date.now()
-  const finished = students.flatMap((s) => (sheets[s.uid] && examState(exam, sheets[s.uid], now) === 'done' ? [sheets[s.uid]!] : []))
+  // מי שלא התחיל ומועד הנעילה עבר מקבל 0, ולכן נספר בציונים
+  const found = insights(
+    students.map((s) => {
+      const sheet = sheets[s.uid]
+      const state = examState(exam, sheet, now)
+      if (!sheet || state !== 'done') return { name: s.name, grade: state === 'missed' ? 0 : null, answers: [] }
+      return {
+        name: s.name,
+        grade: examGrade(items, sheet),
+        answers: items.map((item, i) => {
+          const value = sheet.answers[i]
+          const right = isExamRight(items, sheet, i)
+          return { score: right ? 1 : 0, wrong: right || value === undefined ? [] : [givenLabel(item, value, sheet.startedAt?.toMillis() ?? 0)] }
+        }),
+      }
+    }),
+    items.length,
+  )
 
   function copy() {
     sessionStorage.setItem(
@@ -93,6 +113,7 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
         </button>
       </div>
       <Extend info={info} exam={exam} onSaved={refresh} />
+      <Overview found={found} total={students.length} numberOf={(i) => numberOf(items, i)} />
       <h2>התלמידים</h2>
       {students.length === 0 && <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>}
       <div className="list">
@@ -116,10 +137,10 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
                 {items.map((item, i) => (
                   <li key={i} className="row">
                     <span>
-                      שאלה {i + 1}
+                      שאלה {numberOf(items, i)}
                       <small>{sheet.answers[i] === undefined ? 'בלי תשובה' : `נענה: ${givenLabel(item, sheet.answers[i], sheet.startedAt?.toMillis() ?? 0)}`}</small>
                     </span>
-                    <small>{isExamRight(item, sheet, i) ? '✓ נכון' : '✗ לא נכון'}</small>
+                    <small>{isCarried(items, sheet.answers, i) ? '✓ טעות נגררת, התקבל' : isExamRight(items, sheet, i) ? '✓ נכון' : '✗ לא נכון'}</small>
                   </li>
                 ))}
               </ul>
@@ -129,14 +150,10 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
       </div>
       <h2>השאלות</h2>
       <ol className="list">
-        {items.map((item, i) => (
+        {items.map((_, i) => (
           <li key={i} className="topic">
-            <ItemText item={item} number={i + 1} />
-            {finished.length > 0 && (
-              <small>
-                ענו נכון {finished.filter((sheet) => isExamRight(item, sheet, i)).length} מתוך {finished.length}
-              </small>
-            )}
+            <ItemText items={items} at={i} />
+            <QuestionStats found={found.questions[i]!} />
           </li>
         ))}
       </ol>

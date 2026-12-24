@@ -8,12 +8,14 @@ import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { go } from '../shared/router'
 import { dayOf, playable, showDay } from '../study/plan'
+import { SceneView } from '../engine/SceneView'
 import { giveTask } from './data'
 import { giveExam } from './examData'
 import { MINUTES } from './exams'
 import { TaskImage } from './TaskImage'
 import { HOW, OwnForm, type How } from './OwnForm'
-import { drawItems, labelOf, MAX_ITEMS, questionOf, type Item } from './tasks'
+import { isPart, numberOf, relink, sourcesBefore } from './parts'
+import { countQuestions, drawItems, labelOf, MAX_ITEMS, questionOf, type Item } from './tasks'
 
 interface Draft {
   title: string
@@ -46,8 +48,8 @@ export function NewTask({ info, exam = false }: { info: ClassInfo; exam?: boolea
     const saved = sessionStorage.getItem(key)
     return saved ? (JSON.parse(saved) as Draft) : emptyDraft(exam)
   })
-  /** איזה טופס פתוח. מספר הוא שאלה שעורכים */
-  const [adding, setAdding] = useState<'own' | 'site' | number | null>(null)
+  /** איזה טופס פתוח. מספר הוא שאלה שעורכים, ו־after הוא סעיף המשך אחרי השאלה ההיא */
+  const [adding, setAdding] = useState<'own' | 'site' | number | { after: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
@@ -63,6 +65,21 @@ export function NewTask({ info, exam = false }: { info: ClassInfo; exam?: boolea
   const due = moment(draft.day, draft.time, '23:59')
   const opens = exam ? moment(draft.opensDay, draft.opensTime, '00:00') : null
   const edited = typeof adding === 'number' ? items[adding] : undefined
+  const after = adding !== null && typeof adding === 'object' ? adding.after : undefined
+  const setItems = (next: Item[]) => setDraft({ ...draft, items: relink(next) })
+  /** הסעיפים שאפשר לקחת מהם תשובה, לשאלה שבמקום at */
+  const sources = (at: number) => sourcesBefore(items, at).map((s) => ({ id: s.id, value: s.value, name: `התשובה לשאלה ${numberOf(items, s.at)}` }))
+  function remove(i: number) {
+    const rest = items.filter((_, j) => j !== i)
+    const next = rest[i]
+    // כשמוחקים שאלה פותחת, הסעיף הבא פותח את השאלה במקומה
+    if (!isPart(items, i) && next?.kind === 'own' && next.part) {
+      const { part: _, ...head } = next
+      rest[i] = head as Item
+    }
+    setItems(rest)
+    setAdding(null)
+  }
 
   async function send() {
     // נבדק כאן ולא בכפתור, כי הזמן עובר גם כשהמסך פתוח
@@ -86,38 +103,55 @@ export function NewTask({ info, exam = false }: { info: ClassInfo; exam?: boolea
     <>
       <PageHead to={back} place={exam ? 'כל המבחנים' : 'כל המטלות'} title={exam ? 'מבחן חדש' : 'מטלה חדשה'} />
       {items.length > 0 && (
-        <ol className="list">
-          {items.map((item, i) => (
-            <li key={i} className="topic">
-              <ItemText item={item} number={i + 1} />
-              <div className="actions">
-                {item.kind === 'own' && (
-                  <button className="button small" onClick={() => setAdding(i)}>
-                    עריכה
+        <>
+          <h2>
+            {countQuestions(items.filter((_, i) => !isPart(items, i)).length)} ב{word}
+          </h2>
+          <ol className="list">
+            {items.map((item, i) => (
+              <li key={i} className="topic" data-part={isPart(items, i) || undefined}>
+                <ItemText items={items} at={i} />
+                <div className="actions">
+                  {item.kind === 'own' && (
+                    <button className="button small" onClick={() => setAdding(i)}>
+                      עריכה
+                    </button>
+                  )}
+                  {item.kind === 'own' && !isPart(items, i + 1) && items.length < MAX_ITEMS && (
+                    <button className="button small" onClick={() => setAdding({ after: i })}>
+                      + סעיף המשך
+                    </button>
+                  )}
+                  <button className="button small" onClick={() => remove(i)}>
+                    להסיר
                   </button>
-                )}
-                <button
-                  className="button small"
-                  onClick={() => {
-                    setDraft({ ...draft, items: items.filter((_, j) => j !== i) })
-                    setAdding(null)
-                  }}
-                >
-                  להסיר
-                </button>
-              </div>
-            </li>
-          ))}
-        </ol>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
       )}
       {adding === 'own' && <OwnForm onSave={(item) => add([item])} onCancel={() => setAdding(null)} />}
-      {edited?.kind === 'own' && (
+      {after !== undefined && (
         <OwnForm
-          key={adding}
-          initial={edited}
+          key={`after-${after}`}
+          part
+          sources={sources(after + 1)}
           onCancel={() => setAdding(null)}
           onSave={(item) => {
-            setDraft({ ...draft, items: items.map((old, i) => (i === adding ? item : old)) })
+            setItems([...items.slice(0, after + 1), item, ...items.slice(after + 1)])
+            setAdding(null)
+          }}
+        />
+      )}
+      {edited?.kind === 'own' && (
+        <OwnForm
+          key={adding as number}
+          initial={edited}
+          sources={isPart(items, adding as number) ? sources(adding as number) : []}
+          onCancel={() => setAdding(null)}
+          onSave={(item) => {
+            setItems(items.map((old, i) => (i === adding ? item : old)))
             setAdding(null)
           }}
         />
@@ -129,7 +163,7 @@ export function NewTask({ info, exam = false }: { info: ClassInfo; exam?: boolea
           {items.length < MAX_ITEMS && (
             <div className="actions add-question">
               <button className="button" onClick={() => setAdding('own')}>
-                + לכתוב שאלה
+                {items.length ? '+ לכתוב עוד שאלה' : '+ לכתוב שאלה'}
               </button>
               <button className="button" onClick={() => setAdding('site')}>
                 + שאלות מהאתר
@@ -208,8 +242,9 @@ export function NewTask({ info, exam = false }: { info: ClassInfo; exam?: boolea
 }
 
 /** שאלה כמו שהיא במטלה, עם התשובה. למורה בלבד */
-export function ItemText({ item, number }: { item: Item; number: number }) {
-  const question = questionOf(item)
+export function ItemText({ items, at }: { items: Item[]; at: number }) {
+  const number = numberOf(items, at)
+  const question = questionOf(items[at]!)
   if (!question) return <span>{number}. שאלה שהוסרה מהאתר</span>
   return (
     <div className="item-text">
@@ -217,6 +252,7 @@ export function ItemText({ item, number }: { item: Item; number: number }) {
         {number}. {question.text}
       </span>
       {question.image && <TaskImage id={question.image} />}
+      {items[at]!.kind === 'own' && question.scene && <SceneView scene={question.scene} revealed skins={{}} stopped="" />}
       {question.math && (
         <span className="givens" dir="ltr">
           {question.math.map((math) => (
