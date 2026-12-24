@@ -140,6 +140,7 @@ export const friction: Subtopic = {
       scene: (n) =>
         moveScene({
           who: 'car',
+          forces: () => [{ to: 'left', size: 1, text: 'f', color: '#b4232a' }],
           label: 'מכונית מחליקה עד עצירה',
           duration: n.v / (n.mu * G),
           meters: slideDistance(n),

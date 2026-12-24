@@ -1,3 +1,4 @@
+import { label } from '../../src/engine/scene'
 import { beside } from '../decor'
 import { forcesScene } from '../../src/engine/scenes'
 import { connected } from '../../src/physics/dynamics'
@@ -122,6 +123,8 @@ export const connectedBodies: Subtopic = {
           rope: true,
           move: { kind: 'along', a: n.a },
           decor: beside(['towtruck', 122]),
+          // כמה הכבל מחזיק
+          front: (c, { cx, ground }) => label(c, `Tₘₐₓ = ${n.back * n.a} N`, cx - 52, ground - 66),
           bodies: [
             { look: 'trailer', text: `${n.back} kg`, forces: [] },
             { look: 'car', text: `${n.front} kg`, forces: [{ to: 'right', size: 1, text: 'F = ?' }] },

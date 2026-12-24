@@ -98,7 +98,7 @@ describe('שלבים עם סעיפים', () => {
       expect(Math.abs(q.answer * 100 - Math.round(q.answer * 100))).toBeLessThan(1e-6)
       expect([q.text, q.hint, ...q.solution.map((s) => s.text + (s.math ?? ''))].join()).not.toMatch(/NaN|undefined/)
     }
-  })
+  }, 30_000) // 300 זרעים לכל סעיף: במחשב של GitHub זה עובר את 5 השניות
 
   it('תוצאה קודמת מוצגת רק בסעיף שהיא עוזרת בו', () => {
     for (const { templateId, sections } of sectioned) {

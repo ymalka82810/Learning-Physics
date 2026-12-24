@@ -11,6 +11,7 @@ import { problemClass } from '../problemClass'
 import { TaskImage } from '../TaskImage'
 import { givensOf } from './engine'
 import { liveScene } from './scene'
+import { groundIn, withGround } from '../../engine/ground'
 import { f, sectionName } from './say'
 import { topicOf } from './topics'
 import { givenGraph } from './topics/graphs'
@@ -119,8 +120,13 @@ export function useMySkins() {
 
 /** המקרה של הסעיף, זז. solved משתנה בכל חישוב, ולכן הציור נבנה מחדש רק כשהנתונים השתנו */
 export function useLive(start: Start, step: Step, solved: Solved | undefined, g: number) {
-  const key = JSON.stringify([start.topic, start.names, start.points, start.view, step.type, step.asks, solved?.before, solved?.dt, solved?.problem, g])
-  return useMemo(() => (solved ? liveScene(start, step, solved, g) : null), [key])
+  const key = JSON.stringify([start.topic, start.names, start.story, start.points, start.view, step.type, step.asks, solved?.before, solved?.dt, solved?.problem, g])
+  return useMemo(() => {
+    const scene = solved ? liveScene(start, step, solved, g) : null
+    // קרח, שלג או בוץ שכתובים בסיפור של השאלה
+    const ground = groundIn(start.story ?? '')
+    return scene && ground ? withGround(scene, ground) : scene
+  }, [key])
 }
 export function Live({ start, step, solved, g }: { start: Start; step: Step; solved: Solved; g: number }) {
   const skins = useMySkins()

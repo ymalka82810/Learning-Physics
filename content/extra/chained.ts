@@ -1,5 +1,8 @@
+import { withGround } from '../../src/engine/ground'
 import type { Scene } from '../../src/engine/scene'
+import { grounds } from '../ground'
 import { graphScene } from '../../src/engine/scenes'
+import { inTurn } from '../../src/engine/sequence'
 import { G, withG } from '../../src/physics/dynamics'
 import { showAnswer } from '../../src/questions/engine'
 import { createRng, type Rng } from '../../src/questions/random'
@@ -144,6 +147,12 @@ export function chained<N extends Numbers>(o: {
     }
     return last!.made
   }
+  /** האם בסעיף שאחרי i לא קרה שום דבר חדש */
+  const sameState = (n: N, i: number) => {
+    const next = made(n).steps[i + 1]!
+    // סעיף עם סיום משלו הוא קטע תנועה חדש, גם בלי שינוי
+    return next.type !== 'change' && !next.end
+  }
   const answer = (n: N, i: number, k: number) => {
     const found = answersOf(made(n).solved[i]!, i, o.id)[k]
     if (!found) throw new Error(`${o.id}, סעיף ${i + 1}: חסרה תשובה ${k + 1}`)
@@ -246,7 +255,16 @@ export function chained<N extends Numbers>(o: {
       const same = (p: Line, r: Line) => p.text === r.text && p.math === r.math
       return lines.filter((line, i) => i === lines.length - 1 || !lines.slice(0, i).some((earlier) => same(earlier, line)))
     },
-    scene: final.scene,
+    // כל הסעיפים בזה אחר זה, בלי לחזור על אותה הדגמה
+    scene: final.scene && ((n: N) => {
+      const listed = grounds[o.id]
+      // כל קטע על הקרקע שלו
+      const all = Array.from({ length: at + 1 }, (_, i) => {
+        const ground = Array.isArray(listed) ? listed[parts.findIndex((p) => p.section === i)] : null
+        return ground ? withGround(scene(n, i), ground) : scene(n, i)
+      })
+      return inTurn(all.filter((s, i) => i === all.length - 1 || s.label !== all[i + 1]!.label || !sameState(n, i)))
+    }),
     judge: final.judge,
   })
   return {

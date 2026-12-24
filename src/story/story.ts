@@ -1,3 +1,4 @@
+import { grounds } from '../../content/ground'
 import { skies } from '../../content/sky'
 import { withSky } from '../engine/sky'
 import { mapNumbers } from '../../content/map-numbers'
@@ -193,7 +194,9 @@ export function sectionQuestion(mission: Mission, index: number, seed = MAP_SEED
   const source = missionTemplate(mission, seed)
   const { parts } = mission.sections!
   const { ask, scene = mission.sections!.scene ?? source.scene, weight: _, found: __, id: ___, uses: ____, section: _____, ...part } = parts[index]!
-  const question = buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene }, seed)
+  const listed = grounds[source.id]
+  const ground = Array.isArray(listed) ? listed[index] : listed
+  const question = buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene, ground: ground ?? null }, seed)
   const sky = mission.sky === null ? undefined : skies[mission.templateId]
   return sky && question.scene ? { ...question, scene: withSky(question.scene, sky) } : question
 }

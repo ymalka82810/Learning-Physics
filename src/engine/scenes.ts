@@ -1,5 +1,6 @@
 import { G } from '../physics/dynamics'
 import { formatNumber as f } from '../questions/engine'
+import { GROUNDS, groundNow } from './ground'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene, type Tried } from './scene'
 import { drawThing, hasRocketSkin, SIZE, type ThingName } from './things'
 import { BUS_LENGTH, CAR_LENGTH, drawBus, drawCar, drawDrone, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH, type Skins } from './vehicles'
@@ -39,6 +40,8 @@ export function moveScene(input: {
   decor?: (c: CanvasRenderingContext2D, at: Around & { x: (meter: number) => number }) => void
   /** כמה מטרים מצוירים משמאל לאפס */
   west?: number
+  /** הכוחות שפועלים ברגע t, כשהשאלה כותבת אותם */
+  forces?: (t: number) => Force[]
   label: string
   duration: number
   meters: number
@@ -53,15 +56,16 @@ export function moveScene(input: {
   /** רכב שני (מאותו סוג, אלא אם כתוב who), שיוצא מאותה נקודה ונוסע בנתיב שמאחור. המהירות שלו לא כתובה, כי היא בדרך כלל התשובה */
   other?: { position: (t: number) => number; names: [mine: string, theirs: string]; who?: 'car' | 'truck' }
 }): Scene {
-  const { who, duration, meters, position, speed, units, reveal = 0.4, other, decor, west = 0 } = input
+  const { who, duration, meters, position, speed, units, reveal = 0.4, other, decor, west = 0, forces } = input
   const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, bus: BUS_LENGTH, person: 16, sled: 34, train: TRAIN_LENGTH, bike: 40, motorcycle: 46, scooter: 34, crate: 40, box: 40, puck: 30 }[who]
+  const room = forces ? 96 : 40
   const fastest = speed ? Math.max(speed(0), speed(duration / 2), speed(duration)) : 0
   const start = position(0)
   const covered = position(duration) - start
   /** המקום על הציור של מי שנמצא meter מטרים מתחילת הסרגל */
   const layout = (w: number, h: number) => {
     const margin = length + 8
-    const scale = (w - margin - 40) / (meters + west)
+    const scale = (w - margin - room) / (meters + west)
     return { margin, ground: h - 46, x: (meter: number) => Math.min(w - 6, margin + (meter + west) * scale) }
   }
   const distance = (value: number, from: number): Tried => ({
@@ -132,7 +136,7 @@ export function moveScene(input: {
     draw(c, { w, h, t, skins }) {
       const ground = h - 46
       const margin = length + 8
-      const scale = (w - margin - 40) / (meters + west)
+      const scale = (w - margin - room) / (meters + west)
       const zero = margin + west * scale
       const x = zero + position(t) * scale
       drawLandscape(c, w, h, ground)
@@ -160,6 +164,20 @@ export function moveScene(input: {
       if (who === 'train') drawTrain(c, { x, rail: ground, facing: 'right', variant: 'red', skins })
       if (who === 'bike' || who === 'motorcycle' || who === 'scooter' || who === 'crate' || who === 'box' || who === 'puck') drawThing(c, who, x - length / 2, ground, skins)
       if (who === 'person') drawPerson(c, { x, ground, stride: position(t) === position(t + 0.01) ? 0 : (t / duration) * 60 })
+      if (forces) {
+        const acting = forces(t)
+        const largest = Math.max(1e-9, ...[0, 0.5, 1].flatMap((part) => forces(duration * part)).map((force) => force.size))
+        for (const force of acting) {
+          const side = force.to === 'left' ? -1 : 1
+          // החץ יוצא מצד הגוף. כשאין מקום עד קצה הציור הוא מתקצר
+          const from = x - length / 2 + side * (length / 2 + 1)
+          const size = Math.max(14, Math.min((18 + 34 * (force.size / largest)), side < 0 ? from - 4 : w - from - 4))
+          const tail = side < 0 ? Math.max(from, size + 4) : Math.min(from, w - size - 4)
+          const color = force.color ?? RED
+          arrow(c, tail, ground - 20, tail + side * size, ground - 20, color)
+          label(c, force.text, tail + side * (size / 2 + 8), ground - 40, color)
+        }
+      }
       if (speed) {
         const now = Math.max(0, speed(t))
         const from = Math.min(x - length / 2, w - 90)
@@ -289,6 +307,8 @@ export interface Force {
   shift?: number
   /** כוח אופקי, גם כשהגוף על מדרון */
   flat?: boolean
+  /** זווית מעל כיוון החץ, במעלות: כוח אלכסוני ימינה או שמאלה */
+  tip?: number
   /** מגלה את התשובה, ולכן מופיע רק אחרי שעונים */
   late?: boolean
 }
@@ -316,7 +336,22 @@ function groundMarks(c: CanvasRenderingContext2D, from: number, to: number, move
     for (let k = Math.ceil((from + moved) / step); k * step - moved <= to; k++) list.push(k * step - moved)
     return list
   }
-  c.fillStyle = '#8a6a45'
+  const under = groundNow()
+  if (under === 'ice' || under === 'snow') {
+    // על קרח ושלג אין כביש ושיחים: סימנים בהירים, כדי שעדיין יראו את התנועה
+    c.fillStyle = under === 'ice' ? '#fff' : '#b7cbd9'
+    for (const x of near(34)) c.fillRect(x, under === 'ice' ? 9 : 6, under === 'ice' ? 14 : 5, under === 'ice' ? 2 : 3)
+    return
+  }
+  if (under === 'moon' || under === 'planet') return
+  if (under === 'plank') {
+    // חריצים בין הקרשים, בלי שיחים
+    c.fillStyle = '#8a5a2b'
+    for (const x of near(34)) c.fillRect(x, 2, 2, 14)
+    c.fillRect(from, 16, to - from, 3)
+    return
+  }
+  c.fillStyle = under === 'mud' ? '#3f2a14' : '#8a6a45'
   for (const x of near(34)) c.fillRect(x, 5, 16, 3)
   c.fillStyle = '#4f8a4a'
   for (const x of near(136)) {
@@ -354,12 +389,14 @@ export function forcesScene(input: {
   helper?: 'push' | 'pull'
   /** גוף שלא עומד על רצפה, למשל מנורה תלויה */
   hanging?: boolean
+  /** false: מה שלא עומד על רצפה גם לא תלוי בחוט, למשל ספר שלחוץ אל קיר */
+  string?: boolean
   /** מה שמצויר מאחורי הגופים: cx ו־cy הם מרכז הגופים */
   decor?: (c: CanvasRenderingContext2D, at: Around & { cx: number; cy: number }) => void
   /** מה שמצויר לפניהם */
   front?: (c: CanvasRenderingContext2D, at: Around & { cx: number; cy: number }) => void
 }): Scene {
-  const { bodies, angle = 0, rope, touching, move, helper, hanging, floor, decor, front } = input
+  const { bodies, angle = 0, rope, touching, move, helper, hanging, string = true, floor, decor, front } = input
   const all = bodies.flatMap((b) => b.forces)
   const largest = Math.max(...all.map((force) => force.size))
   const hidden = all.some((force) => force.late)
@@ -427,7 +464,8 @@ export function forcesScene(input: {
         // המדרון יורד ימינה
         const [lx, ly] = at(-w, 19)
         const [rx, ry] = at(w, 19)
-        c.fillStyle = '#b98d48'
+        const under = groundNow()
+        c.fillStyle = under === 'snow' ? '#dbe7f0' : under ? GROUNDS[under][0] : '#b98d48'
         c.beginPath()
         c.moveTo(lx, ly)
         c.lineTo(rx, ry)
@@ -440,7 +478,7 @@ export function forcesScene(input: {
         groundMarks(c, -w, w, moved)
         c.restore()
       }
-      if (hanging) {
+      if (hanging && string) {
         c.strokeStyle = INK
         c.lineWidth = 3
         c.beginPath()
@@ -492,7 +530,8 @@ export function forcesScene(input: {
           const grown = Math.min(1, Math.max(0, force.late ? t - lateFrom : t) * 1.4)
           if (grown === 0) continue
           // המשקל תמיד ישר למטה, גם במדרון. שאר הכוחות ביחס למשטח
-          const turn = force.to === 'down' || force.flat ? 0 : tilt
+          const up = ((force.tip ?? 0) * Math.PI) / 180
+          const turn = (force.to === 'down' || force.flat ? 0 : tilt) + (force.to === 'left' ? up : -up)
           const [ux, uy] = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[force.to] as [number, number]
           const dx = ux * Math.cos(turn) - uy * Math.sin(turn)
           const dy = ux * Math.sin(turn) + uy * Math.cos(turn)
@@ -504,7 +543,8 @@ export function forcesScene(input: {
           arrow(c, x + shift + dx * start, y + dy * start, ex, ey, color)
           const middle = start + size * 0.6
           // במדרון הכיתוב עומד לצד החץ, כדי לא לשבת עליו
-          if (ux && turn) label(c, force.text, x + dx * middle + 12 * Math.sin(turn), y + dy * middle - 12 * Math.cos(turn), color, 'left')
+          if (force.tip) label(c, force.text, ex - 4, ey - 8, color, ux > 0 ? 'left' : 'right')
+          else if (ux && turn) label(c, force.text, x + dx * middle + 12 * Math.sin(turn), y + dy * middle - 12 * Math.cos(turn), color, 'left')
           else if (ux) label(c, force.text, x + dx * (start + size * 0.6), y + dy * (start + size * 0.6) - 12, color)
           else label(c, force.text, ex + (shift < 0 ? -9 : 9), ey + (uy > 0 ? 2 : 12), color, shift < 0 ? 'right' : 'left')
         }
