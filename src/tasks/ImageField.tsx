@@ -49,7 +49,7 @@ export function ImageField({ image, onChange, onBusy }: { image: string | undefi
             לצייר שרטוט
           </button>
           {image && (
-            <button type="button" className="button small" disabled={busy} onClick={() => onChange(undefined)}>
+            <button type="button" className="button small delete" disabled={busy} onClick={() => onChange(undefined)}>
               להסיר
             </button>
           )}

@@ -34,7 +34,7 @@ export function OldNewsPage({ news }: { news: News[] }) {
           </p>
           <p className="message">{n.text}</p>
           {canDelete(n) && (
-            <Confirm label="מחיקה" className="button small quiet danger" title="למחוק את ההודעה?" action="כן, למחוק" onConfirm={() => deleteNews(n.id)}>
+            <Confirm label="מחיקה" className="button small delete" title="למחוק את ההודעה?" action="כן, למחוק" onConfirm={() => deleteNews(n.id)}>
               <p>היא תיעלם אצל כל הכיתה.</p>
             </Confirm>
           )}

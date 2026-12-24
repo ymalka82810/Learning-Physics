@@ -217,7 +217,7 @@ function Running({ exam, onChange, onError }: { exam: Exam; onChange: (exam: Exa
         >
           <p>{answered < total ? `נשארו ${total - answered} שאלות בלי תשובה.` : 'עניתם על כל השאלות.'} אחרי ההגשה אי אפשר לשנות.</p>
         </Confirm>
-        <Confirm label="לבטל" className="button quiet" title="לבטל את המבחן?" action="לבטל את המבחן" onConfirm={async () => onChange(null)}>
+        <Confirm label="לבטל" className="button delete" title="לבטל את המבחן?" action="לבטל את המבחן" onConfirm={async () => onChange(null)}>
           <p>התשובות יימחקו ולא יישמרו.</p>
         </Confirm>
       </div>

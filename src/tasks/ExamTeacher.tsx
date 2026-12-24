@@ -159,7 +159,7 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
       </ol>
       <Confirm
         label="למחוק את המבחן"
-        className="button danger"
+        className="button delete"
         title="למחוק את המבחן?"
         action="כן, למחוק"
         onConfirm={async () => {
