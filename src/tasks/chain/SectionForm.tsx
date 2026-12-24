@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Picker } from '../../play/Picker'
 import { groupDigits, showAnswer } from '../../questions/engine'
 import { NumberField } from '../../play/NumberField'
-import { wrongProblem } from '../choices'
+import { completeOptions, numberAnswer, wrongProblem, WRONG } from '../choices'
 import { wrongOptions } from './diagnose'
 import { drawable, leadText, listable, recapText, solve, whatIfKeys } from './engine'
 import { Fields, FrictionNote, textsOf, toNumber, valuesOf } from './StartForm'
@@ -161,6 +161,8 @@ export function SectionForm(props: {
     onSave(JSON.parse(JSON.stringify(done)) as Step)
   }
 
+  const filled = words && completeOptions(words.options, words.right, Object.values(start.values), seed)
+  const written = words?.options.filter((o) => o.trim()).length ?? 0
   const wordsForm = words && (
     <>
       <label>
@@ -178,6 +180,13 @@ export function SectionForm(props: {
         <button type="button" className="button small" onClick={() => set({ words: { ...words, options: [...words.options, ''] } })}>
           + עוד תשובה
         </button>
+      )}
+      {filled ? (
+        <button type="button" className="button small" onClick={() => set({ words: { ...words, ...filled } })}>
+          שהאתר ישלים תשובות שגויות
+        </button>
+      ) : (
+        written <= WRONG && !numberAnswer(words.options[words.right] ?? '') && <p className="muted">כשהתשובה הנכונה היא מספר (למשל 25 m), האתר יכול להשלים את התשובות השגויות.</p>
       )}
     </>
   )
@@ -291,7 +300,7 @@ export function SectionForm(props: {
         </section>
       )}
 
-      {numbers.length > 0 && !solved.problem && !words && (
+      {(numbers.length > 0 || !chosen) && !impossible && !words && (
         <section className="card task-form">
           <h2>איך התלמיד עונה?</h2>
           <Cards
