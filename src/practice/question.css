@@ -32,3 +32,12 @@
 .choices .button { padding: 8px 10px; gap: 5px; overflow-wrap: anywhere; }
 /* הנתונים של שאלה שמורה כתב, זה ליד זה */
 .math.given { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; margin-bottom: 12px; }
+
+/* שלוש הנקודות מעל ההדגמה. בלי פריטים (למשל אין כיתה ואין רמז) הן לא מוצגות */
+.qmenu { position: relative; display: flex; justify-content: flex-end; margin-bottom: 6px; }
+.qmenu:not(:has(.qmenu-list button)) { display: none; }
+.qmenu svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.qmenu-toggle svg { stroke-width: 3.4; }
+.qmenu-list { position: absolute; top: 100%; left: 0; z-index: 3; display: grid; gap: 6px; min-width: 170px; padding: 8px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); }
+.qmenu-list[hidden] { display: none; }
+.qmenu-list .button { justify-content: flex-start; gap: 10px; }

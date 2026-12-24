@@ -8,7 +8,9 @@ import type { HelpQuestion } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, parseAnswer, roundAnswer, showAnswer } from '../questions/engine'
-import { Formula } from '../questions/Formula'
+import { Formula, TextWithUnits } from '../questions/Formula'
+import { unitText } from '../questions/unitText'
+import { MenuIcon, QuestionMenu } from './QuestionMenu'
 import { said } from '../shared/notation'
 import type { Question, Subtopic } from '../questions/types'
 import { Formulas } from './LessonPage'
@@ -143,6 +145,24 @@ export function QuestionCard(props: {
           ))}
         </p>
       )}
+      {!done && (
+        <QuestionMenu>
+          {!attempt.hint && question.hint && (
+            <button type="button" className="button small" onClick={() => (stakes && !isHalf(attempt) ? setAsking('hint') : openHint())}>
+              <MenuIcon name="hint" />
+              רמז
+            </button>
+          )}
+          {/* הפתרון מסיים את השאלה, ולכן הוא מוצע רק אחרי רמז או טעות */}
+          {(openSolution || isHalf(attempt)) && (
+            <button type="button" className="button small" onClick={() => (stakes && !lost ? setAsking('solution') : show())}>
+              <MenuIcon name="solution" />
+              פתרון מלא
+            </button>
+          )}
+          {help && <HelpButton question={help} menu />}
+        </QuestionMenu>
+      )}
       {question.scene && (
         <SceneView
           scene={tried?.scene ?? question.scene}
@@ -171,29 +191,18 @@ export function QuestionCard(props: {
             </label>
             <div className="answer">
               <NumberField id="answer" value={raw} onChange={setRaw} />
-              <span>{question.unit}</span>
-              <button className="button primary">בדיקה</button>
+              <span>
+                <TextWithUnits text={unitText(question.unit)} />
+              </span>
             </div>
           </form>
           )}
           <div className="actions">
-            {!attempt.hint && question.hint && (
-              <button className="button small" onClick={() => (stakes && !isHalf(attempt) ? setAsking('hint') : openHint())}>
-                רמז
-              </button>
-            )}
             {subtopic && !noFormulas && (
               <button className="button small" onClick={() => setFormula(!formula)} aria-expanded={formula}>
                 נוסחה
               </button>
             )}
-            {/* הפתרון מסיים את השאלה, ולכן הוא מוצע רק אחרי רמז או טעות */}
-            {(openSolution || isHalf(attempt)) && (
-              <button className="button small" onClick={() => (stakes && !lost ? setAsking('solution') : show())}>
-                פתרון מלא
-              </button>
-            )}
-            {help && <HelpButton question={help} bar />}
           </div>
         </div>
       )}
