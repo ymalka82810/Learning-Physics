@@ -36,7 +36,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
       <>
         <PageHead to="class" place="הכיתה" title="ניהול" />
         {error && <p className="feedback wrong">{error}</p>}
-        <p>{head ? 'עוד אין כיתות. פותחים כיתה באזור שלי.' : 'אין כיתה שאתם מנהלים.'}</p>
+        <p>{head ? 'עוד אין כיתות. פותחים כיתה באזור שלי.' : 'אין כיתה שאתם מלמדים.'}</p>
       </>
     )
 
