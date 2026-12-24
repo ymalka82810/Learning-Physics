@@ -87,7 +87,8 @@ export function parseAnswer(raw: string): number | null {
 
 export function checkAnswer(question: Question, value: number): Verdict {
   if (question.judge) return question.judge(value)
-  if (isClose(value, question.answer)) return { correct: true }
+  // במספר קטן העיגול שהאתר עצמו מציג יכול לסטות ביותר מ־1%: ‎0.306 מוצג כ־0.31
+  if (isClose(value, question.answer) || value === roundAnswer(question.answer)) return { correct: true }
   const known = question.mistakes.find((m) => isClose(value, m.value))
   if (known) return { correct: false, explain: known.explain }
   const other = question.otherG.find((o) => isClose(value, o.value))
