@@ -39,6 +39,7 @@ import { TryPage } from './practice/TryPage'
 import { BonusPage } from './understanding/BonusPage'
 import { ExtraPage } from './understanding/ExtraPage'
 import { NavBar, type NavTab } from './shared/NavBar'
+import { LeaveDialog } from './shared/LeaveDialog'
 import { go, useRoute } from './shared/router'
 import { usePracticeTime, useSolving } from './study/activity'
 import { dailyShown, storyShown } from './study/plan'
@@ -86,6 +87,7 @@ export function App() {
       {/* הכניסה עם גוגל נפתחת בחלון אחר וסוגרת את המסך המלא, ולכן מציעים שוב אחריה.
           מי שהגיע מקישור הזמנה נכנס קודם, בלי שום דבר בדרך */}
       {!(out && area === 'join') && <Focus key={out ? 'out' : 'in'} />}
+      <LeaveDialog />
     </>
   )
 }

@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { findSubtopic } from '../../content/topics'
 import type { Skins } from '../engine/vehicles'
 import { Formula } from '../questions/Formula'
+import { useLeaveWarning, type LeaveWarning } from '../shared/leaveGuard'
 import type { Question } from '../questions/types'
 import type { Mission } from '../story/mission'
 import { findings, sceneIsOpen, sectionQuestion, sectionShare, sectionsIntro } from '../story/story'
@@ -65,8 +66,10 @@ export function SectionedQuestion(props: {
   step?: { index: number; render: (onward: () => void) => ReactNode }
   /** מוצג אחרי הסעיף האחרון, מעל הפתרון */
   after: ReactNode
+  /** מה להגיד למי שיוצא באמצע. started: כבר נגמר לפחות סעיף אחד */
+  leaving: (started: boolean) => LeaveWarning
 }) {
-  const { mission, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, note, solutionNote, aside, step, after } = props
+  const { mission, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, note, solutionNote, aside, step, after, leaving } = props
   const { parts } = mission.sections!
   const { subtopic } = findSubtopic(mission.subtopicId)!
   // מקום שנשמר כשבשאלה היו יותר סעיפים כבר לא מתאים, ומתחילים אותה מההתחלה
@@ -83,6 +86,10 @@ export function SectionedQuestion(props: {
   const known = useMemo(() => findings(mission, question.numbers, index), [mission, question, index])
   const solved = sections.filter((s) => s.won).length
   const credits = sections.map((s) => s.points)
+
+  // מזהירים רק כשיש מה להפסיד, ולא למי שרק פתח את השאלה
+  const under = sections.length < parts.length && (sections.length > 0 || attempt.wrong.length > 0 || attempt.hint)
+  useLeaveWarning(under ? leaving(sections.length > 0) : null)
 
   function finish(ended: Finish) {
     const { value, correct, half, shown = false } = ended

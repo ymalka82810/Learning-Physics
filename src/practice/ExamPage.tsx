@@ -13,6 +13,7 @@ import { newSeed } from '../questions/random'
 import type { SubtopicProgress } from '../shared/types'
 import { Confirm } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
+import { useLeaveWarning } from '../shared/leaveGuard'
 import { PageHead } from '../shared/PageHead'
 import { useInExercise } from '../study/activity'
 import { dayOf, isStudied } from '../study/plan'
@@ -115,6 +116,10 @@ function Running({ exam, onChange, onError }: { exam: Exam; onChange: (exam: Exa
   const [at, setAt] = useState(0)
   const [now, setNow] = useState(Date.now)
   useInExercise()
+  useLeaveWarning({
+    title: 'לצאת באמצע המבחן?',
+    text: ['השעון ממשיך לרוץ גם אחרי שיוצאים.', 'התשובות נשמרות במכשיר הזה. אם הזמן ייגמר בלי שחזרתם, המבחן יוגש עם מה שיש בו.'],
+  })
   useEffect(() => {
     const tick = () => setNow(Date.now())
     const timer = setInterval(tick, 500)

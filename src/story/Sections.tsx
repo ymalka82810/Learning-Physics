@@ -120,6 +120,13 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
         onFinish={finish}
         step={step}
         endOnLoss
+        leaving={(started) => ({
+          title: 'לצאת באמצע השלב?',
+          text: [
+            'הנקודות והתפוחים על השלב ניתנים רק בסופו. אם תצאו עכשיו לא תקבלו אותם.',
+            `המקום שלכם נשמר כל עוד האתר פתוח. אם תסגרו אותו, השלב יתחיל מההתחלה${started ? ', עם מספרים אחרים' : ''}.`,
+          ],
+        })}
         solutionNote={() => 'פתיחת הפתרון: בלי נקודות על הסעיף בניסיון הזה. בניסיון חוזר יהיו מספרים אחרים, ואפשר לקבל את כולן.'}
         note={({ now, next, attempt }) => {
           const gained = pointsWith(next) - pointsWith(now)

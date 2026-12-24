@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { loadClassStudents, type ClassInfo } from '../admin/data'
 import { useLoaded } from '../admin/useLoaded'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import { auth } from '../shared/firebase'
+import { Warning } from '../shared/Confirm'
 import { currentMission, missions } from '../story/story'
 import { storyShown } from '../study/plan'
 import { useClassPlan } from '../study/useStudyPlan'
@@ -26,11 +28,17 @@ export function StoryArea() {
 function Story({ info }: { info: ClassInfo }) {
   const plan = useClassPlan(info.id)
   const { error, save } = usePlanSaver(info.id)
+  const [hiding, setHiding] = useState(false)
   if (plan === undefined) return <Loading />
   const shown = storyShown(plan)
   return (
     <>
-      <Picker label="הסיפור בכיתה הזאת" value={shown ? 'shown' : 'hidden'} options={[...SHOW]} onChange={(next) => save({ 'plan.story': next === 'shown' })} />
+      <Picker label="הסיפור בכיתה הזאת" value={shown ? 'shown' : 'hidden'} options={[...SHOW]} onChange={(next) => (next === 'hidden' && shown ? setHiding(true) : save({ 'plan.story': next === 'shown' }))} />
+      {hiding && (
+        <Warning title="להסתיר את הסיפור?" action="כן, להסתיר" onConfirm={async () => save({ 'plan.story': false })} onClose={() => setHiding(false)}>
+          <p>הוא ייעלם מיד אצל תלמידי {info.name}, גם אצל מי שבאמצע שלב. ההתקדמות נשמרת ותחזור אם תציגו אותו.</p>
+        </Warning>
+      )}
       {error && (
         <p className="feedback wrong" role="alert">
           {error}
