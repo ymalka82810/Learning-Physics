@@ -22,10 +22,9 @@ export function timeline(inquiries: Inquiry[], replies: Record<string, Reply[]>)
     .flatMap((i): SiteMessage[] => [
       {
         id: i.id,
-        // פנייה שמנהל פתח היא הודעה ממנו
-        uid: i.from?.uid ?? i.uid,
-        name: i.from?.name ?? i.name,
-        fromAdmin: !!i.from,
+        uid: i.uid,
+        name: i.name,
+        fromAdmin: false,
         text: i.text,
         at: i.createdAt,
         question: i.question,
@@ -44,8 +43,6 @@ export interface SitePerson {
   /** יש הודעה שלו שהמנהל הזה עוד לא ראה */
   unread: boolean
   at: Time
-  /** ההתחלה של הפנייה שעודכנה אחרונה */
-  about: string
 }
 
 /** המפתח ב־chatSeen שבפרופיל: מתי המנהל פתח את השיחה עם האדם הזה */
@@ -57,14 +54,23 @@ const isUnseen = (i: Inquiry, seen: Profile['chatSeen']) => {
   return i.status !== 'answered' && at !== null && time(i.updatedAt) > (at?.toMillis() ?? 0)
 }
 
-/** שורה לכל אדם ברשימה של המנהל. inbox ממוין מהחדשה לישנה. מי שמחכה לתשובה ראשון. */
-export function people(inbox: Inquiry[], seen?: Profile['chatSeen']): SitePerson[] {
+/** שורה לכל מי שפנה, לפי זמן ההודעה האחרונה בשיחה, כמו בוואטסאפ. inbox ממוין מהחדשה לישנה. */
+export function people(inbox: Inquiry[], replies: Record<string, Reply[]> = {}, seen?: Profile['chatSeen']): SitePerson[] {
   const found = new Map<string, SitePerson>()
   for (const i of inbox) {
-    const person = found.get(i.uid) ?? { uid: i.uid, name: i.name, waiting: false, unread: false, at: i.updatedAt, about: i.text }
+    const person = found.get(i.uid) ?? { uid: i.uid, name: i.name, waiting: false, unread: false, at: i.updatedAt }
     person.waiting ||= i.status !== 'answered'
     person.unread ||= isUnseen(i, seen)
+    for (const at of [i.updatedAt, ...(replies[i.id] ?? []).map((r) => r.at)]) if (time(at) > time(person.at)) person.at = at
     found.set(i.uid, person)
   }
-  return [...found.values()].sort((a, b) => Number(b.waiting) - Number(a.waiting) || time(b.at) - time(a.at))
+  return [...found.values()].sort((a, b) => time(b.at) - time(a.at))
+}
+
+/** כמו ברשימת שיחות: היום רק השעה, ולפני כן התאריך. בלי תאריך פירושו שההודעה עוד בדרך */
+export function listTime(at: Date | undefined, now = new Date()) {
+  if (!at) return 'עכשיו'
+  return at.toDateString() === now.toDateString()
+    ? at.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
+    : at.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })
 }

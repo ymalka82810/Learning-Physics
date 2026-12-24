@@ -1,6 +1,6 @@
 import { collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch, type Timestamp } from 'firebase/firestore'
 import type { Difficulty } from '../questions/types'
-import { auth, db } from '../shared/firebase'
+import { db } from '../shared/firebase'
 import { OWNER_UID } from '../shared/owner'
 import { readRole } from '../account/session'
 import type { DayActivity, Profile, Role, SavedRole, Time } from '../shared/types'
@@ -54,16 +54,6 @@ export async function loadDays(uid: string, from: string): Promise<Record<string
 export async function loadAnswers(uid: string, count: number): Promise<SavedAnswer[]> {
   const found = await getDocs(query(collection(db, 'users', uid, 'answers'), orderBy('at', 'desc'), limit(count)))
   return found.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SavedAnswer, 'id'>) }))
-}
-
-/** מי שמנהל יכול לכתוב לו: כל המשתמשים שלו, חוץ ממנהלים. */
-export async function loadPeople(role: Role): Promise<Student[]> {
-  const [people, roles] = await Promise.all([
-    loadStudents(role),
-    // רק מנהל ראשי רואה את רשימת התפקידים. אצל מנהל כיתה כללי האבטחה חוסמים את השליחה
-    role.role === 'head' ? getDocs(collection(db, 'roles')).then((s) => s.docs.map((d) => d.id)) : Promise.resolve([] as string[]),
-  ])
-  return people.filter((p) => p.uid !== OWNER_UID && p.uid !== auth.currentUser?.uid && !roles.includes(p.uid))
 }
 
 /** הכיתות שמנהלים, מהוותיקה לחדשה. מנהל כיתה מקבל רק את שלו, בלי הקודים. */

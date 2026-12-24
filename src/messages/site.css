@@ -1,0 +1,7 @@
+.site-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: inherit; text-decoration: none; }
+.site-face { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--edge); border-radius: 50%; font-weight: 700; font-size: 1.2rem; }
+.site-text { flex: 1; min-width: 0; }
+.site-text strong, .site-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-text small { color: var(--soft); }
+.site-row[data-unread] .site-text small { color: inherit; font-weight: 700; }
+.site-meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--soft); }

@@ -141,7 +141,7 @@ function SignedIn() {
   const needsClass = !session.profile.classId && !session.actualRole
   // רק מה שעוד לא ראו: אצל צוות האתר פניות, ואצל כל השאר תשובות. ואצל שניהם הודעות לכיתה
   const siteWaiting = staff
-    ? people(inbox ?? [], session.profile.chatSeen).filter((p) => p.unread).length
+    ? people(inbox ?? [], {}, session.profile.chatSeen).filter((p) => p.unread).length
     : (mine?.filter((i) => !i.ownerSeen).length ?? 0)
   // אצל מורה רק מה ששייך לכיתה שבראש המסך, ולכיתה שבה הוא עצמו לומד
   const shownNews = session.role ? news.filter((n) => n.classId === classId || n.classId === session.profile.classId) : news

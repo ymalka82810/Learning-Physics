@@ -391,14 +391,8 @@ describe('מנהלים והודעות', () => {
     await assertSucceeds(addDoc(inquiries('teacher'), inquiry('teacher', 'a')))
     await assertSucceeds(addDoc(inquiries('head'), inquiry('head', null)))
   })
-  it('רק צוות האתר פותח משם שיחה, ולא מורה של כיתה', async () => {
-    await assertFails(addDoc(inquiries('teacher'), personal('teacher', 'dana', 'a')))
-    await assertSucceeds(addDoc(inquiries('head'), personal('head', 'noa', 'b')))
-    await assertSucceeds(addDoc(inquiries('head'), personal('head', 'new', null)))
-    await assertFails(addDoc(inquiries('teacher'), personal('teacher', 'noa', 'b')))
-    await assertFails(addDoc(inquiries('head'), personal('head', 'teacher', 'a')))
-    await assertFails(addDoc(inquiries('head'), personal('teacher', 'dana', 'a')))
-    await assertFails(addDoc(inquiries('omer'), personal('omer', 'dana', 'a')))
+  it('האתר לא פותח שיחה עם אף אחד: רק עונים למי שכתב', async () => {
+    for (const from of ['teacher', 'head', 'omer']) await assertFails(addDoc(inquiries(from), personal(from, 'dana', 'a')))
   })
   it('התלמיד קורא את ההודעה הפרטית ועונה בה', async () => {
     await env.withSecurityRulesDisabled((c) =>
