@@ -61,3 +61,4 @@ button.choice-card { width: 100%; font: inherit; text-align: start; cursor: poin
 .timeline > div { overflow-x: auto; }
 .timeline table { width: 100%; border-collapse: collapse; background: var(--card); }
 .timeline :is(th, td) { padding: 6px 4px; border: 1px solid var(--line); font-size: 0.9rem; text-align: center; }
+.button.wide, .wide { width: 100%; }

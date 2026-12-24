@@ -33,6 +33,7 @@ import type { ChainItem, Start, Step } from './chain/types'
 import { Main, pointAt, Say, StoryView } from './chain/ui'
 import { sectionName } from './chain/say'
 import { chainProblem } from './slots'
+import { Try } from './Try'
 import { brokenVersion, versionName, Versions } from './Versions'
 import { makeVersions } from './versions'
 import './builder.css'
@@ -532,6 +533,14 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
       </>
     )
 
+  if (screen === 'settings' && second === 'try')
+    return (
+      <>
+        <Head base={base} to={at('settings/send')} place="בדיקה ושליחה" note="כך התלמיד רואה את זה. שום דבר לא נשמר" title={draft.title || newTitle} step={2} />
+        <Try exam={exam} draft={draft} items={items} back={`#/${at('settings/send')}`} />
+      </>
+    )
+
   if (screen === 'settings') {
     const problem = timesProblem(draft, Date.now())
     return (
@@ -921,6 +930,9 @@ function Send({ info, exam, word, draft, onChange, base, onSent }: { info: Class
           </a>
         </div>
       </section>
+      <a className="button wide" href={`#/${base}/settings/try`}>
+        לעשות את {exam ? 'המבחן' : 'המטלה'} כמו תלמיד
+      </a>
       <h2>{extra.list.length ? versionName(0) : 'השאלות והתשובות'}</h2>
       <p className="muted">כדאי לעבור עליהן פעם אחת. את התשובות רואים רק אתם.</p>
       <ol className="list">

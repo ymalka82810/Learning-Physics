@@ -3,6 +3,7 @@ import type { Daily, SubtopicProgress } from '../shared/types'
 import { currentMission, missions } from '../story/story'
 import { dayOf, isStudied, storyShown, type StudyPlan } from '../study/plan'
 import { isClosed, showDue, timeLeft } from '../tasks/deadline'
+import { answeredCount } from '../tasks/grade'
 import { isDone, type Task, type Work } from '../tasks/tasks'
 import { dailyState } from './daily'
 import { mistakes } from './mastery'
@@ -41,7 +42,7 @@ export function nextStep({ tasks, daily, progress, plan, now }: Input): NextStep
   const taskStep = (t: Task): NextStep => ({
     title: `מטלה: ${t.title}`,
     why: t.due ? `להגיש עד ${showDue(t.due.toDate(), new Date(now))}, נשארו ${timeLeft(due(t), now)}.` : 'המורה מחכה לתשובות שלכם.',
-    action: tasks!.work[t.id]?.results.length ? 'להמשיך במטלה' : 'להתחיל את המטלה',
+    action: answeredCount(t, tasks!.work[t.id]) ? 'להמשיך במטלה' : 'להתחיל את המטלה',
     href: `#/tasks/${t.id}`,
   })
   if (task && due(task) - now <= URGENT_MS) return taskStep(task)
