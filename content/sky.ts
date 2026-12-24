@@ -29,4 +29,12 @@ export const skies: Record<string, Sky> = {
   'newton-11-pull': 'snow',
   'newton-12-hold-and-release': 'snow',
   'newton-13-rough': 'clouds',
+  'velocity-5-gust': 'wind',
+  'velocity-6-tachograph': 'storm',
+  'velocity-7-bridge': 'rain',
+  'fall-1-ravine': 'clouds',
+  'fall-3-cliff-sack': 'storm',
+  'newton-4-headwind': 'snow',
+  'newton-8-ice-road': 'snow',
+  'newton-9-yard': 'snow',
 }

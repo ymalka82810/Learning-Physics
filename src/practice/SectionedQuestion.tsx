@@ -7,6 +7,7 @@ import { useLeaveWarning, type LeaveWarning } from '../shared/leaveGuard'
 import type { Question } from '../questions/types'
 import type { Mission } from '../story/mission'
 import { findings, sceneIsOpen, sectionQuestion, sectionShare, sectionsIntro } from '../story/story'
+import { ChainedQuestion } from './ChainedQuestion'
 import { QuestionCard, type Stakes, type Finish } from './QuestionCard'
 import { NEW_ATTEMPT, type Attempt, type Outcome } from './round'
 import type { PartAnswer } from './save'
@@ -41,7 +42,9 @@ export interface SectionsResult {
  * שאלה שלמה עם סעיפים, באותה מתכונת במפה ובתרגול: פתיח, ציור בכל סעיף, תוצאות קודמות שעוזרות בסעיף, ופתרון אחרי כל סעיף.
  * לכל סעיף שני ניסיונות. לא שומרת כלום בעצמה.
  */
-export function SectionedQuestion(props: {
+export const SectionedQuestion = (props: SectionedProps) => (props.mission.chain ? <ChainedQuestion {...props} /> : <Steps {...props} />)
+
+export interface SectionedProps {
   mission: Mission
   /** במפה או בתרגול, לקישור העזרה */
   from: 'story' | 'practice'
@@ -65,7 +68,9 @@ export function SectionedQuestion(props: {
   after: ReactNode
   /** מה להגיד למי שיוצא באמצע. started: כבר נגמר לפחות סעיף אחד */
   leaving: (started: boolean) => LeaveWarning
-}) {
+}
+
+function Steps(props: SectionedProps) {
   const { mission, from, seed, skins, onPlace, onSection, onFinish, endOnLoss, step, stakes, after, leaving } = props
   const { parts } = mission.sections!
   const { subtopic } = findSubtopic(mission.subtopicId)!

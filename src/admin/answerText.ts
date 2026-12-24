@@ -1,7 +1,7 @@
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, showAnswer } from '../questions/engine'
 import type { Question } from '../questions/types'
-import { hasSections, practiceMission, sectionQuestion, sectionsIntro } from '../story/story'
+import { hasSections, partLetter, practiceMission, sectionQuestion, sectionsIntro } from '../story/story'
 import type { SavedAnswer } from './data'
 
 export interface AnswerLine {
@@ -17,9 +17,10 @@ export interface AnswerDetails {
   lines: AnswerLine[]
 }
 
-const letters = 'אבגדהוזחטי'
 const same = (a: number, b: number) => Math.abs(a - b) <= Math.max(Math.abs(b) * 1e-6, 1e-9)
-const say = (value: number | null | undefined, unit: string) => (value === null || value === undefined ? 'פתח את הפתרון' : `${showAnswer(value)} ${unit}`.trim())
+/** תשובה שנבחרה במילים נשמרת כמקום ברשימה, ולכן מציגים את המילים */
+const say = (value: number | null | undefined, question?: Question | null) =>
+  value === null || value === undefined ? 'פתח את הפתרון' : `${question?.choices?.find((c) => c.value === value)?.label ?? showAnswer(value)} ${question?.unit ?? ''}`.trim()
 
 /**
  * מה נשאל ומה נענה. השאלה נבנית מחדש מהתבנית ומהמספר שנשמר. אם התבנית השתנתה מאז והמספרים כבר לא מתאימים,
@@ -42,9 +43,9 @@ export function answerDetails(a: SavedAnswer): AnswerDetails {
     return {
       intro: fits ? intro() : null,
       lines: a.parts.map((p, i) => ({
-        ask: `סעיף ${letters[i]}${fits ? `. ${parts[i]!.text}` : ''}`,
-        given: say(p.value, fits ? parts[i]!.unit : ''),
-        expected: say(p.expected, fits ? parts[i]!.unit : ''),
+        ask: `סעיף ${partLetter(a.templateId, i, true)}${fits ? `. ${parts[i]!.text}` : ''}`,
+        given: say(p.value, fits ? parts[i] : null),
+        expected: say(p.expected, fits ? parts[i] : null),
         correct: p.correct,
         hint: p.hint,
       })),
@@ -53,8 +54,8 @@ export function answerDetails(a: SavedAnswer): AnswerDetails {
 
   const line = (question: Question | null): AnswerLine => ({
     ask: question?.text ?? null,
-    given: say(a.value, question?.unit ?? ''),
-    expected: say(a.expected, question?.unit ?? ''),
+    given: say(a.value, question),
+    expected: say(a.expected, question),
     correct: a.correct,
     hint: a.hintUsed,
   })

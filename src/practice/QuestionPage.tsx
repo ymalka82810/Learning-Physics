@@ -19,7 +19,7 @@ import { BackToStory } from '../story/BackToStory'
 import { canPractice, dayOf, isStudied, storyShown } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { Loading } from '../nerdy/Loading'
-import { currentMission, practiceMission } from '../story/story'
+import { currentMission, isChained, practiceMission } from '../story/story'
 import { PageHead } from '../shared/PageHead'
 import './practice.css'
 import { extraOf } from '../understanding/logic'
@@ -246,7 +246,8 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
 
   function ask(at = outcomes.length) {
     setConcepts(conceptsFor(at))
-    setQuestion(nextQuestion(subtopic, difficulty, question)!)
+    // השאלה השנייה בסבב היא מתגלגלת, אם יש כזאת ברמה. בשאר מגרילים מכל הסוגים
+    setQuestion(nextQuestion(subtopic, difficulty, question, at === 1 ? (t) => isChained(t.id) : undefined)!)
     setPlace({ sections: [], attempt: NEW_ATTEMPT })
     setResult(null)
     window.scrollTo(0, 0)
@@ -300,7 +301,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
             result && (
               <>
                 <p className="ask">
-                  פתרתם {result.solved} מתוך {parts.length} סעיפים.
+                  פתרתם {result.solved} מתוך {parts.length} {mission.chain ? 'תשובות' : 'סעיפים'}.
                 </p>
                 {result.won ? (
                   <RewardNote reward={result.reward} />

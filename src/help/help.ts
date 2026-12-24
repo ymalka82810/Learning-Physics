@@ -1,12 +1,11 @@
 import { findSubtopic } from '../../content/topics'
 import { G, G_OPTIONS, withG } from '../physics/dynamics'
 import { loadRound, roundKey } from '../practice/round'
-import { LETTERS } from '../practice/review'
 import { buildQuestion, underG } from '../questions/engine'
 import type { Numbers, Question, Subtopic } from '../questions/types'
 import type { Profile } from '../shared/types'
 import type { Mission } from '../story/mission'
-import { findings, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro, stageSeed, starsOf, triesOf } from '../story/story'
+import { findings, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, partLetter, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro, stageSeed, starsOf, triesOf } from '../story/story'
 
 /*
  * קישור עזרה: הודעה בצ'אט שמצביעה על שאלה, בלי לכתוב אותה. נשמר רק מה שצריך כדי לבנות אצל מי שפותח
@@ -56,7 +55,7 @@ export function helpTitle(q: HelpQuestion): string {
   if ('at' in q) return q.from === 'task' ? 'שאלה ממטלה' : 'שאלה ממבחן'
   if (q.from === 'concept') return 'שאלת הבנה'
   const title = findSubtopic(q.subtopicId)?.subtopic.title ?? 'שאלה'
-  return q.part === undefined ? title : `${title}, סעיף ${LETTERS[q.part]}׳`
+  return q.part === undefined ? title : `${title}, סעיף ${partLetter(q.templateId, q.part)}׳`
 }
 
 /** שאלה מוכנה להצגה אצל מי שפתח את הקישור */
@@ -98,7 +97,7 @@ export function openSite(q: SiteHelp, part = q.part): Opened | null {
   return finish(() => sectionQuestion(mission, part, q.seed), {
     ...withG(q.g, () => ({
       intro: sectionsIntro(mission, q.seed),
-      known: findings(mission, q.numbers, part).map(({ at, text, math }) => ({ letter: LETTERS[at]!, text, math })),
+      known: findings(mission, q.numbers, part).map(({ at, text, math }) => ({ letter: partLetter(q.templateId, at), text, math })),
     })),
     sceneOpen: { asking: sceneIsOpen(mission, part), done: sceneIsOpen(mission, part + 1) },
     parts,
