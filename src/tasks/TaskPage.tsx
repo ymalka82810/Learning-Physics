@@ -6,6 +6,7 @@ import { Loading } from '../nerdy/Loading'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
 import { errorText } from '../shared/errors'
+import { useLeaveWarning } from '../shared/leaveGuard'
 import { PageHead } from '../shared/PageHead'
 import { saveWork, useTasks } from './data'
 import { isClosed, useNow } from './deadline'
@@ -37,6 +38,18 @@ function Questions({ classId, task, saved }: { classId: string; task: Task; save
   const [error, setError] = useState<string | null>(null)
   const total = task.items.length
   const closed = isClosed(task, useNow(1000))
+  const begun = work.results.length > 0 || work.misses.length > 0
+  useLeaveWarning(
+    !closed && begun && work.results.length < total
+      ? {
+          title: 'לצאת באמצע המטלה?',
+          text: [
+            'מה שכבר עניתם נשמר.',
+            task.due ? 'שאלות שלא תענו עליהן עד מועד ההגשה יקבלו 0, והציון יהיה בהתאם.' : 'המטלה לא תיחשב כמוגשת עד שתענו על כל השאלות.',
+          ],
+        }
+      : null,
+  )
 
   function save(next: Work, answered: boolean) {
     setWork(next)

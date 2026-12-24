@@ -12,8 +12,10 @@ export function Confirm(props: {
   /** מה שכתוב על כפתור האישור */
   action: string
   onConfirm: () => Promise<unknown>
+  /** לפעולה הרסנית במיוחד: כפתור האישור נפתח רק אחרי שמקלידים את זה */
+  typed?: string
 }) {
-  const { label, className = 'button', title, children, action, onConfirm } = props
+  const { label, className = 'button', title, children, action, onConfirm, typed } = props
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -21,7 +23,7 @@ export function Confirm(props: {
         {label}
       </button>
       {open && (
-        <Warning title={title} action={action} onConfirm={onConfirm} onClose={() => setOpen(false)}>
+        <Warning title={title} action={action} typed={typed} onConfirm={onConfirm} onClose={() => setOpen(false)}>
           {children}
         </Warning>
       )}
@@ -29,8 +31,19 @@ export function Confirm(props: {
   )
 }
 
-function Warning(props: { title: string; children: ReactNode; action: string; onConfirm: () => Promise<unknown>; onClose: () => void }) {
-  const { title, children, action, onConfirm, onClose } = props
+/** חלון האזהרה עצמו, לפעולה שלא מתחילה בכפתור משלה */
+export function Warning(props: {
+  title: string
+  children: ReactNode
+  action: string
+  /** מה שכתוב על כפתור הביטול */
+  cancel?: string
+  typed?: string
+  onConfirm: () => Promise<unknown>
+  onClose: () => void
+}) {
+  const { title, children, action, cancel = 'ביטול', typed, onConfirm, onClose } = props
+  const [written, setWritten] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -52,6 +65,12 @@ function Warning(props: { title: string; children: ReactNode; action: string; on
     <dialog ref={dialog} className="warning" aria-label={title} onClose={onClose}>
       <h2>{title}</h2>
       <div>{children}</div>
+      {typed !== undefined && (
+        <label>
+          כדי לאשר, כתבו: <bdi>{typed}</bdi>
+          <input value={written} autoComplete="off" onChange={(e) => setWritten(e.target.value)} />
+        </label>
+      )}
       {error && (
         <p className="feedback wrong" role="alert">
           {error}
@@ -60,9 +79,9 @@ function Warning(props: { title: string; children: ReactNode; action: string; on
       <div className="actions">
         {/* הביטול ראשון, כדי שלחיצה בלי לקרוא לא תעשה נזק */}
         <button type="button" className="button" disabled={busy} onClick={() => dialog.current?.close()}>
-          ביטול
+          {cancel}
         </button>
-        <button type="button" className="button danger" disabled={busy} onClick={confirm}>
+        <button type="button" className="button danger" disabled={busy || (typed !== undefined && written.trim() !== typed.trim())} onClick={confirm}>
           {busy ? 'רגע…' : action}
         </button>
       </div>

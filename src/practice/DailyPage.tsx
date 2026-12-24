@@ -8,6 +8,7 @@ import { activeSkins, dailyPoints, formatPoints, gameState, rewardBetween, type 
 import { Loading } from '../nerdy/Loading'
 import { buildQuestion } from '../questions/engine'
 import { errorText } from '../shared/errors'
+import { useLeaveWarning } from '../shared/leaveGuard'
 import type { Daily } from '../shared/types'
 import { dayOf } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
@@ -97,6 +98,11 @@ function DailyQuestionView(props: {
   const [saveError, setSaveError] = useState<string | null>(null)
   const total = daily.questions.length
   const finished = daily.results.length > at
+  useLeaveWarning(
+    !finished && (at > 0 || attempt.wrong.length > 0 || attempt.hint)
+      ? { title: 'לצאת מהחזרה היומית?', text: ['עוד לא סיימתם, ועל שאלה שלא עניתם אין נקודות.', 'אפשר לחזור ולהמשיך עד סוף היום. מחר תהיה חזרה חדשה.'] }
+      : null,
+  )
 
   useEffect(() => {
     if (finished) clearRound(key)

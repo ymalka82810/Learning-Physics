@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
+import { heldWarning, askToLeave } from './leaveGuard'
 import { direction, slideOut, slideIn } from './slide'
 import './transitions.css'
 
@@ -46,13 +47,21 @@ export const SHOWN = 'screen'
 export function startRouter() {
   const positions = new Map<string, number>()
   window.history.scrollRestoration = 'manual'
+  /** n עולה לאורך ההיסטוריה, וממנו יודעים אם הגיעו בצעד אחורה או קדימה */
+  type Entry = { id: string; n: number; from?: string }
+  const entry = () => window.history.state as Partial<Entry> | null
   // from: המסך שממנו הגיעו, כדי שכפתור החזרה יחזור אליו באמת
-  const mark = (from?: string) => {
+  const mark = (n: number, from?: string) => {
     const id = Math.random().toString(36).slice(2)
-    window.history.replaceState({ id, from }, '')
+    window.history.replaceState({ id, n, from }, '')
     return id
   }
-  let current = (window.history.state as { id?: string } | null)?.id ?? mark()
+  let depth = entry()?.n ?? 0
+  let current = entry()?.id ?? mark(depth)
+  /** כשעוצרים מעבר כדי להזהיר, חוזרים קודם לכתובת של המסך, ורק אז שואלים */
+  let returned: (() => void) | null = null
+  /** המעבר שאושר באזהרה, ולא נעצר שוב */
+  let approved: { visited: boolean } | null = null
   // בגרירה אחורה מקצה המסך הדפדפן כבר החליק את המסך בעצמו
   let slid = false
   window.addEventListener('popstate', (e) => {
@@ -61,10 +70,32 @@ export function startRouter() {
   /** עולה בכל מעבר, כדי שמעבר שנקטע באמצע לא יחליף מסך פעמיים */
   let turn = 0
   window.addEventListener('hashchange', (e) => {
+    if (returned) {
+      const ask = returned
+      returned = null
+      slid = false
+      return ask()
+    }
+    const known = entry()?.id
+    const n = entry()?.n ?? depth + 1
+    const id = known ?? mark(n, pathOf(new URL(e.oldURL).hash))
+    const visited = approved?.visited ?? known !== undefined
+    const warning = approved ? null : heldWarning()
+    approved = null
+    if (warning && window.location.hash !== shown) {
+      const step = n < depth ? -1 : 1
+      returned = () =>
+        askToLeave(warning, () => {
+          approved = { visited }
+          window.history.go(step)
+        })
+      window.history.go(-step)
+      return
+    }
     positions.set(current, window.scrollY)
-    const known = (window.history.state as { id?: string } | null)?.id
-    const way = direction(shown, window.location.hash, known !== undefined)
-    current = known ?? mark(pathOf(new URL(e.oldURL).hash))
+    const way = direction(shown, window.location.hash, visited)
+    current = id
+    depth = n
     const to = positions.get(current) ?? 0
     const show = () => {
       shown = window.location.hash

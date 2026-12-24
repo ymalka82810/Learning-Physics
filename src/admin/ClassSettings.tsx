@@ -28,6 +28,7 @@ function Delete({ info }: { info: ClassInfo }) {
           className="button quiet danger"
           title={`למחוק את הכיתה ״${info.name}״?`}
           action="כן, למחוק את הכיתה"
+          typed={info.name}
           onConfirm={async () => {
             await deleteClass(info.id)
             go('class')

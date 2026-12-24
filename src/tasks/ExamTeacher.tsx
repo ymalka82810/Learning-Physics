@@ -167,7 +167,8 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
           go(back)
         }}
       >
-        <p>הוא ייעלם אצל כל התלמידים, יחד עם התשובות והציונים.</p>
+        <p>הוא ייעלם אצל כל תלמידי {info.name}, יחד עם התשובות והציונים שלהם בו.</p>
+        <p>הציונים יוסרו מטבלת הציונים, והממוצע של התלמידים ישתנה. אי אפשר לשחזר.</p>
       </Confirm>
     </>
   )
@@ -210,9 +211,10 @@ function Extend({ info, exam, onSaved }: { info: ClassInfo; exam: Exam; onSaved:
             <input type="time" disabled={!day} value={time} onChange={(e) => setTime(e.target.value)} />
           </label>
         </div>
-        <button className="button primary" onClick={() => void save()}>
-          לשמור
-        </button>
+        <Confirm label="לשמור" className="button primary" title="לשנות את המבחן?" action="כן, לשנות" onConfirm={save}>
+          <p>השינוי חל מיד, גם על מי שבאמצע המבחן. תשובות שנשמרו לא נמחקות, ומי שכבר הגיש לא מושפע.</p>
+          <p>אם קיצרתם את הזמן או הקדמתם את הנעילה, מבחן של מי שעוד כותב יכול להיסגר מיד. אם הארכתם, מי שהזמן שלו נגמר בלי שהגיש יוכל להמשיך.</p>
+        </Confirm>
         {message && <p role="status">{message}</p>}
       </section>
     </details>

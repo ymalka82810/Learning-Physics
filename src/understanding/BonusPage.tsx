@@ -5,6 +5,7 @@ import { Celebration } from '../game/Celebration'
 import { activeSkins, BONUS_DIFFICULTY, formatPoints, gameState, sectionPoints, type GameState } from '../game/rules'
 import { saveProgress } from '../practice/save'
 import { errorText } from '../shared/errors'
+import { useLeaveWarning } from '../shared/leaveGuard'
 import { Apples } from '../story/Apples'
 import { MAX_STARS, missions, starsOf } from '../story/story'
 import { countAnswer } from '../study/activity'
@@ -50,6 +51,16 @@ function Play({ bonus }: { bonus: Bonus }) {
   // מי שרענן באמצע לא רואה שוב את הפתיח
   const [started, setStarted] = useState(() => sessionStorage.getItem(key) !== null)
   const stars = extraOf(progress).stages?.[bonus.id] ?? 0
+  // Quiz שומר בלשונית רק אחרי שעשו בו משהו
+  const [begun, setBegun] = useState(() => sessionStorage.getItem(key) !== null)
+  useLeaveWarning(
+    begun && !ending
+      ? {
+          title: 'לצאת באמצע שלב הבונוס?',
+          text: ['הנקודות והתפוחים ניתנים רק אחרי השאלה האחרונה. אם תצאו עכשיו לא תקבלו אותם.', 'המקום שלכם נשמר כל עוד האתר פתוח.'],
+        }
+      : null,
+  )
 
   /** אחרי השאלה האחרונה: שומרים את הניסיון הטוב ביותר */
   function finish(credits: Credit[]) {
@@ -105,7 +116,10 @@ function Play({ bonus }: { bonus: Bonus }) {
         items={bonus.items}
         storageKey={key}
         skins={skins}
-        onAnswer={(_, credit) => countAnswer(uid, credit > 0)}
+        onAnswer={(_, credit) => {
+          setBegun(true)
+          countAnswer(uid, credit > 0)
+        }}
         onDone={finish}
         end={(all) => {
           const gained = ending ? ending.after.points - ending.before.points : 0
