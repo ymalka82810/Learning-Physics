@@ -19,3 +19,10 @@ assert.match(questionText(truck, q.sections[0], ta), /^המשאית נעה במ�
 assert.match(questionText(truck, q.sections[1], tb), /^לאחר מכן המשאית מתחילה להאט בתאוטה קבועה של 1 m\/s², עד לעצירה\./)
 assert.equal(givens(truck, 10)[1], 'המשאית מתחילה לנוע ממנוחה.')
 console.log('gender ok')
+
+// תנועה בכיוון השלילי: תאוצה באותו כיוון אינה תאוטה, ובלימה עוצרת
+const back = { ...q.start, v0: -10, a: -2 }
+assert.match(givens(back, 10)[2], /^התאוצה שלו קבועה: −2 /)
+const brake = { ...q.sections[1], change: { kind: 'brake', a: 2 } }
+assert.equal(solve({ ...back, a: 0 }, [brake], 10)[0].dt, 5)
+console.log('direction ok')

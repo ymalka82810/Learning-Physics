@@ -181,11 +181,13 @@ export function Teacher(props: Props) {
             )}
             <p className="answers">
               {s.asks.includes('words') ? (
-                <span>התשובה: {s.words.options[s.words.right]}</span>
+                <span>
+                  התשובה: <Say text={s.words.options[s.words.right]!} />
+                </span>
               ) : (
                 solved[i]!.answers.map((a) => (
                   <span key={a.key}>
-                    {a.label}: <bdi dir="ltr">
+                    <Say text={a.label} />: <bdi dir="ltr">
                       <b>{f(a.value)}</b> <Unit u={a.unit} />
                     </bdi>
                   </span>
@@ -337,11 +339,13 @@ export function Teacher(props: Props) {
                           <Say text={vSolved[i]!.problem!} />
                         </span>
                       ) : s.asks.includes('words') ? (
-                        <span>{s.words.options[s.words.right]}</span>
+                        <span>
+                          <Say text={s.words.options[s.words.right]!} />
+                        </span>
                       ) : (
                         vSolved[i]!.answers.map((a) => (
                           <span key={a.key}>
-                            {a.label}: <bdi dir="ltr">
+                            <Say text={a.label} />: <bdi dir="ltr">
                       <b>{f(a.value)}</b> <Unit u={a.unit} />
                     </bdi>
                           </span>
@@ -385,7 +389,7 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
   /** שם מהרשימה שנשאר בסיפור אחרי שהחליפו את מי שזז */
   const stale = BODIES.map(([n]) => n).find((n) => n !== start.body && new RegExp(`(^|[^א-ת])[הולב]?${n}($|[^א-ת])`).test(start.story))
   const update = (next: Partial<Start>) => setQuiz({ ...quiz, start: { ...start, ...next } })
-  const bad = !start.body.trim() ? 'כתבו איזה גוף נע.' : keys.some((k) => Number.isNaN(toNumber(text[k]!))) ? 'צריך למלא את כל המספרים.' : forces && !(start.m > 0) ? 'המסה צריכה להיות גדולה מאפס.' : null
+  const bad = !start.body.trim() ? 'כתבו איזה גוף נע.' : keys.some((k) => Number.isNaN(toNumber(text[k]!))) ? 'צריך למלא את כל המספרים.' : forces && !(start.m > 0) ? 'המסה צריכה להיות גדולה מאפס.' : forces && start.v0 < 0 ? 'בשאלת כוחות בהדגמה, המהירות ההתחלתית לא יכולה להיות שלילית.' : null
   return (
     <>
       <Head back={back} note="שאלה חדשה" title="ההתחלה" />
@@ -657,7 +661,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
             <>
               {solved.answers.map((a) => (
                 <p key={a.key} className="muted">
-                  {a.label}: <b>✓ {f(a.value)}</b>, {wrongOptions(a.value).map(f).join(', ')}
+                  <Say text={a.label} />: <b><Say text={`✓ ${f(a.value)}`} /></b>, <Say text={wrongOptions(a.value).map(f).join(', ')} />
                 </p>
               ))}
               <Toggle label="להוסיף ״אחר״" on={s.other} set={(other) => set({ other })} off="התלמיד חייב לבחור אחת מהתשובות." onText="מי שקיבל תוצאה אחרת מקליד אותה, ואתם תראו למה היא כנראה יצאה." />
@@ -679,7 +683,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
         </p>
         {solved.answers.map((a) => (
           <p key={a.key}>
-            {a.label}: <bdi dir="ltr">
+            <Say text={a.label} />: <bdi dir="ltr">
                       <b>{f(a.value)}</b> <Unit u={a.unit} />
                     </bdi>
           </p>
@@ -726,7 +730,7 @@ function Results({ quiz, back }: { quiz: Quiz; back: () => void }) {
       <Help>כל תשובה שלא התאימה מוסברת. את הניקוד תמיד אפשר לשנות ביד.</Help>
       <section className="card">
           <h2>
-            {sectionName(i)}: {target.label}
+            {sectionName(i)}: <Say text={target.label} />
           </h2>
           <p className="muted">
             התשובה הנכונה: <bdi dir="ltr">
@@ -742,7 +746,7 @@ function Results({ quiz, back }: { quiz: Quiz; back: () => void }) {
               return (
                 <li key={r.name}>
                   <div>
-                    <strong>{r.name}</strong> ענה {f(r.value)}
+                    <strong>{r.name}</strong> ענה <Say text={f(r.value)} />
                     <small>{right ? 'נכון' : (d?.note ?? 'לא זוהה למה')}</small>
                   </div>
                   <button type="button" className="button small" aria-pressed={full} onClick={() => setGiven({ ...given, [r.name]: !full })}>

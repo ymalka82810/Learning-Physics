@@ -160,8 +160,9 @@ export function startState(start: Start, g: number): State {
 
 function applyChange(s: State, change: Change, topic: TopicId, g: number): State {
   const next = { ...s }
-  if (change.kind === 'accel') next.a = change.a
-  if (change.kind === 'brake') next.a = -Math.abs(change.a)
+  const way = s.v < 0 ? -1 : 1
+  if (change.kind === 'accel') next.a = way * change.a
+  if (change.kind === 'brake') next.a = -way * Math.abs(change.a)
   if (change.kind === 'steady') next.a = 0
   if (change.kind === 'force') next.F = change.F
   if (change.kind === 'mu') next.mu = change.mu
@@ -174,11 +175,11 @@ function applyChange(s: State, change: Change, topic: TopicId, g: number): State
 /** כמה זמן נמשך הקטע, או למה זה לא יכול לקרות */
 function duration(s: State, end: End): { dt: number } | { problem: string } {
   const { v, a, t, x } = s
-  const stopAt = a < 0 && v > 0 ? v / -a : Infinity
+  const stopAt = a * v < 0 ? -v / a : Infinity
   const stopped = () => `הגוף נעצר לאחר ${q(stopAt, 's')} מתחילת הקטע, במיקום x = ${q(x + (v * stopAt) / 2, 'm')}. בחרו ״עד לעצירה״ או מספר קטן יותר.`
   if (end.kind === 'stop') {
-    if (v <= 0) return { problem: 'הגוף כבר נמצא במנוחה.' }
-    return a < 0 ? { dt: stopAt } : { problem: 'הגוף לא מאט, ולכן לא ייעצר. קודם הוסיפו תאוטה או חיכוך.' }
+    if (v === 0) return { problem: 'הגוף כבר נמצא במנוחה.' }
+    return a * v < 0 ? { dt: stopAt } : { problem: 'הגוף לא מאט, ולכן לא ייעצר. קודם הוסיפו תאוטה או חיכוך.' }
   }
   if (end.kind === 'speed') {
     const dt = a === 0 ? NaN : (end.value - v) / a
@@ -306,7 +307,7 @@ export function givens(start: Start, g: number): string[] {
     `המיקום ההתחלתי של ${body} הוא x₀ = ${q(start.x0, 'm')}.`,
     start.v0 ? `המהירות ההתחלתית ${its} היא ${q(start.v0, 'm/s')}.` : `${body} ${by(start, 'מתחיל', 'מתחילה', 'מתחילים')} לנוע ממנוחה.`,
   ]
-  if (start.topic === 'motion') list.push(start.a > 0 ? `התאוצה ${its} קבועה: ${q(start.a, 'm/s²')}.` : start.a < 0 ? `התאוטה ${its} קבועה: ${q(-start.a, 'm/s²')}.` : `המהירות ${its} קבועה.`)
+  if (start.topic === 'motion') list.push(start.a * start.v0 < 0 ? `התאוטה ${its} קבועה: ${q(Math.abs(start.a), 'm/s²')}.` : start.a ? `התאוצה ${its} קבועה: ${q(start.a, 'm/s²')}.` : `המהירות ${its} קבועה.`)
   else
     list.push(
       `מסת ${body} היא ${q(start.m, 'kg')}.`,

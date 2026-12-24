@@ -15,9 +15,12 @@ export const Unit = ({ u }: { u: string }) => (
   </bdi>
 )
 
+/** כמות אחת: סימון (x = ), מינוס, מספר ויחידה. לא מתפצלת לשתי שורות */
+const QUANTITY = /((?:(?:x₀|x|g) = )?(?:(?<![א-ת0-9]־?)[−-])?\d+(?:[.,]\d+)*(?: (?:m\/s²|m\/s|kg|m|s|N)(?![\w/]))?)/
+
 /** משפט שיש בו כמויות: כל מספר עם היחידה שלו נשאר משמאל לימין, כמו בספר */
 export function Say({ text }: { text: string }) {
-  const parts = text.split(/((?:(?:x₀|x|g) = )?-?\d[\d,.]*\d(?: (?:m\/s²|m\/s|kg|m|s|N)(?![\w/]))?|(?:(?:x₀|x|g) = )?-?\d(?: (?:m\/s²|m\/s|kg|m|s|N)(?![\w/]))?)/)
+  const parts = text.split(QUANTITY)
   return (
     <>
       {parts.map((p, i) =>
@@ -143,7 +146,11 @@ export function StoryCard({ start, g, solved }: { start: Start; g: number; solve
   const graph = solved && velocityGraph(solved)
   return (
     <>
-      {start.story && <p className="ask">{start.story}</p>}
+      {start.story && (
+        <p className="ask">
+          <Say text={start.story} />
+        </p>
+      )}
       <ul className="givens">
         {givens(start, g).map((t) => (
           <li key={t}>

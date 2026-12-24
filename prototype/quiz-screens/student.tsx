@@ -97,7 +97,7 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
                 {x.ok ? '✓' : '✗'} <Say text={x.label} />
                 <br />
                 <small>
-                  עניתם: {x.mine || 'בלי תשובה'}
+                  עניתם: <Say text={x.mine || 'בלי תשובה'} />
                   {!x.ok && (
                     <>
                       {' · התשובה: '}
@@ -162,9 +162,11 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
                 <span>
                   {sectionName(i)}
                   <small>
-                    {keysOf(i)
-                      .map((k) => given[`${i}:${k}`] || '—')
-                      .join(' · ')}
+                    <Say
+                      text={keysOf(i)
+                        .map((k) => given[`${i}:${k}`] || '—')
+                        .join(' · ')}
+                    />
                   </small>
                 </span>
                 <span className="tag" data-status={status(i) === 'full' ? 'answered' : undefined}>
@@ -254,7 +256,7 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
           <ul className="extras mine">
             {sections.slice(0, at).map((_, i) => (
               <li key={i}>
-                {sectionName(i)}: {keysOf(i).map((k) => given[`${i}:${k}`] || 'בלי תשובה').join(' · ')}
+                {sectionName(i)}: <Say text={keysOf(i).map((k) => given[`${i}:${k}`] || 'בלי תשובה').join(' · ')} />
               </li>
             ))}
           </ul>
@@ -274,14 +276,16 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
             <Say text={leadText(start, s, sol)} />
           </p>
         )}
-        {s.asks.includes('words') && <p className="ask">{s.words.text}</p>}
+        {s.asks.includes('words') && <p className="ask">
+            <Say text={s.words.text} />
+          </p>}
         {isLocked && <p className="feedback hint">הסעיף נעול. אפשר לקרוא אותו, אבל לא לשנות.</p>}
         {s.asks.includes('words') ? (
           <fieldset className="part" disabled={isLocked}>
             <div className="choices">
               {order(s.words.options.map((_, i) => i).filter((i) => s.words.options[i]!.trim()), settings.shuffle, at + 1).map((i) => (
                 <button key={i} type="button" className="button" aria-pressed={given[`${at}:words`] === s.words.options[i]} onClick={() => write('words', s.words.options[i]!)}>
-                  {s.words.options[i]}
+                  <Say text={s.words.options[i]!} />
                 </button>
               ))}
             </div>
