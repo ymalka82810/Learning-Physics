@@ -1,3 +1,6 @@
+import { grounds } from '../../content/ground'
+import { withGround, type Ground } from '../engine/ground'
+import type { Scene } from '../engine/scene'
 import { G, G_OPTIONS, setG, withG } from '../physics/dynamics'
 import { createRng, newSeed } from './random'
 import type { Difficulty, Numbers, Question, Subtopic, Template, Verdict } from './types'
@@ -21,11 +24,19 @@ export function buildQuestion(source: Template, seed: number): Question {
     mistakes: (source.mistakes?.(n) ?? [])
       .filter((m, i, all) => !isClose(m.value, answer) && !all.slice(0, i).some((earlier) => isClose(m.value, earlier.value)))
       .map((m) => ({ ...m, explain: groupDigits(m.explain) })),
-    scene: source.scene?.(n),
+    scene: sceneOf(source, n),
     otherG: otherGravities(source, n),
     ...(source.choices && { choices: source.choices(n) }),
     ...(judge && { judge: (value: number) => withG(g, () => judge(n, value)) }),
   }
+}
+
+function sceneOf(source: Template, n: Numbers): Scene | undefined {
+  const scene = source.scene?.(n)
+  // שאלה שמוצגת שלמה מקבלת את הקרקע של הסעיף האחרון
+  const listed = grounds[source.id]
+  const ground: Ground | null | undefined = source.ground !== undefined ? source.ground : Array.isArray(listed) ? listed.at(-1) : listed
+  return scene && ground ? withGround(scene, ground) : scene
 }
 
 /** שאלה שה־g שלה קבוע, ולכן תוצאה לפי g אחר לא מתקבלת. גם האנימציה רצה לפיו */

@@ -80,8 +80,8 @@ export const multiBody: Subtopic = {
           move: { kind: 'along', a: n.a },
           rope: true,
           bodies: [
-            { text: `${n.back} kg`, forces: [] },
-            { text: `${n.front} kg`, forces: [{ to: 'right', size: 1, text: `${f(roughPull(n))} N` }] },
+            { text: `${n.back} kg`, forces: [{ to: 'left', size: 0.5, text: 'f', color: '#7a4a00' }] },
+            { text: `${n.front} kg`, forces: [{ to: 'right', size: 1, text: `${f(roughPull(n))} N` }, { to: 'left', size: 0.5, text: 'f', color: '#7a4a00' }] },
           ],
         }),
     }),

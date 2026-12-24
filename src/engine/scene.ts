@@ -1,6 +1,7 @@
 import { groupDigits } from '../questions/engine'
 import { splitUnits } from '../questions/formulaParts'
 import { said, written } from '../shared/notation'
+import { GROUNDS, groundNow } from './ground'
 import { SKIES, skyNow } from './sky'
 import type { Skins } from './vehicles'
 
@@ -81,10 +82,24 @@ export function drawLandscape(c: CanvasRenderingContext2D, w: number, h: number,
     c.lineTo(w, ground)
     c.fill()
   }
-  c.fillStyle = look?.ground[0] ?? '#d9b36c'
+  const under = groundNow()
+  const [fill, edge] = under ? GROUNDS[under] : (look?.ground ?? GROUNDS.dirt)
+  c.fillStyle = fill
   c.fillRect(0, ground, w, h - ground)
-  c.fillStyle = look?.ground[1] ?? '#b98d48'
+  c.fillStyle = edge
   c.fillRect(0, ground, w, 3)
+  if (under === 'ice') {
+    c.strokeStyle = '#fff'
+    c.lineWidth = 2
+    c.beginPath()
+    for (let x = 14; x < w; x += 46) {
+      c.moveTo(x, ground + 16)
+      c.lineTo(x + 12, ground + 7)
+      c.moveTo(x + 22, ground + 34)
+      c.lineTo(x + 30, ground + 28)
+    }
+    c.stroke()
+  }
 }
 
 /** כותב על הציור, בסימונים של הכיתה. יחידות עם חלוקה, כמו m/s, מצוירות כשבר עם קו אופקי. */

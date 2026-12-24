@@ -57,13 +57,31 @@ function pair(names: Name[], s: State, dt: number, step: Step): Scene {
     revealUntil: dt * hidesEnd(step),
     label: `הדגמה: ${names.map(the).join(' ו')} בתנועה`,
     draw(c, { w, h, t, skins }) {
-      const ground = h - 44
+      const ground = h - 30
       drawLandscape(c, w, h, ground)
       const px = (x: number) => 46 + ((x - low) / Math.max(1e-9, high - low)) * (w - 92)
+      // לכל אחד נתיב משלו, כדי שלא ייראו כאילו הם באותו מקום
+      const lane = ground - 70
+      c.fillStyle = '#8b8f96'
+      c.fillRect(0, lane, w, 6)
       ;([2, 1] as const).forEach((i) => {
-        const y = ground + (i === 1 ? 24 : 2)
-        drawThing(c, lookOf(names[i - 1]), px(place(i, t)), y, skins)
-        label(c, String(i), px(place(i, t)), y - 46, INK)
+        const road = i === 1 ? ground + 4 : lane
+        // בתחילת התנועה כתוב מאיפה כל אחד יוצא, כי זה נתון
+        if (!s.t) {
+          const from = px(place(i, 0))
+          c.strokeStyle = INK
+          c.lineWidth = 1.5
+          c.setLineDash([4, 4])
+          c.beginPath()
+          c.moveTo(from, road - 36)
+          c.lineTo(from, road + 8)
+          c.stroke()
+          c.setLineDash([])
+          label(c, `x = ${q(place(i, 0), 'm')}`, Math.max(34, Math.min(w - 34, from)), road + 22, INK)
+        }
+        const x = px(place(i, t))
+        drawThing(c, lookOf(names[i - 1]), x, road, skins)
+        label(c, names[i - 1]!.text, Math.max(30, Math.min(w - 30, x)), road - 40, INK)
       })
     },
   }
@@ -204,14 +222,17 @@ function build(start: Start, step: Step, solved: Solved, extra: Extra): Scene | 
       const F = slope ? -s.F! : s.F!
       const angle = s.angle && !slope ? `, ${f(s.angle)}°` : ''
       const look = lookOf(name)
-      const forces = [...(F ? [pushed(F, `F = ${q(Math.abs(F), 'N')}${angle}`)] : []), ...(s.B ? [pushed(-s.B, q(s.B, 'N'))] : []), ...(s.f ? [{ ...pushed(s.f, 'f'), color: FRICTION }] : []), { to: 'down' as const, size: Math.max(1, Math.abs(F), Math.abs(s.f ?? 0)), text: 'W' }]
+      const forces = [...(F ? [pushed(F, `F = ${q(Math.abs(F), 'N')}${angle}`)] : []), ...(s.B ? [pushed(-s.B, q(s.B, 'N'))] : []), ...(s.f ? [{ ...pushed(s.f, 'f'), color: FRICTION }] : []), { to: 'down' as const, size: Math.max(1, Math.abs(F), Math.abs(s.f ?? 0)), text: 'W' }, { to: 'up' as const, size: Math.max(1, Math.abs(F), Math.abs(s.f ?? 0)), text: 'N', color: BLUE }]
       return forcesScene({ label: `הדגמה: ${the(name!)} והכוחות`, ...(slope && s.angle && { angle: s.angle }), bodies: [{ text: q(s.m!, 'kg'), forces, ...(look !== 'box' && look !== 'crate' && { look }) }], move: { kind: 'along', a: s.a!, v: s.v! } })
     }
     case 'lift':
       return forcesScene({ label: `הדגמה: ${the(name!)} ב${names[1]?.text ?? 'מעלית'}`, move: { kind: 'up', a: s.a!, v: s.v! }, bodies: [{ look: lookOf(name), text: q(s.m!, 'kg'), forces: [{ to: 'down', size: 1, text: 'W' }, ...(s.N ? [{ to: 'up' as const, size: 1, text: 'N', color: BLUE }] : [])] }] })
     case 'rope':
       // הקדמי מימין, כי מושכים ימינה
-      return forcesScene({ label: 'הדגמה: שני גופים קשורים', rope: !s.cut, move: { kind: 'along', a: s.a!, v: s.v! }, bodies: [{ ...named(names[1]), text: q(s.m2!, 'kg'), forces: [] }, { ...named(name), text: q(s.m1!, 'kg'), forces: s.F ? [pushed(s.F, `F = ${q(s.F, 'N')}`)] : [{ to: 'down', size: 1, text: 'W' }] }] })
+      const rough = (s.mu! > 0 || s.mus! > 0) && (s.v! !== 0 || s.a! !== 0)
+      // החיכוך נגד כיוון התנועה
+      const drag = rough ? [{ to: (s.v! || s.a!) > 0 ? ('left' as const) : ('right' as const), size: Math.max(1, Math.abs(s.F!) / 3), text: 'f', color: FRICTION }] : []
+      return forcesScene({ label: 'הדגמה: שני גופים קשורים', rope: !s.cut, move: { kind: 'along', a: s.a!, v: s.v! }, bodies: [{ ...named(names[1]), text: q(s.m2!, 'kg'), forces: drag }, { ...named(name), text: q(s.m1!, 'kg'), forces: [...(s.F ? [pushed(s.F, `F = ${q(s.F, 'N')}`)] : [{ to: 'down' as const, size: 1, text: 'W' }]), ...drag] }] })
     case 'pulley':
       // הציור הוא של שולחן אופקי, וגוף תלוי שיורד
       return s.cut || s.loose || s.angle || s.v! < 0 || !(s.a! >= 0) ? null : pulleyScene({ label: `הדגמה: ${the(name!)} ו${the(names[1]!)}`, table: q(s.m1!, 'kg'), hanging: q(s.m2!, 'kg'), duration: time, acceleration: s.a!, reveal: hidesEnd(step), load: lookOf(names[1]) })

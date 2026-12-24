@@ -15,11 +15,11 @@ const ANGLES = [
 const along = (n: Slope) => clean(weight(n.mass) * n.sin)
 const climb = (n: Climb) => clean(along(n) + n.mass * n.a)
 const drag = (n: Drag) => clean(along(n) + n.mu * weight(n.mass) * n.cos)
-const scene = (n: Slope, force: string, more: { flat?: boolean; move?: Motion; look?: 'barrel' } = {}) =>
+const scene = (n: Slope, force: string, more: { flat?: boolean; move?: Motion; look?: 'barrel'; rough?: boolean } = {}) =>
   forcesScene({
     label: `כוח נוסף על גוף במדרון של ${n.angle} מעלות`,
     angle: n.angle,
-    bodies: [{ look: more.look, text: '', forces: [{ to: 'down', size: 1, text: 'mg' }, { to: 'up', size: n.cos, text: 'N', color: '#0a5cbd' }, { to: 'left', size: 1, text: force, flat: more.flat }] }],
+    bodies: [{ look: more.look, text: '', forces: [{ to: 'down', size: 1, text: 'mg' }, { to: 'up', size: n.cos, text: 'N', color: '#0a5cbd' }, { to: 'left', size: 1, text: force, flat: more.flat }, ...(more.rough ? [{ to: 'right' as const, size: 0.6, text: 'f', color: '#7a4a00' }] : [])] }],
     move: more.move,
   })
 const given = (n: Slope) => `(g = ${G}, sin ${n.angle}° = ${n.sin}, cos ${n.angle}° = ${n.cos})`
@@ -89,7 +89,7 @@ export const slopeForces: Subtopic = {
         { text: 'מחברים.', math: `F = ${f(along(n))} + ${f(clean(drag(n) - along(n)))} = ${f(drag(n))} N` },
       ],
       mistakes: (n) => [{ value: clean(2 * along(n) - drag(n)), explain: 'כשהגוף עולה החיכוך פונה במורד, ולכן מחברים.' }],
-      scene: (n) => scene(n, 'F = ?', { move: { kind: 'along', v: -50 } }),
+      scene: (n) => scene(n, 'F = ?', { move: { kind: 'along', v: -50 }, rough: true }),
     }),
     template<Slope>({
       id: 'newton-12-horizontal',

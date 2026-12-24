@@ -1,3 +1,4 @@
+import type { Ground } from '../engine/ground'
 import type { Scene } from '../engine/scene'
 import type { Rng } from './random'
 
@@ -36,6 +37,8 @@ export interface Template<N extends Numbers = Numbers> {
   solution: (n: N) => Step[]
   mistakes?: (n: N) => Mistake[]
   scene?: (n: N) => Scene
+  /** על מה עומדים בסעיף הזה. בלעדיו לפי content/ground.ts, ו־null הוא קרקע רגילה */
+  ground?: Ground | null
   /** תשובות לבחירה במקום הקלדה. answer הוא הערך של הנכונה */
   choices?: (n: N) => Choice[]
   /** בודק תשובה בעצמו, במקום ההשוואה הרגילה. יש בשאלות שמחושבות במנוע הסעיפים */

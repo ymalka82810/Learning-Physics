@@ -1,4 +1,5 @@
 import { flightScene, graphScene, moveScene } from '../../src/engine/scenes'
+import { withGround } from '../../src/engine/ground'
 import type { Skill } from '../../src/understanding/types'
 import { drawSkills } from './draw'
 import { solutionSkills } from './solutions'
@@ -24,7 +25,7 @@ export const skills: Skill[] = [
         why: 'בלי כוח שקול אין שינוי במהירות. תנועה לא צריכה כוח. שינוי תנועה צריך.',
         math: 'ΣF = 0',
         scene: () =>
-          moveScene({ who: 'puck', label: 'דיסקית שמחליקה על קרח במהירות קבועה', duration: 6, meters: 30, position: (t) => 5 * t, speed: () => 5, reveal: 1 }),
+          withGround(moveScene({ who: 'puck', label: 'דיסקית שמחליקה על קרח במהירות קבועה', duration: 6, meters: 30, position: (t) => 5 * t, speed: () => 5, reveal: 1 }), 'ice'),
       },
       {
         kind: 'choice',

@@ -1,4 +1,4 @@
-import { drawLandscape, type Scene } from '../../src/engine/scene'
+import { arrow, drawLandscape, label, type Scene } from '../../src/engine/scene'
 import { drawThing } from '../../src/engine/things'
 import { forcesScene, moveScene } from '../../src/engine/scenes'
 import { clean, G } from '../../src/physics/dynamics'
@@ -72,7 +72,9 @@ const release = extraQuestion<Release>({
     const v = a * n.T
     const d = n.k / n.m
     const stop = v / d
-    return moveScene({ who: 'crate', label: 'ארגז מאיץ, ואחרי שהכוח מפסיק מאט ונעצר', duration: n.T + stop, meters: (a * n.T * n.T) / 2 + (v * stop) / 2,
+    const pull = { to: 'right' as const, size: n.F, text: `${n.F} N` }
+    const drag = { to: 'left' as const, size: n.k, text: `${n.k} N`, color: '#0a5cbd' }
+    return moveScene({ who: 'crate', forces: (t) => (t <= n.T ? [pull, drag] : [drag]), label: 'ארגז מאיץ, ואחרי שהכוח מפסיק מאט ונעצר', duration: n.T + stop, meters: (a * n.T * n.T) / 2 + (v * stop) / 2,
       position: (t) => (t <= n.T ? (a * t * t) / 2 : (a * n.T * n.T) / 2 + v * (t - n.T) - (d * (t - n.T) ** 2) / 2) })
   },
 })
@@ -101,11 +103,13 @@ const reverse = extraQuestion<Back>({
     const a = n.F / n.m
     const stop = n.v / a
     const far = (n.v * stop) / 2
-    return moveScene({ who: 'box', label: 'גוף נבלם, נעצר וחוזר', duration: 2 * stop, meters: far * 1.1, position: (t) => far - n.v * t + (a * t * t) / 2 })
+    return moveScene({ who: 'box', forces: () => [{ to: 'right', size: n.F, text: `${n.F} N` }], label: 'גוף נבלם, נעצר וחוזר', duration: 2 * stop, meters: far * 1.1, position: (t) => far - n.v * t + (a * t * t) / 2 })
   },
 })
 
 type Planet = { m: number; x: number }
+const weighed = (n: Planet, weight: string) =>
+  forcesScene({ label: 'ארגז עומד על רצפה', bodies: [{ text: `${n.m} kg`, forces: [{ to: 'down', size: 1, text: weight }, { to: 'up', size: 1, text: 'N', color: '#0a5cbd' }] }] })
 const planet = extraQuestion<Planet>({
   subtopicId: 'newton-5',
   id: 'newton-5-planets',
@@ -113,14 +117,14 @@ const planet = extraQuestion<Planet>({
   numbers: (rng) => ({ m: pick(rng, [5, 10, 20, 40]), x: pick(rng, [4, 9, 25]) }),
   intro: (n) => `מסתו של ארגז ${n.m} ק״ג. (g = ${G})`,
   parts: [
-    part<Planet>({ weight: 2, ...FORCE, sym: 'W', got: 'המשקל בארץ:', ask: () => 'מה משקלו על כדור הארץ?', answer: (n) => clean(n.m * G),
+    part<Planet>({ scene: (n) => weighed(n, 'mg'), weight: 2, ...FORCE, sym: 'W', got: 'המשקל בארץ:', ask: () => 'מה משקלו על כדור הארץ?', answer: (n) => clean(n.m * G),
       hint: 'משקל הוא כוח.', how: 'מסה כפול תאוצת הכובד.', math: (n) => `W = ${n.m} · ${G}` }),
-    part<Planet>({ weight: 2, ...FORCE, sym: 'Wₘ', got: 'המשקל בירח:', ask: () => 'מה משקלו על הירח, שם תאוצת הכובד 1.6 מטר לשנייה בריבוע?', answer: (n) => clean(n.m * 1.6),
+    part<Planet>({ scene: (n) => weighed(n, 'mg'), weight: 2, ...FORCE, sym: 'Wₘ', got: 'המשקל בירח:', ask: () => 'מה משקלו על הירח, שם תאוצת הכובד 1.6 מטר לשנייה בריבוע?', answer: (n) => clean(n.m * 1.6),
       hint: 'המסה לא משתנה.', how: 'אותה מסה, תאוצה אחרת.', math: (n) => `Wₘ = ${n.m} · 1.6` }),
     part<Planet>({ weight: 3, ...ACCEL, sym: 'gₓ', got: 'תאוצת הכובד בכוכב:', ask: (n) => `על כוכב אחר הארגז שוקל ${f(n.m * n.x)} ניוטון. מה תאוצת הכובד שם?`, answer: (n) => n.x,
       hint: 'שוב המסה זהה.', how: 'משקל חלקי מסה.', math: (n) => `gₓ = ${f(n.m * n.x)} / ${n.m}` }),
   ],
-  scene: (n) => forcesScene({ label: 'ארגז עומד על רצפה', bodies: [{ text: `${n.m} kg`, forces: [{ to: 'down', size: 1, text: 'mg' }, { to: 'up', size: 1, text: 'N', color: '#0a5cbd' }] }] }),
+  scene: (n) => weighed(n, `W = ${f(n.m * n.x)} N`),
 })
 
 type Bullet = { g: number; cm: number; a: number; b: number }
@@ -211,7 +215,7 @@ const twoPulls = extraQuestion<Two>({
     const b = n.F2 / n.m
     const v = a * n.t1
     const x1 = (a * n.t1 * n.t1) / 2
-    return moveScene({ who: 'sled', label: 'מזחלת מאיצה, ואז מאיצה בקצב אחר', duration: n.t1 + n.t2, meters: x1 + v * n.t2 + (b * n.t2 * n.t2) / 2,
+    return moveScene({ who: 'sled', forces: (t) => [{ to: 'right', size: t <= n.t1 ? n.F1 : n.F2, text: `${t <= n.t1 ? n.F1 : n.F2} N` }], label: 'מזחלת מאיצה, ואז מאיצה בקצב אחר', duration: n.t1 + n.t2, meters: x1 + v * n.t2 + (b * n.t2 * n.t2) / 2,
       position: (t) => (t <= n.t1 ? (a * t * t) / 2 : x1 + v * (t - n.t1) + (b * (t - n.t1) ** 2) / 2) })
   },
 })
@@ -275,7 +279,7 @@ const cable = extraQuestion<Cable>({
       mistakes: (n) => [{ value: Math.floor((n.L - n.M) / PERSON) + 1, explain: 'עיגלת כלפי מעלה, והכבל לא יחזיק.' }] }),
   ],
   scene: (n) => forcesScene({ label: 'תא מעלית עם נוסעים עולה בתאוצה', move: { kind: 'up', a: n.a },
-    decor: (c, { cx, ground, skins }) => [-62, -42, 42, 62].forEach((dx) => drawThing(c, 'person', cx + dx, ground, skins)), bodies: [{ text: '', forces: [{ to: 'down', size: 1, text: 'Mg' }, { to: 'up', size: 1.2, text: 'T', color: '#0a5cbd' }] }] }),
+    decor: (c, { cx, ground, skins }) => [-62, -42, 42, 62].forEach((dx) => drawThing(c, 'person', cx + dx, ground, skins)), bodies: [{ text: '', forces: [{ to: 'down', size: 1, text: 'Mg' }, { to: 'up', size: 1.2, text: `T ≤ ${f(cablePull(n))} N`, color: '#0a5cbd' }] }] }),
 })
 
 type Clay = { h: number; dt: number; m: number }
@@ -343,6 +347,14 @@ const toss = extraQuestion<Toss>({
         c.roundRect(px(5) - 14, y, 28, 8, 4)
         c.fill()
         c.fillRect(px(5) - 36, y + 1, 24, 6)
+        // כל עוד היד דוחפת פועלים כוח היד והמשקל, ואחר כך רק המשקל
+        const centre = y - 18
+        if (t <= n.dt) {
+          arrow(c, px(5) + 22, centre, px(5) + 22, centre - 40, '#c4321a')
+          label(c, `${n.F} N`, px(5) + 30, centre - 22, '#c4321a', 'left')
+        }
+        arrow(c, px(5) - 22, centre, px(5) - 22, centre + 24, '#0a5cbd')
+        label(c, 'mg', px(5) - 30, centre + 18, '#0a5cbd', 'right')
       }, duration: n.dt + rise, width: 10, height: start + (v * v) / (2 * G),
       bodies: [(t) => [5, t <= n.dt ? (a * t * t) / 2 : start + v * (t - n.dt) - (G * (t - n.dt) ** 2) / 2]] })
   },
@@ -374,7 +386,7 @@ const ropes = extraQuestion<Ropes>({
   scene: (n) =>
     pathScene({ label: 'פנס תלוי בחבל אלכסוני ובחבל אופקי', looks: ['lantern'], duration: 1, width: 10, height: 10, reveal: 1,
       lines: [[[0, 0], [0, 10], [10, 10]], [[0, 5], [5, 5], [5 + (5 * n.cos) / n.sin, 10]]],
-      bodies: [() => [5, 5]] }),
+      bodies: [() => [5, 5]], decor: (c, { px, py }) => label(c, `Tₘₐₓ = ${n.max} N`, px(10) + 18, py(6), '#c4321a', 'right') }),
 })
 
 export const forceVariants = [twoPulls, scales, cable, clay, toss, ropes]
@@ -406,11 +418,11 @@ const belt = extraQuestion<Brake>({
     part<Brake>({ weight: 4, ...SPEED, sym: 'u', uses: ['t'], got: 'מהירות הפגיעה ביחס למכונית:', ask: () => 'מהי מהירות הנוסע ביחס למכונית (כפי שמודדים אותה מתוך המכונית) ברגע שהוא פוגע בלוח?', answer: (n) => clean(n.a * hitTime(n)),
       hint: 'ההפרש בין המהירויות גדל בקצב של התאוטה.', how: 'תאוטה כפול זמן.', math: (n) => `u = ${n.a} · ${f(hitTime(n))}` }),
   ],
-  scene: (n) => beltScene(hitTime(n)),
+  scene: (n) => beltScene(hitTime(n), `${f(n.M * n.a)} N`),
 })
 
 /** מבט לתוך המכונית: היא בולמת, והנוסע ממשיך קדימה ביחס אליה עד הלוח. */
-function beltScene(duration: number): Scene {
+function beltScene(duration: number, braking: string): Scene {
   return {
     duration,
     revealUntil: duration * 0.5,
@@ -445,6 +457,9 @@ function beltScene(duration: number): Scene {
         c.arc(wx, ground - 12, 14, 0, Math.PI * 2)
         c.fill()
       }
+      // כוח הבלימה פועל על המכונית, אחורה
+      arrow(c, x - 100, ground - 27, x - 152, ground - 27, '#c4321a')
+      label(c, braking, x - 126, ground - 40, '#c4321a')
       const gone = 40 * (Math.min(t, duration) / duration) ** 2
       const px = x - 30 + gone
       c.strokeStyle = '#0a5cbd'
@@ -522,28 +537,64 @@ const hook = extraQuestion<Hook>({
       hint: 'בכיוון האנכי אין תאוצה.', how: 'המשקל חלקי cos.', math: (n) => `T = (${f(n.m)} · ${G}) / 0.8`,
       mistakes: (n) => [{ value: clean(n.m * G), explain: 'החוט נטוי, ולכן המתיחות גדולה מהמשקל.' }] }),
   ],
-  scene: () =>
-    forcesScene({ label: 'משקולת תלויה במשאית מאיצה', hanging: true,
-      decor: (c, { cx, h }) => {
-        // ארגז המשאית פתוח לצד, כדי לראות את החוט והמשקולת שבתוכו
-        c.fillStyle = '#f1f5f7'
-        c.strokeStyle = '#0d2438'
-        c.lineWidth = 3
-        c.fillRect(cx - 80, 3, 150, h - 25)
-        c.strokeRect(cx - 80, 3, 150, h - 25)
-        c.fillStyle = '#0a5cbd'
-        c.beginPath()
-        c.roundRect(cx + 72, h - 90, 46, 68, [6, 20, 4, 0])
-        c.fill()
-        c.fillStyle = '#eaf7fb'
-        c.fillRect(cx + 90, h - 80, 22, 22)
-        c.fillStyle = '#0d2438'
-        for (const x of [cx - 55, cx - 25, cx + 94]) {
-          c.beginPath()
-          c.arc(x, h - 14, 12, 0, Math.PI * 2)
-          c.fill()
-        }
-      }, move: { kind: 'along', a: 2 }, bodies: [{ look: 'weight', text: '', forces: [{ to: 'down', size: 1, text: 'mg' }] }] }),
+  scene: (n) => hookScene(n.m),
 })
 
 export const forceBonus = [belt, bounce, hook]
+
+/** משקולת תלויה בתוך ארגז של משאית מאיצה: החוט נוטה 37 מעלות מהאנך, אחורה */
+function hookScene(mass: number): Scene {
+  return {
+    duration: 3,
+    revealUntil: 3,
+    label: 'משקולת תלויה במשאית מאיצה, והחוט נוטה אחורה',
+    draw(c, { w, h, t, skins }) {
+      const ground = h - 24
+      drawLandscape(c, w, h, ground)
+      c.fillStyle = '#8a6a45'
+      for (let i = 0; i < 9; i++) c.fillRect((((i * 48 - 14 * t * t) % 432) + 432) % 432 - 40, ground + 9, 18, 3)
+      const cx = w / 2
+      // ארגז המשאית פתוח לצד, כדי לראות את החוט והמשקולת שבתוכו
+      c.fillStyle = '#f1f5f7'
+      c.strokeStyle = '#0d2438'
+      c.lineWidth = 3
+      c.fillRect(cx - 90, 3, 160, ground - 25)
+      c.strokeRect(cx - 90, 3, 160, ground - 25)
+      c.fillStyle = '#0a5cbd'
+      c.beginPath()
+      c.roundRect(cx + 72, ground - 86, 46, 66, [6, 20, 4, 0])
+      c.fill()
+      c.fillStyle = '#eaf7fb'
+      c.fillRect(cx + 90, ground - 76, 22, 22)
+      c.fillStyle = '#0d2438'
+      for (const x of [cx - 62, cx - 32, cx + 94]) {
+        c.beginPath()
+        c.arc(x, ground - 11, 11, 0, Math.PI * 2)
+        c.fill()
+      }
+      // החוט מתיישר לזווית שלו כשהמשאית מתחילה להאיץ
+      const tilt = ((37 * Math.PI) / 180) * Math.min(1, t)
+      const length = ground * 0.42
+      const [x, y] = [cx - length * Math.sin(tilt), 3 + length * Math.cos(tilt)]
+      c.setLineDash([4, 4])
+      c.lineWidth = 1.5
+      c.beginPath()
+      c.moveTo(cx, 3)
+      c.lineTo(cx, 3 + length)
+      c.stroke()
+      c.setLineDash([])
+      c.lineWidth = 2.5
+      c.beginPath()
+      c.moveTo(cx, 3)
+      c.lineTo(x, y)
+      c.stroke()
+      label(c, '37°', cx + 16, 34)
+      drawThing(c, 'weight', x, y + 16, skins, 1.2)
+      arrow(c, x + 8 * Math.sin(tilt), y - 8 * Math.cos(tilt), x + 46 * Math.sin(tilt), y - 46 * Math.cos(tilt), '#0a5cbd')
+      label(c, 'T', x + 46 * Math.sin(tilt) + 12, y - 46 * Math.cos(tilt) + 6, '#0a5cbd')
+      arrow(c, x, y + 16, x, y + 54, '#c4321a')
+      label(c, 'mg', x - 14, y + 50, '#c4321a')
+      label(c, `${f(mass)} kg`, x - 20, y + 10, '#0d2438', 'right')
+    },
+  }
+}

@@ -1,3 +1,4 @@
+import { GROUNDS, groundNow } from '../../src/engine/ground'
 import { drawLandscape, INK, type Scene } from '../../src/engine/scene'
 import { drawThing, type ThingName } from '../../src/engine/things'
 import { drawPlane, drawTruck, TRUCK_LENGTH, type Skins } from '../../src/engine/vehicles'
@@ -32,6 +33,14 @@ export function pathScene(o: {
       drawLandscape(c, w, h, ground)
       const px = (x: number) => 24 + (x / Math.max(1e-9, o.width)) * (w - 48)
       const py = (y: number) => ground - 8 - (y / Math.max(1e-9, o.height)) * (ground - 36)
+      const under = groundNow()
+      if (under && o.slope && o.lines?.[0]) {
+        c.fillStyle = GROUNDS[under][0]
+        c.beginPath()
+        o.lines[0].forEach(([x, y]) => c.lineTo(px(x), py(y)))
+        c.lineTo(px(o.lines[0][0]![0]), py(0))
+        c.fill()
+      }
       c.strokeStyle = INK
       c.lineWidth = 3
       for (const line of o.lines ?? []) {
