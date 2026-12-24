@@ -1,6 +1,7 @@
 import { createRng, newSeed, type Rng } from '../questions/random'
 import { showAnswer } from '../questions/engine'
 import { wrongAnswers } from './choices'
+import { solve } from './chain/engine'
 import { topicOf } from './chain/topics'
 import type { ChainItem, Field, Step } from './chain/types'
 import { GRAVITY, lawOf } from './laws'
@@ -66,6 +67,8 @@ const mess = (items: Item[]) => items.flatMap((_, i) => slotsOf(items, i)).reduc
 const print = (items: Item[]) => items.flatMap((_, i) => slotsOf(items, i).map((slot) => showAnswer(slot.value))).join('|')
 
 const TRIES = 150
+/** אילו סעיפים שואלים על רגע שעבר. בגרסה אחרת זה לא יכול להפוך להמשך של הסיפור, ולהפך */
+const looksBack = (topic: string, items: ChainItem[]) => solve({ ...items[0]!.start!, topic }, items.map((item) => item.step), 10).map((s) => (s.past ? 1 : 0)).join('')
 function varyChain(rng: Rng, group: ChainItem[], taken: Set<string>): ChainItem[] | null {
   const start = group[0]!.start!
   const topic = topicOf(start.topic)
@@ -75,7 +78,7 @@ function varyChain(rng: Rng, group: ChainItem[], taken: Set<string>): ChainItem[
   for (let i = 0; i < TRIES && best?.score !== 0; i++) {
     const values = varyFields(rng, topic.fields, start.values)
     const items = group.map((item, k): ChainItem => ({ ...item, seed: newSeed(), step: varyStep(rng, start.topic, item.step), ...(k === 0 && { start: { ...start, values } }) }))
-    if (taken.has(print(items)) || !sound(items, group)) continue
+    if (taken.has(print(items)) || !sound(items, group) || looksBack(topic.id, items) !== looksBack(topic.id, group)) continue
     const score = mess(items)
     if (!best || score < best.score) best = { items, score }
   }

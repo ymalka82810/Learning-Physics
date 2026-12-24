@@ -103,6 +103,8 @@ export interface Solved {
   dt: number
   answers: Answer[]
   problem: string | null
+  /** שאלה על רגע שכבר עבר: המצב ברגע ההוא. הסיפור עצמו לא זז, ולכן dt הוא 0 */
+  past?: { at: number; before: State; after: State; dt: number }
 }
 
 export interface Field {
