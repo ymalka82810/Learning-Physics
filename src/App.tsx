@@ -140,7 +140,8 @@ function SignedIn() {
   const shownNews = session.role ? news.filter((n) => n.classId === classId || n.classId === session.profile.classId) : news
   const oldUnread = shownNews.filter((n) => n.uid !== session.user.uid && isUnread(n, session.profile.newsSeen)).length
   const chatUnread = session.role ? [...new Set([classId, session.profile.classId])].reduce((sum, id) => sum + (id ? chatIn(id) : 0), 0) : chats.total
-  const unread = chatUnread + siteWaiting + oldUnread
+  // פניות על האתר נמצאות בהגדרות, ולכן הן לא נספרות עם ההודעות של הכיתה
+  const unread = chatUnread + oldUnread
   // הפניות על האתר: תלמיד נכנס ישר לשיחה שלו, ומנהל בוחר אדם מרשימה
   const siteOpen = area === 'messages' && first === 'site' && (!session.role || !!second)
   const chatOpen = siteOpen || (area === 'messages' && !!second && (first === 'chat' || (first === 'private' && !!third)))
@@ -158,14 +159,14 @@ function SignedIn() {
   else if (first === 'site' || first === 'old')
     messages = (
       <>
-        <PageHead to="messages" place="כל ההודעות" title={first === 'old' ? 'הודעות ישנות לכיתה' : 'פניות על האתר'} />
+        <PageHead to={first === 'old' ? 'messages' : 'me/settings'} place={first === 'old' ? 'כל ההודעות' : 'הגדרות'} title={first === 'old' ? 'הודעות ישנות לכיתה' : 'פניות על האתר'} />
         {first === 'old' ? <OldNewsPage news={shownNews} /> : <SiteList inbox={inbox} />}
       </>
     )
-  else messages = <HubPage siteWaiting={siteWaiting} oldNews={shownNews.length} oldUnread={oldUnread} />
+  else messages = <HubPage oldNews={shownNews.length} oldUnread={oldUnread} />
 
   if (area === 'messages') page = messages
-  else if (needsClass && area === 'me') page = <MePage page={first} card={card} needsClass />
+  else if (needsClass && area === 'me') page = <MePage page={first} card={card} needsClass siteWaiting={siteWaiting} />
   else if (area === 'join' && first && session.profile.classId)
     // מיד אחרי ההצטרפות הקישור עוד מוצג לרגע
     page = session.profile.joinCode === normalizeCode(first) ? home : <OtherClassPage />
@@ -193,12 +194,12 @@ function SignedIn() {
     : first?.startsWith('exam-') ? <ClassExamPage key={first} examId={first.slice(5)} />
     : first === 'exams' ? <TasksPage item="exams" />
     : first ? <TaskPage key={first} taskId={first} /> : <TasksPage />
-  else if (area === 'me') page = <MePage page={first} card={card} />
+  else if (area === 'me') page = <MePage page={first} card={card} siteWaiting={siteWaiting} />
   else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />
   else page = home
 
   // לכל המשבצות של אזור כפתור אחד בסרגל
-  const active = area === 'story' || area === 'bonus' || area === 'practice' || area === 'tasks' ? '' : area === 'messages' || area === 'admin' ? 'class' : area
+  const active = area === 'story' || area === 'bonus' || area === 'practice' || area === 'tasks' ? '' : area === 'messages' && first === 'site' ? 'me' : area === 'messages' || area === 'admin' ? 'class' : area
 
   // התמונה של המשתמש בסרגל. כשכבר נמצאים באזור שלו, לחיצה עליה מחליפה בין שני המסכים
   const onSettings = !session.role && active === 'me' && first === 'settings'
@@ -217,7 +218,7 @@ function SignedIn() {
       name: onSettings ? 'הגדרות' : 'האזור שלי',
       href: meLink,
       picture: <Avatar photo={session.profile.photo} name={session.profile.name} icon={onSettings ? PERSON : GEAR} size="small" />,
-      badge: 0,
+      badge: siteWaiting,
     },
   ]
 

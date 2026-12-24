@@ -29,7 +29,7 @@ const SUB = {
   awards: ['הגביעים והקלפים', 'me'],
   notation: ['סימונים בנוסחאות', 'me/settings'],
   class: ['הכיתה שלי', 'me/settings'],
-  account: ['יציאה ומחיקה', 'me/settings'],
+  account: ['החשבון', 'me/settings'],
   about: [INFO.about, 'me/settings'],
   privacy: [INFO.privacy, 'me/settings'],
   terms: [INFO.terms, 'me/settings'],
@@ -43,8 +43,10 @@ export function MePage(props: {
   page?: string
   card: MyCard
   needsClass?: boolean
+  /** פניות על האתר שמחכות */
+  siteWaiting: number
 }) {
-  const { card, needsClass } = props
+  const { card, needsClass, siteWaiting } = props
   const { role } = useSession()
   const page = props.page && props.page in SUB ? (props.page as keyof typeof SUB) : null
   const settings = props.page === 'settings' || needsClass || role !== null
@@ -53,7 +55,7 @@ export function MePage(props: {
     return (
       <>
         <Header settings={settings ?? false} needsClass={needsClass} />
-        {settings ? <SettingsPage card={card} needsClass={needsClass} /> : <Home />}
+        {settings ? <SettingsPage card={card} needsClass={needsClass} siteWaiting={siteWaiting} /> : <Home siteWaiting={siteWaiting} />}
       </>
     )
 
@@ -115,7 +117,7 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
 }
 
 /** המסך הראשון: מה חדש, מה כדאי לעשות, ומה כבר השגתם */
-function Home() {
+function Home({ siteWaiting }: { siteWaiting: number }) {
   const { progress } = useSession().profile
   const game = gameState(progress)
   const plan = useStudyPlan()
@@ -129,6 +131,7 @@ function Home() {
   return (
     <>
       <ul className="list">
+        {siteWaiting > 0 && <MenuRow href="#/messages/site" icon="messages" name="מצוות האתר" badge={siteWaiting} />}
         {weak && <MenuRow href={`#/practice/${weak.id}/learn`} icon="weak" name="כדאי לחזק" value={weak.title} />}
       </ul>
       <ul className="list">

@@ -16,6 +16,7 @@ export const ICONS = {
   about: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7v.5',
   privacy: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
   terms: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7',
+  trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
   account: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 }
 

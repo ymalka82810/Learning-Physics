@@ -13,10 +13,10 @@ import { isTeacher } from './chat'
 import { useChatNews } from './unread'
 
 /**
- * כל השיחות במקום אחד, וזו הכניסה היחידה אליהן: קודם הצ'אטים, ולמטה פניות על האתר.
- * siteWaiting: פניות שמחכות. oldNews ו־oldUnread: הודעות לכיתה מלפני שהיה צ'אט.
+ * כל השיחות של הכיתה במקום אחד, וזו הכניסה היחידה אליהן. פניות על האתר לא כאן, אלא בהגדרות.
+ * oldNews ו־oldUnread: הודעות לכיתה מלפני שהיה צ'אט.
  */
-export function HubPage({ siteWaiting, oldNews, oldUnread }: { siteWaiting: number; oldNews: number; oldUnread: number }) {
+export function HubPage({ oldNews, oldUnread }: { oldNews: number; oldUnread: number }) {
   const { profile, role } = useSession()
   // כיתה שלומדים בה ולא מנהלים אותה
   const own = profile.classId && role?.role !== 'head' && !role?.classIds.includes(profile.classId) ? profile.classId : null
@@ -25,11 +25,12 @@ export function HubPage({ siteWaiting, oldNews, oldUnread }: { siteWaiting: numb
       <h1>הודעות</h1>
       {own && <StudentChats classId={own} />}
       {role && <TeacherChats />}
-      <h2 className="menu-group">האתר</h2>
-      <ul className="list">
-        <MenuRow href="#/messages/site" icon="weak" name={role ? 'פניות על האתר' : 'צוות האתר: תקלה או רעיון'} badge={siteWaiting} />
-        {oldNews > 0 && <MenuRow href="#/messages/old" icon="messages" name="הודעות ישנות לכיתה" badge={oldUnread} />}
-      </ul>
+      {!own && !role && <p className="muted">הצ'אט נפתח כשמצטרפים לכיתה.</p>}
+      {oldNews > 0 && (
+        <ul className="list">
+          <MenuRow href="#/messages/old" icon="messages" name="הודעות ישנות לכיתה" badge={oldUnread} />
+        </ul>
+      )}
     </>
   )
 }
