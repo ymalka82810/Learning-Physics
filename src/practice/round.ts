@@ -27,7 +27,7 @@ export interface Outcome {
   hint?: boolean
 }
 
-/** סבב שנשמר בלשונית, כדי שרענון לא יחליף את השאלה באמצע החישוב */
+/** סבב שנשמר בלשונית. שאלה שיצאו ממנה באמצע לא ממשיכים (untouched) */
 export interface SavedRound {
   outcomes: Outcome[]
   /** השאלה שעוד לא נגמרה, או null אם צריך לבחור חדשה */
@@ -51,6 +51,10 @@ export function loadRound(key: string): SavedRound {
 }
 export const saveRound = (key: string, round: SavedRound) => sessionStorage.setItem(key, JSON.stringify(round))
 export const clearRound = (key: string) => sessionStorage.removeItem(key)
+
+/** הסבב בלי שאלה שכבר התחילו לענות עליה (רמז, טעות או סעיף שנגמר) */
+export const untouched = (round: SavedRound): SavedRound =>
+  round.open && (isHalf(round.open) || round.open.sections?.length) ? { ...round, open: null } : round
 
 const openSubtopics = () => topics.flatMap((t) => t.subtopics).filter((s) => s.templates.length > 0)
 

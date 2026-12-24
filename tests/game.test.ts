@@ -1,3 +1,4 @@
+import { untouched } from '../src/practice/round'
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { items, tierImage } from '../content/items'
@@ -146,5 +147,15 @@ describe('רמות סקין', () => {
   })
   it('אין רמה לסקין שלא הושג', () => {
     expect(gameState({}).tiers).toEqual({})
+  })
+})
+
+describe('יציאה באמצע שאלה', () => {
+  const open = { templateId: 't', seed: 1, wrong: [] as number[], hint: false }
+  it('שאלה שהתחילו לענות עליה נמחקת, והשאלות שנגמרו נשארות', () => {
+    const outcomes = [{ won: true, points: 100 }]
+    for (const touched of [{ ...open, hint: true }, { ...open, wrong: [3] }, { ...open, sections: [{ won: true, points: 1 }] }])
+      expect(untouched({ outcomes, open: touched })).toEqual({ outcomes, open: null })
+    expect(untouched({ outcomes, open }).open).toEqual(open)
   })
 })

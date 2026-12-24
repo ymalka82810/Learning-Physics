@@ -8,7 +8,7 @@ import { NerdyNote } from '../nerdy/NerdyNote'
 import { splashShown } from '../nerdy/splash'
 import { addResult, countTry } from '../practice/mastery'
 import { pointsStakes, QuestionCard, type Finish } from '../practice/QuestionCard'
-import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
+import { clearRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
 import { saveAnswer } from '../practice/save'
 import { siteHelp } from '../help/help'
 import { errorText } from '../shared/errors'
@@ -16,7 +16,7 @@ import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
 import { Sections } from './Sections'
-import { applesNeeded, chapterApples, chapterGate, finishedChapter, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, savedShare, stageSeed, starsAfter, starsOf, triesOf } from './story'
+import { applesNeeded, chapterApples, chapterGate, finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, savedShare, stageSeed, starsAfter, starsOf, triesOf } from './story'
 import { PageHead } from '../shared/PageHead'
 
 export function MissionPage({ stageId }: { stageId: string }) {
@@ -68,25 +68,21 @@ function Play({ mission }: { mission: Mission }) {
   const skins = useMemo(() => activeSkins(session.profile), [session.profile])
   const source = useMemo(() => missionTemplate(mission), [mission])
   const key = `story/${session.user.uid}/${source.id}`
-  const [open] = useState(() => {
-    const saved = loadRound(key)
-    return isCurrent(saved) ? saved.open : null
-  })
-  // מי שרענן באמצע החישוב חוזר ישר לשאלה שלו
-  const [started, setStarted] = useState(open !== null)
+  const [started, setStarted] = useState(false)
   // מי שפתח את האתר ישר בשלב כבר ראה את מסך הפתיחה, ומי שביקש פחות תנועה נכנס מיד
   const [entering, setEntering] = useState(
-    () => !open && !splashShown() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    () => !splashShown() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
   /** מספר הניסיון, מ־0. ממנו נגזרים המספרים, וכשהוא משתנה השלב מתחיל מההתחלה */
-  const [run, setRun] = useState(() => open?.run ?? triesOf(session.profile.progress, mission))
-  const seed = useMemo(() => (open?.run === run ? open.seed : stageSeed(mission, run)), [open, mission, run])
+  const [run, setRun] = useState(() => triesOf(session.profile.progress, mission))
+  const seed = useMemo(() => stageSeed(mission, run), [mission, run])
   const question = useMemo(() => missionQuestion(mission, seed), [mission, seed])
-  const [attempt, setAttempt] = useState<Attempt>(open ?? NEW_ATTEMPT)
+  const [attempt, setAttempt] = useState<Attempt>(NEW_ATTEMPT)
   const [ending, setEnding] = useState<Ending | null>(null)
   const [celebrating, setCelebrating] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
+  useEffect(() => () => clearRound(key), [key])
   useEffect(() => {
     // שלב עם סעיפים שומר בעצמו את המקום בו
     if (mission.sections) return

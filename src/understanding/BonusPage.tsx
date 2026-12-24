@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { bonuses } from '../../content/understanding/bonus'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
@@ -48,16 +48,17 @@ function Play({ bonus }: { bonus: Bonus }) {
   const [celebrating, setCelebrating] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const key = `bonus/${uid}/${bonus.id}`
-  // מי שרענן באמצע לא רואה שוב את הפתיח
-  const [started, setStarted] = useState(() => sessionStorage.getItem(key) !== null)
+  // מי שיצא או רענן באמצע מתחיל מההתחלה
+  useState(() => sessionStorage.removeItem(key))
+  useEffect(() => () => sessionStorage.removeItem(key), [key])
+  const [started, setStarted] = useState(false)
   const stars = extraOf(progress).stages?.[bonus.id] ?? 0
-  // Quiz שומר בלשונית רק אחרי שעשו בו משהו
-  const [begun, setBegun] = useState(() => sessionStorage.getItem(key) !== null)
+  const [begun, setBegun] = useState(false)
   useLeaveWarning(
     begun && !ending
       ? {
           title: 'לצאת באמצע שלב הבונוס?',
-          text: ['הנקודות והתפוחים ניתנים רק אחרי השאלה האחרונה. אם תצאו עכשיו לא תקבלו אותם.', 'המקום שלכם נשמר כל עוד האתר פתוח.'],
+          text: ['אם תצאו עכשיו, כל ההתקדמות בשלב תימחק.', 'כשתחזרו, השלב יתחיל מההתחלה.'],
         }
       : null,
   )
