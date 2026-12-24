@@ -120,7 +120,7 @@ const watchtower = chained({
     const [h, t1, t2] = pick(rng, [[45, 1, 2], [80, 1, 2], [80, 1, 3], [80, 2, 3], [125, 1, 2], [125, 1, 3], [125, 1, 4], [125, 2, 3], [125, 2, 4], [125, 3, 4]] as const)
     return { h, t1, t2 }
   },
-  start: (n) => start('vertical', [stone], 'אבן נשמטת מראש מגדל. התנגדות האוויר זניחה.', { h0: n.h }),
+  start: (n) => start('vertical', [stone], 'אבן ומגדל. התנגדות האוויר זניחה.', { h0: n.h }),
   sections: (n) => [
     { level: 2, end: { id: 'time', value: n.t2 }, asks: ['list:v'], times: [n.t1, n.t2], hint: 'בנפילה חופשית המהירות גדלה בכל שנייה באותו מספר.' },
     { level: 3, end: { id: 'ground', value: 0 }, asks: ['t', 'v'], hint: 'מהגובה מוצאים את כל זמן הנפילה, וממנו את המהירות בפגיעה.' },
@@ -141,7 +141,7 @@ const cliffToss = chained({
     const [v, h] = pick(rng, [[15, 20], [21, 20], [16, 45], [40, 45], [30, 80], [9, 80], [42, 80]] as const)
     return { v, h, t: pick(rng, h === 20 ? [1] : h === 45 ? [1, 2] : [1, 2, 3]) }
   },
-  start: (n) => start('throw', [sack], 'שק נזרק אופקית מראש מצוק. התנגדות האוויר זניחה.', { h0: n.h, v0: n.v }),
+  start: (n) => start('throw', [sack], 'משליכים שק מראש מצוק. התנגדות האוויר זניחה.', { h0: n.h, v0: n.v }),
   sections: (n) => [
     { level: 3, end: { id: 'time', value: n.t }, asks: ['x', 'y'], hint: 'מפרידים בין הצירים: אופקית המהירות קבועה, ואנכית זו נפילה חופשית ממנוחה.' },
     { level: 4, end: { id: 'ground', value: 0 }, asks: ['t', 'x', 'v'], hint: 'זמן הנפילה נקבע רק מהגובה. את גודל המהירות מוצאים משני הרכיבים, לפי פיתגורס.' },
@@ -187,7 +187,7 @@ const twoSpeeds = chained({
   start: (n) => start('line', [motorcycle], 'אופנוע נוסע בכביש ישר.', { v0: n.v }),
   sections: (n) => [
     { level: 1, end: { id: 'time', value: n.t }, asks: ['dx'], hint: 'כופלים את המהירות בזמן.' },
-    { level: 2, change: to('setv', { v: n.u }), end: { id: 'dist', value: n.d }, asks: ['dt', 'dxAll'], uses: ['0:dx'], hint: 'הזמן הוא המרחק חלקי המהירות החדשה.' },
+    { level: 2, change: to('setv', { v: n.u }), end: { id: 'dist', value: n.d }, asks: ['dt', 'avgAll'], uses: ['0:dx'], hint: 'הזמן הוא המרחק חלקי המהירות החדשה. מהירות ממוצעת היא כל ההעתק חלקי כל הזמן.' },
   ],
 })
 
@@ -276,7 +276,7 @@ const drop = chained({
   id: 'fall-1-chain',
   difficulty: 'easy',
   numbers: (rng) => ({ h: pick(rng, [50, 60, 80, 100]), t: pick(rng, [1, 2, 3]) }),
-  start: (n) => start('vertical', [ball], 'כדור נשמט ממרפסת. התנגדות האוויר זניחה.', { h0: n.h }),
+  start: (n) => start('vertical', [ball], 'עומדים במרפסת עם כדור. התנגדות האוויר זניחה.', { h0: n.h }),
   sections: (n) => [
     { level: 1, end: { id: 'time', value: n.t }, asks: ['v'], mode: 'choice', other: true, hint: 'הכדור נשמט ממנוחה, ובכל שנייה המהירות גדלה ב־g.' },
     { level: 2, words: { text: 'משמיטים במקומו כדור כבד פי 2, מאותו גובה. מה נכון, כשהתנגדות האוויר זניחה?', options: ['הוא מגיע לקרקע באותו זמן.', 'הוא מגיע לקרקע במחצית הזמן.', 'הוא מגיע לקרקע מאוחר יותר.'], right: 0 }, hint: 'האם המסה מופיעה בנוסחאות של נפילה חופשית?' },
@@ -294,7 +294,7 @@ const upDown = chained({
     const [h, v] = pick(rng, [[15, 10], [40, 10], [25, 20], [60, 20], [35, 30], [80, 30]] as const)
     return { h, v }
   },
-  start: (n) => start('vertical', [ball], 'כדור נזרק אנכית כלפי מעלה מגג בניין. התנגדות האוויר זניחה.', { h0: n.h, v0: n.v }),
+  start: (n) => start('vertical', [ball], 'עומדים על גג בניין עם כדור. התנגדות האוויר זניחה.', { h0: n.h, v0: n.v }),
   sections: () => [
     { level: 2, end: { id: 'peak', value: 0 }, asks: ['dt', 'y'], hint: 'בשיא הגובה המהירות היא 0. את הגובה מוסיפים לגובה של הגג.' },
     { level: 3, end: { id: 'ground', value: 0 }, asks: ['dt', 'v'], uses: ['0:y'], hint: 'מהשיא זו נפילה חופשית ממנוחה.' },
@@ -308,7 +308,7 @@ const heights = chained({
   id: 'fall-2-chain-hard',
   difficulty: 'hard',
   numbers: (rng) => ({ h: pick(rng, [15, 20, 25, 30, 35, 40, 50, 60, 70, 75, 80]), v: pick(rng, [5, 10, 15, 20, 25, 30]) }),
-  start: (n) => start('vertical', [stone], 'אבן נזרקת אנכית כלפי מעלה מראש מגדל. התנגדות האוויר זניחה.', { h0: n.h, v0: n.v }),
+  start: (n) => start('vertical', [stone], 'עומדים בראש מגדל עם אבן. התנגדות האוויר זניחה.', { h0: n.h, v0: n.v }),
   sections: () => [
     { level: 3, end: { id: 'time', value: 2 }, asks: ['list:y'], times: [1, 2], hint: 'בנוסחת הגובה מציבים בכל פעם את הזמן מתחילת התנועה.' },
     { level: 4, words: { text: 'מהי תאוצת האבן ברגע שבו היא נמצאת בשיא הגובה?', options: ['אפס, כי היא לא זזה לרגע.', 'g, כלפי מטה.', 'g, כלפי מעלה.'], right: 1 }, hint: 'איזה כוח פועל על האבן בשיא הגובה? האם הוא נעלם שם?' },
@@ -323,7 +323,7 @@ const doubled = chained({
   id: 'fall-3-chain',
   difficulty: 'medium',
   numbers: (rng) => ({ h: pick(rng, [5, 20, 45, 80]), v: pick(rng, [4, 6, 8, 10, 12]) }),
-  start: (n) => start('throw', [ball], 'כדור נזרק אופקית מראש צוק. התנגדות האוויר זניחה.', { h0: n.h, v0: n.v }),
+  start: (n) => start('throw', [ball], 'עומדים בראש צוק עם כדור. התנגדות האוויר זניחה.', { h0: n.h, v0: n.v }),
   sections: () => [
     { level: 2, end: { id: 'ground', value: 0 }, asks: ['dt', 'x'], hint: 'זמן הנפילה נקבע מהגובה. את המרחק האופקי מוצאים במהירות קבועה.' },
     { level: 3, whatif: { how: 'times', key: 'speed', value: 2, ask: 'dt' }, hint: 'האם המהירות האופקית משפיעה על הנפילה?' },

@@ -211,8 +211,7 @@ export function chained<N extends Numbers>(o: {
         uses: section.uses,
         weight: section.level,
         unit: first.unit,
-        // בשאלה נוספת על אותו אירוע המשפט הוא תזכורת, ולא משהו שקרה שוב
-        ask: (n) => isolated([...happens(n, i).map((line) => (k ? `תזכורת: ${line.replace(/^לאחר מכן /, '')}` : line)), answer(n, i, k).ask].join('\n')),
+        ask: (n) => isolated([...happens(n, i), answer(n, i, k).ask].join('\n')),
         answer: (n) => answer(n, i, k).value,
         hint: (n) => isolated(made(n).hints[i]!),
         solution: (n) => written(answer(n, i, k)),

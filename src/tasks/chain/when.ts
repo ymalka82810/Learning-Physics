@@ -1,5 +1,5 @@
 import { by, f, q, the } from './say'
-import type { Name, Start, Step, Topic } from './types'
+import type { Name, Start, State, Step, Topic } from './types'
 
 /*
  * על איזה חלק של התנועה שואלים. ״בקטע זה״ לא אומר לתלמיד כלום כשהיו כמה שינויים,
@@ -48,10 +48,10 @@ const START = 'מתחילת התנועה'
 const until = (mark: string) => (mark.startsWith('ה') ? `ועד ל${mark.slice(1)}` : `ועד ${mark}`)
 
 /** רושם את השינוי שבתחילת הסעיף */
-export function changed(clock: Clock, topic: Topic, start: Start, step: Step, t: number, moving = false) {
+export function changed(clock: Clock, topic: Topic, start: Start, step: Step, t: number, moving = false, was?: State) {
   const change = step.type === 'change' ? topic.changes.find((c) => c.id === step.change?.id) : undefined
   if (!change?.when) return
-  clock.state = numbered(clock, change.when(start.names, step.change!.values))
+  clock.state = numbered(clock, change.when(start.names, step.change!.values, was))
   // גוף שכבר נע בהתחלה: ״לאחר 2 s מרגע שהחל להאט״, ולא ״מתחילת התנועה״
   if (t > 0 || moving) Object.assign(clock, { mark: clock.state, since: 0 })
 }

@@ -32,15 +32,16 @@ const roughness = (more = ''): [ReturnType<typeof field>, ReturnType<typeof fiel
   field('mu', `מקדם החיכוך הקינטי${more} (כשהגוף זז)`, '', 0.2, { min0: true, gender: 'm', note: '0 בשניהם: משטח חלק.' }),
 ]
 const surface = (between: string, mus: number, mu: number) =>
-  mus || mu ? [`מקדם החיכוך הסטטי ${between} הוא\u00a0${f(mus)}.`, `מקדם החיכוך הקינטי ${between} הוא\u00a0${f(mu)}.`] : [`אין חיכוך ${between}.`]
+  mus || mu ? [`מקדם החיכוך הסטטי ${between} הוא\u00a0${f(mus)}, והקינטי\u00a0${f(mu)}.`] : [`אין חיכוך ${between}.`]
 const mass = (name: Name, m: number) => `מסת ${the(name)} היא ${q(m, 'kg')}.`
+const masses = (one: Name, m1: number, two: Name, m2: number) => `${mass(one, m1).slice(0, -1)}, ו${mass(two, m2)}`
 
-const setKey = (key: string, name: string, of: string, unit: string, start: number, text: (value: string, names: Name[], number: number) => string, when: (value: string, names: Name[], number: number) => string, more = {}): ChangeDef => ({
+const setKey = (key: string, name: string, of: string, unit: string, start: number, text: (value: string, names: Name[], number: number, was?: State) => string, when: (value: string, names: Name[], number: number, was?: State) => string, more = {}): ChangeDef => ({
   id: key,
   name: () => name,
   fields: [field(key, of, unit, start, more)],
-  text: (names, values) => text(q(values[key]!, unit), names, values[key]!),
-  when: (names, values) => when(q(values[key]!, unit), names, values[key]!),
+  text: (names, values, was) => text(q(values[key]!, unit), names, values[key]!, was),
+  when: (names, values, was) => when(q(values[key]!, unit), names, values[key]!, was),
   apply: (s, values) => void (s[key] = values[key]!),
 })
 const changeSurface = (who = 0): ChangeDef => ({
@@ -120,6 +121,8 @@ const goes = (names: Name[], first: boolean, s: State) =>
   s.rest ? `${the(names[0]!)} ${by(names[0]!, 'נשאר', 'נשארת', 'נשארים')} במנוחה` : `${the(names[0]!)} ${first ? by(names[0]!, 'נע', 'נעה', 'נעים') : `${still(s.v!) ? by(names[0]!, 'מתחיל', 'מתחילה', 'מתחילים') : by(names[0]!, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע`}`
 
 /* ---------- משטח אופקי ---------- */
+/** כשפועלים שני כוחות, כל אחד נקרא לפי הגודל שלו */
+const force1 = (was: State) => `הכוח של ${q(Math.abs(was.F!), 'N')}`
 const crate: Name = { text: 'ארגז', gender: 'm' }
 const pushOf = (s: State) => s.F! * cos(s) - s.B!
 const normalHow = (m: Moment | { before: State; g: number }) => {
@@ -162,11 +165,11 @@ const flat: Topic = {
   axes: [['x', 'v', 'a']],
   event: (s, names) => frictionStop(s, X, names, !!s.mu),
   changes: [
-    setKey('F', 'גודל הכוח משתנה', 'הכוח החדש', 'N', 60, (_, __, F) => forceNow('הכוח', F), (_, __, F) => forceThen('הכוח', F), { gender: 'm', note: '0: הכוח מפסיק לפעול.' }),
+    setKey('F', 'גודל הכוח משתנה', 'הכוח החדש', 'N', 60, (_, __, F, was) => (was?.B ? (F ? forceNow(force1(was), F) : `${force1(was)} מפסיק לפעול, והכוח של ${q(was.B, 'N')} ממשיך לפעול`) : forceNow('הכוח', F)), (_, __, F, was) => forceThen(was?.B ? force1(was) : 'הכוח', F), { gender: 'm', note: '0: הכוח מפסיק לפעול.' }),
     setKey('angle', 'כיוון הכוח משתנה', 'הזווית החדשה מעל האופק', '°', 30, (value) => `כיוון הכוח משתנה לזווית של ${value} מעל האופק`, (value) => `שכיוון הכוח השתנה לזווית של ${value}`),
     changeSurface(),
     changeMass(),
-    setKey('B', 'כוח נגדי מתחיל לפעול או משתנה', 'הכוח הנגדי', 'N', 10, (value, _, B) => (B ? `מתחיל לפעול כוח נגדי שגודלו ${value}` : 'הכוח הנגדי מפסיק לפעול'), (_, __, B) => (B ? 'שהחל לפעול הכוח הנגדי' : 'שהכוח הנגדי הפסיק לפעול'), { gender: 'm', min0: true }),
+    setKey('B', 'כוח נגדי מתחיל לפעול או משתנה', 'הכוח הנגדי', 'N', 10, (value, _, B, was) => (B ? `מתחיל לפעול כוח נגדי שגודלו ${value}` : was?.B && was.F ? `הכוח של ${q(was.B, 'N')} מפסיק לפעול, והכוח של ${q(Math.abs(was.F), 'N')} ממשיך לפעול` : 'הכוח הנגדי מפסיק לפעול'), (_, __, B, was) => (B ? 'שהחל לפעול הכוח הנגדי' : was?.B && was.F ? `שהכוח של ${q(was.B, 'N')} הפסיק לפעול` : 'שהכוח הנגדי הפסיק לפעול'), { gender: 'm', min0: true }),
   ],
   ends: lineEnds(X),
   asks: [
@@ -185,14 +188,33 @@ const flat: Topic = {
       ['כוח בכיוון התנועה, שנשאר מהדחיפה', false],
     ]),
   ],
-  givens: ({ names: [name], values: { m, F, angle, B, mus, mu, v0, x0 } }) => [
-    mass(name!, m!),
-    F ? `${angle ? `כוח שגודלו ${q(F, 'N')} פועל על ${the(name!)} בזווית ${q(Math.abs(angle), '°')} ${angle > 0 ? 'מעל האופק' : 'מתחת לאופק'}` : `כוח אופקי שגודלו ${q(F, 'N')} פועל על ${the(name!)}`}.` : `לא פועל על ${the(name!)} כוח אופקי.`,
-    ...(B ? [`כוח אופקי נוסף, שגודלו ${q(B, 'N')}, פועל בכיוון ההפוך.`] : []),
-    ...surface(`בין ${the(name!)} למשטח`, mus!, mu!),
-    ...(v0 ? [`המהירות ההתחלתית היא ${q(v0, 'm/s')}.`] : [`${the(name!)} ${by(name!, 'נמצא', 'נמצאת', 'נמצאים')} במנוחה.`]),
-    ...(x0 ? [`המיקום ההתחלתי הוא x₀ = ${q(x0, 'm')}.`] : []),
-  ],
+  // משפטים מחוברים, כמו בבגרות, ולא משפט קצר לכל נתון
+  givens: ({ names: [name], values: { m, F, angle, B, mus, mu, v0, x0 } }) => {
+    const rough = !!(mus || mu)
+    const it = by(name!, 'הוא', 'היא', 'הם')
+    const onIt = by(name!, 'עליו', 'עליה', 'עליהם')
+    const smooth = by(name!, 'בינו', 'בינה', 'בינם')
+    const speed = by(name!, 'מהירותו', 'מהירותה', 'מהירותם')
+    const tilt = angle ? ` בזווית ${q(Math.abs(angle), '°')} ${angle > 0 ? 'מעל האופק' : 'מתחת לאופק'}` : ''
+    const main = `כוח${angle ? '' : ' אופקי'} שגודלו ${q(F!, 'N')}${tilt}`
+    const acting =
+      F && B && !angle
+        ? `פועלים ${onIt} שני כוחות אופקיים בכיוונים מנוגדים: ${q(F, 'N')} ו־${q(B, 'N')}`
+        : F && B
+        ? `פועלים ${onIt} שני כוחות בכיוונים מנוגדים: ${main}, וכוח אופקי שגודלו ${q(B, 'N')}`
+        : F
+          ? `פועל ${onIt} ${main}`
+          : B
+            ? `פועל ${onIt} כוח אופקי שגודלו ${q(B, 'N')}, בכיוון השלילי`
+            : `לא פועל ${onIt} כוח אופקי`
+    const moving = v0 ? `${speed} ההתחלתית היא ${q(v0, 'm/s')}` : `${it} ${by(name!, 'נמצא', 'נמצאת', 'נמצאים')} במנוחה`
+    return [
+      `${mass(name!, m!).slice(0, -1)}${rough ? '.' : `, ואין חיכוך ${smooth} לבין המשטח.`}`,
+      ...(rough ? surface(`בין ${the(name!)} למשטח`, mus!, mu!) : []),
+      `${moving}, ו${acting}.`,
+      ...(x0 ? [`המיקום ההתחלתי הוא x₀ = ${q(x0, 'm')}.`] : []),
+    ]
+  },
   how: flatHow,
   gravity: true,
   goes,
@@ -439,8 +461,7 @@ const rope: Topic = {
     },
   ],
   givens: ({ names: [one, back], values: { m1, m2, F, mus, mu, v0 } }) => [
-    mass(one!, m1!),
-    mass(back!, m2!),
+    masses(one!, m1!, back!, m2!),
     `כוח אופקי שגודלו ${q(F!, 'N')} מושך את ${the(one!)}.`,
     'מסת החוט זניחה.',
     ...surface('בין הגופים למשטח', mus!, mu!),
@@ -544,8 +565,7 @@ const pulley: Topic = {
     })),
   ],
   givens: ({ names: [one, hung], values: { m1, m2, mus, mu, angle, h, v0 } }) => [
-    mass(one!, m1!),
-    mass(hung!, m2!),
+    masses(one!, m1!, hung!, m2!),
     ...(angle ? [`${the(one!)} ${by(one!, 'נמצא', 'נמצאת', 'נמצאים')} על מישור משופע בזווית ${q(angle, '°')}.`] : []),
     ...surface(`בין ${the(one!)} למשטח`, mus!, mu!),
     `${the(hung!)} ${by(hung!, 'נמצא', 'נמצאת', 'נמצאים')} בגובה ${q(h!, 'm')} מעל הרצפה.`,
@@ -670,8 +690,7 @@ const atwood: Topic = {
     weight('m2', 1, '2'),
   ],
   givens: ({ names: [one, other], values: { m1, m2, h1, h2 } }) => [
-    mass(one!, m1!),
-    mass(other!, m2!),
+    masses(one!, m1!, other!, m2!),
     ...[
       [one!, h1!],
       [other!, h2!],
@@ -850,8 +869,7 @@ const stack: Topic = {
     },
   ],
   givens: ({ names: [top, low], values }) => [
-    mass(top!, values.m1!),
-    mass(low!, values.m2!),
+    masses(top!, values.m1!, low!, values.m2!),
     ...surface('בין הגופים', values.mus!, values.mu!),
     ...surface(`בין ${the(low!)} לרצפה`, values.mus0!, values.mu0!),
     ...(values.F ? [`כוח אופקי שגודלו ${q(values.F, 'N')} פועל על ${the(values.onTop ? top! : low!)}.`] : []),

@@ -13,7 +13,7 @@ import { textOn } from './scene-text'
  */
 
 const FORCE = /(\d[\d.,]*)(?:\s|⁩|⁦)*(?:N(?![A-Za-z])|ניוטון)(?! יותר)/g
-const forcesIn = (text: string) => [...text.replaceAll(',', '').matchAll(FORCE)].map((m) => m[1]!)
+const forcesIn = (text: string) => [...text.replaceAll(',', '').replace(/(?<=הכוח של )[^A-Za-z]*N[^ ]*(?= (?:מפסיק|הפסיק))/g, '').matchAll(FORCE)].map((m) => m[1]!)
 /** כל מה שכתוב על הציור, בלי הפסיקים של האלפים */
 const drawn = (scene: Scene) => {
   const seen: string[] = []

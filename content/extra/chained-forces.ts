@@ -34,7 +34,7 @@ const headwind = chained({
   win: 'המזחלת נעצרה ברכות ליד השיירה, והציוד במקומו.',
   fail: 'המזחלת החליקה למקום אחר, וצריך לגרור אותה בחזרה.',
   numbers: (rng) => ({ m: pick(rng, [20, 25, 40, 50]), F: pick(rng, [40, 50, 80, 100]), t1: pick(rng, [3, 4, 5]), t2: pick(rng, [4, 5, 10]), B: pick(rng, [20, 25, 40, 50]) }),
-  start: (n) => start('force', [sled], 'מזחלת נמצאת על קרח אופקי חלק.', { m: n.m, F: n.F }),
+  start: (n) => start('force', [sled], 'מושכים מזחלת על קרח אופקי.', { m: n.m, F: n.F }),
   sections: (n) => [
     { level: 2, end: { id: 'time', value: n.t1 }, asks: ['a', 'v'], hint: 'אין חיכוך, ולכן הכוח השקול הוא הכוח המושך. ממנו מוצאים תאוצה, וממנה מהירות.' },
     { level: 2, change: to('F', { F: 0 }), end: { id: 'time', value: n.t2 }, asks: ['dx'], uses: ['0:v'], hint: 'אין כוח אופקי, ולכן המהירות לא משתנה.' },
@@ -69,7 +69,7 @@ const hillToYard = chained({
   win: 'המזחלת נעצרה באמצע החצר. הילדים כבר פורקים ממנה לחם.',
   fail: 'המזחלת לא נעצרה איפה שחשבתם. מזל שהיה שם ערמת שלג.',
   numbers: (rng) => ({ m: pick(rng, [20, 30, 40]), d: pick(rng, [6.4, 10, 14.4, 22.5, 40]), k: pick(rng, [0.2, 0.25, 0.4, 0.5]) }),
-  start: (n) => start('slope', [sled], 'מזחלת משוחררת בראש מדרון חלק. הכיוון החיובי הוא במורד המדרון.', { m: n.m, angle: 30 }),
+  start: (n) => start('slope', [sled], 'מזחלת נמצאת בראש מדרון. הכיוון החיובי הוא במורד המדרון.', { m: n.m, angle: 30 }),
   sections: (n) => [
     { level: 2, end: { id: 'dist', value: n.d }, asks: ['a', 'v'], hint: 'במדרון חלק התאוצה היא g כפול סינוס הזווית. מהתאוצה ומהדרך מוצאים את המהירות.' },
     { level: 3, change: to('flat', { mus: n.k + 0.1, mu: n.k }), end: { id: 'stop', value: 0 }, asks: ['dt', 'dx'], uses: ['0:v'], hint: 'על המשטח האופקי פועל רק החיכוך הקינטי, והוא מאט עד לעצירה.' },
@@ -85,7 +85,7 @@ const lostCart = chained({
   win: 'ידעתם כמה העגלה האחורית נשארה מאחור, ואספתם אותה לפני כולם.',
   fail: 'חיפשתם את העגלה האחורית במקום הלא נכון. הלחם יתעכב.',
   numbers: (rng) => ({ m1: pick(rng, [20, 30, 40]), m2: pick(rng, [10, 20, 30]), F: pick(rng, [60, 80, 100, 120, 150]), t1: pick(rng, [2, 3, 4]), t2: pick(rng, [2, 3, 4]) }),
-  start: (n) => start('rope', [{ text: 'עגלה הקדמית', gender: 'f' }, { text: 'עגלה האחורית', gender: 'f' }], 'שתי עגלות קשורות בחוט על משטח אופקי. כוח אופקי מושך את העגלה הקדמית.', { m1: n.m1, m2: n.m2, F: n.F }),
+  start: (n) => start('rope', [{ text: 'עגלה הקדמית', gender: 'f' }, { text: 'עגלה האחורית', gender: 'f' }], 'שתי עגלות קשורות בחוט על משטח אופקי.', { m1: n.m1, m2: n.m2, F: n.F }),
   sections: (n) => [
     { level: 2, end: { id: 'time', value: n.t1 }, asks: ['a', 'T', 'v'], hint: 'לשתי העגלות אותה תאוצה, ולכן מתייחסים אליהן כאל גוף אחד. את המתיחות מוצאים מהעגלה האחורית לבדה.' },
     { level: 3, change: to('cut'), end: { id: 'time', value: n.t2 }, asks: ['a', 'gap'], uses: ['0:v'], hint: 'עכשיו הכוח מושך רק את הקדמית. האחורית ממשיכה במהירות קבועה.' },
@@ -133,7 +133,7 @@ const lifted = chained({
   id: 'newton-2-chain',
   difficulty: 'medium',
   numbers: (rng) => ({ m: pick(rng, [15, 20, 25, 30]), F: pick(rng, [20, 40, 60]), G: pick(rng, [80, 100]) }),
-  start: (n) => start('force', [crate], 'ארגז נמצא במנוחה על משטח אופקי. מושכים אותו בחבל נטוי.', { m: n.m, F: n.F, angle: 30, mus: 0.9, mu: 0.8 }),
+  start: (n) => start('force', [crate], 'מושכים ארגז בחבל נטוי, על משטח אופקי.', { m: n.m, F: n.F, angle: 30, mus: 0.9, mu: 0.8 }),
   sections: (n) => [
     { level: 2, asks: ['W', 'N'], hint: 'הרכיב האנכי של המשיכה עוזר להחזיק את הארגז, ולכן הנורמל קטן מהמשקל.' },
     { level: 2, words: { text: 'למה כוח הכובד והכוח הנורמלי כאן לא שווים בגודלם?', options: ['כי יש חיכוך.', 'כי גם למשיכה יש רכיב אנכי.', 'כי הם תמיד שונים.'], right: 1 }, hint: 'ציירו את כל הכוחות האנכיים.' },
@@ -159,7 +159,7 @@ const heavier = chained({
   id: 'newton-4-chain',
   difficulty: 'hard',
   numbers: (rng) => ({ m: pick(rng, [4, 5, 8, 10]), F: pick(rng, [20, 30, 40, 60]), B: pick(rng, [10, 15, 20]), t: pick(rng, [2, 3, 4]) }),
-  start: (n) => start('force', [crate], 'שני כוחות מנוגדים פועלים על ארגז שנמצא על משטח חלק.', { m: n.m, F: n.F, B: n.B }),
+  start: (n) => start('force', [crate], 'ארגז נמצא על משטח אופקי.', { m: n.m, F: n.F, B: n.B }),
   sections: (n) => [
     { level: 3, end: { id: 'time', value: n.t }, asks: ['sum', 'a', 'v'], hint: 'הכוח השקול הוא ההפרש בין הכוחות.' },
     { level: 4, whatif: { how: 'times', key: 'm', value: 2, ask: 'a' }, hint: 'אותו כוח שקול פועל על מסה גדולה פי 2.' },
@@ -202,7 +202,7 @@ const stubborn = chained({
     const max = m * s * 10
     return { m, s, F: pick(rng, [0.25, 0.5, 0.75, 0.9]) * max, P: max + pick(rng, [10, 20, 30, 40]) }
   },
-  start: (n) => start('force', [crate], 'דוחפים ארגז שנמצא במנוחה על רצפה אופקית.', { m: n.m, F: n.F, mus: n.s, mu: Number((n.s - 0.1).toFixed(1)) }),
+  start: (n) => start('force', [crate], 'דוחפים ארגז על רצפה אופקית.', { m: n.m, F: n.F, mus: n.s, mu: Number((n.s - 0.1).toFixed(1)) }),
   sections: (n) => [
     { level: 2, asks: ['fmax', 'f'], hint: 'משווים את הכוח הדוחף לחיכוך הסטטי המרבי. אם הארגז לא זז, החיכוך שווה בדיוק לכוח הדוחף.' },
     { level: 3, change: to('F', { F: n.P }), asks: ['f', 'a'], uses: ['0:fmax'], hint: 'עכשיו הכוח גדול מהמרבי. הארגז זז, והחיכוך נעשה קינטי.' },
@@ -230,7 +230,7 @@ const letGo = chained({
   id: 'newton-12-chain',
   difficulty: 'hard',
   numbers: (rng) => ({ m: pick(rng, [4, 5, 8, 10]), p: pick(rng, [1, 2, 3, 5]), t: pick(rng, [2, 3, 4]) }),
-  start: (n) => start('slope', [crate], 'מושכים ארגז במעלה מדרון חלק. הכיוון החיובי הוא במורד המדרון.', { m: n.m, angle: 30, F: n.m * (5 + n.p) }),
+  start: (n) => start('slope', [crate], 'מושכים ארגז במעלה מדרון. הכיוון החיובי הוא במורד המדרון.', { m: n.m, angle: 30, F: n.m * (5 + n.p) }),
   sections: (n) => [
     { level: 3, end: { id: 'time', value: n.t }, asks: ['Wx', 'a', 'v'], hint: 'לאורך המדרון פועלים רק רכיב הכובד והכוח המושך, בכיוונים הפוכים. הארגז מאיץ במעלה, ולכן לפי הכיוון שנבחר התאוצה והמהירות שליליות.' },
     { level: 4, change: to('F', { F: 0 }), end: { id: 'stop', value: 0 }, asks: ['a', 'dt'], uses: ['0:v'], hint: 'נשאר רק רכיב הכובד. הארגז ממשיך לעלות ומאט, עד שמהירותו 0 לרגע.' },
