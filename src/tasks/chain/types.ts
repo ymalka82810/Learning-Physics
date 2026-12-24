@@ -159,6 +159,8 @@ export interface ChangeDef {
   name: (names: Name[]) => string
   fields: Field[]
   text: (names: Name[], values: Record<string, number>) => string
+  /** הרגע שבו זה קרה, כהמשך של ״מרגע״: ״שהחל להאט״ */
+  when?: (names: Name[], values: Record<string, number>) => string
   apply: (s: State, values: Record<string, number>, g: number) => void
   /** איך מוצאים מזה את התאוצה, כשהיא לא נתונה */
   how?: (s: State, values: Record<string, number>) => Line[]
@@ -176,6 +178,8 @@ export interface EndDef {
   /** משך הקטע, או הסבר למה זה לא יכול לקרות */
   dt: (s: State, value: number, g: number) => number | string
   text: (names: Name[], value: number) => string
+  /** הרגע שבו הקטע נגמר, כהמשך של ״ברגע״: ״העצירה״. אין כשהוא נקבע לפי זמן */
+  when?: (names: Name[], value: number) => string
   /** איך מוצאים כמה זמן נמשך הקטע, כשזה לא נתון */
   how?: (s: State, value: number, dt: number) => Line[]
 }
@@ -213,7 +217,7 @@ export interface Topic {
   givens: (start: Start) => string[]
   /** איך מוצאים את התאוצה, כשהיא יוצאת מהכוחות */
   how?: (s: State, g: number) => Line[]
-  /** האם התלמיד צריך לדעת עם איזה g מחשבים */
+  /** האם g יכול להשפיע. בשאלה עצמה הוא נכתב רק כשהתשובות תלויות בו */
   gravity: boolean
   /** ״הרכב ממשיך לנוע״. still: הכול במנוחה */
   goes: (names: Name[], first: boolean, s: State) => string

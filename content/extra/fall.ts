@@ -16,7 +16,7 @@ import { extraQuestion } from './question'
 const METER = { unit: 'מטר', sign: 'm' }
 const SPEED = { unit: 'מטר לשנייה', sign: 'm/s' }
 const SECOND = { unit: 'שניות', sign: 's' }
-const AIR = () => `מתעלמים מהאוויר. (g = ${G})`
+const AIR = () => `התנגדות האוויר זניחה. (g = ${G})`
 /** המהירות בפגיעה, אחרי שמהירות אנכית v0 עברה ירידה של drop */
 const landing = (v0: number, drop: number) => clean(Math.sqrt(v0 ** 2 + 2 * G * drop))
 

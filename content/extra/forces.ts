@@ -198,9 +198,9 @@ const twoPulls = extraQuestion<Two>({
   },
   intro: (n) => `מזחלת של ${n.m} ק״ג יוצאת ממנוחה על קרח חלק. כוח של ${n.F1} ניוטון פועל ${seconds(n.t1)}, ומיד אחריו, באותו כיוון, כוח של ${n.F2} ניוטון במשך ${seconds(n.t2)}.`,
   parts: [
-    part<Two>({ weight: 3, ...SPEED, sym: 'v₁', got: 'המהירות אחרי הכוח הראשון:', ask: () => 'מה המהירות בסוף הכוח הראשון?', answer: firstSpeed,
+    part<Two>({ weight: 3, ...SPEED, sym: 'v₁', got: 'המהירות אחרי הכוח הראשון:', ask: () => 'מהי מהירות המזחלת ברגע שהכוח הראשון מפסיק לפעול?', answer: firstSpeed,
       hint: 'תאוצה מהחוק השני, ואז מהירות.', how: 'תאוצה כפול זמן.', math: (n) => `v₁ = (${n.F1} / ${n.m}) · ${n.t1}` }),
-    part<Two>({ weight: 3, ...SPEED, sym: 'v₂', uses: ['v₁'], got: 'המהירות הסופית:', ask: () => 'מה המהירות בסוף הכוח השני?', answer: secondSpeed,
+    part<Two>({ weight: 3, ...SPEED, sym: 'v₂', uses: ['v₁'], got: 'המהירות הסופית:', ask: () => 'מהי מהירות המזחלת ברגע שהכוח השני מפסיק לפעול?', answer: secondSpeed,
       hint: 'השלב השני לא מתחיל ממנוחה.', how: 'מוסיפים למהירות את התוספת בשלב השני.', math: (n) => `v₂ = ${f(firstSpeed(n))} + (${n.F2} / ${n.m}) · ${n.t2}`,
       mistakes: (n) => [{ value: clean((n.F2 / n.m) * n.t2), explain: 'שכחת את המהירות שכבר הייתה.' }] }),
     part<Two>({ weight: 4, ...METER, sym: 'x', uses: ['v₁', 'v₂'], got: 'כל הדרך:', ask: () => 'איזו דרך עברה המזחלת בשני השלבים יחד?', answer: (n) => clean((firstSpeed(n) * n.t1) / 2 + ((firstSpeed(n) + secondSpeed(n)) * n.t2) / 2),
@@ -318,7 +318,7 @@ const toss = extraQuestion<Toss>({
     const [m, F, dt] = pick(rng, [[0.25, 5, 0.4], [0.2, 8, 0.2], [0.5, 15, 0.3], [0.4, 12, 0.4], [0.5, 10, 0.4]] as const)
     return { m, F, dt }
   },
-  intro: (n) => `יד דוחפת ישר למעלה משקולת של ${f(n.m)} ק״ג, ממנוחה, בכוח קבוע של ${n.F} ניוטון במשך ${f(n.dt)} שניות, ואז עוזבת. מתעלמים מהאוויר. (g = ${G})`,
+  intro: (n) => `יד דוחפת ישר למעלה משקולת של ${f(n.m)} ק״ג, ממנוחה, בכוח קבוע של ${n.F} ניוטון במשך ${f(n.dt)} שניות, ואז עוזבת. התנגדות האוויר זניחה. (g = ${G})`,
   parts: [
     part<Toss>({ weight: 3, ...ACCEL, sym: 'a', got: 'התאוצה ביד:', ask: () => 'מה תאוצת המשקולת כשהיא בתוך היד?', answer: tossA,
       hint: 'שני כוחות פועלים עליה.', how: 'כוח היד פחות המשקל, חלקי המסה.', math: (n) => `a = ${n.F} / ${f(n.m)} − ${G}`,
@@ -403,7 +403,7 @@ const belt = extraQuestion<Brake>({
       hint: 'החוק השני על המכונית.', how: 'כוח חלקי מסה.', math: (n) => `a = ${f(n.M * n.a)} / ${f(n.M)}` }),
     part<Brake>({ weight: 4, ...SECOND, sym: 't', uses: ['a'], got: 'הזמן עד הפגיעה:', ask: () => 'אחרי כמה זמן מתחילת הבלימה הנוסע פוגע בלוח?', answer: hitTime,
       hint: 'הנוסע ממשיך במהירות קבועה, והמכונית מאטה. הפער ביניהם גדל כמו בתאוצה מהמנוחה.', how: 'שורש של פעמיים המרחק חלקי התאוטה.', math: (n) => `t = √((2 · ${f(n.d)}) / ${n.a})` }),
-    part<Brake>({ weight: 4, ...SPEED, sym: 'u', uses: ['t'], got: 'מהירות הפגיעה ביחס למכונית:', ask: () => 'באיזו מהירות ביחס למכונית הוא פוגע בלוח?', answer: (n) => clean(n.a * hitTime(n)),
+    part<Brake>({ weight: 4, ...SPEED, sym: 'u', uses: ['t'], got: 'מהירות הפגיעה ביחס למכונית:', ask: () => 'מהי מהירות הנוסע ביחס למכונית (כפי שמודדים אותה מתוך המכונית) ברגע שהוא פוגע בלוח?', answer: (n) => clean(n.a * hitTime(n)),
       hint: 'ההפרש בין המהירויות גדל בקצב של התאוטה.', how: 'תאוטה כפול זמן.', math: (n) => `u = ${n.a} · ${f(hitTime(n))}` }),
   ],
   scene: (n) => beltScene(hitTime(n)),

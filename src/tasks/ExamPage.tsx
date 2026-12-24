@@ -321,7 +321,7 @@ export function Done({ exam, sheet, items, now, back }: { exam: Exam; sheet: She
                   <strong>הסיפור והנתונים</strong>
                 </summary>
                 <div className="extras">
-                  <StoryView start={chain.start} g={chain.g} />
+                  <StoryView start={chain.start} g={chain.g} steps={chain.steps} />
                 </div>
               </details>
             )}

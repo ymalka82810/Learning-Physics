@@ -4,7 +4,7 @@ import { toMetersPerSecond, brakingDistance } from '../src/physics/kinematics'
 import { G } from '../src/physics/dynamics'
 import type { Scene } from '../src/engine/scene'
 import { withSecond } from './units/1-units'
-import { formatNumber as f, seconds } from '../src/questions/engine'
+import { formatNumber as f } from '../src/questions/engine'
 import { regroup, type Group, type Level } from '../src/story/levels'
 import type { Mission, Part } from '../src/story/mission'
 import { part } from './section'
@@ -184,13 +184,13 @@ export const stageLevels: Record<string, Split> = {
   'fall-2-later': withExtra(
     extra<Rocket>({
       id: 'rest', unit: 'מטר', sign: 'm', got: 'הדרך עד הקרקע:',
-      ask: (n) => `איזו דרך הוא עוד יעבור, מהרגע שמסתכלים עליו (${seconds(n.t)} אחרי הירי) ועד שהוא חוזר לקרקע?`,
+      ask: (n) => `מהי הדרך שיעבור הזיקוק מהרגע \u2066t = ${n.t} s\u2069 לאחר הירי ועד לפגיעתו בקרקע?`,
       answer: toGround,
       hint: 'בדקו אם ברגע הזה הוא עוד עולה או כבר יורד.',
       how: 'אם הוא עוד עולה: עד השיא, ואז כל הגובה בחזרה. אם הוא כבר יורד: רק הגובה שנשאר.',
       math: (n) => (n.t * G < n.v0 ? `s = (${f(top(n))} − ${f(at(n))}) + ${f(top(n))}` : `s = ${f(at(n))}`),
     }),
-    g(3, 'y₀ d y', 'באיזה גובה הוא ברגע שמסתכלים עליו?'), g(4, 'h rest'),
+    g(3, 'y₀ d y', 'באיזה גובה נמצא הזיקוק ברגע שמסתכלים עליו?'), g(4, 'h rest'),
   ),
   'fall-3-time': split(g(1, 't'), g(2, 'x')),
   'fall-3-range': split(g(2, 't x'), g(2, 'v_y'), g(3, 'u')),

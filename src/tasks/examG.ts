@@ -5,6 +5,7 @@ import { wrongAnswers, wrongProblem } from './choices'
 import { usesG } from './chain/engine'
 import { GRAVITY } from './laws'
 import { relink } from './parts'
+import { chainOf } from './slots'
 import { questionOf, type Item } from './tasks'
 
 /*
@@ -29,8 +30,8 @@ export function changeG(items: Item[], from: number, to: number): Item[] {
 
 /** האם התשובות במבחן תלויות ב־g. במבחן על מהירות בלבד אין מה להזהיר */
 export const needsG = (items: Item[], g: number) =>
-  items.some((item) => {
-    if (item.kind === 'chain') return !!item.start && usesG(item.start)
+  items.some((item, i) => {
+    if (item.kind === 'chain') return !!item.start && usesG(item.start, chainOf(items, i)?.steps)
     if (item.kind === 'own') return item.by === 'law' && item.values[GRAVITY] === g
     const source = findSubtopic(item.subtopicId)?.subtopic.templates.find((t) => t.id === item.templateId)
     if (!source) return false

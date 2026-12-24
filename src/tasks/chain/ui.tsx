@@ -129,7 +129,7 @@ export function Live({ start, step, solved, g }: { start: Start; step: Step; sol
 }
 
 /** הסיפור, הנתונים, והתמונה או הגרף שהתלמיד מקבל */
-export function StoryView({ start, g }: { start: Start; g: number }) {
+export function StoryView({ start, g, steps }: { start: Start; g: number; steps?: Step[] }) {
   const graph = givenGraph(start)
   return (
     <>
@@ -139,7 +139,7 @@ export function StoryView({ start, g }: { start: Start; g: number }) {
         </p>
       )}
       <ul className="known">
-        {givensOf(start, g).map((text) => (
+        {givensOf(start, g, steps).map((text) => (
           <li key={text}>
             <Say text={text} />
           </li>

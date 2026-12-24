@@ -26,7 +26,7 @@ const hypot = (n: Turn) => Math.hypot(n.east, n.north)
 export const path: Sections<Walk> = {
   intro: (n) => `יצאתם מהבית והלכתם ${n.there} מטר לכיוון התחנה. אז הסתובבתם, וחזרתם ${n.back} מטר לכיוון הבית. שם פגשתם שכן שהביא לכם את המכשיר.`,
   parts: [
-    part<Walk>({ weight: 1, ...METER, sym: 's', got: 'הדרך עד עכשיו:', ask: () => 'מה הדרך שהלכתם עד עכשיו?', answer: (n) => n.there + n.back,
+    part<Walk>({ weight: 1, ...METER, sym: 's', got: 'הדרך עד עכשיו:', ask: () => 'מהי הדרך הכוללת שהלכתם מהרגע שיצאתם מהבית ועד סוף החזרה?', answer: (n) => n.there + n.back,
       hint: 'דרך סופרת כל צעד, בכל כיוון.', how: 'מחברים את שני הקטעים.', math: (n) => `s = ${n.there} + ${n.back}`,
       mistakes: (n) => [{ value: n.there - n.back, explain: 'זה ההעתק. בדרך גם החזרה נספרת.' }] }),
     part<Walk>({ weight: 1, ...METER, sym: 'Δx', got: 'ההעתק מהבית:', ask: () => 'מה גודל ההעתק שלכם מהבית ברגע שפגשתם את השכן?', answer: (n) => n.there - n.back,

@@ -154,9 +154,9 @@ export function chained<N extends Numbers>(o: {
     const { start: begin, steps, solved } = made(n)
     return [leadText(begin, steps[i]!, solved[i]!, i), steps[i]!.note ?? ''].filter(Boolean)
   }
-  const intro = (n: N) => {
-    const { start: begin, g } = made(n)
-    return isolated([begin.story, givensOf(begin, g).join(' ')].filter(Boolean).join('\n'))
+  const intro = (n: N, asked?: Step[]) => {
+    const { start: begin, steps, g } = made(n)
+    return isolated([begin.story, givensOf(begin, g, asked ?? steps).join(' ')].filter(Boolean).join('\n'))
   }
   const scene = (n: N, i: number): Scene => {
     const { start: begin, steps, solved, g } = made(n)
@@ -202,7 +202,8 @@ export function chained<N extends Numbers>(o: {
         uses: section.uses,
         weight: section.level,
         unit: first.unit,
-        ask: (n) => isolated([...happens(n, i), answer(n, i, k).ask].join('\n')),
+        // בשאלה נוספת על אותו אירוע המשפט הוא תזכורת, ולא משהו שקרה שוב
+        ask: (n) => isolated([...happens(n, i).map((line) => (k ? `תזכורת: ${line.replace(/^לאחר מכן /, '')}` : line)), answer(n, i, k).ask].join('\n')),
         answer: (n) => answer(n, i, k).value,
         hint: (n) => isolated(made(n).hints[i]!),
         solution: (n) => written(answer(n, i, k)),
@@ -229,11 +230,13 @@ export function chained<N extends Numbers>(o: {
   // כשמציגים אותה כשאלה אחת (חזרה יומית, מבחן), שואלים על המספר האחרון שלא תלוי בסעיף אחר
   const final = parts.findLast((p) => !p.choices && !shape[p.section!]!.whatif)!
   const at = final.section!
+  /** רק השאלה האחרונה, כדי שלא ייכתב g שהיא לא צריכה */
+  const alone = (n: N) => made(n).steps.slice(0, at + 1).map((step, i): Step => ({ ...step, words: undefined, asks: i === at ? [final.id.replace(/^\d+:|#\d+$/g, '')] : [] }))
   const source: Template = template<N>({
     id: o.id,
     difficulty: o.difficulty,
     numbers,
-    text: (n) => [intro(n), ...Array.from({ length: at }, (_, i) => happens(n, i).map(isolated)).flat(), final.ask(n)].join('\n'),
+    text: (n) => [intro(n, alone(n)), ...Array.from({ length: at }, (_, i) => happens(n, i).map(isolated)).flat(), final.ask(n)].join('\n'),
     unit: final.unit,
     answer: final.answer,
     hint: final.hint,
@@ -256,7 +259,7 @@ export function chained<N extends Numbers>(o: {
       event: o.event ? [o.event] : [],
       bonus: o.bonus,
       chain,
-      sections: { intro, parts },
+      sections: { intro: (n) => intro(n), parts },
       win: o.win ?? '',
       fail: o.fail ?? '',
     }) as Mission,

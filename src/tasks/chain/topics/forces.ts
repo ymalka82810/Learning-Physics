@@ -1,6 +1,7 @@
 import type { Step as Line } from '../../../questions/types'
 import { field, lineAsks, lineEnds, placed, speedChanges, startMotion, still, stopEvent, timeAsks, timeEnds, wholeAsks, type Axis } from '../line'
 import { by, f, line, n, q, the } from '../say'
+import { did, forceNow, forceThen, labelOf } from '../when'
 import type { AskDef, ChangeDef, Moment, Name, State, Topic } from '../types'
 
 const X: Axis = { x: 'x', v: 'v', a: 'a' }
@@ -34,11 +35,12 @@ const surface = (between: string, mus: number, mu: number) =>
   mus || mu ? [`מקדם החיכוך הסטטי ${between} הוא\u00a0${f(mus)}.`, `מקדם החיכוך הקינטי ${between} הוא\u00a0${f(mu)}.`] : [`אין חיכוך ${between}.`]
 const mass = (name: Name, m: number) => `מסת ${the(name)} היא ${q(m, 'kg')}.`
 
-const setKey = (key: string, name: string, of: string, unit: string, start: number, text: (value: string, names: Name[]) => string, more = {}): ChangeDef => ({
+const setKey = (key: string, name: string, of: string, unit: string, start: number, text: (value: string, names: Name[], number: number) => string, when: (value: string, names: Name[], number: number) => string, more = {}): ChangeDef => ({
   id: key,
   name: () => name,
   fields: [field(key, of, unit, start, more)],
-  text: (names, values) => text(q(values[key]!, unit), names),
+  text: (names, values) => text(q(values[key]!, unit), names, values[key]!),
+  when: (names, values) => when(q(values[key]!, unit), names, values[key]!),
   apply: (s, values) => void (s[key] = values[key]!),
 })
 const changeSurface = (who = 0): ChangeDef => ({
@@ -46,6 +48,7 @@ const changeSurface = (who = 0): ChangeDef => ({
   name: () => 'המשטח משתנה (חיכוך אחר)',
   fields: roughness(),
   text: (names, { mus, mu }) => `${the(names[who]!)} ${by(names[who]!, 'עובר', 'עוברת', 'עוברים')} למשטח ${mus || mu ? `שמקדם החיכוך הסטטי בו הוא\u00a0${f(mus!)} והקינטי\u00a0${f(mu!)}` : 'חלק'}`,
+  when: (names, { mus, mu }) => `${did(names, who, 'עבר', 'עברה', 'עברו')} למשטח ${mus || mu ? 'החדש' : 'החלק'}`,
   apply: (s, values) => Object.assign(s, values),
 })
 const changeMass = (key = 'm', who = 0, alone = true): ChangeDef => ({
@@ -53,6 +56,7 @@ const changeMass = (key = 'm', who = 0, alone = true): ChangeDef => ({
   name: (names) => (alone ? 'המסה משתנה' : `המסה של ${the(names[who]!)} משתנה`),
   fields: [field(key, 'המסה החדשה', 'kg', 5, { positive: true })],
   text: (names, values) => `מסת ${the(names[who]!)} משתנה ל־${q(values[key]!, 'kg')}`,
+  when: (names, values) => `שמסת ${the(names[who]!)} השתנתה ל־${q(values[key]!, 'kg')}`,
   apply: (s, values) => void (s[key] = values[key]!),
 })
 
@@ -71,7 +75,7 @@ const force = (id: string, name: string, ask: (m: Moment) => string, value: (m: 
   ...more,
 })
 const weight = (key = 'm', who = 0, prefix = '') =>
-  force(`${prefix}W`, `כוח הכובד${prefix ? ` (גוף ${prefix})` : ''}`, (m) => `מהו גודלו של כוח הכובד הפועל על ${the(m.names[who]!)}?`, (m) => m.before[key]! * m.g, (m) => [line('כוח הכובד:', 'W', 'm · g', `${n(m.before[key]!)} · ${n(m.g)}`, m.before[key]! * m.g, 'N')], prefix ? { label: (m) => `כוח הכובד על ${the(m.names[who]!)}` } : {})
+  force(`${prefix}W`, `כוח הכובד${prefix ? ` (גוף ${prefix})` : ''}`, (m) => `מהו גודלו של כוח הכובד הפועל על ${the(m.names[who]!)} בקטע זה?`, (m) => m.before[key]! * m.g, (m) => [line('כוח הכובד:', 'W', 'm · g', `${n(m.before[key]!)} · ${n(m.g)}`, m.before[key]! * m.g, 'N')], prefix ? { label: (m) => `כוח הכובד על ${the(m.names[who]!)}` } : {})
 
 const kind = (m: Moment, rest = 'rest') => (m.before[rest] ? 'הסטטי' : 'הקינטי')
 /** גודל החיכוך, עם השם הנכון: סטטי או קינטי */
@@ -158,20 +162,20 @@ const flat: Topic = {
   axes: [['x', 'v', 'a']],
   event: (s, names) => frictionStop(s, X, names, !!s.mu),
   changes: [
-    setKey('F', 'גודל הכוח משתנה', 'הכוח החדש', 'N', 60, (value) => `גודל הכוח משתנה ל־${value}`, { gender: 'm', note: '0: הכוח מפסיק לפעול.' }),
-    setKey('angle', 'כיוון הכוח משתנה', 'הזווית החדשה מעל האופק', '°', 30, (value) => `כיוון הכוח משתנה לזווית של ${value} מעל האופק`),
+    setKey('F', 'גודל הכוח משתנה', 'הכוח החדש', 'N', 60, (_, __, F) => forceNow('הכוח', F), (_, __, F) => forceThen('הכוח', F), { gender: 'm', note: '0: הכוח מפסיק לפעול.' }),
+    setKey('angle', 'כיוון הכוח משתנה', 'הזווית החדשה מעל האופק', '°', 30, (value) => `כיוון הכוח משתנה לזווית של ${value} מעל האופק`, (value) => `שכיוון הכוח השתנה לזווית של ${value}`),
     changeSurface(),
     changeMass(),
-    setKey('B', 'כוח נגדי מתחיל לפעול או משתנה', 'הכוח הנגדי', 'N', 10, (value) => `מתחיל לפעול כוח נגדי שגודלו ${value}`, { gender: 'm', min0: true }),
+    setKey('B', 'כוח נגדי מתחיל לפעול או משתנה', 'הכוח הנגדי', 'N', 10, (value, _, B) => (B ? `מתחיל לפעול כוח נגדי שגודלו ${value}` : 'הכוח הנגדי מפסיק לפעול'), (_, __, B) => (B ? 'שהחל לפעול הכוח הנגדי' : 'שהכוח הנגדי הפסיק לפעול'), { gender: 'm', min0: true }),
   ],
   ends: lineEnds(X),
   asks: [
     ...motionAsks,
     net,
-    force('N', 'הכוח הנורמלי', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)}?`, (m) => m.before.N!, (m) => [normalHow(m)]),
+    force('N', 'הכוח הנורמלי', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => m.before.N!, (m) => [normalHow(m)]),
     weight(),
     friction((m) => flatHow(m.before, m.g).slice(0, -1)),
-    force('fmax', 'החיכוך הסטטי המרבי', () => 'מהו גודלו המרבי של כוח החיכוך הסטטי?', (m) => m.before.mus! * m.before.N!, (m) => [normalHow(m), line('החיכוך הסטטי המרבי:', 'fₛ max', 'μₛ · N', `${f(m.before.mus!)} · ${n(m.before.N!)}`, m.before.mus! * m.before.N!, 'N')]),
+    force('fmax', 'החיכוך הסטטי המרבי', () => 'מהו גודלו המרבי של כוח החיכוך הסטטי בקטע זה?', (m) => m.before.mus! * m.before.N!, (m) => [normalHow(m), line('החיכוך הסטטי המרבי:', 'fₛ max', 'μₛ · N', `${f(m.before.mus!)} · ${n(m.before.N!)}`, m.before.mus! * m.before.N!, 'N')]),
     which((m) => [
       ['כוח הכובד', true],
       ['הכוח הנורמלי', m.before.N! > EPS],
@@ -226,6 +230,7 @@ const lift: Topic = {
       name: () => 'הכבל נקרע',
       fields: [],
       text: (names) => `הכבל של ${the(names[1]!)} נקרע`,
+      when: () => 'שהכבל נקרע',
       apply: (s) => Object.assign(s, { cut: 1, turn: 1 }),
       allowed: (s) => (s.cut ? 'הכבל כבר נקרע.' : null),
     },
@@ -235,7 +240,7 @@ const lift: Topic = {
     ...timeAsks,
     ...lineAsks(LIFT),
     ...wholeAsks(1),
-    force('N', 'הכוח הנורמלי (קריאת המאזניים)', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)}?`, (m) => Math.abs(m.before.N!), (m) => [{ text: `על ${the(m.names[0]!)} פועלים הנורמלי למעלה וכוח הכובד למטה:`, math: 'N − m · g = m · a' }, line('ולכן:', 'N', 'm · (g + a)', `${n(m.before.m!)} · (${n(m.g)} + ${n(m.before.a!)})`, Math.abs(m.before.N!), 'N')], { label: () => 'הכוח הנורמלי', bare: false }),
+    force('N', 'הכוח הנורמלי (קריאת המאזניים)', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => Math.abs(m.before.N!), (m) => [{ text: `על ${the(m.names[0]!)} פועלים הנורמלי למעלה וכוח הכובד למטה:`, math: 'N − m · g = m · a' }, line('ולכן:', 'N', 'm · (g + a)', `${n(m.before.m!)} · (${n(m.g)} + ${n(m.before.a!)})`, Math.abs(m.before.N!), 'N')], { label: () => 'הכוח הנורמלי', bare: false }),
     weight(),
     { ...net, label: () => 'הכוח השקול' },
   ],
@@ -292,15 +297,16 @@ const slope: Topic = {
   axes: [['x', 'v', 'a']],
   event: (s, names) => frictionStop(s, X, names, !!s.mu),
   changes: [
-    setKey('F', 'הכוח משתנה, מתחיל או מפסיק', 'הכוח במעלה המישור', 'N', 60, (value) => `גודל הכוח במעלה המישור משתנה ל־${value}`, { gender: 'm', note: '0: הכוח מפסיק לפעול.' }),
+    setKey('F', 'הכוח משתנה, מתחיל או מפסיק', 'הכוח במעלה המישור', 'N', 60, (_, __, F) => forceNow('הכוח במעלה המישור', F), (_, __, F) => forceThen('הכוח במעלה המישור', F), { gender: 'm', note: '0: הכוח מפסיק לפעול.' }),
     changeSurface(),
-    setKey('angle', 'זווית המישור משתנה', 'הזווית החדשה', '°', 45, (value) => `זווית המישור משתנה ל־${value}`, { min0: true }),
+    setKey('angle', 'זווית המישור משתנה', 'הזווית החדשה', '°', 45, (value) => `זווית המישור משתנה ל־${value}`, (value) => `שזווית המישור השתנתה ל־${value}`, { min0: true }),
     changeMass(),
     {
       id: 'flat',
       name: (names) => `${by(names[0]!, 'ממשיך', 'ממשיכה', 'ממשיכים')} למשטח אופקי`,
       fields: roughness(),
       text: (names, { mus, mu }) => `${the(names[0]!)} ${by(names[0]!, 'ממשיך', 'ממשיכה', 'ממשיכים')} למשטח אופקי ${mus || mu ? `שמקדם החיכוך הסטטי בו הוא\u00a0${f(mus!)} והקינטי\u00a0${f(mu!)}` : 'חלק'}`,
+      when: (names) => `${did(names, 0, 'הגיע', 'הגיעה', 'הגיעו')} למשטח האופקי`,
       allowed: (s) => (s.v! < -EPS ? 'הגוף נע במעלה המישור, ולכן לא יגיע למשטח שבתחתית.' : null),
       apply: (s, values) => Object.assign(s, values, { angle: 0, F: 0 }),
     },
@@ -309,10 +315,10 @@ const slope: Topic = {
   asks: [
     ...motionAsks,
     net,
-    force('N', 'הכוח הנורמלי', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)}?`, (m) => m.before.N!, (m) => [slopeNormal(m)]),
+    force('N', 'הכוח הנורמלי', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => m.before.N!, (m) => [slopeNormal(m)]),
     weight(),
-    force('Wx', 'רכיב הכובד לאורך המישור', () => 'מהו גודלו של רכיב כוח הכובד לאורך המישור?', along, (m) => [line('רכיב כוח הכובד לאורך המישור:', 'Wₓ', 'm · g · sin α', `${n(m.before.m!)} · ${n(m.g)} · sin ${f(m.before.angle!)}°`, along(m), 'N')]),
-    force('Wy', 'רכיב הכובד הניצב למישור', () => 'מהו גודלו של רכיב כוח הכובד הניצב למישור?', (m) => m.before.m! * m.g * cos(m.before), (m) => [line('רכיב כוח הכובד הניצב למישור:', 'Wy', 'm · g · cos α', `${n(m.before.m!)} · ${n(m.g)} · cos ${f(m.before.angle!)}°`, m.before.m! * m.g * cos(m.before), 'N')]),
+    force('Wx', 'רכיב הכובד לאורך המישור', () => 'מהו גודלו של רכיב כוח הכובד לאורך המישור בקטע זה?', along, (m) => [line('רכיב כוח הכובד לאורך המישור:', 'Wₓ', 'm · g · sin α', `${n(m.before.m!)} · ${n(m.g)} · sin ${f(m.before.angle!)}°`, along(m), 'N')]),
+    force('Wy', 'רכיב הכובד הניצב למישור', () => 'מהו גודלו של רכיב כוח הכובד הניצב למישור בקטע זה?', (m) => m.before.m! * m.g * cos(m.before), (m) => [line('רכיב כוח הכובד הניצב למישור:', 'Wy', 'm · g · cos α', `${n(m.before.m!)} · ${n(m.g)} · cos ${f(m.before.angle!)}°`, m.before.m! * m.g * cos(m.before), 'N')]),
     friction((m) => slopeHow(m.before, m.g).slice(0, -1)),
     needs('hold', 'הכוח המזערי שמחזיק את הגוף במנוחה', (m) => `מהו הכוח המזערי, במעלה המישור, שיחזיק את ${the(m.names[0]!)} במנוחה?`, -1, 'mus'),
     needs('pull', 'הכוח שמעלה את הגוף במהירות קבועה', (m) => `איזה כוח, במעלה המישור, דרוש כדי להעלות את ${the(m.names[0]!)} במהירות קבועה?`, 1, 'mu'),
@@ -349,7 +355,7 @@ const ropeHow = (s: State, g: number): Line[] => {
     ...gripHow({ push: s.F!, N: total(s) * g, v: s.v!, mus: s.mus!, mu: s.mu!, m: total(s), f: s.f!, a: s.a!, rest: !!s.rest }),
   ]
 }
-const two = (asks: AskDef[], i: number) => asks.map((ask) => ({ ...ask, name: `${ask.name} (גוף ${i + 1})`, label: (m: Moment) => `${ask.label(m)} של ${the(m.names[i]!)}` }))
+const two = (asks: AskDef[], i: number) => asks.map((ask) => ({ ...ask, name: `${ask.name} (גוף ${i + 1})`, label: (m: Moment) => labelOf(ask.label(m), m.names[i]!) }))
 const NO_ROPE = 'החוט לא מתוח, ולכן אין בו מתיחות.'
 const rope: Topic = {
   id: 'rope',
@@ -395,18 +401,19 @@ const rope: Topic = {
       name: () => 'החוט נקרע',
       fields: [],
       text: () => 'החוט נקרע',
+      when: () => 'שהחוט נקרע',
       allowed: (s) => (s.cut ? 'החוט כבר נקרע.' : null),
       apply: (s) => void (s.cut = 1),
     },
-    setKey('F', 'גודל הכוח משתנה', 'הכוח החדש', 'N', 60, (value) => `גודל הכוח משתנה ל־${value}`, { gender: 'm', min0: true, note: '0: הכוח מפסיק לפעול.' }),
-    { ...changeSurface(), text: (_, { mus, mu }) => `הגופים עוברים למשטח ${mus || mu ? `שמקדם החיכוך הסטטי בו הוא\u00a0${f(mus!)} והקינטי\u00a0${f(mu!)}` : 'חלק'}` },
+    setKey('F', 'גודל הכוח משתנה', 'הכוח החדש', 'N', 60, (_, __, F) => forceNow('הכוח', F), (_, __, F) => forceThen('הכוח', F), { gender: 'm', min0: true, note: '0: הכוח מפסיק לפעול.' }),
+    { ...changeSurface(), text: (_, { mus, mu }) => `הגופים עוברים למשטח ${mus || mu ? `שמקדם החיכוך הסטטי בו הוא\u00a0${f(mus!)} והקינטי\u00a0${f(mu!)}` : 'חלק'}`, when: (_, { mus, mu }) => `שהגופים עברו למשטח ${mus || mu ? 'החדש' : 'החלק'}` },
     changeMass('m1', 0, false),
     changeMass('m2', 1, false),
   ],
   ends: lineEnds(X),
   asks: [
     ...timeAsks,
-    force('T', 'המתיחות בחוט', () => 'מהי המתיחות בחוט?', (m) => (m.before.cut ? NO_ROPE : m.before.rest && m.before.mus ? 'הגופים במנוחה ויש חיכוך, ולכן המתיחות לא נקבעת מהנתונים.' : m.before.T!), (m) => [line('מסתכלים רק על הגוף האחורי, שהחוט מושך אותו:', 'T', m.before.mu ? 'm₂ · a + μₖ · m₂ · g' : 'm₂ · a', m.before.mu ? `${n(m.before.m2!)} · ${n(m.before.a!)} + ${f(m.before.mu)} · ${n(m.before.m2!)} · ${n(m.g)}` : `${n(m.before.m2!)} · ${n(m.before.a!)}`, m.before.T!, 'N')], { gender: 'f', bare: false }),
+    force('T', 'המתיחות בחוט', () => 'מהי המתיחות בחוט בקטע זה?', (m) => (m.before.cut ? NO_ROPE : m.before.rest && m.before.mus ? 'הגופים במנוחה ויש חיכוך, ולכן המתיחות לא נקבעת מהנתונים.' : m.before.T!), (m) => [line('מסתכלים רק על הגוף האחורי, שהחוט מושך אותו:', 'T', m.before.mu ? 'm₂ · a + μₖ · m₂ · g' : 'm₂ · a', m.before.mu ? `${n(m.before.m2!)} · ${n(m.before.a!)} + ${f(m.before.mu)} · ${n(m.before.m2!)} · ${n(m.g)}` : `${n(m.before.m2!)} · ${n(m.before.a!)}`, m.before.T!, 'N')], { gender: 'f', bare: false }),
     ...two(lineAsks(X), 0),
     ...two(lineAsks(ROPE2, { prefix: '2', full: false }), 1).map((ask): AskDef => ({
       ...ask,
@@ -505,7 +512,7 @@ const pulley: Topic = {
     return floor !== null && (!stop || floor <= stop.dt) ? { dt: floor, say: `${the(names[1]!)} ${by(names[1]!, 'מגיע', 'מגיעה', 'מגיעים')} לרצפה לאחר ${q(floor, 's')} מתחילת הקטע. בחרו ״בהגעה לרצפה״ או זמן קטן יותר, ואחר כך המשיכו בסעיף נוסף.` } : stop
   },
   changes: [
-    { id: 'cut', name: () => 'החוט נקרע', fields: [], text: () => 'החוט נקרע', allowed: (s) => (s.cut ? 'החוט כבר לא מתוח.' : null), apply: (s) => Object.assign(s, { v2: -s.v!, cut: 1 }) },
+    { id: 'cut', name: () => 'החוט נקרע', fields: [], text: () => 'החוט נקרע', when: () => 'שהחוט נקרע', allowed: (s) => (s.cut ? 'החוט כבר לא מתוח.' : null), apply: (s) => Object.assign(s, { v2: -s.v!, cut: 1 }) },
     changeMass('m2', 1, false),
     changeMass('m1', 0, false),
     changeSurface(),
@@ -517,14 +524,15 @@ const pulley: Topic = {
       group: 'לפי מיקום',
       dt: (s) => toFloor(s.h!, s.v2!, s.a2!) ?? (s.h! <= EPS ? 'הגוף התלוי כבר על הרצפה.' : 'הגוף התלוי לא יורד, ולכן לא יגיע לרצפה.'),
       text: (names) => `עד ${by(names[1]!, `ש${the(names[1]!)} מגיע`, `ש${the(names[1]!)} מגיעה`, `ש${the(names[1]!)} מגיעים`)} לרצפה`,
+      when: (names) => `${did(names, 1, 'הגיע', 'הגיעה', 'הגיעו')} לרצפה`,
       how: fallHow('h', 'v2', 'a2'),
     },
     ...lineEnds(X),
   ],
   asks: [
     ...timeAsks,
-    force('T', 'המתיחות בחוט', () => 'מהי המתיחות בחוט?', (m) => (m.before.cut ? NO_ROPE : m.before.T!), (m) => [line('מסתכלים רק על הגוף התלוי:', 'T', 'm₂ · (g − a)', `${n(m.before.m2!)} · (${n(m.g)} − ${n(m.before.a!)})`, m.before.T!, 'N')], { gender: 'f', bare: false }),
-    force('N', 'הכוח הנורמלי על הגוף שעל המשטח', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)}?`, (m) => m.before.N!, (m) => [line('הכוח הנורמלי:', 'N', m.before.angle ? 'm₁ · g · cos α' : 'm₁ · g', `${n(m.before.m1!)} · ${n(m.g)}${m.before.angle ? ` · cos ${f(m.before.angle)}°` : ''}`, m.before.N!, 'N')], { label: () => 'הכוח הנורמלי' }),
+    force('T', 'המתיחות בחוט', () => 'מהי המתיחות בחוט בקטע זה?', (m) => (m.before.cut ? NO_ROPE : m.before.T!), (m) => [line('מסתכלים רק על הגוף התלוי:', 'T', 'm₂ · (g − a)', `${n(m.before.m2!)} · (${n(m.g)} − ${n(m.before.a!)})`, m.before.T!, 'N')], { gender: 'f', bare: false }),
+    force('N', 'הכוח הנורמלי על הגוף שעל המשטח', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => m.before.N!, (m) => [line('הכוח הנורמלי:', 'N', m.before.angle ? 'm₁ · g · cos α' : 'm₁ · g', `${n(m.before.m1!)} · ${n(m.g)}${m.before.angle ? ` · cos ${f(m.before.angle)}°` : ''}`, m.before.N!, 'N')], { label: () => 'הכוח הנורמלי' }),
     friction((m) => pulleyHow(m.before, m.g).slice(0, -1)),
     weight('m2', 1, '2'),
     ...two(lineAsks(X), 0),
@@ -563,7 +571,11 @@ const atwoodHow = (s: State, g: number): Line[] =>
 const heights = (axis: Axis, i: number) =>
   two(lineAsks(axis, { prefix: String(i + 1), full: false }), i).map((ask): AskDef => {
     const id = ask.id.slice(1)
-    if (id === 'x') return { ...ask, group: 'גובה', name: `הגובה מעל הרצפה (גוף ${i + 1})`, label: (m) => `הגובה של ${the(m.names[i]!)} בסוף הקטע`, ask: (m) => `באיזה גובה מעל הרצפה ${by(m.names[i]!, 'נמצא', 'נמצאת', 'נמצאים')} ${the(m.names[i]!)} בסוף הקטע?` }
+    if (id === 'x') return { ...ask, group: 'גובה', name: `הגובה מעל הרצפה (גוף ${i + 1})`, label: (m) => `הגובה של ${the(m.names[i]!)} בסוף הקטע`, ask: (m) =>
+      // כשזה הגוף שעלה ונעצר, שואלים בשמו, ולא ״בשיא הגובה של הגוף שעולה״
+      m.before[axis.v]! > 1e-9 && still(m.after[axis.v]!)
+        ? `מהו הגובה המרבי מעל הרצפה שאליו ${by(m.names[i]!, 'מגיע', 'מגיעה', 'מגיעים')} ${the(m.names[i]!)}?`
+        : `באיזה גובה מעל הרצפה ${by(m.names[i]!, 'נמצא', 'נמצאת', 'נמצאים')} ${the(m.names[i]!)} בסוף הקטע?` }
     if (id === 'v') return { ...ask, name: `גודל המהירות (גוף ${i + 1})`, gender: 'm', label: (m) => `גודל המהירות של ${the(m.names[i]!)} בסוף הקטע`, ask: (m) => `מהו גודל המהירות של ${the(m.names[i]!)} בסוף הקטע?`, value: (m) => Math.abs(m.after[axis.v]!), sets: undefined }
     if (id === 'a') return { ...ask, name: `גודל התאוצה (גוף ${i + 1})`, gender: 'm', label: (m) => `גודל התאוצה של ${the(m.names[i]!)}`, ask: (m) => `מהו גודל התאוצה של ${the(m.names[i]!)} בקטע זה?`, value: (m) => Math.abs(m.before[axis.a]!) }
     return { ...ask, group: 'גובה' }
@@ -615,7 +627,7 @@ const atwood: Topic = {
     return dt == null ? null : { dt, say: `${the(names[i]!)} ${by(names[i]!, 'מגיע', 'מגיעה', 'מגיעים')} לרצפה לאחר ${q(dt, 's')} מתחילת הקטע. בחרו ״בהגעה לרצפה״ או זמן קטן יותר.` }
   },
   changes: [
-    { id: 'cut', name: () => 'החוט נקרע', fields: [], text: () => 'החוט נקרע', allowed: (s) => (s.cut ? 'החוט כבר לא מתוח.' : null), apply: (s) => void (s.cut = 1) },
+    { id: 'cut', name: () => 'החוט נקרע', fields: [], text: () => 'החוט נקרע', when: () => 'שהחוט נקרע', allowed: (s) => (s.cut ? 'החוט כבר לא מתוח.' : null), apply: (s) => void (s.cut = 1) },
     changeMass('m1', 0, false),
     changeMass('m2', 1, false),
   ],
@@ -629,6 +641,7 @@ const atwood: Topic = {
         return hits.length ? Math.min(...hits) : 'אף גוף לא יורד אל הרצפה.'
       },
       text: () => 'עד שגוף מגיע לרצפה',
+      when: () => 'שגוף הגיע לרצפה',
       how: (s, value, dt) => (Math.abs((toFloor(s.h1!, s.v1!, s.a1!) ?? Infinity) - dt) < 1e-6 ? fallHow('h1', 'v1', 'a1') : fallHow('h2', 'v2', 'a2'))(s, value, dt),
     },
     {
@@ -640,6 +653,7 @@ const atwood: Topic = {
         return s[`v${up}`]! > EPS && s[`a${up}`]! < -EPS ? -s[`v${up}`]! / s[`a${up}`]! : 'אין גוף שעולה ומאט, ולכן אין שיא גובה.'
       },
       text: () => 'עד לשיא הגובה של הגוף שעולה',
+      when: () => 'ההגעה לשיא הגובה של הגוף שעולה',
       how: (s, _, dt) => {
         const up = s.v1! > EPS ? '1' : '2'
         return [line('בשיא הגובה המהירות היא 0, ולכן:', 't', 'v₀ / |a|', `${n(s[`v${up}`]!)} / ${n(-s[`a${up}`]!)}`, dt, 's')]
@@ -649,7 +663,7 @@ const atwood: Topic = {
   ],
   asks: [
     ...timeAsks,
-    force('T', 'המתיחות בחוט', () => 'מהי המתיחות בחוט?', (m) => (m.before.cut ? NO_ROPE : m.before.T!), (m) => [line('מסתכלים רק על הגוף השני:', 'T', 'm₂ · (g + a₂)', `${n(m.before.m2!)} · (${n(m.g)} + ${n(m.before.a2!)})`, m.before.T!, 'N')], { gender: 'f', bare: false }),
+    force('T', 'המתיחות בחוט', () => 'מהי המתיחות בחוט בקטע זה?', (m) => (m.before.cut ? NO_ROPE : m.before.T!), (m) => [line('מסתכלים רק על הגוף השני:', 'T', 'm₂ · (g + a₂)', `${n(m.before.m2!)} · (${n(m.g)} + ${n(m.before.a2!)})`, m.before.T!, 'N')], { gender: 'f', bare: false }),
     ...heights(A1, 0),
     ...heights(A2, 1),
     weight('m1', 0, '1'),
@@ -720,8 +734,8 @@ const together = (m: Moment): number => {
   return ((max - s.mu0! * s.m1! * m.g) * total(s)) / s.m2!
 }
 const stackChanges: ChangeDef[] = [
-  setKey('F', 'גודל הכוח משתנה', 'הכוח החדש', 'N', 60, (value) => `גודל הכוח משתנה ל־${value}`, { gender: 'm', min0: true, note: '0: הכוח מפסיק לפעול.' }),
-  { ...changeSurface(), name: () => 'החיכוך בין הגופים משתנה', text: (_, { mus, mu }) => `החיכוך בין הגופים משתנה: המקדם הסטטי ל־${f(mus!)} והקינטי ל־${f(mu!)}` },
+  setKey('F', 'גודל הכוח משתנה', 'הכוח החדש', 'N', 60, (_, __, F) => forceNow('הכוח', F), (_, __, F) => forceThen('הכוח', F), { gender: 'm', min0: true, note: '0: הכוח מפסיק לפעול.' }),
+  { ...changeSurface(), name: () => 'החיכוך בין הגופים משתנה', text: (_, { mus, mu }) => `החיכוך בין הגופים משתנה: המקדם הסטטי ל־${f(mus!)} והקינטי ל־${f(mu!)}`, when: () => 'שהחיכוך בין הגופים השתנה' },
   changeMass('m1', 0, false),
   changeMass('m2', 1, false),
 ]
@@ -798,9 +812,9 @@ const stack: Topic = {
   changes: stackChanges,
   ends: [
     ...timeEnds,
-    { id: 'fall', name: 'כשהעליון נופל', group: 'לפי מיקום', dt: (s) => edgeTime(s) ?? (s.L ? 'העליון לא מחליק, ולכן לא נופל.' : 'לא כתבתם כמה העליון יכול להחליק עד שהוא נופל. מוסיפים את זה בנתוני ההתחלה.'), text: (names) => `עד ש${the(names[0]!)} ${by(names[0]!, 'נופל', 'נופלת', 'נופלים')} מ${the(names[1]!)}`, how: (s, _, dt) => [{ text: 'מסתכלים על התנועה של העליון ביחס לתחתון. התאוצה היחסית:', math: `a = |a₁ − a₂| = ${q(Math.abs(s.a1! - s.a2!), 'm/s²')}` }, { text: `פותרים עבור החלקה של ${q(s.L!, 'm')}:`, math: `t = ${q(dt, 's')}` }] },
-    { id: 'even', name: 'כשההחלקה נגמרת', group: 'לפי מהירות', dt: (s) => evenTime(s) ?? 'המהירויות של שני הגופים לא משתוות.', text: () => 'עד ששני הגופים נעים באותה מהירות', how: (s, _, dt) => [line('הפרש המהירויות חלקי הפרש התאוצות:', 't', '|v₁ − v₂| / |a₁ − a₂|', `${f(Math.abs(s.v1! - s.v2!))} / ${f(Math.abs(s.a1! - s.a2!))}`, dt, 's')] },
-    { ...lineEnds(LOW).find((end) => end.id === 'stop')!, name: 'בעצירה של התחתון' },
+    { id: 'fall', name: 'כשהעליון נופל', group: 'לפי מיקום', dt: (s) => edgeTime(s) ?? (s.L ? 'העליון לא מחליק, ולכן לא נופל.' : 'לא כתבתם כמה העליון יכול להחליק עד שהוא נופל. מוסיפים את זה בנתוני ההתחלה.'), text: (names) => `עד ש${the(names[0]!)} ${by(names[0]!, 'נופל', 'נופלת', 'נופלים')} מ${the(names[1]!)}`, when: (names) => `${did(names, 0, 'נפל', 'נפלה', 'נפלו')} מ${the(names[1]!)}`, how: (s, _, dt) => [{ text: 'מסתכלים על התנועה של העליון ביחס לתחתון. התאוצה היחסית:', math: `a = |a₁ − a₂| = ${q(Math.abs(s.a1! - s.a2!), 'm/s²')}` }, { text: `פותרים עבור החלקה של ${q(s.L!, 'm')}:`, math: `t = ${q(dt, 's')}` }] },
+    { id: 'even', name: 'כשההחלקה נגמרת', group: 'לפי מהירות', dt: (s) => evenTime(s) ?? 'המהירויות של שני הגופים לא משתוות.', text: () => 'עד ששני הגופים נעים באותה מהירות', when: () => 'ששני הגופים הגיעו לאותה מהירות', how: (s, _, dt) => [line('הפרש המהירויות חלקי הפרש התאוצות:', 't', '|v₁ − v₂| / |a₁ − a₂|', `${f(Math.abs(s.v1! - s.v2!))} / ${f(Math.abs(s.a1! - s.a2!))}`, dt, 's')] },
+    { ...lineEnds(LOW).find((end) => end.id === 'stop')!, name: 'בעצירה של התחתון', text: (names) => `עד לעצירה של ${the(names[1]!)}`, when: (names) => `העצירה של ${the(names[1]!)}` },
   ],
   asks: [
     ...timeAsks,
@@ -828,7 +842,7 @@ const stack: Topic = {
       name: 'כמה העליון החליק על התחתון',
       gender: 'm',
       label: () => 'ההחלקה של העליון ביחס לתחתון',
-      ask: (m) => `כמה ${by(m.names[0]!, 'החליק', 'החליקה', 'החליקו')} ${the(m.names[0]!)} על ${the(m.names[1]!)} מתחילת התנועה?`,
+      ask: (m) => `כמה ${by(m.names[0]!, 'החליק', 'החליקה', 'החליקו')} ${the(m.names[0]!)} על ${the(m.names[1]!)} מתחילת התנועה עד סוף הקטע?`,
       unit: 'm',
       value: (m) => (m.before.gone ? GONE : Math.abs(slid(m.after))),
       how: (m) => [line('ההפרש בין ההעתקים:', 'd', '|Δx₁ − Δx₂|', `|${n(m.after.x1!)} − ${n(m.after.x2!)}|`, Math.abs(slid(m.after)), 'm')],

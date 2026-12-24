@@ -158,7 +158,7 @@ export const balance: Sections<Balance> = {
   parts: [
     part<Balance>({ weight: 2, ...FORCE, sym: 'f', got: 'כל ההתנגדות יחד:', ask: () => 'מה סכום כל כוחות ההתנגדות?', answer: (n) => n.engine,
       hint: 'מהירות קבועה. מה השקול?', how: 'השקול אפס, ולכן ההתנגדות שווה לכוח המנוע.', math: (n) => `f = ${n.engine}` }),
-    part<Balance>({ weight: 2, ...FORCE, sym: 'F', uses: ['f'], got: 'התנגדות האוויר:', ask: () => 'מה כוח ההתנגדות של האוויר?', answer: (n) => n.engine - n.road,
+    part<Balance>({ weight: 2, ...FORCE, sym: 'F', uses: ['f'], got: 'התנגדות האוויר:', ask: () => 'גם האוויר מתנגד לתנועה. מהו גודלו של כוח ההתנגדות של האוויר?', answer: (n) => n.engine - n.road,
       hint: 'מההתנגדות הכוללת מורידים את הכביש.', how: 'מחסרים.', math: (n) => `F = ${n.engine} − ${n.road}` }),
     part<Balance>({ weight: 3, ...FORCE, sym: 'F₂', uses: ['F'], got: 'כוח המנוע מול רוח חזקה:', ask: () => 'מתחילה רוח, והתנגדות האוויר גדלה פי 2. באיזה כוח המנוע צריך לדחוף כדי לשמור על אותה מהירות?', answer: (n) => n.road + 2 * (n.engine - n.road),
       hint: 'הכביש לא השתנה.', how: 'הכביש ועוד פעמיים האוויר.', math: (n) => `F₂ = ${n.road} + 2 · ${n.engine - n.road}`,
@@ -177,7 +177,7 @@ export const launch: Sections<Launch> = {
       hint: 'תאוצה כפול זמן.', how: 'תאוצה כפול זמן.', math: (n) => `v = ${n.a} · ${n.t1}` }),
     part<Launch>({ weight: 2, ...METER, sym: 'Δx₁', got: 'הדרך כשהמנוע פועל:', ask: () => 'איזו דרך עברה בזמן שהמנוע פעל?', answer: boost,
       hint: 'ממנוחה, בתאוצה קבועה.', how: 'חצי, תאוצה, זמן בריבוע.', math: (n) => `Δx₁ = (${n.a} · ${n.t1}²) / 2` }),
-    part<Launch>({ weight: 2, ...METER, sym: 'Δx₂', uses: ['v'], got: 'הדרך עם מנוע כבוי:', ask: () => 'ואיזו דרך עברה אחרי שהמנוע נכבה?', answer: cruise,
+    part<Launch>({ weight: 2, ...METER, sym: 'Δx₂', uses: ['v'], got: 'הדרך עם מנוע כבוי:', ask: () => 'איזו דרך עברה החללית אחרי שהמנוע נכבה?', answer: cruise,
       hint: 'אין כוח. מה קורה למהירות?', how: 'מהירות קבועה כפול זמן.', math: (n) => `Δx₂ = ${n.a * n.t1} · ${n.t2}` }),
     part<Launch>({ weight: 2, ...METER, sym: 'Δx', uses: ['Δx₁', 'Δx₂'], got: 'כל הדרך:', ask: () => 'מה הדרך בסך הכול?', answer: (n) => boost(n) + cruise(n),
       hint: 'שני החלקים.', how: 'מחברים.', math: (n) => `Δx = ${v(boost(n))} + ${cruise(n)}` }),

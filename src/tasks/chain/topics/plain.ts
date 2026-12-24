@@ -61,12 +61,12 @@ function arrows(forces: boolean): Topic {
       name: forces ? 'הכוח שיאזן את כולם' : 'כיוון הווקטור שיאפס את הסכום',
       gender: 'm',
       label: () => (forces ? 'גודל הכוח המאזן' : 'הזווית של הווקטור המאפס'),
-      ask: () => (forces ? 'מהו גודלו של כוח נוסף שיביא את הגוף לשיווי משקל?' : 'מהי הזווית, נגד כיוון השעון מהכיוון החיובי של ציר x, של וקטור נוסף שיאפס את הסכום?'),
+      ask: () => (forces ? 'מפעילים על הגוף כוח נוסף, כך שהכוח השקול עליו מתאפס. מהו גודלו של הכוח הנוסף?' : 'מהי הזווית, נגד כיוון השעון מהכיוון החיובי של ציר x, של וקטור נוסף שיאפס את הסכום?'),
       unit: forces ? 'N' : '°',
       value: (m) => (forces ? m.before.R! : zero(m.before.R!) ? NONE : direction(-m.before.X!, -m.before.Y!)),
       how: (m) => [...parts(m), ...(forces ? [size(m), { text: 'הכוח המאזן שווה לשקול בגודלו, והפוך לו בכיוונו.' }] : [{ text: 'הווקטור המאפס הפוך בכיוונו לשקול.' }, ...turn(-m.before.X!, -m.before.Y!)])],
     },
-    ...(forces ? [{ id: 'eqDir', group: R, name: 'כיוון הכוח המאזן', gender: 'm', label: () => 'הזווית של הכוח המאזן', ask: () => 'מהי הזווית, נגד כיוון השעון מהכיוון החיובי של ציר x, של כוח נוסף שיביא את הגוף לשיווי משקל?', unit: '°', value: (m: Moment) => (zero(m.before.R!) ? NONE : direction(-m.before.X!, -m.before.Y!)), how: (m: Moment) => [...parts(m), { text: 'הכוח המאזן הפוך בכיוונו לשקול.' }, ...turn(-m.before.X!, -m.before.Y!)] } as AskDef] : []),
+    ...(forces ? [{ id: 'eqDir', group: R, name: 'כיוון הכוח המאזן', gender: 'm', label: () => 'הזווית של הכוח המאזן', ask: () => 'מפעילים על הגוף כוח נוסף, כך שהכוח השקול עליו מתאפס. מהי הזווית של הכוח הנוסף, נגד כיוון השעון מהכיוון החיובי של ציר x?', unit: '°', value: (m: Moment) => (zero(m.before.R!) ? NONE : direction(-m.before.X!, -m.before.Y!)), how: (m: Moment) => [...parts(m), { text: 'הכוח המאזן הפוך בכיוונו לשקול.' }, ...turn(-m.before.X!, -m.before.Y!)] } as AskDef] : []),
     ...(forces
       ? [
           {
@@ -108,7 +108,11 @@ function arrows(forces: boolean): Topic {
         id: `set${i}`,
         name: () => `${one(i)} ${i > 2 ? 'נוסף או משתנה' : 'משתנה'}`,
         fields: pairs(i, 10, 90),
-        text: (_, values) => (still(values[`r${i}`]!) ? `${one(i)} מוסר` : `גודלו של ${one(i)} הוא ${q(values[`r${i}`]!, forces ? 'N' : '')}, וכיוונו ${q(values[`d${i}`]!, '°')}`),
+        text: (_, values) => {
+          if (still(values[`r${i}`]!)) return `${one(i)} מוסר`
+          const [size, turned] = [q(values[`r${i}`]!, forces ? 'N' : ''), q(values[`d${i}`]!, '°')]
+          return forces ? `פועל על הגוף ${one(i)}, שגודלו ${size} וכיוונו ${turned}, ושאר הכוחות אינם משתנים` : `גודלו של ${one(i)} הוא ${size}, וכיוונו ${turned}`
+        },
         apply: (s, values) => Object.assign(s, values),
       }),
     ),

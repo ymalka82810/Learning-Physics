@@ -1,5 +1,6 @@
 import { field, firstRoot, lineAsks, lineEnds, placed, speedChanges, startMotion, still, stopEvent, timeAsks, timeEnds, wholeAsks, type Axis } from '../line'
 import { by, f, line, n, q, the } from '../say'
+import { did, labelOf } from '../when'
 import type { AskDef, Name, State, Topic } from '../types'
 
 export const car: Name = { text: 'רכב', gender: 'm' }
@@ -49,7 +50,7 @@ const renamed = (axis: Axis, i: number): AskDef[] =>
   lineAsks(axis, { prefix: String(i + 1), full: false }).map((ask) => ({
     ...ask,
     name: `${ask.name} (גוף ${i + 1})`,
-    label: (m) => `${ask.label(m)} של ${the(m.names[i]!)}`,
+    label: (m) => labelOf(ask.label(m), m.names[i]!),
   }))
 const meet: Topic = {
   id: 'meet',
@@ -98,6 +99,7 @@ const meet: Topic = {
       group: 'לפי מפגש',
       dt: meetTime,
       text: () => 'עד שהם נפגשים',
+      when: () => 'המפגש',
       how: (s, _, dt) => [
         { text: 'במפגש שני הגופים נמצאים באותו מיקום:', math: 'x₁ = x₂' },
         {
@@ -173,7 +175,7 @@ const topAsk = (v: string): AskDef => ({
   name: 'הגובה המרבי',
   gender: 'm',
   label: () => 'הגובה המרבי מעל הקרקע',
-  ask: (m) => `מהו הגובה המרבי מעל הקרקע ש${the(m.names[0]!)} ${by(m.names[0]!, 'מגיע', 'מגיעה', 'מגיעים')} אליו?`,
+  ask: (m) => `מהו הגובה המרבי מעל הקרקע ש${the(m.names[0]!)} ${by(m.names[0]!, 'מגיע', 'מגיעה', 'מגיעים')} אליו בקטע זה?`,
   unit: 'm',
   value: (m) => (m.before[v]! > 0 ? m.before.y! + m.before[v]! ** 2 / (2 * m.g) : 'הגוף לא עולה בקטע הזה, ולכן אין גובה מרבי חדש.'),
   how: (m) => [
@@ -203,6 +205,7 @@ const vertical: Topic = {
       name: () => 'נזרק שוב מאותו מקום',
       fields: [field('v', 'המהירות החדשה', 'm/s', 10, { note: 'מינוס: כלפי מטה.' })],
       text: (names, { v }) => `${the(names[0]!)} ${by(names[0]!, 'נזרק', 'נזרקת', 'נזרקים')} שוב, במהירות ${q(Math.abs(v!), 'm/s')} כלפי ${v! < 0 ? 'מטה' : 'מעלה'}`,
+      when: (names) => did(names, 0, 'נזרק שוב', 'נזרקה שוב', 'נזרקו שוב'),
       apply: (s, values) => {
         s.v = values.v!
         if (s.y! < 1e-9) s.y = 0
@@ -210,18 +213,19 @@ const vertical: Topic = {
     },
   ],
   ends: [
-    { id: 'ground', name: 'בפגיעה בקרקע', group: 'לפי מקום', dt: (s, _, g) => (s.y! <= 1e-9 && s.v! <= 0 ? ON_GROUND : groundTime(s.y!, s.v!, g)), text: () => 'עד לפגיעה בקרקע', how: groundHow('v') },
+    { id: 'ground', name: 'בפגיעה בקרקע', group: 'לפי מקום', dt: (s, _, g) => (s.y! <= 1e-9 && s.v! <= 0 ? ON_GROUND : groundTime(s.y!, s.v!, g)), text: () => 'עד לפגיעה בקרקע', when: () => 'הפגיעה בקרקע', how: groundHow('v') },
     {
       id: 'peak',
       name: 'בשיא הגובה',
       group: 'לפי מקום',
       dt: (s, _, g) => (s.v! > 0 ? s.v! / g : 'הגוף לא עולה, ולכן לא יגיע לשיא.'),
       text: () => 'עד לשיא הגובה',
+      when: () => 'ההגעה לשיא הגובה',
       how: (s, _, dt) => [line('בשיא הגובה המהירות היא 0, ולכן:', 't', 'v₀ / g', `${n(s.v!)} / ${n(-s.a!)}`, dt, 's')],
     },
     ...lineEnds(Y, { place: 'y' })
       .filter((end) => end.id === 'atPos')
-      .map((end) => ({ ...end, name: 'בהגעה לגובה מסוים', group: 'לפי מקום', start: 10, text: (_: Name[], value: number) => `עד לגובה של ${q(value, 'm')} מעל הקרקע` })),
+      .map((end) => ({ ...end, name: 'בהגעה לגובה מסוים', group: 'לפי מקום', start: 10, text: (_: Name[], value: number) => `עד לגובה של ${q(value, 'm')} מעל הקרקע`, when: (names: Name[], value: number) => `${did(names, 0, 'הגיע', 'הגיעה', 'הגיעו')} לגובה של ${q(value, 'm')} מעל הקרקע` })),
     ...timeEnds,
   ],
   asks: [
@@ -302,12 +306,13 @@ const thrown: Topic = {
       name: () => 'זריקה נוספת, מאותו מקום',
       fields: [field('v', 'המהירות החדשה', 'm/s', 15, { positive: true }), field('angle', 'הזווית מעל האופק', '°', 30)],
       text: (names, { v, angle }) => `${the(names[0]!)} ${by(names[0]!, 'נזרק', 'נזרקת', 'נזרקים')} שוב, ${aimed(v!, angle!)}`,
+      when: (names) => did(names, 0, 'נזרק שוב', 'נזרקה שוב', 'נזרקו שוב'),
       apply: (s, values) => Object.assign(s, { speed: values.v!, angle: values.angle!, fresh: 1, ...(s.y! < 1e-9 && { y: 0 }) }),
     },
   ],
   ends: [
-    { id: 'ground', name: 'בפגיעה בקרקע', group: 'לפי מקום', dt: (s, _, g) => (s.y! <= 1e-9 && s.vy! <= 0 ? ON_GROUND : groundTime(s.y!, s.vy!, g)), text: () => 'עד לפגיעה בקרקע', how: groundHow('vy') },
-    { id: 'peak', name: 'בשיא הגובה', group: 'לפי מקום', dt: (s, _, g) => (s.vy! > 1e-9 ? s.vy! / g : 'הגוף לא עולה, ולכן לא יגיע לשיא.'), text: () => 'עד לשיא הגובה', how: (s, _, dt) => [line('בשיא הגובה אין מהירות אנכית, ולכן:', 't', 'v₀y / g', `${n(s.vy!)} / ${n(-s.ay!)}`, dt, 's')] },
+    { id: 'ground', name: 'בפגיעה בקרקע', group: 'לפי מקום', dt: (s, _, g) => (s.y! <= 1e-9 && s.vy! <= 0 ? ON_GROUND : groundTime(s.y!, s.vy!, g)), text: () => 'עד לפגיעה בקרקע', when: () => 'הפגיעה בקרקע', how: groundHow('vy') },
+    { id: 'peak', name: 'בשיא הגובה', group: 'לפי מקום', dt: (s, _, g) => (s.vy! > 1e-9 ? s.vy! / g : 'הגוף לא עולה, ולכן לא יגיע לשיא.'), text: () => 'עד לשיא הגובה', when: () => 'ההגעה לשיא הגובה', how: (s, _, dt) => [line('בשיא הגובה אין מהירות אנכית, ולכן:', 't', 'v₀y / g', `${n(s.vy!)} / ${n(-s.ay!)}`, dt, 's')] },
     {
       id: 'atX',
       name: 'במרחק אופקי מסוים, למשל בקיר',
@@ -316,6 +321,7 @@ const thrown: Topic = {
       start: 10,
       dt: (s, value) => (value - s.x! > 1e-9 && s.vx! > 1e-9 ? (value - s.x!) / s.vx! : 'הגוף לא יגיע למרחק הזה.'),
       text: (_, value) => `עד למרחק אופקי של ${q(value, 'm')} מנקודת הזריקה`,
+      when: (names, value) => `${did(names, 0, 'הגיע', 'הגיעה', 'הגיעו')} למרחק אופקי של ${q(value, 'm')} מנקודת הזריקה`,
       how: (s, value, dt) => [line('בציר האופקי המהירות קבועה:', 't', 'Δx / v₀x', `${n(value - s.x!)} / ${n(s.vx!)}`, dt, 's')],
     },
     ...timeEnds,
