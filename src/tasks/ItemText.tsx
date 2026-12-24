@@ -18,7 +18,7 @@ export function ItemText({ items, at, label, bare }: { items: Item[]; at: number
     return (
       <div className="item-text">
         {number && <b className="number">{number}</b>}
-        {!bare && item.start && chain && <StoryView start={item.start} g={chain.g} />}
+        {!bare && item.start && chain && <StoryView start={item.start} g={chain.g} steps={chain.steps} />}
         <SectionView items={items} at={at} />
       </div>
     )

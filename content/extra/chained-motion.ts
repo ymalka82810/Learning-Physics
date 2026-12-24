@@ -59,8 +59,8 @@ const gust = chained({
   start: (n) => start('line', [truck], 'משאית יוצאת לדרך בכביש ישר.', { a: n.a }),
   sections: (n) => [
     { level: 2, end: { id: 'time', value: n.t1 }, asks: ['v'], hint: 'התאוצה אומרת בכמה המהירות גדלה בכל שנייה.' },
-    { level: 2, change: to('brake', { a: n.b }), end: { id: 'time', value: n.t2 }, asks: ['v'], uses: ['0:v'], hint: 'בתאוטה המהירות קטנה. מתחילים מהמהירות שבסוף הקטע הקודם.' },
-    { level: 3, change: to('accel', { a: n.c }), end: { id: 'speed', value: n.v }, asks: ['dt', 't'], uses: ['1:v'], hint: 'הזמן הוא השינוי במהירות חלקי התאוצה. השינוי נמדד מהמהירות שבתחילת הקטע הזה.' },
+    { level: 2, change: to('brake', { a: n.b }), end: { id: 'time', value: n.t2 }, asks: ['v'], uses: ['0:v'], hint: 'בתאוטה המהירות קטנה. מתחילים מהמהירות שבסוף הסעיף הקודם.' },
+    { level: 3, change: to('accel', { a: n.c }), end: { id: 'speed', value: n.v }, asks: ['dt', 't'], uses: ['1:v'], hint: 'הזמן הוא השינוי במהירות חלקי התאוצה. השינוי נמדד מהמהירות שבתחילת הסעיף הזה.' },
   ],
   place: (_, at) => (at === 1 ? { decor: along(['fallen', 1000]) } : {}),
 
@@ -84,7 +84,7 @@ const tachograph = chained({
     ]),
   sections: (n) => [
     { level: 2, end: { id: 'atTime', value: n.t1 }, asks: ['a'], hint: 'התאוצה היא שיפוע הגרף: השינוי במהירות חלקי הזמן.' },
-    { level: 2, end: { id: 'atTime', value: n.t1 + n.t2 }, words: { text: 'בקטע הזה הגרף אופקי. איך המשאית נעה?', options: ['היא עומדת במקום.', 'היא נוסעת במהירות קבועה.', 'היא נוסעת בתאוצה קבועה.'], right: 1 }, hint: 'הציר האנכי הוא המהירות, ולא המיקום.' },
+    { level: 2, end: { id: 'atTime', value: n.t1 + n.t2 }, words: { text: `בין ${n.t1} s ל־${n.t1 + n.t2} s הגרף אופקי. איך המשאית נעה?`, options: ['היא עומדת במקום.', 'היא נוסעת במהירות קבועה.', 'היא נוסעת בתאוצה קבועה.'], right: 1 }, hint: 'הציר האנכי הוא המהירות, ולא המיקום.' },
     { level: 3, end: { id: 'atTime', value: n.t1 + n.t2 + n.t3 }, asks: ['path', 'avgAll'], hint: 'הדרך היא כל השטח שמתחת לגרף: טרפז, מלבן ומשולש.' },
   ],
 })
@@ -265,7 +265,7 @@ const turnBack = chained({
   start: (n) => start('line', [train], 'רכבת מתקרבת לתחנה במסילה ישרה.', { v0: n.v }),
   sections: (n) => [
     { level: 2, change: to('brake', { a: n.b }), end: { id: 'time', value: n.t }, asks: ['v', 'dx'], mode: 'choice', other: true, hint: 'התאוטה מקטינה את המהירות. בנוסחת ההעתק התאוצה שלילית.' },
-    { level: 3, end: { id: 'stop', value: 0 }, asks: ['t', 'path'], uses: ['0:v', '0:dx'], hint: 'הרכבת נעצרת כשמהירותה 0. חשבו מהמהירות שבתחילת הקטע הזה.' },
+    { level: 3, end: { id: 'stop', value: 0 }, asks: ['t', 'path'], uses: ['0:v', '0:dx'], hint: 'הרכבת נעצרת כשמהירותה 0. חשבו מהמהירות שבתחילת הסעיף הזה.' },
   ],
   place: (_, at) => (at === 1 ? { decor: along(['station', 100000]) } : {}),
 

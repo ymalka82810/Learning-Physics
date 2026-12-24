@@ -65,7 +65,7 @@ export function ChainOverview({ items, group, back, onRemove }: { items: Item[];
     <>
       <section className="card">
         <h2>ההתחלה</h2>
-        <StoryView start={chain.start} g={chain.g} />
+        <StoryView start={chain.start} g={chain.g} steps={chain.steps} />
         <a className="button small" href={`#/${back}/story`}>
           לערוך את ההתחלה
         </a>

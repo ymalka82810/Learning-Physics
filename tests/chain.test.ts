@@ -157,7 +157,7 @@ describe('שאלות בסעיפים: תשובות ידועות', () => {
     const [one, two] = solve(s, steps, 10)
     expect(leadText(s, steps[0]!, one!, 0)).toBe('המשאית נעה במשך 5 s.')
     expect(leadText(s, steps[1]!, two!, 1)).toBe('לאחר מכן המשאית מתחילה להאט בתאוטה קבועה של 1 m/s², עד לעצירה.')
-    expect(givensOf(s, 10)[1]).toBe('המשאית מתחילה לנוע ממנוחה.')
+    expect(givensOf(s, 10)[1]).toBe('המשאית מתחילה לנוע ממנוחה בתאוצה קבועה של 2 m/s².')
     expect(recapText(s, two!.before)).toBe('ידוע כי לאחר 5 s מתחילת התנועה המשאית נמצאת במיקום x = 25 m, ומהירותה 10 m/s.')
   })
 })
@@ -177,6 +177,8 @@ describe('כל הנושאים, כל השינויים וכל השאלות', () =>
           for (const a of s.answers) {
             expect(Number.isFinite(a.value), `${topic.id} ${a.key}`).toBe(true)
             expect(a.how.length).toBeGreaterThan(0)
+            // ״בקטע זה״ לא אומר לתלמיד על איזה חלק שואלים
+            expect(`${a.ask} ${a.label}`).not.toMatch(/קטע|[‹›]| {2}/)
             texts.push(a.ask, a.label, a.unit, ...a.how.flatMap((l) => [l.text, l.math ?? '']))
           }
         })
@@ -216,6 +218,35 @@ describe('ניסוח', () => {
     const text = lead(rest, [step(['a'], ['time', 2]), change('F', { F: 500 }, ['a'], ['time', 4])])
     expect(text[0]).toMatch(/במנוחה/)
     expect(text[1]).toMatch(/מתחיל לנוע במשך 4 s/)
+  })
+  const asked = (start: Start, steps: Step[]) => solve(start, steps, 10).map((s) => s.answers.map((a) => a.ask))
+  const sled = begin('force', { m: 40, F: 100, mus: 0, mu: 0 }, { names: [{ text: 'מזחלת', gender: 'f' }] })
+  const push = [step([], ['time', 5]), change('F', { F: 0 }, [], ['time', 5]), change('B', { B: 25 }, ['dx', 'a', 'path'], ['stop'])]
+  it('השאלה אומרת מאיזה רגע ועד איזה רגע', () => {
+    expect(solve(sled, push, 10)[2]!.answers.map((a) => a.value)).toEqual([125, -0.625, 218.75])
+    expect(asked(sled, push)[2]).toEqual(['מהו העתק המזחלת מרגע שהחל לפעול הכוח הנגדי ועד לעצירה?', 'מהי תאוצת המזחלת לאחר שהחל לפעול הכוח הנגדי?', 'איזו דרך עברה המזחלת מתחילת התנועה ועד לעצירה?'])
+    expect(lead(sled, push)[1]).toBe('לאחר מכן הכוח מפסיק לפעול. המזחלת ממשיכה לנוע במשך 5 s.')
+    expect(asked(begin('meet'), [step(['dt', '1x'], ['meet'])])[0]).toEqual(['כמה זמן חלף מתחילת התנועה ועד למפגש?', 'מהו מיקום הרכב ברגע המפגש?'])
+  })
+  it('קטע שממשיך בלי שינוי נמדד מאותו רגע, ואותו אירוע בפעם השנייה נקרא אחרת', () => {
+    const brake = change('brake', { a: 2 }, ['dx'], ['stop'])
+    expect(asked(begin('line'), [step(['v'], ['time', 5]), step(['v', 'dx'], ['time', 3]), brake, change('accel', { a: 1 }, ['v'], ['time', 4]), step(['v', 'dx'], ['time', 2]), brake])).toEqual([
+      ['מהי מהירות הרכב לאחר 5 s מתחילת התנועה?'],
+      ['מהי מהירות הרכב לאחר 8 s מתחילת התנועה?', 'מהו העתק הרכב בין 5 s ל־8 s מתחילת התנועה?'],
+      ['מהו העתק הרכב מרגע שהחל להאט ועד לעצירה?'],
+      ['מהי מהירות הרכב לאחר 4 s מרגע שהחל להאיץ?'],
+      ['מהי מהירות הרכב לאחר 6 s מרגע שהחל להאיץ?', 'מהו העתק הרכב בין 4 s ל־6 s מרגע שהחל להאיץ?'],
+      ['מהו העתק הרכב מרגע שהחל להאט בפעם השנייה ועד לעצירה בפעם השנייה?'],
+    ])
+  })
+  it('g נכתב רק כשהתשובות תלויות בו', () => {
+    const shown = (start: Start, steps: Step[]) => givensOf(start, 10, steps).some((text) => text.startsWith('g ='))
+    expect(shown(sled, push)).toBe(false)
+    expect(shown(sled, [...push, step(['N'])])).toBe(true)
+    // g קובע אם הגוף זז, גם כשהתשובה עצמה היא 0
+    expect(shown(begin('force', { F: 25 }), [step(['a'])])).toBe(true)
+    expect(shown(begin('vertical'), [step(['v'], ['time', 1])])).toBe(true)
+    expect(shown(sled, [{ ...push[0]!, words: { text: 'מה נכון?', options: ['א', 'ב'], right: 0 } }])).toBe(true)
   })
   it('״ידוע כי״ בגרפים: רק מה שרואים בגרף', () => {
     const at = (id: string, vector: boolean) => {

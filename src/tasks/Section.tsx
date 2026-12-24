@@ -108,7 +108,7 @@ export function SectionBody(props: {
               <small>לחיצה פותחת וסוגרת</small>
             </summary>
             <div className="extras">
-              <StoryView start={chain.start} g={chain.g} />
+              <StoryView start={chain.start} g={chain.g} steps={chain.steps} />
             </div>
           </details>
           <Earlier items={items} at={at} answers={answers} sign={sign} />
@@ -186,7 +186,7 @@ export function AnswerFields(props: {
       {slots.map((slot, i) => (
         <Fragment key={slot.id}>
           {/* מחוץ ל־fieldset, כי legend תמיד מצויר ראשון */}
-          {slot.graphAt !== undefined && slots[i - 1]?.graphAt === undefined && <p>בנו את גרף המהירות כתלות בזמן, מתחילת התנועה ועד סוף הקטע. כתבו את המהירות בכל נקודה.</p>}
+          {slot.graphAt !== undefined && slots[i - 1]?.graphAt === undefined && <p>בנו את גרף המהירות כתלות בזמן, מתחילת התנועה ועד סוף התנועה שתוארה. כתבו את המהירות בכל נקודה.</p>}
           <fieldset className="part" disabled={locked(slot)}>
             {slot.ask && (
               <legend>

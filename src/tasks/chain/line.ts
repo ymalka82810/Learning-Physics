@@ -1,4 +1,5 @@
 import { by, f, line, n, q, the } from './say'
+import { did } from './when'
 import type { AskDef, ChangeDef, EndDef, Event, Field, Moment, Name, State } from './types'
 
 /*
@@ -94,6 +95,7 @@ export function lineEnds(axis: Axis, options: { place?: string } = {}): EndDef[]
       start: 30,
       dt: (s, value) => (value > 0 ? reach(s, value * (s[v]! < -EPS || (still(s[v]!) && s[a]! < 0) ? -1 : 1)) : 'המרחק צריך להיות גדול מאפס.'),
       text: (_, value) => `לאורך דרך של ${q(value, 'm')}`,
+      when: (names, value) => `${did(names, who, 'עבר', 'עברה', 'עברו')} דרך של ${q(value, 'm')}`,
       how: fromWay,
     },
     {
@@ -104,15 +106,17 @@ export function lineEnds(axis: Axis, options: { place?: string } = {}): EndDef[]
       start: 50,
       dt: (s, value) => reach(s, value - s[x]!),
       text: (names, value) => `עד ${names.length > 1 ? `ש${the(names[who]!)} ${by(names[who]!, 'מגיע', 'מגיעה', 'מגיעים')}` : by(names[who]!, 'שהוא מגיע', 'שהיא מגיעה', 'שהם מגיעים')} למיקום ${place} = ${q(value, 'm')}`,
+      when: (names, value) => `${did(names, who, 'הגיע', 'הגיעה', 'הגיעו')} למיקום ${place} = ${q(value, 'm')}`,
       how: fromWay,
     },
-    { id: 'speed', name: 'בהגעה למהירות מסוימת', group: 'לפי מהירות', unit: 'm/s', start: 20, dt: (s, value) => untilSpeed(s, axis, value), text: (_, value) => `עד למהירות של ${q(value, 'm/s')}`, how: fromSpeed },
+    { id: 'speed', name: 'בהגעה למהירות מסוימת', group: 'לפי מהירות', unit: 'm/s', start: 20, dt: (s, value) => untilSpeed(s, axis, value), text: (_, value) => `עד למהירות של ${q(value, 'm/s')}`, when: (names, value) => `${did(names, who, 'הגיע', 'הגיעה', 'הגיעו')} למהירות של ${q(value, 'm/s')}`, how: fromSpeed },
     {
       id: 'stop',
       name: 'בעצירה',
       group: 'לפי מהירות',
       dt: (s) => (still(s[v]!) ? 'הגוף כבר נמצא במנוחה.' : stopTime(s, axis) === Infinity ? 'הגוף לא מאט, ולכן לא ייעצר.' : stopTime(s, axis)),
       text: () => 'עד לעצירה',
+      when: () => 'העצירה',
       how: (s, _, dt) => fromSpeed(s, 0, dt),
     },
   ]
@@ -140,7 +144,7 @@ export const timeAsks: AskDef[] = [
     group: TIME,
     name: 'הזמן מתחילת התנועה',
     gender: 'm',
-    label: () => 'הזמן מתחילת התנועה',
+    label: () => 'הזמן מתחילת התנועה עד סוף הקטע',
     ask: () => 'כמה זמן חלף מתחילת התנועה עד סוף הקטע?',
     unit: 's',
     value: (m) => m.after.t!,
@@ -234,9 +238,9 @@ export function lineAsks(axis: Axis, options: { of?: string; prefix?: string; fu
 
 /** דרך ומהירות ממוצעת מתחילת התנועה. s ו־x1 נשמרים במצב */
 export const wholeAsks = (who = 0): AskDef[] => [
-  { id: 'path', group: PLACE, name: 'הדרך מתחילת התנועה', gender: 'f', label: () => 'הדרך מתחילת התנועה', ask: (m) => `איזו דרך ${by(m.names[who]!, 'עבר', 'עברה', 'עברו')} ${the(m.names[who]!)} מתחילת התנועה עד סוף הקטע?`, unit: 'm', value: (m) => m.after.path!, how: (m) => [line('מחברים את הדרך של כל הקטעים:', 's', `${n(m.before.path!)} + ${n(m.after.path! - m.before.path!)}`, '', m.after.path!, 'm')], timed: true, sets: (after, value) => void (after.path = value) },
-  { id: 'dxAll', group: PLACE, name: 'העתק מתחילת התנועה', gender: 'm', label: () => 'ההעתק מתחילת התנועה', ask: (m) => `מהו העתק ${the(m.names[who]!)} מתחילת התנועה עד סוף הקטע?`, unit: 'm', value: (m) => m.after.x! - m.after.from!, how: (m) => [line('המיקום בסוף פחות המיקום בהתחלה:', 'Δx', 'x − x₀', `${n(m.after.x!)} − ${n(m.after.from!)}`, m.after.x! - m.after.from!, 'm')], timed: true },
-  { id: 'avgAll', group: SPEED, name: 'מהירות ממוצעת מתחילת התנועה', gender: 'f', label: () => 'המהירות הממוצעת מתחילת התנועה', ask: (m) => `מהי המהירות הממוצעת של ${the(m.names[who]!)} מתחילת התנועה עד סוף הקטע?`, unit: 'm/s', value: (m) => (m.after.x! - m.after.from!) / m.after.t!, how: (m) => [line('כל ההעתק חלקי כל הזמן:', 'v̄', 'Δx / t', `${n(m.after.x! - m.after.from!)} / ${n(m.after.t!)}`, (m.after.x! - m.after.from!) / m.after.t!, 'm/s')], timed: true },
+  { id: 'path', group: PLACE, name: 'הדרך מתחילת התנועה', gender: 'f', label: () => 'הדרך מתחילת התנועה עד סוף הקטע', ask: (m) => `איזו דרך ${by(m.names[who]!, 'עבר', 'עברה', 'עברו')} ${the(m.names[who]!)} מתחילת התנועה עד סוף הקטע?`, unit: 'm', value: (m) => m.after.path!, how: (m) => [line('מחברים את הדרך של כל הקטעים:', 's', `${n(m.before.path!)} + ${n(m.after.path! - m.before.path!)}`, '', m.after.path!, 'm')], timed: true, sets: (after, value) => void (after.path = value) },
+  { id: 'dxAll', group: PLACE, name: 'העתק מתחילת התנועה', gender: 'm', label: () => 'ההעתק מתחילת התנועה עד סוף הקטע', ask: (m) => `מהו העתק ${the(m.names[who]!)} מתחילת התנועה עד סוף הקטע?`, unit: 'm', value: (m) => m.after.x! - m.after.from!, how: (m) => [line('המיקום בסוף פחות המיקום בהתחלה:', 'Δx', 'x − x₀', `${n(m.after.x!)} − ${n(m.after.from!)}`, m.after.x! - m.after.from!, 'm')], timed: true },
+  { id: 'avgAll', group: SPEED, name: 'מהירות ממוצעת מתחילת התנועה', gender: 'f', label: () => 'המהירות הממוצעת מתחילת התנועה עד סוף הקטע', ask: (m) => `מהי המהירות הממוצעת של ${the(m.names[who]!)} מתחילת התנועה עד סוף הקטע?`, unit: 'm/s', value: (m) => (m.after.x! - m.after.from!) / m.after.t!, how: (m) => [line('כל ההעתק חלקי כל הזמן:', 'v̄', 'Δx / t', `${n(m.after.x! - m.after.from!)} / ${n(m.after.t!)}`, (m.after.x! - m.after.from!) / m.after.t!, 'm/s')], timed: true },
 ]
 
 /** ״מאיץ״, ״מאט״ ו״ממשיך במהירות קבועה״ לגוף אחד */
@@ -252,6 +256,7 @@ export function speedChanges(axis: Axis, options: { prefix?: string } = {}): Cha
       name: (n) => named(n, by(n[who]!, 'מאיץ', 'מאיצה', 'מאיצים')),
       fields: [field('a', 'התאוצה', 'm/s²', 2, { positive: true })],
       text: (n, { a: value }) => `${begins(n)} להאיץ בתאוצה קבועה של ${q(value!, 'm/s²')}`,
+      when: (n) => did(n, who, 'החל להאיץ', 'החלה להאיץ', 'החלו להאיץ'),
       apply: (s, values) => void (s[a] = way(s) * values.a!),
     },
     {
@@ -259,6 +264,7 @@ export function speedChanges(axis: Axis, options: { prefix?: string } = {}): Cha
       name: (n) => named(n, by(n[who]!, 'מאט', 'מאטה', 'מאטים')),
       fields: [field('a', 'גודל התאוטה', 'm/s²', 2, { positive: true, gender: 'm' })],
       text: (n, { a: value }) => `${begins(n)} להאט בתאוטה קבועה של ${q(value!, 'm/s²')}`,
+      when: (n) => did(n, who, 'החל להאט', 'החלה להאט', 'החלו להאט'),
       allowed: (s) => (still(s[v]!) ? 'הגוף נמצא במנוחה, ולכן אינו יכול להאט.' : null),
       apply: (s, values) => void (s[a] = -way(s) * values.a!),
     },
@@ -267,6 +273,7 @@ export function speedChanges(axis: Axis, options: { prefix?: string } = {}): Cha
       name: (n) => named(n, `${by(n[who]!, 'ממשיך', 'ממשיכה', 'ממשיכים')} במהירות קבועה`),
       fields: [],
       text: (n) => `${the(n[who]!)} ${by(n[who]!, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע במהירות קבועה`,
+      when: (n) => did(n, who, 'החל לנוע במהירות קבועה', 'החלה לנוע במהירות קבועה', 'החלו לנוע במהירות קבועה'),
       apply: (s) => void (s[a] = 0),
     },
     {
@@ -274,6 +281,7 @@ export function speedChanges(axis: Axis, options: { prefix?: string } = {}): Cha
       name: (n) => named(n, `${by(n[who]!, 'מגיע', 'מגיעה', 'מגיעים')} למהירות נתונה תוך זמן נתון`),
       fields: [field('v', 'המהירות החדשה', 'm/s', 20), field('T', 'תוך כמה זמן', 's', 5, { positive: true, gender: 'm' })],
       text: (n, values) => `${the(n[who]!)} ${by(n[who]!, 'משנה את מהירותו', 'משנה את מהירותה', 'משנים את מהירותם')} בתאוצה קבועה, כך שכעבור ${q(values.T!, 's')} היא ${q(values.v!, 'm/s')}`,
+      when: (n) => did(n, who, 'החל לשנות את מהירותו', 'החלה לשנות את מהירותה', 'החלו לשנות את מהירותם'),
       apply: (s, values) => void (s[a] = (values.v! - s[v]!) / values.T!),
       how: (s, values) => [line('התאוצה היא השינוי במהירות חלקי הזמן:', 'a', '(v − v₀) / t', `(${n(values.v!)} − ${n(s[v]!)}) / ${n(values.T!)}`, s[a]!, 'm/s²')],
     },
@@ -282,6 +290,7 @@ export function speedChanges(axis: Axis, options: { prefix?: string } = {}): Cha
       name: (n) => named(n, `${by(n[who]!, 'נעצר', 'נעצרת', 'נעצרים')} לאורך מרחק נתון`),
       fields: [field('d', 'מרחק הבלימה', 'm', 50, { positive: true, gender: 'm' })],
       text: (n, values) => `${begins(n)} להאט בתאוטה קבועה, ${by(n[who]!, 'שבה הוא נעצר', 'שבה היא נעצרת', 'שבה הם נעצרים')} לאורך ${q(values.d!, 'm')}`,
+      when: (n) => did(n, who, 'החל להאט', 'החלה להאט', 'החלו להאט'),
       allowed: (s) => (still(s[v]!) ? 'הגוף כבר נמצא במנוחה.' : null),
       apply: (s, values) => void (s[a] = (-way(s) * s[v]! ** 2) / (2 * values.d!)),
       how: (s, values) => [line('בעצירה המהירות היא 0, ולכן:', 'a', '(v² − v₀²) / (2 · Δx)', `(0 − ${n(s[v]!)}²) / (2 · ${n(way(s) * values.d!)})`, s[a]!, 'm/s²')],
@@ -294,6 +303,7 @@ export function speedChanges(axis: Axis, options: { prefix?: string } = {}): Cha
         still(values.v!)
           ? `${the(n[who]!)} ${by(n[who]!, 'ממתין', 'ממתינה', 'ממתינים')} במקום`
           : `${the(n[who]!)} ${by(n[who]!, 'נע', 'נעה', 'נעים')} במהירות קבועה של ${q(values.v!, 'm/s')}`,
+      when: (n, values) => (still(values.v!) ? did(n, who, 'החל להמתין', 'החלה להמתין', 'החלו להמתין') : `${did(n, who, 'החל', 'החלה', 'החלו')} לנוע במהירות קבועה של ${q(values.v!, 'm/s')}`),
       apply: (s, values) => {
         s[v] = values.v!
         s[a] = 0
@@ -305,6 +315,7 @@ export function speedChanges(axis: Axis, options: { prefix?: string } = {}): Cha
     name: (n) => named(n, `${by(n[who]!, 'נע', 'נעה', 'נעים')} בתאוצה קבועה, ו${by(n[who]!, 'יכול', 'יכולה', 'יכולים')} להתהפך ולחזור`),
     fields: [field('a', 'התאוצה', 'm/s²', -2, { note: 'מינוס: בכיוון השלילי.' })],
     text: (n, { a: value }) => `${the(n[who]!)} ${by(n[who]!, 'נע', 'נעה', 'נעים')} בתאוצה קבועה של ${q(value!, 'm/s²')}`,
+    when: (n, { a: value }) => `${did(n, who, 'החל', 'החלה', 'החלו')} לנוע בתאוצה קבועה של ${q(value!, 'm/s²')}`,
     apply: (s, values) => void (s[a] = values.a!),
   }
   // ״מאט״ נגמר בעצירה. רק בתאוצה קבועה בלי ״מאט״ הגוף ממשיך אחרי העצירה לכיוון ההפוך
@@ -320,14 +331,12 @@ export function speedChanges(axis: Axis, options: { prefix?: string } = {}): Cha
 export const placed = (name: Name, x: number, v: number, sign = 'x') =>
   `${the(name)} ${by(name, 'נמצא', 'נמצאת', 'נמצאים')} במיקום ${sign} = ${q(x, 'm')}, ו${by(name, 'מהירותו', 'מהירותה', 'מהירותם')} ${q(v, 'm/s')}`
 
-/** ״המהירות ההתחלתית שלו״, או ״מתחיל לנוע ממנוחה״ */
+/** ״מתחיל לנוע ממנוחה בתאוצה קבועה של״, ״נע במהירות קבועה של״. בלי a: רק המהירות */
 export function startMotion(name: Name, v0: number, a?: number): string[] {
-  const its = by(name, 'שלו', 'שלה', 'שלהם')
-  const first = still(v0)
-    ? a === undefined || still(a)
-      ? `${the(name)} ${by(name, 'נמצא', 'נמצאת', 'נמצאים')} במנוחה.`
-      : `${the(name)} ${by(name, 'מתחיל', 'מתחילה', 'מתחילים')} לנוע ממנוחה.`
-    : `המהירות ההתחלתית של ${the(name)} היא ${q(v0, 'm/s')}.`
-  if (a === undefined || (still(v0) && still(a))) return [first]
-  return [first, a * v0 < 0 ? `התאוטה ${its} קבועה: ${q(Math.abs(a), 'm/s²')}.` : still(a) ? `המהירות ${its} קבועה.` : `התאוצה ${its} קבועה: ${q(a, 'm/s²')}.`]
+  const who = the(name)
+  if (still(v0)) return [a === undefined || still(a) ? `${who} ${by(name, 'נמצא', 'נמצאת', 'נמצאים')} במנוחה.` : `${who} ${by(name, 'מתחיל', 'מתחילה', 'מתחילים')} לנוע ממנוחה בתאוצה קבועה של ${q(a, 'm/s²')}.`]
+  if (a !== undefined && still(a)) return [`${who} ${by(name, 'נע', 'נעה', 'נעים')} במהירות קבועה של ${q(v0, 'm/s')}.`]
+  const first = `המהירות ההתחלתית של ${who} היא ${q(v0, 'm/s')}`
+  if (a === undefined) return [`${first}.`]
+  return [`${first}, ${a * v0 < 0 ? `ו${by(name, 'הוא מאט', 'היא מאטה', 'הם מאטים')} בתאוטה קבועה של ${q(Math.abs(a), 'm/s²')}` : `ו${by(name, 'תאוצתו', 'תאוצתה', 'תאוצתם')} קבועה: ${q(a, 'm/s²')}`}.`]
 }

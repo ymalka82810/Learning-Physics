@@ -172,7 +172,7 @@ export function slotQuestion(items: Item[], slot: Slot): Question | null {
     hint: '',
     mistakes: [],
     otherG: [],
-    text: groupDigits([start.story, ...givensOf(start, g), before, ...sectionText(items, slot.at), slot.ask].filter(Boolean).join('\n')),
+    text: groupDigits([start.story, ...givensOf(start, g, chain.steps), before, ...sectionText(items, slot.at), slot.ask].filter(Boolean).join('\n')),
     ...(start.image && { image: start.image }),
     unit: slot.unit,
     answer: slot.value,

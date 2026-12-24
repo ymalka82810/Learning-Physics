@@ -157,7 +157,7 @@ export function ChainedQuestion(props: SectionedProps) {
             <Say text={chain.start.story} />
           </p>
           <ul className="known">
-            {givensOf(chain.start, G).map((text) => (
+            {givensOf(chain.start, G, chain.steps).map((text) => (
               <li key={text}>
                 <Say text={text} />
               </li>

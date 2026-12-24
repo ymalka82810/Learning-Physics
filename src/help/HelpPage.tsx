@@ -192,7 +192,7 @@ function ClassItem({ q, items, item, waiting, back }: { q: ItemHelp; items: Item
     // לא מראים את ״ידוע כי״ של שאלה שעוד מחכה, כי יש בו תשובות של סעיפים קודמים
     return (
       <article className="question">
-        <StoryView start={chain.start} g={chain.g} />
+        <StoryView start={chain.start} g={chain.g} steps={chain.steps} />
         {[...sectionText(items, q.at), ...slots.map((s) => s.ask)].filter(Boolean).map((text) => (
           <p key={text} className="ask">
             <Say text={text} />

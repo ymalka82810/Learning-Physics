@@ -420,7 +420,7 @@ export function SectionText({ step, lead, answers }: { step: Step; lead: string;
       {asks.map((a) => (
         <p key={a.key}>{a.words ? <Say own text={a.ask} /> : <Say text={a.ask} />}</p>
       ))}
-      {graph && <p>בנו את גרף המהירות כתלות בזמן, מתחילת התנועה ועד סוף הקטע.</p>}
+      {graph && <p>בנו את גרף המהירות כתלות בזמן, מתחילת התנועה ועד סוף התנועה שתוארה.</p>}
     </>
   )
 }
