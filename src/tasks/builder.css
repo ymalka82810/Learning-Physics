@@ -17,7 +17,7 @@
 .question-cards h2 small { color: var(--soft); font-size: 0.85rem; font-weight: 400; }
 .cut-lines { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .cut { overflow: hidden; max-width: 55%; text-overflow: ellipsis; white-space: nowrap; }
-.button.add-wide { display: flex; justify-content: center; margin: 14px 0; border-style: dashed; }
+.button.add-wide { display: flex; justify-content: center; margin: 14px 0; border-style: dashed; box-shadow: none; }
 .builder-foot { margin: 22px 0 12px; }
 .builder-foot .button { width: 100%; justify-content: center; }
 .extras { padding: 0 14px 14px; }

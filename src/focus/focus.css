@@ -26,7 +26,8 @@
 @keyframes chase-hop { from { transform: translateY(-1px); } to { transform: translateY(19px); } }
 
 /* כפתור המסך המלא. נשאר בפינה גם בגלילה */
-.focus-toggle { position: fixed; top: calc(var(--strip) + 8px); left: calc(8px + env(safe-area-inset-left)); z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); cursor: pointer; view-transition-name: focus-toggle; }
+.focus-toggle { position: fixed; top: calc(var(--strip) + 8px); left: calc(8px + env(safe-area-inset-left)); z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 2px solid var(--edge); border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px; background: var(--card); box-shadow: 0 3px 0 var(--edge); color: var(--ink); cursor: pointer; view-transition-name: focus-toggle; }
+.focus-toggle:active { translate: 0 3px; box-shadow: 0 0 0 var(--edge); }
 .focus-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* כותרות ושורות עליונות מפנות לו מקום */
 :root[data-can-focus] :is(.map-top, .me, .page-head, main > h1:first-child) { padding-left: 52px; }
@@ -36,6 +37,7 @@
 .focus-offer .chase { height: 56px; background: var(--bg); }
 .focus-offer > div:last-child { padding: 20px 20px 14px; }
 .focus-offer .button { width: 100%; }
+.focus-offer .button.quiet { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) {
   .chase * { animation: none; }
   .chase svg { animation: none; margin-inline: 16px; }
