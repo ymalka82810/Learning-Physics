@@ -1,4 +1,4 @@
-import { G } from '../physics/dynamics'
+import { G_OPTIONS } from '../physics/dynamics'
 import { isClose } from '../questions/engine'
 import { diagnose, nearly, otherGravity, plainSlip, RIGHT, ROUND, rounded, UNKNOWN, close, type Found } from './chain/diagnose'
 import { rightAnswer } from './grade'
@@ -45,9 +45,11 @@ function check(items: Item[], slot: Slot, answers: Answers, rules: Rules, at: nu
   }
   const question = questionOf(item)!
   const words = item.kind === 'own' && item.by === 'words'
-  if (rightAnswer(item, mine, at)) {
-    const other = isClose(mine, question.answer) ? undefined : question.otherG.find((o) => isClose(mine, o.value))
-    return other && !rules.anyG && item.kind === 'site' && item.g !== undefined ? otherGravity(other.g, G) : RIGHT
+  if (rightAnswer(item, mine, at)) return RIGHT
+  if (item.kind === 'site' && item.g !== undefined) {
+    // כשהמורה קבע g השאלה לא מכירה ערכים אחרים, ולכן מחשבים אותם כאן
+    const other = G_OPTIONS.find((g) => g !== item.g && isClose(mine, questionOf({ ...item, g, american: false })!.answer))
+    if (other) return otherGravity(other, item.g)
   }
   if (words) return { ...UNKNOWN, teacher: 'תשובה לא נכונה.' }
   if (rounded(mine, question.answer) || close(mine, question.answer, tolerance)) return ROUND
@@ -67,7 +69,7 @@ export function verdictOf(items: Item[], slot: Slot, answers: Answers, rules: Ru
   return { ...found, points: credit(found, rules) }
 }
 
-/** מה שהמורה קבע ביד, לפי מזהה של שדה */
+/** הניקוד שהמורה קבע ביד, לפי מזהה של שדה */
 export type Marks = Record<string, number>
 
 /** הניקוד על סעיף, 0 עד 1. מתחלק שווה בין השדות. שאלה שהוסרה מהאתר לא נחשבת נגד התלמיד */

@@ -10,7 +10,7 @@ import { stuckStudents, topicPictures, type Learner } from '../src/admin/overvie
 import { missions, practiceMission, sectionQuestion } from '../src/story/story'
 import { playable } from '../src/study/plan'
 import { answersOpen, endsAt, examGrade, examState, isExamRight, type Exam, type Sheet } from '../src/tasks/exams'
-import { finalGrade, gradeOf, pointsOf } from '../src/tasks/grade'
+import { finalGrade, gradeOf, scoreOf } from '../src/tasks/grade'
 import { average, gradeColumns, gradeRows, gradeSheet, totals, totalTitles, type GradeColumn } from '../src/tasks/gradeTable'
 import { questionOf, type Item, type Task } from '../src/tasks/tasks'
 import { columnName, crc32, xlsx } from '../src/tasks/xlsx'
@@ -32,21 +32,23 @@ describe('ציון במטלה', () => {
   })
   it('סופי רק כשסיימו או כשהזמן נגמר', () => {
     expect(finalGrade(two, { results: [2], misses: [] }, NOW)).toBeNull()
+    // הגשה בלי תשובה על הכול היא הגשה
+    expect(finalGrade(two, { results: [], misses: [], points: { 0: 1 }, rounds: [{ at: 1, grade: 50 }] }, NOW)).toBe(50)
     expect(finalGrade(two, { results: [2, 0], misses: [] }, NOW)).toBe(50)
     expect(finalGrade(task(two.items, NOW - 1), { results: [2], misses: [] }, NOW)).toBe(50)
   })
   it('אחרי תיקון, מי שענה את הנכון מקבל את השאלה', () => {
     const fixed = task([sum('2+3', { fixed: NOW })])
-    expect(pointsOf(fixed, { results: [0], misses: [{ question: 0, value: 5, at: NOW - 1 }] }, 0)).toBe(2)
-    expect(pointsOf(fixed, { results: [0], misses: [{ question: 0, value: 4, at: NOW - 1 }] }, 0)).toBe(0)
+    expect(scoreOf(fixed, { results: [0], misses: [{ question: 0, value: 5, at: NOW - 1 }] }, 0)).toBe(1)
+    expect(scoreOf(fixed, { results: [0], misses: [{ question: 0, value: 4, at: NOW - 1 }] }, 0)).toBe(0)
     // תיקון לא מוריד
-    expect(pointsOf(fixed, { results: [2], misses: [] }, 0)).toBe(2)
-    expect(pointsOf(task([sum('2+3')]), { results: [0], misses: [{ question: 0, value: 5, at: 1 }] }, 0)).toBe(0)
+    expect(scoreOf(fixed, { results: [2], misses: [] }, 0)).toBe(1)
+    expect(scoreOf(task([sum('2+3')]), { results: [0], misses: [{ question: 0, value: 5, at: 1 }] }, 0)).toBe(0)
   })
   it('בתשובות במילים נבדק על מה לחצו, לפי הרשימה שהייתה אז', () => {
     const item = words(['ב', 'א', 'ג', 'ד'], { fixed: NOW, was: ['א', 'ב', 'ג', 'ד'] })
-    expect(pointsOf(task([item]), { results: [0], misses: [{ question: 0, value: 1, at: NOW - 1 }] }, 0)).toBe(2)
-    expect(pointsOf(task([item]), { results: [0], misses: [{ question: 0, value: 2, at: NOW - 1 }] }, 0)).toBe(0)
+    expect(scoreOf(task([item]), { results: [0], misses: [{ question: 0, value: 1, at: NOW - 1 }] }, 0)).toBe(1)
+    expect(scoreOf(task([item]), { results: [0], misses: [{ question: 0, value: 2, at: NOW - 1 }] }, 0)).toBe(0)
   })
 })
 

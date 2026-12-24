@@ -101,12 +101,20 @@ export interface Task {
   /** המורה כיבה את הרמזים או את הנוסחאות. נשמר רק כשכבוי */
   noHints?: boolean
   noFormulas?: boolean
+  /** כדי לחזור ולתקן צריך אישור של המורה */
+  askFirst?: boolean
+  /** טעות נגררת מורידה ניקוד */
+  carried?: 'deduct'
+  /** כמה אחוזים מותר לסטות מהתשובה. חסר: אחוז אחד */
+  tolerance?: number
 }
 
 /** תשובה שלא התאימה לחישוב של האתר */
 export interface Miss {
   /** מספר השאלה במטלה, מ־0 */
   question: number
+  /** הגודל שנשאל, בשאלה בסעיפים */
+  key?: string
   value: number
   /** השעה לפי המכשיר של התלמיד, במילישניות */
   at: number
@@ -118,6 +126,31 @@ export interface Work {
   results: number[]
   /** התשובות הלא נכונות, לפי הסדר. מהן המורה מקבל הודעה */
   misses: Miss[]
+  /** התשובה האחרונה בכל שדה. results הוא מה שנשמר במטלות מלפני שאפשר היה לתקן בלי הגבלה */
+  answers?: Record<string, number>
+  /** הניקוד הטוב ביותר בכל שדה, 0 עד 1. לא יורד */
+  points?: Record<string, number>
+  /** ההגשה, ואחריה כל פעם שהציון עלה */
+  rounds?: Round[]
+  /** כשצריך אישור כדי לתקן: באיזה סבב נבדק כל שדה, וכמה פעמים ביקשו */
+  turns?: Record<string, number>
+  asked?: number
+  askedAt?: number
+  /** מה שהמורה כתב ליד העבודה. נקרא ממקום אחר במסמך, ולא נשמר עם התשובות */
+  marks?: Record<string, number>
+  reply?: Reply
+}
+export interface Round {
+  at: number
+  grade: number
+}
+/** תשובת המורה לבקשה לתקן */
+export interface Reply {
+  /** על איזו בקשה ענה */
+  asked: number
+  /** כמה סבבי תיקון אושרו עד עכשיו */
+  turn: number
+  ok: boolean
 }
 
 /** כמה שאלות יכולות להיות במטלה. אותו מספר מופיע ב־firestore.rules */
@@ -220,7 +253,8 @@ export function helpOff({ noHints, noFormulas }: Pick<Task, 'noHints' | 'noFormu
 /** האם התלמידים כבר רואים את המטלה */
 export const isOpened = (task: Pick<Task, 'opens'>, now: number) => !task.opens || task.opens.toMillis() <= now
 
-export const isDone = (task: Task, work: Work | undefined) => (work?.results.length ?? 0) >= task.items.length
+/** הוגשה. גם אחרי ההגשה אפשר לתקן, עד המועד */
+export const isDone = (task: Pick<Task, 'items'>, work: Work | undefined) => !!work?.rounds?.length || (work?.results.length ?? 0) >= task.items.length
 
 /** 1 הופך ל״שאלה אחת״ */
 export const countQuestions = (n: number) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`)

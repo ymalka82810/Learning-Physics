@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, FieldPath, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, doc, FieldPath, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch, type DocumentData } from 'firebase/firestore'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { loadClassStudents, type Student } from '../admin/data'
@@ -8,7 +8,8 @@ import { countAnswer } from '../study/activity'
 import { isClosed } from './deadline'
 import { deleteMySheets, examsQuery, sheetRef, toExam, toSheet } from './examData'
 import { examState, type Exam, type Sheet } from './exams'
-import { isDone, isOpened, type Item, type Task, type Work } from './tasks'
+import { isAsking, turnOf } from './grade'
+import { isDone, isOpened, type Item, type Reply, type Task, type Work } from './tasks'
 
 /*
  * המטלות של כיתה ב־classes/<כיתה>/tasks. התשובות של כל תלמיד במסמך אחד, classes/<כיתה>/taskResults/<תלמיד>,
@@ -27,6 +28,9 @@ export interface NewTaskData {
   opens?: Date
   noHints?: true
   noFormulas?: true
+  askFirst?: true
+  carried?: 'deduct'
+  tolerance: number
 }
 
 /** אותה מטלה לכל אחת מהכיתות, בפעולה אחת */
@@ -49,12 +53,28 @@ export async function loadClassTasks(classId: string): Promise<{ tasks: Task[]; 
   return { tasks: toTasks(tasks.docs), students: students.filter((s) => s.uid !== auth.currentUser?.uid) }
 }
 
-/** שומר את כל התשובות במטלה עד עכשיו. answered: האם שאלה נגמרה עכשיו */
-export async function saveWork(classId: string, uid: string, taskId: string, work: Work, answered: boolean) {
+/** העבודה של תלמיד אחד בכל המטלות, יחד עם מה שהמורה כתב לידה */
+function toWork(data: DocumentData | undefined): Record<string, Work> {
+  const { tasks = {}, marks = {}, replies = {} } = (data ?? {}) as { tasks?: Record<string, Work>; marks?: Record<string, Work['marks']>; replies?: Record<string, Work['reply']> }
+  return Object.fromEntries(
+    Object.entries(tasks).map(([id, work]) => [id, { ...work, results: work.results ?? [], misses: work.misses ?? [], ...(marks[id] && { marks: marks[id] }), ...(replies[id] && { reply: replies[id] }) }]),
+  )
+}
+
+/** שומר את כל העבודה של התלמיד במטלה אחת. answered: האם נבדקה עכשיו תשובה, והאם היא נכונה */
+export async function saveWork(classId: string, uid: string, taskId: string, { marks: _, reply: __, ...work }: Work, answered?: { right: boolean }) {
   // last אומר לכללי האבטחה איזו מטלה השתנתה, כדי שיבדקו שהזמן שלה לא נגמר
   await setDoc(doc(resultsOf(classId), uid), { tasks: { [taskId]: work }, last: taskId }, { merge: true })
-  if (answered) countAnswer(uid, work.results.at(-1)! > 0)
+  if (answered) countAnswer(uid, answered.right)
 }
+
+/** המורה קובע ניקוד לשדה אחד במטלה */
+export const markWork = (classId: string, uid: string, taskId: string, slotId: string, points: number) =>
+  updateDoc(doc(resultsOf(classId), uid), new FieldPath('marks', taskId, slotId), points)
+
+/** המורה עונה לבקשה לתקן */
+export const replyToAsk = (classId: string, uid: string, taskId: string, work: Work, ok: boolean) =>
+  updateDoc(doc(resultsOf(classId), uid), new FieldPath('replies', taskId), { asked: work.asked ?? 0, turn: turnOf(work) + (ok ? 1 : 0), ok } satisfies Reply)
 
 /** המבחנים של כיתה. נקרא לפני היציאה ממנה, כי אחריה אין הרשאה לראות אותם */
 export async function myExamIds(classId: string) {
@@ -106,7 +126,7 @@ export function useMyTasks(session: Session): MyTasks | null | undefined {
         fail(e)
         setTasks({ classId: wanted, list: [] })
       }),
-      onSnapshot(doc(resultsOf(wanted), uid), (s) => setWork({ classId: wanted, map: (s.data()?.tasks ?? {}) as Record<string, Work> }), (e) => {
+      onSnapshot(doc(resultsOf(wanted), uid), (s) => setWork({ classId: wanted, map: toWork(s.data()) }), (e) => {
         fail(e)
         setWork({ classId: wanted, map: {} })
       }),
@@ -163,7 +183,7 @@ export const useTasks = () => useContext(TasksContext)
 export interface Misses {
   /** כיתה, תלמיד ואז מטלה */
   work: Record<string, Record<string, Record<string, Work>>>
-  /** כמה תשובות לא נכונות חדשות יש בכל כיתה */
+  /** כמה תשובות לא נכונות חדשות יש בכל כיתה, וכמה בקשות לתקן מחכות */
   fresh: Record<string, number>
   total: number
 }
@@ -184,7 +204,7 @@ export function useAllMisses(session: Session): Misses {
     const stops = classIds.map((id) =>
       onSnapshot(
         resultsOf(id),
-        (s) => setWork((old) => ({ ...old, [id]: Object.fromEntries(s.docs.filter((d) => d.id !== uid).map((d) => [d.id, (d.data().tasks ?? {}) as Record<string, Work>])) })),
+        (s) => setWork((old) => ({ ...old, [id]: Object.fromEntries(s.docs.filter((d) => d.id !== uid).map((d) => [d.id, toWork(d.data())])) })),
         (e) => console.warn('misses', e),
       ),
     )
@@ -194,8 +214,8 @@ export function useAllMisses(session: Session): Misses {
   const fresh = Object.fromEntries(
     classIds.map((id) => {
       const seen = seenAt(session.profile.chatSeen, missesKey(id))
-      const misses = Object.values(work[id] ?? {}).flatMap((tasks) => Object.values(tasks).flatMap((w) => w.misses ?? []))
-      return [id, misses.filter((m) => m.at > seen).length]
+      const all = Object.values(work[id] ?? {}).flatMap((tasks) => Object.values(tasks))
+      return [id, all.flatMap((w) => w.misses).filter((m) => m.at > seen).length + all.filter(isAsking).length]
     }),
   )
   return { work, fresh, total: Object.values(fresh).reduce((a, b) => a + b, 0) }

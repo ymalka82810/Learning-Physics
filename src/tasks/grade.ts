@@ -1,7 +1,9 @@
 import { isClose, showAnswer } from '../questions/engine'
 import type { Question } from '../questions/types'
 import { isClosed } from './deadline'
-import { isDone, labelOf, questionOf, type Item, type Task, type Work } from './tasks'
+import { gradeFrom, itemPoints, verdictOf, type Rules } from './marking'
+import { slotsOf, type Slot } from './slots'
+import { isDone, labelOf, questionOf, type Item, type Miss, type Task, type Work } from './tasks'
 
 /** גם תשובה לפי g אחר מתקבלת, כי הציון מחושב במכשיר של מי שקורא אותו, ולאו דווקא עם אותו g */
 const isRight = (question: Question, value: number) => isClose(value, question.answer) || question.otherG.some((o) => isClose(value, o.value))
@@ -22,22 +24,96 @@ export function givenLabel(item: Item, value: number, at: number) {
   return question ? labelOf(question, value) : showAnswer(value)
 }
 
+const missId = (m: Miss) => (m.key ? `${m.question}:${m.key}` : String(m.question))
+export const missesOf = (work: Work | undefined, slot: Slot) => work?.misses.filter((m) => missId(m) === slot.id) ?? []
+
+/** במטלה כל תלמיד מחשב עם ה־g שבחר, והציון מחושב גם אצל המורה, ולכן כל g מתקבל */
+export const rulesOf = (task: Pick<Task, 'carried' | 'tolerance'>): Rules => ({ carried: task.carried, tolerance: task.tolerance, anyG: true })
+
+type Graded = Pick<Task, 'items' | 'carried' | 'tolerance'>
+
 /**
- * הניקוד על שאלה, בחצאים, או undefined כשעוד לא ענו.
- * תיקון של המורה רק מעלה: מי שנפסל וענה את מה שנכון אחרי התיקון מקבל את השאלה, ומי שקיבל לא מאבד.
+ * הניקוד הטוב ביותר על שדה אחד, 0 עד 1, או undefined כשעוד לא ענו. מה שהמורה קבע ביד קודם לכול.
+ * תיקון של המורה רק מעלה: מי שנפסל וענה את מה שנכון אחרי התיקון מקבל את הניקוד, ומי שקיבל לא מאבד.
  */
-export function pointsOf(task: Pick<Task, 'items'>, work: Work | undefined, i: number): number | undefined {
-  const result = work?.results[i]
-  const item = task.items[i]
-  if (result === undefined || result > 0 || !item || item.kind !== 'own' || !item.fixed) return result
-  return work!.misses.some((m) => m.question === i && rightAnswer(item, m.value, m.at)) ? 2 : result
+export function slotScore(task: Graded, work: Work | undefined, slot: Slot): number | undefined {
+  if (!work) return undefined
+  const byHand = work.marks?.[slot.id]
+  if (byHand !== undefined) return byHand
+  const old = slot.key ? undefined : work.results[slot.at]
+  const now = work.points?.[slot.id]
+  if (old === undefined && now === undefined) return undefined
+  const best = Math.max((old ?? 0) / 2, now ?? 0)
+  const item = task.items[slot.at]!
+  if (best > 0 || item.kind === 'site' || !item.fixed) return best
+  const again = missesOf(work, slot).some((m) => verdictOf(task.items, slot, { ...work.answers, [slot.id]: m.value }, rulesOf(task), m.at)?.points === 1)
+  return again ? 1 : best
 }
 
-export const rightCount = (task: Pick<Task, 'items'>, work: Work | undefined) => task.items.filter((_, i) => (pointsOf(task, work, i) ?? 0) > 0).length
+/** הניקוד על סעיף, 0 עד 1, או undefined כשלא ענו בו על כלום */
+export function scoreOf(task: Graded, work: Work | undefined, i: number): number | undefined {
+  const slots = slotsOf(task.items, i)
+  if (slots.length === 0) return isDone(task, work) || work?.results[i] !== undefined ? 1 : undefined
+  if (slots.every((slot) => slotScore(task, work, slot) === undefined)) return undefined
+  return itemPoints(task.items, i, (slot) => slotScore(task, work, slot) ?? 0)
+}
 
-/** ציון מ־0 עד 100. שאלה שנפתרה אחרי רמז או טעות שווה חצי, ושאלה בלי תשובה שווה אפס */
-export const gradeOf = (task: Pick<Task, 'items'>, work: Work | undefined) =>
-  Math.round((task.items.reduce((sum, _, i) => sum + (pointsOf(task, work, i) ?? 0), 0) / (task.items.length * 2)) * 100)
+/** כמה סעיפים נפתרו לגמרי. במטלות ישנות גם תשובה נכונה אחרי רמז נספרת */
+export const rightCount = (task: Graded, work: Work | undefined) => task.items.filter((_, i) => scoreOf(task, work, i) === 1 || work?.results[i] === 1).length
+export const answeredCount = (task: Graded, work: Work | undefined) => task.items.filter((_, i) => scoreOf(task, work, i) !== undefined).length
+
+/** ציון מ־0 עד 100, לפי התשובה הטובה ביותר בכל סעיף. שאלה בלי תשובה שווה אפס */
+export const gradeOf = (task: Graded, work: Work | undefined) =>
+  work ? gradeFrom(task.items, (slot) => slotScore(task, work, slot) ?? 0) : 0
+
+/** ציון מלא סוגר את המטלה לתלמיד */
+export const isPerfect = (task: Graded, work: Work | undefined) => task.items.length > 0 && task.items.every((_, i) => scoreOf(task, work, i) === 1)
+
+/** הפתרון המלא מוצג רק אחרי המועד, או למי שקיבל ציון מלא */
+export const solutionOpen = (task: Task, work: Work | undefined, now: number) => isClosed(task, now) || isPerfect(task, work)
 
 /** הציון, כשהוא כבר סופי: כל השאלות נענו, או שהזמן נגמר. null לפני כן */
 export const finalGrade = (task: Task, work: Work | undefined, now: number) => (isDone(task, work) || isClosed(task, now) ? gradeOf(task, work) : null)
+
+/** בקשה לתקן שהמורה עוד לא ענה עליה */
+export const isAsking = (work: Work | undefined) => (work?.asked ?? 0) > (work?.reply?.asked ?? 0)
+/** סבב התיקונים שאושר */
+export const turnOf = (work: Work | undefined) => work?.reply?.turn ?? 0
+/** האם אפשר עכשיו לענות על השדה. נכון כבר לא משנים, וכשצריך אישור בודקים כל שדה פעם אחת בכל סבב */
+export function canAnswer(task: Task, work: Work, slot: Slot): boolean {
+  const score = slotScore(task, work, slot)
+  if (score === undefined) return true
+  if (score === 1) return false
+  if (!task.askFirst) return true
+  return (work.turns?.[slot.id] ?? 0) < turnOf(work)
+}
+
+/** כמה טעויות נשמרות לתלמיד במטלה. הישנות נמחקות */
+export const MAX_MISSES = 60
+const MAX_ROUNDS = 30
+
+/** רושם עלייה בציון אחרי ההגשה, כדי שהמורה יראה שתוקן */
+function withRound(task: Task, work: Work, at: number): Work {
+  const grade = gradeOf(task, work)
+  const rounds = work.rounds ?? []
+  if (!rounds.length || grade <= rounds.at(-1)!.grade) return work
+  // ההגשה הראשונה תמיד נשארת
+  return { ...work, rounds: [...(rounds.length < MAX_ROUNDS ? rounds : [rounds[0]!, ...rounds.slice(2)]), { at, grade }] }
+}
+
+/** תשובות חדשות בסעיף אחד: בודק אותן ורושם ניקוד, טעויות ועלייה בציון */
+export function answerSection(task: Task, work: Work, answers: Record<string, number>, at: number): Work {
+  const all = { ...work.answers, ...answers }
+  const next: Work = { ...work, answers: all, points: { ...work.points }, misses: [...work.misses], ...(task.askFirst && { turns: { ...work.turns } }) }
+  for (const slot of task.items.flatMap((_, i) => slotsOf(task.items, i))) {
+    if (answers[slot.id] === undefined) continue
+    const { points } = verdictOf(task.items, slot, all, rulesOf(task), at)!
+    next.points![slot.id] = Math.max(points, work.points?.[slot.id] ?? 0)
+    if (next.turns) next.turns[slot.id] = turnOf(work)
+    if (points < 1) next.misses.push({ question: slot.at, ...(slot.key && { key: slot.key }), value: answers[slot.id]!, at })
+  }
+  next.misses = next.misses.slice(-MAX_MISSES)
+  return withRound(task, next, at)
+}
+
+export const submitWork = (task: Task, work: Work, at: number): Work => ({ ...work, rounds: work.rounds?.length ? work.rounds : [{ at, grade: gradeOf(task, work) }] })

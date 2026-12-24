@@ -1,6 +1,6 @@
-import { examGrade, examState, type Exam, type Sheet } from './exams'
+import { examGrade, examState, itemsFor, type Exam, type Paper, type Sheet } from './exams'
 import { finalGrade } from './grade'
-import type { Item, Task, Work } from './tasks'
+import type { Task, Work } from './tasks'
 import type { Cell } from './xlsx'
 
 export interface GradeColumn {
@@ -17,7 +17,7 @@ const missed = (due: number | undefined, joined: number) => (due !== undefined &
 export function gradeColumns(
   tasks: Task[],
   work: Record<string, Record<string, Work>>,
-  exams: { exam: Exam; items: Item[]; sheets: Record<string, Sheet> }[],
+  exams: { exam: Exam; paper: Paper; sheets: Record<string, Sheet> }[],
   now: number,
 ): GradeColumn[] {
   const assignments = [...tasks].map((task) => ({
@@ -31,7 +31,7 @@ export function gradeColumns(
       return !mine && grade !== null ? missed(task.due?.toMillis(), joined) : grade
     },
   }))
-  const tests = exams.map(({ exam, items, sheets }) => ({
+  const tests = exams.map(({ exam, paper, sheets }) => ({
     key: exam.id,
     title: `מבחן: ${exam.title}`,
     exam: true,
@@ -39,7 +39,7 @@ export function gradeColumns(
     grade: (uid: string, joined: number) => {
       const sheet = sheets[uid]
       const state = examState(exam, sheet, now)
-      if (sheet && state === 'done') return items.length > 0 ? examGrade(items, sheet) : null
+      if (sheet && state === 'done') return paper.items.length > 0 ? examGrade(itemsFor(paper, sheet), sheet, exam) : null
       return state === 'missed' ? missed(exam.due?.toMillis(), joined) : null
     },
   }))
