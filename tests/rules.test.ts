@@ -256,6 +256,17 @@ describe('כרטיס בכיתה', () => {
     await assertFails(deleteDoc(at('teacher', 'classes/a/players/dana')))
     await assertSucceeds(deleteDoc(at(OWNER_UID, 'classes/a/players/dana')))
   })
+  it('מורה מוסיף כרטיס לתלמיד שעוד לא נכנס, ולא משנה כרטיס קיים', async () => {
+    await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), 'classes/a/players/dana')))
+    const mine = (uid: string) => at(uid, 'classes/a/players/dana')
+    await assertFails(setDoc(mine('omer'), { ...card('dana'), points: 0 }))
+    await assertFails(setDoc(mine('teacher'), { ...card('dana'), stats: { rate: 50 } }))
+    await assertFails(setDoc(mine('teacher'), card('other')))
+    await assertFails(setDoc(at('teacher', 'classes/a/players/noa'), card('noa')))
+    await assertFails(setDoc(at('head', 'classes/a/players/teacher'), card('teacher')))
+    await assertSucceeds(setDoc(mine('teacher'), card('dana')))
+    await assertFails(setDoc(mine('teacher'), { ...card('dana'), points: 5000 }))
+  })
   it('בכרטיס מותרת רק התמונה של החשבון עצמו', async () => {
     const photo = 'https://example.com/dana.png'
     await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'users/dana'), { photo }))

@@ -1,8 +1,10 @@
 import { items } from '../../content/items'
+import { useEffect } from 'react'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
 import { Formula } from '../questions/Formula'
-import { usePlayers, type Player } from './card'
+import { teachesClass, usePlayers, type Player } from './card'
+import { addMissingCards } from './missingCards'
 import './leaderboard.css'
 import { frameOf, titleOf } from './awards'
 import { formatPoints, levelOf } from './rules'
@@ -18,8 +20,13 @@ const FORMULAS = ['E=mc²', 'F=m·a', 'v = Δx / t']
  * מה שמוצג מעבר לשם ולניקוד נבחר בעמוד הסטטיסטיקות של כל אחד.
  */
 export function Leaderboard({ classId }: { classId: string }) {
-  const { user } = useSession()
+  const { user, actualRole } = useSession()
   const { players, error } = usePlayers(classId)
+  const manages = actualRole?.role === 'head' || teachesClass(actualRole, classId)
+  useEffect(() => {
+    // כישלון כאן לא פוגע בלוח עצמו
+    if (manages) addMissingCards(classId).catch((e) => console.warn('card', e))
+  }, [classId, manages])
   if (error) return <p className="feedback wrong">{error}</p>
   if (!players) return <Loading />
   const rest = players.slice(3)
