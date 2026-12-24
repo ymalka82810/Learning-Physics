@@ -110,6 +110,43 @@ export function useMessages(place: ChatPlace) {
   return { messages, error, more: total >= count ? () => setCount(count + PAGE) : null }
 }
 
+/** ההודעה האחרונה בשיחה, לשורה שברשימה. null: עוד לא נטענה, או שאין. */
+export function useLastMessage(place: ChatPlace) {
+  const path = roomPath(place)
+  const [last, setLast] = useState<Message | null>(null)
+  useEffect(
+    () =>
+      onSnapshot(
+        // כמה אחרונות, כי תמונה או הקלטה שפגו לא מוצגות
+        query(collection(db, path), orderBy('at', 'desc'), limit(5)),
+        (s) =>
+          setLast(
+            s.docs
+              .map((d) => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id, pending: d.metadata.hasPendingWrites }) as Message)
+              .find((m) => !isExpired(m.kind, m.at?.toMillis())) ?? null,
+          ),
+        console.error,
+      ),
+    [path],
+  )
+  return last
+}
+
+/** איך הודעה נראית בשורה אחת */
+export function previewText(m: Message) {
+  if (m.kind === 'image') return m.text || 'תמונה'
+  if (m.kind === 'voice') return 'הודעה קולית'
+  if (m.kind === 'question') return m.text || 'קישור עזרה לשאלה'
+  return m.text
+}
+
+/**
+ * הודעה מהצד השני, כלומר כזאת שצפייה בה מסמנת שנקראה. בשיחה פרטית הצדדים הם תלמיד ומורים,
+ * ולא לפי מי כתב: מנהל האתר שכתב במצב תלמיד קורא את זה אחר כך במצב מורה מאותו חשבון.
+ */
+export const isFromOtherSide = (m: Pick<Message, 'uid' | 'fromAdmin'>, place: ChatPlace, me: string, asTeacher: boolean) =>
+  place.uid ? m.fromAdmin !== asTeacher : m.uid !== me
+
 /** מנהל של הכיתה הזאת. בשיחה פרטית זה גם מה שמבדיל בין שני הצדדים. */
 export const isTeacher = ({ role }: Pick<Session, 'role'>, classId: string) =>
   role !== null && (role.role === 'head' || role.classIds.includes(classId))
