@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { topics } from '../content/topics'
 import { parseFormula, splitUnits, type Part } from '../src/questions/formulaParts'
-import { buildQuestion, checkAnswer, formatNumber, groupDigits, nextQuestion, parseAnswer, showAnswer } from '../src/questions/engine'
+import { buildQuestion, checkAnswer, formatNumber, groupDigits, nextQuestion, parseAnswer, showAnswer, withCommas } from '../src/questions/engine'
 import { G_OPTIONS, withG } from '../src/physics/dynamics'
 import { practiceMission, sectionQuestion } from '../src/story/story'
 
@@ -75,6 +75,11 @@ describe('פסיקים במספרים', () => {
     ['F = 21000 N', 'F = 21,000 N'],
     ['5,400', '5,400'],
   ])('%s', (text, shown) => expect(groupDigits(text)).toBe(shown))
+
+  it('בשדה תשובה נשארת כל ספרה שהוקלדה', () => {
+    expect(withCommas('0.0000694444')).toBe('0.0000694444')
+    expect(withCommas('12345.33333333')).toBe('12,345.33333333')
+  })
   it('בתשובה ובכל טקסט של שאלה', () => {
     expect(formatNumber(-36000.5)).toBe('−36,000.5')
     for (const t of templates)
