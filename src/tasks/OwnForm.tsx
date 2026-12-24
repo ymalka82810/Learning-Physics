@@ -9,12 +9,16 @@ import { written } from '../shared/notation'
 import { calculate, type Sum } from './calc'
 import { CalcField } from './CalcField'
 import { wrongAnswers, wrongProblem } from './choices'
+import { asksOf, graphProblem, readGraph, type Ask } from './graph'
+import { draftOf, GraphForm, graphOf, newGraph, type GraphDraft } from './GraphForm'
 import { GRAVITY, lawOf, LAWS, quantityOf, solveLaw } from './laws'
+import { newId } from './parts'
 import { ImageField } from './ImageField'
 import type { OwnItem } from './tasks'
 
 const SOURCES: Option<string>[] = [
   ...LAWS.map((l) => ({ value: l.id, name: l.name, group: l.group })),
+  { value: 'graph', name: 'קריאה מגרף שאני בונה', group: 'אחר' },
   { value: 'sum', name: 'תרגיל שאני מקליד', group: 'אחר' },
   { value: 'words', name: 'בלי חישוב, תשובות במילים', group: 'אחר' },
 ]
@@ -27,7 +31,17 @@ export type How = (typeof HOW)[number]['value']
 const plain = (n: number) => String(n)
 
 /** המורה כותב שאלה: המילים, הכמויות, ואיך עונים. את התשובה האתר מחשב לבד. */
-export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSave: (item: OwnItem) => void; onCancel: () => void }) {
+export function OwnForm(props: {
+  initial?: OwnItem
+  /** סעיף המשך של שאלה קודמת */
+  part?: boolean
+  /** סעיפים קודמים שאפשר לקחת מהם את התשובה */
+  sources?: { id: string; name: string; value: number }[]
+  onSave: (item: OwnItem) => void
+  onCancel: () => void
+}) {
+  const { initial, onSave, onCancel, sources = [] } = props
+  const part = initial?.part ?? props.part ?? false
   const [text, setText] = useState(initial?.text ?? '')
   const [source, setSource] = useState(initial ? (initial.by === 'law' ? initial.law : initial.by) : LAWS[0]!.id)
   const law = lawOf(source)
@@ -46,12 +60,30 @@ export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSa
   const [seed, setSeed] = useState(initial?.seed ?? newSeed)
   const [image, setImage] = useState(initial?.image)
   const [uploading, setUploading] = useState(false)
+  const [from, setFrom] = useState<Record<string, string>>(initial?.by === 'law' ? (initial.from ?? {}) : {})
+  const [drawing, setDrawing] = useState<GraphDraft | null>(initial?.graph ? draftOf(initial.graph) : null)
+  const [ask, setAsk] = useState<Ask>(initial?.by === 'graph' ? initial.ask : 'value')
+  const [t1, setT1] = useState(initial?.by === 'graph' ? plain(initial.t1) : '')
+  const [t2, setT2] = useState(initial?.by === 'graph' ? plain(initial.t2) : '')
 
   const known = law ? law.quantities.filter((q) => q.sign !== find) : []
-  const numbers = Object.fromEntries(known.map((q) => [q.sign, parseAnswer(values[q.sign] ?? '') ?? NaN]))
+  /** הסעיף שממנו לוקחים את הכמות, או undefined כשהמורה מקליד אותה */
+  const linked = (sign: string) => sources.find((s) => s.id === from[sign])
+  const numbers = Object.fromEntries(known.map((q) => [q.sign, linked(q.sign)?.value ?? parseAnswer(values[q.sign] ?? '') ?? NaN]))
   const filled = known.every((q) => !Number.isNaN(numbers[q.sign]))
-  const sum: Sum | null = law ? (filled ? solveLaw(law, find!, numbers) : null) : source === 'sum' ? calculate(exercise) : null
-  const shownUnit = law ? quantityOf(law, find!).unit : unit.trim()
+  const graph = drawing ? graphOf(drawing) : source === 'graph' ? graphOf(newGraph()) : undefined
+  const asks = graph ? asksOf(graph) : []
+  const asked = asks.some((a) => a.value === ask) ? ask : 'value'
+  const [start, end] = [parseAnswer(t1) ?? NaN, asked === 'value' ? 0 : (parseAnswer(t2) ?? NaN)]
+  const read = source === 'graph' && graph ? readGraph(graph, asked, start, end) : null
+  const sum: Sum | null = law
+    ? filled
+      ? solveLaw(law, find!, numbers)
+      : null
+    : source === 'sum'
+      ? calculate(exercise)
+      : read && { value: read.value, math: read.math, exercise: false }
+  const shownUnit = law ? quantityOf(law, find!).unit : source === 'graph' ? (read?.unit ?? '') : unit.trim()
   const auto = sum ? wrongAnswers(sum.value, Object.values(numbers), seed).map(plain) : ['', '', '']
   const wrong = typed ?? auto
   const parsed = wrong.map(parseAnswer)
@@ -59,6 +91,13 @@ export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSa
 
   /** למה עוד אי אפשר להוסיף. null כשהכול מוכן */
   function missing(): string | null {
+    const flaw = graph && graphProblem(graph)
+    if (flaw) return source === 'graph' && graph.points.length < 2 ? 'ממלאים את נקודות הגרף.' : flaw
+    if (source === 'graph') {
+      if (Number.isNaN(start) || Number.isNaN(end)) return 'ממלאים באיזה זמן לקרוא, והאתר מחשב את התשובה.'
+      if (!read) return asked === 'slope' ? 'שיפוע אפשר לשאול רק על קטע ישר אחד, בתוך הגרף.' : 'הזמנים צריכים להיות בתוך הגרף.'
+      return american ? wrongProblem(read.value, parsed) : null
+    }
     if (source === 'words') {
       const all = options.map((o) => o.trim())
       if (!text.trim()) return 'צריך לכתוב את השאלה.'
@@ -74,10 +113,14 @@ export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSa
   const problem = missing()
 
   function add() {
-    const base = { kind: 'own' as const, text: text.trim(), seed, ...(image && { image }) }
+    const base = { kind: 'own' as const, id: initial?.id ?? newId(), ...(part && { part: true }), text: text.trim(), seed, ...(image && { image }), ...(graph && { graph }) }
     const picked = american ? (parsed as number[]) : null
     if (source === 'words') onSave({ ...base, by: 'words', options: options.map((o) => o.trim()) })
-    else if (law) onSave({ ...base, by: 'law', law: law.id, find: find!, values: numbers, wrong: picked })
+    else if (source === 'graph') onSave({ ...base, by: 'graph', graph: graph!, ask: asked, t1: start, t2: end, wrong: picked })
+    else if (law) {
+      const links = Object.fromEntries(known.flatMap((q) => (linked(q.sign) ? [[q.sign, from[q.sign]!]] : [])))
+      onSave({ ...base, by: 'law', law: law.id, find: find!, values: numbers, ...(Object.keys(links).length > 0 && { from: links }), wrong: picked })
+    }
     else onSave({ ...base, by: 'sum', sum: exercise, unit: unit.trim(), wrong: picked })
   }
 
@@ -100,17 +143,31 @@ export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSa
             onChange={setWanted}
           />
           <h3>הכמויות בשאלה</h3>
+          {sources.length > 0 && <p className="muted">כמות יכולה להיות התשובה של סעיף קודם. במבחן התלמיד לא רואה אותה, ומי שטעה קודם והמשיך נכון מקבל את הנקודות.</p>}
           {known.map((q) => (
             <div key={q.sign} className="quantity">
               <label htmlFor={`q-${q.sign}`}>
                 {q.name} <bdi>({written(q.sign)})</bdi>
               </label>
               <span className="answer">
-                <NumberField done="סיום" id={`q-${q.sign}`} value={values[q.sign] ?? ''} onChange={(value) => setValues({ ...values, [q.sign]: value })} />
+                {linked(q.sign) ? (
+                  <input id={`q-${q.sign}`} dir="ltr" readOnly value={showAnswer(linked(q.sign)!.value)} />
+                ) : (
+                  <NumberField done="סיום" id={`q-${q.sign}`} value={values[q.sign] ?? ''} onChange={(value) => setValues({ ...values, [q.sign]: value })} />
+                )}
                 <span dir="ltr">
                   <TextWithUnits text={q.unit} />
                 </span>
               </span>
+              {sources.length > 0 && (
+                <Picker
+                  bare
+                  label={`מאיפה ${q.name}`}
+                  value={linked(q.sign) ? from[q.sign]! : 'typed'}
+                  options={[{ value: 'typed', name: 'מספר שאני מקליד' }, ...sources.map((s) => ({ value: s.id, name: s.name }))]}
+                  onChange={(id) => setFrom({ ...from, [q.sign]: id })}
+                />
+              )}
             </div>
           ))}
         </>
@@ -127,11 +184,40 @@ export function OwnForm({ initial, onSave, onCancel }: { initial?: OwnItem; onSa
           </label>
         </>
       )}
+      {source === 'graph' && (
+        <>
+          <GraphForm draft={drawing ?? newGraph()} onChange={setDrawing} />
+          <Picker label="מה התלמידים צריכים למצוא?" value={asked} options={asks} onChange={setAsk} />
+          <div className="quantity">
+            <label htmlFor="ask-t1">{asked === 'value' ? 'באיזה זמן (s)' : 'מהזמן (s)'}</label>
+            <NumberField done="סיום" id="ask-t1" value={t1} onChange={setT1} />
+          </div>
+          {asked !== 'value' && (
+            <div className="quantity">
+              <label htmlFor="ask-t2">עד הזמן (s)</label>
+              <NumberField done="סיום" id="ask-t2" value={t2} onChange={setT2} />
+            </div>
+          )}
+        </>
+      )}
+      {source !== 'graph' &&
+        (drawing ? (
+          <>
+            <GraphForm draft={drawing} onChange={setDrawing} />
+            <button type="button" className="button small" onClick={() => setDrawing(null)}>
+              להסיר את הגרף
+            </button>
+          </>
+        ) : (
+          <button type="button" className="button small" onClick={() => setDrawing(newGraph())}>
+            + לצרף גרף
+          </button>
+        ))}
       {sum && (
         <div className="computed" aria-live="polite">
           <strong>האתר חישב:</strong>
           <p className="math" dir="ltr">
-            <Formula math={`${law ? `${find} = ` : ''}${sum.exercise ? `${sum.math} = ` : ''}${showAnswer(sum.value)}${shownUnit && law ? ` ${shownUnit}` : ''}`} />
+            <Formula math={read ? read.math : `${law ? `${find} = ` : ''}${sum.exercise ? `${sum.math} = ` : ''}${showAnswer(sum.value)}${shownUnit && law ? ` ${shownUnit}` : ''}`} />
           </p>
           <small>גם תשובה מעוגלת מתקבלת, עד הפרש של 1%.</small>
         </div>

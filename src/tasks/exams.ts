@@ -1,6 +1,7 @@
 import type { Timestamp } from 'firebase/firestore'
 import type { Time } from '../shared/types'
 import { rightAnswer } from './grade'
+import { isCarried } from './parts'
 import type { Item } from './tasks'
 
 /**
@@ -45,12 +46,12 @@ export function examState(exam: Exam, sheet: Sheet | undefined, now: number): 'w
   return exam.opens && exam.opens.toMillis() > now ? 'waiting' : 'open'
 }
 
-export const isExamRight = (item: Item, sheet: Sheet, i: number) => {
+export const isExamRight = (items: Item[], sheet: Sheet, i: number) => {
   const value = sheet.answers[i]
-  return value !== undefined && rightAnswer(item, value, sheet.startedAt?.toMillis() ?? 0)
+  return value !== undefined && (rightAnswer(items[i]!, value, sheet.startedAt?.toMillis() ?? 0) || isCarried(items, sheet.answers, i))
 }
 
-export const examGrade = (items: Item[], sheet: Sheet) => Math.round((items.filter((item, i) => isExamRight(item, sheet, i)).length / items.length) * 100)
+export const examGrade = (items: Item[], sheet: Sheet) => Math.round((items.filter((_, i) => isExamRight(items, sheet, i)).length / items.length) * 100)
 
 /** התשובות הנכונות מוצגות רק אחרי שהמבחן ננעל לכולם, כדי שלא יעברו למי שעוד לא עשה אותו */
 export const answersOpen = (exam: Exam, now: number) => !exam.due || exam.due.toMillis() <= now

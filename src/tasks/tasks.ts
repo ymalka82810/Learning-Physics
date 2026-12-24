@@ -6,6 +6,7 @@ import { DIFFICULTIES, type Choice, type Difficulty, type Question, type Subtopi
 import type { Time } from '../shared/types'
 import { calculate } from './calc'
 import { mixed, wrongAnswers } from './choices'
+import { readGraph, taskGraphScene, type Ask, type TaskGraph } from './graph'
 import { lawOf, quantityOf, showGiven, solveLaw, unitInWords } from './laws'
 
 /** שאלה מהאתר, עם אותם מספרים לכל הכיתה */
@@ -26,6 +27,12 @@ interface Written {
   seed: number
   /** מזהה של תמונה או שרטוט ב־taskImages */
   image?: string
+  /** גרף שהמורה בנה */
+  graph?: TaskGraph
+  /** מזהה, כדי ששאלות המשך יוכלו לקחת את התשובה */
+  id?: string
+  /** שאלת המשך: סעיף נוסף של השאלה שלפניה */
+  part?: boolean
   /** מתי המורה תיקן את השאלה אחרי שנשלחה, במילישניות */
   fixed?: number
   /** בשאלה עם תשובות במילים: התשובות לפני התיקון, כדי לדעת על מה לחץ מי שענה לפניו */
@@ -37,6 +44,8 @@ export interface LawItem extends Written {
   law: string
   find: string
   values: Record<string, number>
+  /** כמויות שהן התשובה של סעיף קודם: הסימן, ומזהה השאלה */
+  from?: Record<string, string>
   /** שלוש התשובות השגויות באמריקאית, או null כשהתלמיד מקליד מספר */
   wrong: number[] | null
 }
@@ -47,12 +56,22 @@ export interface SumItem extends Written {
   unit: string
   wrong: number[] | null
 }
+/** התשובה נקראת מהגרף שהמורה בנה */
+export interface GraphItem extends Written {
+  by: 'graph'
+  graph: TaskGraph
+  ask: Ask
+  t1: number
+  /** בקטע: עד מתי */
+  t2: number
+  wrong: number[] | null
+}
 /** אמריקאית שהתשובות בה במילים, בלי חישוב. הראשונה היא הנכונה */
 export interface WordsItem extends Written {
   by: 'words'
   options: string[]
 }
-export type OwnItem = LawItem | SumItem | WordsItem
+export type OwnItem = LawItem | SumItem | WordsItem | GraphItem
 export type Item = SiteItem | OwnItem
 
 /** מטלה לכיתה, במסמך classes/<כיתה>/tasks/<מטלה> */
@@ -98,8 +117,8 @@ export function questionOf(item: Item): Question | null {
     const wrong = wrongAnswers(question.answer, Object.values(question.numbers), item.seed, question.mistakes.map((m) => m.value))
     return { ...question, choices: numberChoices(question.answer, wrong, item.seed) }
   }
-  const { text, seed, image } = item
-  const base = { templateId: 'own', seed, difficulty: 'medium' as const, numbers: {}, hint: '', mistakes: [], otherG: [], ...(image && { image }) }
+  const { text, seed, image, graph } = item
+  const base = { templateId: 'own', seed, difficulty: 'medium' as const, numbers: {}, hint: '', mistakes: [], otherG: [], ...(image && { image }), ...(graph && { scene: taskGraphScene(graph) }) }
   if (item.by === 'words')
     return {
       ...base,
@@ -121,6 +140,18 @@ export function questionOf(item: Item): Question | null {
       answer: sum.value,
       ...(item.wrong && { choices: numberChoices(sum.value, item.wrong, seed) }),
       solution: [sum.exercise ? { text: 'החישוב:', math: `${sum.math} = ${answer}` } : { text: `התשובה היא ${answer} ${item.unit}`.trim() }],
+    }
+  }
+  if (item.by === 'graph') {
+    const read = readGraph(item.graph, item.ask, item.t1, item.t2)
+    if (!read) return null
+    return {
+      ...base,
+      text: text || `מצאו לפי הגרף את ${read.name}.`,
+      unit: unitInWords(read),
+      answer: read.value,
+      ...(item.wrong && { choices: numberChoices(read.value, item.wrong, seed) }),
+      solution: [{ text: read.text, math: read.math }],
     }
   }
   const law = lawOf(item.law)

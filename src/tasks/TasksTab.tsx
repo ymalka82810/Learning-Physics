@@ -15,9 +15,12 @@ import { isClosed, showDue } from './deadline'
 import { ExamReport, ExamsList } from './ExamTeacher'
 import { gradeOf, givenLabel, pointsOf, rightCount } from './grade'
 import { Grades } from './Grades'
+import { insights } from './insights'
+import { Overview, QuestionStats } from './Insights'
 import { draftKey, emptyDraft, ItemText, NewTask } from './NewTask'
 import { OwnForm } from './OwnForm'
-import { countQuestions, helpOff, isDone, labelOf, questionOf, type Item, type Miss, type OwnItem, type Task, type Work } from './tasks'
+import { isPart, numberOf, relink, sourcesBefore } from './parts'
+import { countQuestions, helpOff, isDone, labelOf, questionOf, type Item, type LawItem, type Miss, type OwnItem, type Task, type Work } from './tasks'
 import './tasks.css'
 
 /** המטלות, המבחנים והציונים של כיתה, למורה. item הוא החלק בכתובת אחרי הכיתה */
@@ -112,7 +115,7 @@ function Misses({ info, tasks, students, work }: { info: ClassInfo; tasks: Task[
               <span>
                 <strong>{student.name}</strong>
                 <small>
-                  {task.title}, שאלה {miss.question + 1}
+                  {task.title}, שאלה {numberOf(task.items, miss.question)}
                 </small>
               </span>
               <MissText task={task} miss={miss} />
@@ -141,7 +144,21 @@ const RESULTS = ['לא נפתר', 'נכון, עם עזרה', 'נכון']
 function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; work: Record<string, Record<string, Work>>; onSaved: () => Promise<void> }) {
   const { info, task, students, work, onSaved } = props
   const closed = isClosed(task, Date.now())
-  const answered = students.flatMap((s) => work[s.uid]?.[task.id] ?? [])
+  const found = insights(
+    students.map((s) => {
+      const mine = work[s.uid]?.[task.id]
+      return {
+        name: s.name,
+        grade: closed || isDone(task, mine) ? gradeOf(task, mine) : null,
+        answers: task.items.map((item, i) => {
+          const points = pointsOf(task, mine, i)
+          const wrong = mine?.misses.filter((m) => m.question === i).map((m) => givenLabel(item, m.value, m.at)) ?? []
+          return { score: points === undefined ? undefined : points / 2, wrong }
+        }),
+      }
+    }),
+    task.items.length,
+  )
   const [fixing, setFixing] = useState(false)
 
   /** מעתיק את המטלה לטיוטה חדשה, בלי מועד */
@@ -175,6 +192,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
         </button>
       </div>
       {fixing && <Fix info={info} task={task} onSaved={onSaved} />}
+      <Overview found={found} total={students.length} numberOf={(i) => numberOf(task.items, i)} />
       <h2>התלמידים</h2>
       {students.length === 0 && <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>}
       <div className="list">
@@ -203,7 +221,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
                   return (
                     <li key={i} className="row">
                       <span>
-                        שאלה {i + 1}
+                        שאלה {numberOf(task.items, i)}
                         {mine.misses
                           .filter((m) => m.question === i)
                           .map((m) => (
@@ -221,19 +239,12 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
       </div>
       <h2>השאלות</h2>
       <ol className="list">
-        {task.items.map((item, i) => {
-          const tried = answered.filter((w) => w.results[i] !== undefined)
-          return (
-            <li key={i} className="topic">
-              <ItemText item={item} number={i + 1} />
-              {tried.length > 0 && (
-                <small>
-                  פתרו נכון {tried.filter((w) => pointsOf(task, w, i)! > 0).length} מתוך {tried.length}
-                </small>
-              )}
-            </li>
-          )
-        })}
+        {task.items.map((_, i) => (
+          <li key={i} className="topic">
+            <ItemText items={task.items} at={i} />
+            <QuestionStats found={found.questions[i]!} />
+          </li>
+        ))}
       </ol>
       <Confirm
         label="למחוק את המטלה"
@@ -284,7 +295,11 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
     const same = (before.by === 'words') === (item.by === 'words')
     const fixed: OwnItem = { ...item, ...(same && { fixed: Date.now() }), ...(same && before.by === 'words' && { was: before.options }) }
     setEditing(null)
-    void save({ items: task.items.map((other, j) => (j === i ? fixed : other)) })
+    // סעיף שהנתונים שלו השתנו בגלל התיקון נחשב מתוקן גם הוא
+    const items = relink(task.items.map((other, j) => (j === i ? fixed : other))).map((next, j) =>
+      j !== i && next.kind === 'own' && next.by === 'law' && JSON.stringify(next.values) !== JSON.stringify((task.items[j] as LawItem).values) ? { ...next, fixed: Date.now() } : next,
+    )
+    void save({ items })
   }
 
   return (
@@ -315,10 +330,16 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
       )}
       {task.items.map((item, i) =>
         item.kind !== 'own' ? null : editing === i ? (
-          <OwnForm key={i} initial={item} onSave={(next) => saveItem(i, next)} onCancel={() => setEditing(null)} />
+          <OwnForm
+            key={i}
+            initial={item}
+            sources={isPart(task.items, i) ? sourcesBefore(task.items, i).map((s) => ({ id: s.id, value: s.value, name: `התשובה לשאלה ${numberOf(task.items, s.at)}` })) : []}
+            onSave={(next) => saveItem(i, next)}
+            onCancel={() => setEditing(null)}
+          />
         ) : (
           <button key={i} className="button small" onClick={() => setEditing(i)}>
-            לתקן את שאלה {i + 1}
+            לתקן את שאלה {numberOf(task.items, i)}
           </button>
         ),
       )}

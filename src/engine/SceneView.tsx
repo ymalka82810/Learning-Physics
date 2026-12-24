@@ -12,6 +12,7 @@ export function SceneView({ scene, revealed, skins, stopped, full }: {
   /** להראות מיד את הסוף, בלי להפעיל. לגרף שקוראים ממנו כדי לענות */
   full?: boolean
 }) {
+  const whole = full || scene.still
   const canvas = useRef<HTMLCanvasElement>(null)
   const time = useRef(0)
   const [shown, setShown] = useState(0)
@@ -42,11 +43,11 @@ export function SceneView({ scene, revealed, skins, stopped, full }: {
   }
 
   useEffect(() => {
-    time.current = full ? scene.duration : 0
+    time.current = whole ? scene.duration : 0
     setShown(time.current)
     paint.current()
     // בשאלה חדשה האנימציה מתחילה לבד, אלא אם המשתמש ביקש מהמכשיר להפחית תנועה
-    setPlaying(!full && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    setPlaying(!whole && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [scene])
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export function SceneView({ scene, revealed, skins, stopped, full }: {
   return (
     <figure className="scene" data-graph={scene.graph || undefined}>
       <canvas ref={canvas} role="img" aria-label={scene.label} />
-      <figcaption>
+      {!scene.still && <figcaption>
         <button className="button small icon" onClick={toggle} aria-label={playing ? 'עצירה' : 'הפעלה'}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4l13 8-13 8z'} />
@@ -114,7 +115,7 @@ export function SceneView({ scene, revealed, skins, stopped, full }: {
         <button className="button small" aria-pressed={slow} onClick={() => setSlow(!slow)}>
           לאט
         </button>
-      </figcaption>
+      </figcaption>}
       {rate > 1 && !scene.timeUnit && <p className="muted">הסרטון מואץ פי {formatNumber(rate, 1)}, כדי שלא תחכו.</p>}
       {!revealed && scene.revealUntil < scene.duration && <p className="muted">האנימציה נעצרת לפני הסוף, כדי לא לגלות תשובה. {stopped}</p>}
     </figure>
