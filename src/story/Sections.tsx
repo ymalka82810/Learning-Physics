@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
 import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { addResult, countTry } from '../practice/mastery'
-import { clearRound, loadRound, saveRound } from '../practice/round'
+import { clearRound, isHalf, saveRound } from '../practice/round'
 import { saveAnswer, saveProgress } from '../practice/save'
 import { pointsStakes } from '../practice/QuestionCard'
 import { SectionedQuestion, type Place, type SectionsResult } from '../practice/SectionedQuestion'
@@ -12,7 +12,7 @@ import { errorText } from '../shared/errors'
 import { Apples } from './Apples'
 import { useConceptStep } from './ConceptStep'
 import type { Mission } from './mission'
-import { finishedChapter, isCurrent, MAX_STARS, missions, missionTemplate, savedShare, sectionStars, starsOf } from './story'
+import { finishedChapter, MAX_STARS, missions, missionTemplate, savedShare, sectionStars, starsOf } from './story'
 
 interface Ending {
   passed: boolean
@@ -29,7 +29,7 @@ interface Ending {
 
 /**
  * שלב עם סעיפים. לכל סעיף שני ניסיונות, ואחרי שהוא נגמר רואים את הפתרון וממשיכים.
- * ההתקדמות נשמרת בסוף הסעיף האחרון, והמקום באמצע נשמר בלשונית.
+ * ההתקדמות נשמרת בסוף הסעיף האחרון, ומי שיוצא באמצע מתחיל מההתחלה.
  */
 export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /** מספר הניסיון, מ־0 */ run: number; seed: number; onAgain: () => void }) {
   const session = useSession()
@@ -38,17 +38,19 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
   const skins = useMemo(() => activeSkins(session.profile), [session.profile])
   const { difficulty } = useMemo(() => missionTemplate(mission), [mission])
   const key = `story/${session.user.uid}/${templateId}`
-  const [start] = useState<Place | undefined>(() => {
-    const saved = loadRound(key)
-    return isCurrent(saved) && saved.open.run === run ? { sections: saved.outcomes, attempt: { wrong: saved.open.wrong, hint: saved.open.hint } } : undefined
-  })
+  // מי שיוצא באמצע מאבד הכול, גם אחרי רענון. לכן המקום לא משוחזר, ונמחק ביציאה
+  useEffect(() => () => clearRound(key), [key])
   const step = useConceptStep(mission)
   const [ending, setEnding] = useState<Ending | null>(null)
   const [celebrating, setCelebrating] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
-  const keep = ({ sections, attempt }: Place) =>
+  /** המקום נרשם כדי שקישור עזרה לא יפתח את הפתרון של שאלה שעוד פתוחה */
+  const keep = ({ sections, attempt }: Place) => {
     saveRound(key, { outcomes: sections, open: { templateId, seed, run, ...attempt } })
+    // גם רמז או טעות סופרים ניסיון, כדי שיציאה וחזרה לא ימחקו אותם עם אותם מספרים
+    if (sections.length === 0 && isHalf(attempt)) count(0)
+  }
 
   const before = session.profile.progress
   const best = savedShare(before, mission)
@@ -114,7 +116,6 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
         from="story"
         seed={seed}
         skins={skins}
-        start={start}
         onPlace={keep}
         onSection={count}
         onFinish={finish}
@@ -124,8 +125,8 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
         leaving={(started) => ({
           title: 'לצאת באמצע השלב?',
           text: [
-            'הנקודות והתפוחים על השלב ניתנים רק בסופו. אם תצאו עכשיו לא תקבלו אותם.',
-            `המקום שלכם נשמר כל עוד האתר פתוח. אם תסגרו אותו, השלב יתחיל מההתחלה${started ? ', עם מספרים אחרים' : ''}.`,
+            'אם תצאו עכשיו, כל ההתקדמות בשלב תימחק.',
+            `כשתחזרו, השלב יתחיל מההתחלה${started ? ', עם מספרים אחרים' : ''}.`,
           ],
         })}
         after={

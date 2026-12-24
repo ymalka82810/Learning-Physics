@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/LevelCard'
@@ -10,7 +10,7 @@ import { errorText } from '../shared/errors'
 import { Lesson } from './LessonPage'
 import { addResult, EMPTY } from './mastery'
 import { levelsOf, openLevels } from './open-levels'
-import { afterRound, clearRound, isWin, loadRound, NEW_ATTEMPT, ROUND_LENGTH, roundKey, saveRound, type Outcome } from './round'
+import { afterRound, clearRound, isWin, loadRound, NEW_ATTEMPT, ROUND_LENGTH, roundKey, saveRound, untouched, type Outcome } from './round'
 import { RewardNote } from './RewardNote'
 import { saveAnswer } from './save'
 import { pointsStakes } from './QuestionCard'
@@ -178,7 +178,8 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
   const session = useSession()
   const skins = useMemo(() => activeSkins(session.profile), [session.profile])
   const key = roundKey(session.user.uid, subtopic.id, difficulty)
-  const [saved] = useState(() => loadRound(key))
+  // שאלה שיצאו ממנה באמצע לא ממשיכים: מתחילים שאלה חדשה. השאלות שכבר נגמרו בסבב נשארות
+  const [saved] = useState(() => untouched(loadRound(key)))
   const [outcomes, setOutcomes] = useState<Outcome[]>(saved.outcomes)
   const [question, setQuestion] = useState<Question>(() => {
     const source = subtopic.templates.find((t) => t.id === saved.open?.templateId)
@@ -200,7 +201,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
     return conceptsBefore(own, at, ROUND_LENGTH).filter((i) => answered[i.id] === undefined)
   }
   // מי שכבר התחיל את החישוב לא נעצר באמצע. נקבע כשהשאלה נשאלת, כדי שההסבר יישאר על המסך אחרי התשובה
-  const [concepts, setConcepts] = useState(() => (saved.open?.sections?.length ? [] : conceptsFor(saved.outcomes.length)))
+  const [concepts, setConcepts] = useState(() => conceptsFor(saved.outcomes.length))
 
   useEffect(() => {
     if (summary) return clearRound(key)
@@ -208,6 +209,16 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
     const { wrong, hint } = place.attempt
     saveRound(key, { outcomes, open: result ? null : { templateId, seed, wrong, hint, sections: place.sections } })
   }, [key, summary, outcomes, question, place, result])
+
+  const finished = useRef(outcomes)
+  finished.current = outcomes
+  // יציאה מהמסך מוחקת את השאלה הפתוחה
+  useEffect(
+    () => () => {
+      if (finished.current.length < ROUND_LENGTH && sessionStorage.getItem(key)) saveRound(key, { outcomes: finished.current, open: null })
+    },
+    [key],
+  )
 
   const progress = session.profile.progress[subtopic.id] ?? EMPTY
   function finish({ question: section, value, hintUsed, share, solved, parts: sectionAnswers }: SectionsResult) {
@@ -283,7 +294,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
           stakes={(practiceHalves(progress)[difficulty] ?? 0) < PAID_PRACTICE * 2 ? pointsStakes('הסעיף', 'בפעם הבאה תקבלו שאלה באותו סגנון, ואז אפשר לקבל את הנקודות.') : undefined}
           leaving={() => ({
             title: 'לצאת באמצע השאלה?',
-            text: ['הנקודות על השאלה ניתנות רק בסופה. אם תצאו עכשיו לא תקבלו אותן.', 'השאלה מחכה לכם כל עוד האתר פתוח. אם תסגרו אותו, תתחילו שאלה חדשה.'],
+            text: ['אם תצאו עכשיו, כל ההתקדמות בשאלה הזאת תימחק.', 'כשתחזרו, תקבלו שאלה חדשה.'],
           })}
           after={
             result && (

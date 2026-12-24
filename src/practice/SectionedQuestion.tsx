@@ -48,7 +48,7 @@ export function SectionedQuestion(props: {
   /** מאיפה באים המספרים. בלעדיו אלה המספרים הקבועים של המפה */
   seed?: number
   skins: Skins
-  /** לחזור לאמצע השאלה, אחרי רענון */
+  /** המקום בשאלה, כשכבר נפתרו ממנה סעיפים */
   start?: Place
   onPlace: (place: Place) => void
   /** סעיף נגמר, והוא לא האחרון */
