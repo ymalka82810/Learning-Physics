@@ -62,7 +62,7 @@ describe('אבחון תשובות בשאלה בסעיפים', () => {
       return verdictOf(items, slot, { [id]: value }, {})!.teacher
     }
     // חישב עם 0.3: 40 − 30 = 10, תאוצה 1
-    expect(kinds(box, '0:a', 1)).toMatch(/הסטטי במקום בקינטי/)
+    expect(kinds(box, '0:a', 1)).toMatch(/הסטטי הוצב במקום הקינטי/)
     expect(kinds(box, '0:a', 4)).toMatch(/כוח החיכוך/)
     expect(kinds(box, '0:a', -2)).toMatch(/הסימן הפוך/)
     expect(kinds(car, '0:v', 36)).toMatch(/km\/h/)
