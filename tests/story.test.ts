@@ -96,7 +96,7 @@ describe('שלבים עם סעיפים', () => {
       expect(Number.isFinite(q.answer) && q.answer > 0).toBe(true)
       // תשובה שאפשר להקליד: עד שתי ספרות אחרי הנקודה
       expect(Math.abs(q.answer * 100 - Math.round(q.answer * 100))).toBeLessThan(1e-6)
-      expect([q.text, q.hint, ...q.solution.map((s) => s.text + s.math)].join()).not.toMatch(/NaN|undefined/)
+      expect([q.text, q.hint, ...q.solution.map((s) => s.text + (s.math ?? ''))].join()).not.toMatch(/NaN|undefined/)
     }
   })
 

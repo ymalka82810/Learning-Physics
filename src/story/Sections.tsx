@@ -137,7 +137,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
                 <Apples count={ending.stars} />
               </p>
               <p>
-                פתרתם {ending.solved} מתוך {parts.length} סעיפים{gainedTotal > 0 ? `, וקיבלתם ${formatPoints(gainedTotal)} נקודות` : ''}.
+                פתרתם {ending.solved} מתוך {parts.length} {mission.chain ? 'תשובות' : 'סעיפים'}{gainedTotal > 0 ? `, וקיבלתם ${formatPoints(gainedTotal)} נקודות` : ''}.
               </p>
               <div className="actions">
                 {actions || (

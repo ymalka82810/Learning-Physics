@@ -26,7 +26,7 @@ export type ThingName =
   // חפצים
   | 'box' | 'crate' | 'ball' | 'stone' | 'hammer' | 'sack' | 'parcel' | 'bag' | 'suitcase' | 'sofa' | 'cupboard' | 'fridge' | 'barrel' | 'book' | 'weight' | 'bucket' | 'lantern' | 'bullet' | 'rocket' | 'firework' | 'puck' | 'coin' | 'lamp' | 'mattress' | 'table'
   // נוף
-  | 'tree' | 'fallen' | 'falling' | 'light' | 'house' | 'village' | 'building' | 'restaurant' | 'station' | 'bridge' | 'barrier' | 'sign' | 'bend' | 'junction' | 'cone' | 'finish' | 'well' | 'cliff' | 'dock' | 'feather' | 'helicopter'
+  | 'tree' | 'fallen' | 'falling' | 'light' | 'house' | 'village' | 'building' | 'restaurant' | 'station' | 'pump' | 'bridge' | 'barrier' | 'sign' | 'bend' | 'junction' | 'cone' | 'finish' | 'well' | 'cliff' | 'dock' | 'feather' | 'helicopter'
 
 /** רוחב וגובה טבעיים בפיקסלים */
 export const SIZE: Record<ThingName, [width: number, height: number]> = {
@@ -37,7 +37,7 @@ export const SIZE: Record<ThingName, [width: number, height: number]> = {
   box: [48, 38], crate: [48, 38], ball: [18, 18], stone: [18, 14], hammer: [18, 24], sack: [30, 34], parcel: [20, 16], bag: [24, 22],
   suitcase: [46, 36], sofa: [72, 36], cupboard: [42, 62], fridge: [34, 62], barrel: [34, 42], book: [14, 38], weight: [24, 22], bucket: [30, 30],
   lantern: [24, 32], bullet: [18, 7], rocket: [20, 46], firework: [10, 28], puck: [30, 9], coin: [12, 12], lamp: [34, 26], mattress: [50, 10], table: [110, 40],
-  tree: [34, 60], fallen: [64, 22], falling: [52, 46], light: [16, 56], house: [46, 46], village: [88, 46], building: [42, 70], restaurant: [46, 46], station: [54, 44],
+  tree: [34, 60], fallen: [64, 22], falling: [52, 46], light: [16, 56], house: [46, 46], village: [88, 46], building: [42, 70], restaurant: [46, 46], station: [54, 44], pump: [70, 52],
   bridge: [66, 40], barrier: [30, 24], sign: [34, 40], bend: [30, 40], junction: [44, 8], cone: [14, 20], finish: [22, 46], well: [40, 40],
   cliff: [70, 100], dock: [60, 18], feather: [14, 30], helicopter: [80, 36],
 }
@@ -405,6 +405,14 @@ const DRAW: Record<ThingName, Draw> = {
     for (const dx of [-21, 19]) rect(c, x + dx, y - 34, 3, 28, '#3d4a55', false)
     shape(c, [[x - 27, y - 34], [x - 18, y - 44], [x + 18, y - 44], [x + 27, y - 34]], '#3d7a4e')
     rect(c, x - 10, y - 28, 20, 9, '#f7fafb')
+  },
+  // תחנת דלק: גג על שני עמודים ומשאבה
+  pump: (c, x, y) => {
+    for (const dx of [-29, 25]) rect(c, x + dx, y - 44, 4, 44, '#3d4a55', false)
+    rect(c, x - 35, y - 52, 70, 10, '#c8341f')
+    rect(c, x - 9, y - 28, 17, 28, '#f7fafb')
+    rect(c, x - 6, y - 24, 11, 8, '#8fd0f5')
+    path(c, [[x + 8, y - 20], [x + 15, y - 16], [x + 14, y - 6], [x + 9, y - 4]], INK, 2)
   },
   bridge: (c, x, y) => {
     for (const dx of [-30, 24]) rect(c, x + dx, y - 36, 7, 36, '#8d959e')

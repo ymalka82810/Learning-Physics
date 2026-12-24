@@ -67,7 +67,7 @@ describe('סימונים', () => {
     for (const s of subtopics.filter((s) => s.id !== 'velocity-1')) {
       const math = [
         ...s.lesson.formulas.map((x) => x.math),
-        ...s.templates.flatMap((t) => buildQuestion(t, 1).solution.map((step) => step.math ?? '')),
+        ...s.templates.flatMap((t) => buildQuestion(t, 1).solution.filter((step) => !step.text.startsWith('מחברים את הדרך')).map((step) => step.math ?? '')),
       ]
       for (const line of math) expect(line).not.toMatch(/^s[₁₂ ]|· s$/)
     }

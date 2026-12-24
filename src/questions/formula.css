@@ -1,4 +1,6 @@
 .formula { vertical-align: middle; direction: ltr; unicode-bidi: isolate; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 0.28em; }
+/* מספר והיחידה שלו לא מתפצלים לשתי שורות */
+.formula .amount { flex-wrap: nowrap; }
 .formula .fraction { display: inline-grid; justify-items: center; line-height: 1.35; }
 .formula .fraction > :first-child { border-bottom: 1.5px solid currentColor; padding: 0 0.3em; justify-self: stretch; text-align: center; }
 .formula .unit { font-size: 0.74em; line-height: 1.2; }

@@ -24,6 +24,7 @@ import { byTopic, clock, COUNTS, drawExam, examQuestion, examTopics, grade, load
 import { addResult } from './mastery'
 import './practice.css'
 import { Solution } from './QuestionCard'
+import { Ask } from './Words'
 import { saveAnswer } from './save'
 
 /** הכנה למבחן: בוחרים נושאים, פותרים מול השעון בלי שום עזרה, ובסוף רואים מה לחזק */
@@ -183,7 +184,7 @@ function Running({ exam, onChange, onError }: { exam: Exam; onChange: (exam: Exa
       </div>
       {question && (
         <article key={at}>
-          <p className="ask">{question.text}</p>
+          <Ask question={question} />
           {question.scene && <SceneView scene={question.scene} revealed={false} skins={skins} />}
           <div className="answer">
             <label htmlFor="exam-answer" className="sr">
@@ -296,7 +297,7 @@ function Answered({ index, result, skins }: { index: number; result: ReturnType<
       </button>
       {open && (
         <div className="mistake">
-          <p className="ask">{question.text}</p>
+          <Ask question={question} />
           {question.scene && <SceneView scene={question.scene} revealed skins={skins} />}
           <p className="feedback right">
             התשובה: {showAnswer(question.answer)} {question.unit}

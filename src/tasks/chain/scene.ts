@@ -1,7 +1,7 @@
 import { arrow, BLUE, drawLandscape, INK, label, type Scene } from '../../engine/scene'
 import { flightScene, forcesScene, moveScene, pulleyScene, stackScene, type Force } from '../../engine/scenes'
 import { drawThing, type ThingName } from '../../engine/things'
-import { withG } from '../../physics/dynamics'
+import { G, withG } from '../../physics/dynamics'
 import { valueAt } from '../graph'
 import { still } from './line'
 import { seenPoints } from './topics/graphs'
@@ -26,13 +26,21 @@ const FRICTION = '#7a4a00'
 /** שואלים כמה זמן, ולכן לא מראים את הסוף */
 const hidesEnd = (step: Step) => (step.asks.some((a) => /^(dt|t|path|x|y|dx|dy)$/.test(a)) ? 0.4 : 1)
 
-function along(position: (t: number) => number, dt: number, name: Name, step: Step): Scene {
+/** תוספות לציור, לשאלות של האתר עצמו */
+export interface Extra {
+  /** נוף וחפצים שהשאלה מזכירה, בציור של תנועה */
+  decor?: Parameters<typeof moveScene>[0]['decor']
+  /** ממה נופלים, כשזה לא מצוק. השאלה לא זורקת שוב באמצע, ולכן כל סעיף ממשיך את אותו מעוף ולא מתחיל חדש */
+  from?: Parameters<typeof flightScene>[0]['start'] | 'cliff'
+}
+
+function along(position: (t: number) => number, dt: number, name: Name, step: Step, extra: Extra): Scene {
   const from = position(0)
   const at = (t: number) => position(t) - from
   const places = Array.from({ length: 41 }, (_, i) => at((i / 40) * dt))
   const west = Math.max(0, -Math.min(...places))
   const meters = Math.max(0, ...places)
-  return moveScene({ who: moverOf(lookOf(name)), label: `הדגמה: ${the(name)} בתנועה`, duration: dt, meters: meters || (west ? 0 : 1), west, position: at, marks: false, reveal: hidesEnd(step) })
+  return moveScene({ who: moverOf(lookOf(name)), label: `הדגמה: ${the(name)} בתנועה`, duration: dt, meters: meters || (west ? 0 : 1), west, position: at, marks: false, reveal: hidesEnd(step), decor: extra.decor })
 }
 
 /** שני גופים על אותו כביש, מהמקום שבו הם נמצאים בתחילת הקטע */
@@ -138,7 +146,10 @@ function arrowsScene(s: State, forces: boolean): Scene {
 /** כוח נתון: חיובי ימינה */
 const pushed = (size: number, text: string): Force => ({ to: size > 0 ? 'right' : 'left', size: Math.abs(size), text })
 
-function build(start: Start, step: Step, solved: Solved): Scene | null {
+/** ארגז הוא הציור הרגיל של גוף עם כוחות, וכל דבר אחר מצויר כמו שקוראים לו */
+const named = (name: Name | undefined) => (/box|crate/.test(lookOf(name)) ? {} : { look: lookOf(name) })
+
+function build(start: Start, step: Step, solved: Solved, extra: Extra): Scene | null {
   const { names } = start
   const { before: s, dt } = solved
   const [name] = names
@@ -146,7 +157,7 @@ function build(start: Start, step: Step, solved: Solved): Scene | null {
   const time = dt > 0 ? dt : 2
   switch (start.topic) {
     case 'line':
-      return dt > 0 ? along((t) => s.v! * t + (s.a! * t * t) / 2, dt, name!, step) : null
+      return dt > 0 ? along((t) => s.v! * t + (s.a! * t * t) / 2, dt, name!, step, extra) : null
     case 'graph':
     case 'graphx':
     case 'grapha':
@@ -165,14 +176,28 @@ function build(start: Start, step: Step, solved: Solved): Scene | null {
         const per = start.topic === 'graphF' ? 1 / s.m! : 1
         return sum((at) => (s.v ?? 0) + per * sum(value, at), to)
       }
-      return dt > 0 ? along(place, dt, name!, step) : null
+      return dt > 0 ? along(place, dt, name!, step, extra) : null
     }
     case 'meet':
       return dt > 0 ? pair(names, s, dt, step) : null
     case 'vertical':
-      return dt > 0 && (s.y! > 0 || s.v! > 0) ? flightScene({ label: `הדגמה: ${the(name!)} באוויר`, duration: dt, from: s.y!, up: s.v!, look: lookOf(name), reveal: hidesEnd(step) }) : null
-    case 'throw':
-      return dt > 0 ? flightScene({ label: `הדגמה: ${the(name!)} באוויר`, duration: dt, from: s.y!, up: s.vy!, across: s.vx!, look: lookOf(name), reveal: hidesEnd(step) }) : null
+    case 'throw': {
+      const up = start.topic === 'throw' ? s.vy! : s.v!
+      if (!(dt > 0 && (s.y! > 0 || up > 0))) return null
+      // כמה זמן מהמעוף כבר עבר לפני הסעיף, וממנו הגובה והמהירות ברגע הזריקה
+      const past = extra.from ? s.t! : 0
+      const total = past + dt
+      return flightScene({
+        label: `הדגמה: ${the(name!)} באוויר`,
+        duration: total,
+        from: Math.max(0, s.y! - up * past - (G * past * past) / 2),
+        up: up + G * past,
+        ...(start.topic === 'throw' && { across: s.vx! }),
+        look: lookOf(name),
+        start: extra.from === 'cliff' ? undefined : extra.from,
+        reveal: hidesEnd(step) < 1 ? Math.max(past / total, past ? 0 : 0.4) : 1,
+      })
+    }
     case 'force':
     case 'slope': {
       const slope = start.topic === 'slope'
@@ -186,7 +211,7 @@ function build(start: Start, step: Step, solved: Solved): Scene | null {
       return forcesScene({ label: `הדגמה: ${the(name!)} ב${names[1]?.text ?? 'מעלית'}`, move: { kind: 'up', a: s.a!, v: s.v! }, bodies: [{ look: lookOf(name), text: q(s.m!, 'kg'), forces: [{ to: 'down', size: 1, text: 'W' }, ...(s.N ? [{ to: 'up' as const, size: 1, text: 'N', color: BLUE }] : [])] }] })
     case 'rope':
       // הקדמי מימין, כי מושכים ימינה
-      return forcesScene({ label: 'הדגמה: שני גופים קשורים', rope: !s.cut, move: { kind: 'along', a: s.a!, v: s.v! }, bodies: [{ text: q(s.m2!, 'kg'), forces: [] }, { text: q(s.m1!, 'kg'), forces: s.F ? [pushed(s.F, `F = ${q(s.F, 'N')}`)] : [{ to: 'down', size: 1, text: 'W' }] }] })
+      return forcesScene({ label: 'הדגמה: שני גופים קשורים', rope: !s.cut, move: { kind: 'along', a: s.a!, v: s.v! }, bodies: [{ ...named(names[1]), text: q(s.m2!, 'kg'), forces: [] }, { ...named(name), text: q(s.m1!, 'kg'), forces: s.F ? [pushed(s.F, `F = ${q(s.F, 'N')}`)] : [{ to: 'down', size: 1, text: 'W' }] }] })
     case 'pulley':
       // הציור הוא של שולחן אופקי, וגוף תלוי שיורד
       return s.cut || s.loose || s.angle || s.v! < 0 || !(s.a! >= 0) ? null : pulleyScene({ label: `הדגמה: ${the(name!)} ו${the(names[1]!)}`, table: q(s.m1!, 'kg'), hanging: q(s.m2!, 'kg'), duration: time, acceleration: s.a!, reveal: hidesEnd(step), load: lookOf(names[1]) })
@@ -202,9 +227,9 @@ function build(start: Start, step: Step, solved: Solved): Scene | null {
 }
 
 /** null כשאין מה להראות, למשל בלי תנועה או כשהסעיף לא אפשרי */
-export function liveScene(start: Start, step: Step, solved: Solved, g: number): Scene | null {
+export function liveScene(start: Start, step: Step, solved: Solved, g: number, extra: Extra = {}): Scene | null {
   if (step.type === 'whatif' || solved.problem) return null
-  const scene = withG(g, () => build(start, step, solved))
+  const scene = withG(g, () => build(start, step, solved, extra))
   // הציור עצמו מחשב נפילה, ולכן גם הוא רץ עם ה־g של השאלה
   return scene && { ...scene, draw: (c, view) => withG(g, () => scene.draw(c, view)) }
 }

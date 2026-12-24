@@ -1,10 +1,12 @@
 import { G, G_OPTIONS, setG, withG } from '../physics/dynamics'
 import { createRng, newSeed } from './random'
-import type { Difficulty, Numbers, Question, Subtopic, Template } from './types'
+import type { Difficulty, Numbers, Question, Subtopic, Template, Verdict } from './types'
 
 export function buildQuestion(source: Template, seed: number): Question {
   const n = source.numbers(createRng(seed))
   const answer = source.answer(n)
+  const { judge } = source
+  const g = G
   return {
     templateId: source.id,
     seed,
@@ -21,6 +23,8 @@ export function buildQuestion(source: Template, seed: number): Question {
       .map((m) => ({ ...m, explain: groupDigits(m.explain) })),
     scene: source.scene?.(n),
     otherG: otherGravities(source, n),
+    ...(source.choices && { choices: source.choices(n) }),
+    ...(judge && { judge: (value: number) => withG(g, () => judge(n, value)) }),
   }
 }
 
@@ -41,12 +45,13 @@ function otherGravities(source: Template, n: Numbers) {
   return found
 }
 
-/** שאלה חדשה ברמת הקושי שנבחרה. מנסה לא לחזור על אותם מספרים פעמיים ברצף. */
-export function nextQuestion(subtopic: Subtopic, difficulty: Difficulty, previous?: Question): Question | null {
+/** שאלה חדשה ברמת הקושי שנבחרה. מנסה לא לחזור על אותם מספרים פעמיים ברצף. prefer: סוג שמעדיפים, אם יש ממנו ברמה הזאת */
+export function nextQuestion(subtopic: Subtopic, difficulty: Difficulty, previous?: Question, prefer?: (template: Template) => boolean): Question | null {
   const options = subtopic.templates.filter((t) => t.difficulty === difficulty)
   if (options.length === 0) return null
   const others = options.filter((t) => t.id !== previous?.templateId)
-  const pool = others.length > 0 ? others : options
+  const wanted = prefer ? others.filter(prefer) : []
+  const pool = wanted.length > 0 ? wanted : others.length > 0 ? others : options
   let question: Question | null = null
   for (let attempt = 0; attempt < 8; attempt++) {
     const source = pool[Math.floor(Math.random() * pool.length)] as Template
@@ -69,9 +74,8 @@ export function parseAnswer(raw: string): number | null {
   return Number(text)
 }
 
-export type Verdict = { correct: true } | { correct: false; explain: string | null }
-
 export function checkAnswer(question: Question, value: number): Verdict {
+  if (question.judge) return question.judge(value)
   if (isClose(value, question.answer)) return { correct: true }
   const known = question.mistakes.find((m) => isClose(value, m.value))
   if (known) return { correct: false, explain: known.explain }
