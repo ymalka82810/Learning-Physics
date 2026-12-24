@@ -6,6 +6,19 @@ import './transitions.css'
 
 /** ניווט לפי מה שאחרי # בכתובת, כדי שהאתר יעבוד באירוח סטטי בלי הגדרות שרת. */
 const screens = new Set<() => void>()
+
+/** קישור שנחתך באמצע אות (%D7) לא ניתן לפענוח. משאירים אותו כמו שהוא, כדי שיופיע ״לא נמצא״ ולא מסך ריק */
+function decode(part: string) {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    return part
+  }
+}
+
+/** החלקים של הכתובת, אחרי הסולמית */
+export const routeOf = (hash: string) => hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decode)
+
 let shown = window.location.hash
 
 export function useRoute(): string[] {
@@ -16,7 +29,7 @@ export function useRoute(): string[] {
     },
     () => shown,
   )
-  return hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
+  return routeOf(hash)
 }
 
 const pathOf = (hash: string) => hash.replace(/^#\/?/, '')
