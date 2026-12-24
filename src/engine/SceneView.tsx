@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatNumber } from '../questions/engine'
 import type { Scene } from './scene'
 import { loadSkins, type Skins } from './vehicles'
 
@@ -115,7 +114,6 @@ export function SceneView({ scene, revealed, skins, full }: {
           לאט
         </button>
       </figcaption>}
-      {rate > 1 && !scene.timeUnit && <p className="muted">הסרטון מואץ פי {formatNumber(rate, 1)}, כדי שלא תחכו.</p>}
     </figure>
   )
 }
