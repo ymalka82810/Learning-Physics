@@ -36,7 +36,8 @@ function useInquiries(source: Query | null, key: string) {
     return onSnapshot(
       source,
       (s) => {
-        const list = s.docs.map((d) => ({ id: d.id, ...d.data() }) as Inquiry)
+        // הודעות פרטיות מלפני שהיה צ'אט שמורות כאן גם הן, והן לא פניות לאתר
+        const list = s.docs.map((d) => ({ id: d.id, ...d.data() }) as Inquiry).filter((i) => i.type !== 'personal')
         // המיון כאן, כדי שלא יהיה צורך להקים אינדקס במסד הנתונים
         const time = (i: Inquiry) => i.updatedAt?.toMillis() ?? Infinity
         setItems(list.sort((a, b) => time(b) - time(a)))
@@ -97,24 +98,6 @@ export async function sendInquiry(
     ownerSeen: true,
     question: input.question,
     device: input.type === 'bug' ? navigator.userAgent.slice(0, 300) : null,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  })
-}
-
-/** צוות האתר פותח שיחה עם משתמש. היא נשמרת כמו פנייה של התלמיד, ולכן הוא יכול לענות בה. */
-export async function sendPersonal({ user, profile }: Session, to: { uid: string; name: string; classId: string | null }, text: string) {
-  await addDoc(all, {
-    uid: to.uid,
-    name: to.name,
-    classId: to.classId,
-    from: { uid: user.uid, name: profile.name },
-    type: 'personal',
-    text: text.trim(),
-    status: 'answered',
-    ownerSeen: false,
-    question: null,
-    device: null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })

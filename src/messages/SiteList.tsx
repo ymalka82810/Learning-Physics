@@ -1,39 +1,48 @@
-import { loadPeople } from '../admin/data'
-import { useLoaded } from '../admin/useLoaded'
 import { useSession } from '../account/session'
-import { MenuRow } from '../me/Rows'
 import { Loading } from '../nerdy/Loading'
-import { Picker } from '../play/Picker'
-import { go } from '../shared/router'
 import type { Inquiry } from '../shared/types'
-import { people } from './timeline'
+import { useReplies } from './inquiries'
+import './site.css'
+import { listTime, people, timeline } from './timeline'
 
-/** אצל צוות האתר: שיחה אחת לכל אדם שפנה, ואפשר לפתוח שיחה עם מי שעוד לא. */
+/**
+ * אצל צוות האתר: רשימה כמו בוואטסאפ, שורה לכל מי שפנה, והאחרון למעלה.
+ * אין כאן דרך לבחור אדם ולפתוח איתו שיחה: האתר רק עונה למי שכתב אליו.
+ */
 export function SiteList({ inbox }: { inbox: Inquiry[] | null }) {
-  const { role, profile } = useSession()
-  const { data: all, error } = useLoaded(() => loadPeople(role!))
+  const { profile } = useSession()
+  const replies = useReplies((inbox ?? []).map((i) => i.id))
   if (!inbox) return <Loading />
-  const talks = people(inbox, profile.chatSeen)
-  const others = (all ?? []).filter((p) => !talks.some((t) => t.uid === p.uid))
+  const talks = people(inbox, replies, profile.chatSeen)
+  if (talks.length === 0) return <p className="muted">עוד אין פניות.</p>
   return (
-    <>
-      {talks.length === 0 && <p className="muted">עוד אין פניות.</p>}
-      <ul className="list">
-        {talks.map((t) => (
-          <MenuRow
-            key={t.uid}
-            href={`#/messages/site/${t.uid}`}
-            icon="person"
-            name={t.name}
-            badge={t.unread ? 1 : 0}
-            value={t.waiting ? 'מחכה לתשובה' : t.about}
-          />
-        ))}
-      </ul>
-      {error && <p className="feedback wrong">{error}</p>}
-      {others.length > 0 && (
-        <Picker label="שיחה חדשה" value="" options={others.map((p) => ({ value: p.uid, name: p.name }))} onChange={(uid) => go(`messages/site/${uid}`)} />
-      )}
-    </>
+    <ul className="list">
+      {talks.map((t) => {
+        const last = timeline(
+          inbox.filter((i) => i.uid === t.uid),
+          replies,
+        ).at(-1)!
+        return (
+          <li key={t.uid}>
+            <a className="site-row" data-unread={t.unread || undefined} href={`#/messages/site/${t.uid}`}>
+              <span className="site-face" aria-hidden="true">
+                {t.name.trim()[0]}
+              </span>
+              <span className="site-text">
+                <strong>{t.name}</strong>
+                <small dir="auto">
+                  {last.fromAdmin && 'את/ה: '}
+                  {last.text}
+                </small>
+              </span>
+              <span className="site-meta">
+                <small>{listTime(last.at?.toDate())}</small>
+                {t.unread && <b className="menu-new">חדשה</b>}
+              </span>
+            </a>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
