@@ -65,7 +65,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
               <div key={m.id} className="chat-line">
                 {newDay && <p className="chat-day">{dayName(m)}</p>}
                 {m.id === firstNew && <p className="chat-day chat-new">הודעות חדשות</p>}
-                <Bubble message={m} place={place} teacher={teacher} first={newDay || before.uid !== m.uid} />
+                <Bubble message={m} place={place} teacher={teacher} first={newDay || before.uid !== m.uid || before.fromAdmin !== m.fromAdmin} />
               </div>
             )
           })}

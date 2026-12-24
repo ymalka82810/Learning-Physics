@@ -5,7 +5,7 @@ import { db } from '../shared/firebase'
 import { isExpired } from './expiry'
 import { siteSeenKey } from '../messages/timeline'
 import type { Profile, Time } from '../shared/types'
-import { isTeacher, seenKey, sweepExpired, type ChatPlace } from './chat'
+import { isFromOtherSide, isTeacher, seenKey, sweepExpired, type ChatPlace, type Message } from './chat'
 
 /** יותר מזה לא סופרים, כדי לא לקרוא מאות הודעות בכל כניסה */
 const MOST = 20
@@ -67,14 +67,14 @@ export function useAllChatNews(session: Session): ChatNews {
   const [room, setRoom] = useState<Record<string, number>>({})
   const [threads, setThreads] = useState<Record<string, Thread[]>>({})
 
-  const seenRooms = classIds.map((id) => `${id}:${profile.chatSeen?.[id] === null ? 'now' : seenAt(profile.chatSeen, id)}`).join()
+  const seenRooms = classIds.map((id) => `${id}:${isTeacher(session, id)}:${profile.chatSeen?.[id] === null ? 'now' : seenAt(profile.chatSeen, id)}`).join()
   useEffect(() => {
     const stops = classIds.map((id) => {
       const since = seenAt(profile.chatSeen, id)
       return onSnapshot(
         query(collection(db, 'classes', id, 'chat'), where('at', '>', new Date(since)), orderBy('at'), limit(MOST)),
         // תמונה שפגה לא מוצגת בצ'אט, ולכן גם לא נספרת
-        (s) => setRoom((old) => ({ ...old, [id]: s.docs.filter((d) => d.data().uid !== uid && !isExpired(d.data().kind, d.data().at?.toMillis())).length })),
+        (s) => setRoom((old) => ({ ...old, [id]: s.docs.filter((d) => isFromOtherSide(d.data() as Message, { classId: id }, uid, isTeacher(session, id)) && !isExpired(d.data().kind, d.data().at?.toMillis())).length })),
         console.error,
       )
     })
