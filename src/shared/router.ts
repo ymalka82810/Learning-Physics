@@ -111,6 +111,9 @@ export function startRouter() {
     }
     if (document.startViewTransition) {
       document.documentElement.dataset.nav = way
+      // המסך החדש הוא אחת הלשוניות שעל המסך
+      const tabbed = [...document.querySelectorAll('.tabs a')].some((a) => a.getAttribute('href') === window.location.hash)
+      document.documentElement.toggleAttribute('data-tabs', tabbed)
       // לחיצה מהירה על מסך נוסף מדלגת על ההחלקה הקודמת, וזה תקין
       document.startViewTransition(show).ready.catch(() => {})
       return

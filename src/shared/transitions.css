@@ -2,6 +2,11 @@
 nav { view-transition-name: nav; }
 .focus-strip { view-transition-name: strip; }
 
+/* במעבר בין לשוניות הן נשארות במקומן, והסימון שעליהן ממשיך לרוץ. router.ts מסמן מתי זה המצב */
+:root[data-tabs] .tabs { view-transition-name: tabs; }
+::view-transition-old(tabs) { display: none; }
+::view-transition-new(tabs) { animation: none; }
+
 /* שני המסכים זזים יחד, צמודים זה לזה. מתחילים לאט, כדי שהעין תספיק לראות את היציאה */
 ::view-transition-old(root),
 ::view-transition-new(root) {
