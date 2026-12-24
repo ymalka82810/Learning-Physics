@@ -1,4 +1,4 @@
-import { loadingLines, pick } from '../../content/nerdy'
+import { nextLoading } from './bag'
 
 /** כמה זמן מסך הפתיחה נשאר לפחות, מרגע פתיחת הדף. בטלפון הטעינה עצמה לרוב ארוכה מזה. */
 const SHOW_FOR = 2200
@@ -9,7 +9,7 @@ export const splashShown = () => splash() !== null
 /** מסך הפתיחה עצמו כתוב ב־index.html, כדי שיופיע עוד לפני שהקוד ירד. נגיעה סוגרת אותו. */
 export function startSplash() {
   const line = document.getElementById('splash-line')
-  if (line) line.textContent = `${pick(loadingLines)}…`
+  if (line) line.textContent = `${nextLoading()}…`
 }
 
 let gone: () => void
