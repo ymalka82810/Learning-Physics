@@ -144,7 +144,10 @@ nav a[aria-current] { font-weight: 600; }
   justify-content: center;
   min-height: 46px;
   padding: 8px 18px;
-  border: 1.5px solid var(--soft);
+  /* קו וצל בדיו, כמו שאר הכפתורים באתר */
+  border: 2px solid var(--edge);
+  margin-bottom: 3px;
+  box-shadow: 0 3px 0 var(--edge);
   /* פינות לא שוות, כמו מסגרת שציירו ביד */
   border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px;
   background: var(--card);
@@ -155,17 +158,20 @@ nav a[aria-current] { font-weight: 600; }
   cursor: pointer;
 }
 .button:hover { border-color: var(--main); }
+.button:active:not(:disabled) { translate: 0 3px; box-shadow: 0 0 0 var(--edge); }
 .button.primary, .button[aria-pressed='true'] { background: var(--mark); border-color: var(--edge); color: var(--on-mark); }
 /* הכפתור הראשי בולט מהדף, ובלחיצה שוקע */
-.button.primary { margin-bottom: 4px; border-width: 2px; box-shadow: 0 4px 0 var(--edge); font-family: var(--hand); font-weight: 700; }
+.button.primary { margin-bottom: 4px; box-shadow: 0 4px 0 var(--edge); font-family: var(--hand); font-weight: 700; }
 .button.primary:active:not(:disabled) { translate: 0 4px; box-shadow: 0 0 0 var(--edge); }
 .button.small { min-height: 42px; padding: 6px 14px; font-size: 0.92rem; }
 .button.big { min-height: 54px; font-size: 1.1rem; }
-/* גם לכפתור משני יש מסגרת, כדי שיראו שאפשר ללחוץ עליו */
-.button.quiet { background: none; color: var(--main); }
+/* ביטול, ״לא עכשיו״ ודומיהם: אותה מסגרת, שטוחה ובצבע החום, כדי שיהיה ברור שזו פעולה אחרת */
+.button.quiet { margin-bottom: 0; border-color: var(--main); background: none; box-shadow: none; color: var(--main); }
+.button.quiet:active:not(:disabled) { translate: 0 1px; box-shadow: none; }
 .button.icon { padding: 6px 12px; }
 .button.icon svg { width: 20px; height: 20px; fill: currentColor; }
-.button.danger { color: var(--wrong); }
+.button.danger { border-color: var(--wrong); box-shadow: 0 3px 0 var(--wrong); color: var(--wrong); }
+.button.quiet.danger { box-shadow: none; }
 /* מחיקה: אדום בוהק בכל ערכות הצבע, כדי שאי אפשר לטעות ולא שוכחים */
 .button.delete { border: 2px solid #5c0000; background: #e50000; box-shadow: 0 3px 0 #5c0000; color: #fff; font-weight: 800; }
 h2.delete-title { color: #e50000; }
@@ -269,7 +275,7 @@ form > label[for='answer'] { margin-bottom: 6px; }
 .warning.deletion h2::before { content: '\26A0\FE0E'; display: block; color: #ffd400; font-size: 4rem; line-height: 1.1; }
 .warning.deletion input { background: #fff; color: #111; }
 .warning.deletion .actions { justify-content: center; }
-.warning.deletion .button { border-color: #fff; background: #fff; color: #111; }
+.warning.deletion .button { border-color: #fff; background: #fff; box-shadow: none; color: #111; }
 .warning.deletion .button.delete { border-color: #ffd400; background: #111; box-shadow: none; color: #fff; }
 @keyframes alarm { 0%, 100% { translate: 0; } 20%, 60% { translate: -10px; } 40%, 80% { translate: 10px; } }
 @media (prefers-reduced-motion: reduce) { .warning.deletion[open] { animation: none; } }
