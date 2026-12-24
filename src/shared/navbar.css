@@ -12,6 +12,12 @@ nav[data-held] a[data-lit] > :is(svg, .avatar) { scale: 1.14; translate: 0 -1px;
 nav a[aria-current]::before { content: ''; position: absolute; top: 5px; left: 50%; width: min(84px, 100% - 4px); height: 50px; translate: -50% 0; border-radius: 22px 16px 24px 17px / 18px 24px 17px 22px; background: var(--mark); opacity: 0; transition: opacity 0.15s; }
 nav[data-held] a[aria-current]:not([data-lit])::before { opacity: 0.32; }
 nav a > .badge { position: absolute; }
+/* הלשוניות שבראש העמוד זזות כמו הסרגל. גלילה למעלה ולמטה נשארת */
+.tabs { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tabs-pill { position: absolute; top: 4px; bottom: 4px; border-radius: 14px 10px 15px 11px / 11px 15px 11px 14px; background: var(--mark); transition: scale 0.15s; }
+.tabs[data-held] .tabs-pill { scale: 1 1.14; }
+.tabs > a { position: relative; }
+.tabs > a[data-lit] { color: var(--on-mark); font-weight: 600; }
 /* הבועה עם השם, מעל האצבע */
 .nav-bubble { position: absolute; bottom: calc(100% + 8px); translate: -50% 14px; padding: 5px 16px; border-radius: 16px 13px 17px 12px; background: var(--ink); color: var(--bg); font: 600 1rem/1.5 var(--hand); white-space: nowrap; pointer-events: none; opacity: 0; scale: 0.85; transition: opacity 0.14s, translate 0.14s, scale 0.14s; }
-nav[data-held] .nav-bubble { opacity: 1; translate: -50% 0; scale: 1; }
+:is(nav, .tabs)[data-held] .nav-bubble { opacity: 1; translate: -50% 0; scale: 1; }

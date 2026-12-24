@@ -7,11 +7,19 @@ const WIDTH = 84
 
 /** איפה הסימון עומד מעל כפתור. כשיש אצבע הוא נוטה קצת לכיוון שלה. */
 export function pillAt(tab: Span, finger?: number): Span {
+  return lean(tab, finger, Math.min(WIDTH, tab.right - tab.left - 4))
+}
+
+/** בלשוניות הסימון ממלא את כל הכפתור */
+export function fillAt(tab: Span, finger?: number): Span {
+  return lean(tab, finger, tab.right - tab.left)
+}
+
+function lean(tab: Span, finger: number | undefined, width: number): Span {
   const middle = (tab.left + tab.right) / 2
   const reach = (tab.right - tab.left) / 2
-  const lean = finger === undefined ? 0 : Math.max(-reach, Math.min(reach, finger - middle)) * 0.3
-  const half = Math.min(WIDTH, tab.right - tab.left - 4) / 2
-  return { left: middle + lean - half, right: middle + lean + half }
+  const tilt = finger === undefined ? 0 : Math.max(-reach, Math.min(reach, finger - middle)) * 0.3
+  return { left: middle + tilt - width / 2, right: middle + tilt + width / 2 }
 }
 
 /** הכפתור שהכי קרוב לאצבע */
