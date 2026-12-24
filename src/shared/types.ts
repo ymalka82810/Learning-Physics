@@ -76,6 +76,8 @@ export interface Profile {
   skins?: SkinChoice
   /** מתי ההודעות לכיתה נקראו לאחרונה. חסר אצל מי שעוד לא קיבל */
   newsSeen?: Time
+  /** פרסים שהתקבלו: false הוא מתנה שעוד לא נפתחה. ראו src/game/awards.ts */
+  awards?: Record<string, boolean>
   /** מתי כל צ'אט נקרא לאחרונה, לפי seenKey ב־src/chat/chat.ts, ומתי מורה ראה את הטעויות במטלות. חסר אצל מי שעוד לא פתח צ'אט */
   chatSeen?: Record<string, Time>
   lastPractice: { subtopicId: string; difficulty: string } | null

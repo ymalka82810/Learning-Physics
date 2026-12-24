@@ -16,13 +16,14 @@
 /* הציורים מבלנדר (art/render_awards.py). הגביע הוא רצועה של 24 תמונות, סיבוב שלם */
 .award-spin { padding: 0; border: 0; background: none; cursor: pointer; box-shadow: none; }
 .trophy-art { display: block; width: 128px; height: 128px; background-size: 2400% 100%; background-position: 0 0; }
-.award-spin .trophy-art { animation: trophy-turn 0.65s steps(24) var(--delay) 2, award-grow 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) var(--delay) backwards; }
+.trophy-art.turning { animation: trophy-turn 0.65s steps(24) 2, award-grow 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
 .trophy-art.locked { filter: grayscale(1); opacity: 0.3; }
 
 /* קלף ביחס 2 ל־3, והכיתוב בלוח התחתון שלו */
 .awards.cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .scientist-card { width: 100%; max-width: 220px; margin: 0 auto; aspect-ratio: 2 / 3; perspective: 900px; container-type: inline-size; cursor: pointer; }
-.card-turn { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: card-turn 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay) backwards; }
+.card-turn { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.card-turn.turning { animation: card-turn 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
 .card-face { position: absolute; inset: 0; background-size: 100% 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .card-back { transform: rotateY(180deg); }
 /* הלוח בהיר בכל ערכת צבעים, ולכן הדיו כהה תמיד */
@@ -35,9 +36,21 @@
 .new-award .trophy-art { width: 220px; height: 220px; }
 .new-award .scientist-card { width: 220px; }
 
+/* מתנה סגורה: קופסה עם סרט, שמתנדנדת עד שפותחים */
+.gift { display: grid; justify-items: center; gap: 6px; padding: 8px; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; }
+.gift-box { width: 96px; height: 96px; transform-origin: 50% 100%; animation: gift-wiggle 1.8s ease-in-out infinite; }
+.gift-box .box { fill: #c4321a; }
+.gift-box .lid { fill: #e0563a; }
+.gift-box .ribbon { fill: #f5b833; }
+.gift-box path, .gift-box rect { stroke: #33240f; stroke-width: 2; stroke-linejoin: round; }
+.new-award .gift-box { width: 180px; height: 180px; }
+/* הכלי יוצא מהמתנה בסיבוב ונעצר מול השחקן */
+.skin-turn { width: 240px; max-width: 100%; animation: skin-turn 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+@keyframes gift-wiggle { 60%, 100% { transform: none; } 68% { transform: rotate(-8deg); } 76% { transform: rotate(7deg); } 84% { transform: rotate(-4deg); } 92% { transform: rotate(2deg); } }
+@keyframes skin-turn { from { opacity: 0; transform: perspective(900px) rotateY(1080deg) scale(0.2); } 20% { opacity: 1; } to { transform: perspective(900px) rotateY(0) scale(1); } }
 @keyframes trophy-turn { to { background-position: calc(100% * 24 / 23) 0; } }
 @keyframes award-grow { from { opacity: 0; transform: scale(0.2); } }
 @keyframes card-turn { from { opacity: 0; transform: rotateY(900deg) scale(0.2); } 20% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .trophy-art, .card-turn { animation: none !important; }
+  .trophy-art, .card-turn, .skin-turn, .gift-box { animation: none !important; }
 }
