@@ -52,21 +52,21 @@ interface Slip {
   start?: (start: Start) => Start
 }
 const has = (s: State, key: string) => Math.abs(s[key] ?? 0) > 1e-9
-const missing = (what: string, change: Slip['change']): Slip => ({ teacher: `כנראה שכח את ${what}.`, student: `נראה ש${what} לא נכנס לחישוב שלכם.`, change })
+const missing = (what: string, change: Slip['change']): Slip => ({ teacher: `כנראה נשכח: ${what}.`, student: `נראה ש${what} לא נכנס לחישוב שלכם.`, change })
 
 /** הטעויות המוכרות שאפשר לעשות במצב הזה */
 function slipsOf(s: State, start: Start): Slip[] {
   const found: Slip[] = []
   const zero = (keys: string[]) => (x: State) => keys.forEach((key) => key in x && (x[key] = 0))
   const speeds = ['v', 'v1', 'v2'].filter((key) => has(s, key))
-  if (speeds.length) found.push({ ...missing('המהירות שבתחילת הקטע', zero(speeds)), teacher: 'כנראה חישב כאילו הקטע מתחיל ממנוחה.', student: 'נראה שחישבתם כאילו הקטע מתחיל ממנוחה. בדקו מה המהירות בתחילת הקטע.' })
+  if (speeds.length) found.push({ ...missing('המהירות שבתחילת הקטע', zero(speeds)), teacher: 'כנראה זה חושב כאילו הקטע מתחיל ממנוחה.', student: 'נראה שחישבתם כאילו הקטע מתחיל ממנוחה. בדקו מה המהירות בתחילת הקטע.' })
   const places = ['x', 'y', 'x1', 'x2'].filter((key) => has(s, key))
   if (places.length) found.push(missing('המיקום שבתחילת הקטע', zero(places)))
   for (const [mus, mu] of [['mus', 'mu'], ['mus0', 'mu0']] as const)
     if (has(s, mus) || has(s, mu)) {
       if (s[mus] !== s[mu]) {
-        found.push({ teacher: 'כנראה השתמש במקדם החיכוך הסטטי במקום בקינטי.', student: 'בדקו באיזה מקדם חיכוך השתמשתם. כשהגוף זז החיכוך קינטי.', change: (x) => void (x[mu] = x[mus]!) })
-        found.push({ teacher: 'כנראה השתמש במקדם החיכוך הקינטי במקום בסטטי.', student: 'בדקו באיזה מקדם חיכוך השתמשתם. כשהגוף במנוחה החיכוך סטטי.', change: (x) => void (x[mus] = x[mu]!) })
+        found.push({ teacher: 'כנראה מקדם החיכוך הסטטי הוצב במקום הקינטי.', student: 'בדקו באיזה מקדם חיכוך השתמשתם. כשהגוף זז החיכוך קינטי.', change: (x) => void (x[mu] = x[mus]!) })
+        found.push({ teacher: 'כנראה מקדם החיכוך הקינטי הוצב במקום הסטטי.', student: 'בדקו באיזה מקדם חיכוך השתמשתם. כשהגוף במנוחה החיכוך סטטי.', change: (x) => void (x[mus] = x[mu]!) })
       }
       found.push(missing('כוח החיכוך', zero([mus, mu])))
     }
@@ -110,7 +110,7 @@ function slipValues(place: Place, answer: Answer): { value: number; slip: Slip }
   const place0 = before.x ?? before.y
   if (/^(dx|dy)(@|$)/.test(answer.key) && place0) all.push({ value: answer.value + place0, slip: { teacher: 'זה המיקום, ולא ההעתק.', student: 'כתבתם מיקום, ושאלו על ההעתק.' } })
   if (/^(x|y)(@|$)/.test(answer.key) && place0) all.push({ value: answer.value - place0, slip: { teacher: 'זה ההעתק, ולא המיקום.', student: 'כתבתם את ההעתק, ושאלו על המיקום.' } })
-  if (/^(x|y|dx|dy)$/.test(answer.key) && before.a) all.push({ value: answer.value + (before.a * dt * dt) / 2, slip: { teacher: 'כנראה שכח את ה־½ בנוסחת המיקום.', student: 'בדקו את הנוסחה: בביטוי של התאוצה חלק אחד חסר.' } })
+  if (/^(x|y|dx|dy)$/.test(answer.key) && before.a) all.push({ value: answer.value + (before.a * dt * dt) / 2, slip: { teacher: 'כנראה נשכח ה־½ בנוסחת המיקום.', student: 'בדקו את הנוסחה: בביטוי של התאוצה חלק אחד חסר.' } })
   if (answer.key === 'dt' && before.t) all.push({ value: after.t!, slip: { teacher: 'זה הזמן מתחילת התנועה, ולא משך הקטע.', student: 'כתבתם את הזמן מתחילת התנועה, ושאלו כמה זמן נמשך הקטע.' } })
   if (answer.key === 't' && before.t) all.push({ value: dt, slip: { teacher: 'זה משך הקטע, ולא הזמן מתחילת התנועה.', student: 'כתבתם כמה זמן נמשך הקטע, ושאלו על הזמן מתחילת התנועה.' } })
   return all.filter((x) => !close(x.value, answer.value, 0.005, answer.unit))
@@ -179,7 +179,7 @@ export function diagnose(place: Place, answer: Answer, mine: number, given: Give
   if (rounded(mine, value) || close(mine, value, tolerance, unit)) return ROUND
   const from = followed(place, answer, mine, given)
   if (from && !from.wrong) return { ...ROUND, teacher: `נכון. ההפרש בא מעיגול ב${join(from.from)}.` }
-  if (from) return { kind: 'carried', teacher: `טעות נגררת: החישוב נכון, לפי מה שענה ב${join(from.from)}.`, student: `הדרך כאן נכונה, אבל המספר שלקחתם מ${join(from.from)} לא נכון.` }
+  if (from) return { kind: 'carried', teacher: `טעות נגררת: החישוב נכון, לפי התשובה ב${join(from.from)}.`, student: `הדרך כאן נכונה, אבל המספר שלקחתם מ${join(from.from)} לא נכון.` }
   const slip = slipValues(place, answer).find((x) => close(mine, x.value, 0.01, unit))?.slip
   if (slip) return { kind: 'slip', teacher: slip.teacher, student: slip.student }
   const plain = plainSlip(mine, value, unit)

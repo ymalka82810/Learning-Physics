@@ -74,7 +74,7 @@ export function StudentAnswers({ items, check, onMark }: { items: Item[]; check:
                     {byHand && <small>הניקוד נקבע ביד.</small>}
                   </div>
                   <button type="button" className="button small" aria-pressed={full} disabled={busy} onClick={() => void mark(slot, full ? 0 : 1)}>
-                    {full ? '✓ קיבל ניקוד' : points ? 'לתת ניקוד מלא' : 'לתת ניקוד'}
+                    {full ? '✓ ניקוד מלא' : points ? 'לתת ניקוד מלא' : 'לתת ניקוד'}
                   </button>
                 </div>
               )

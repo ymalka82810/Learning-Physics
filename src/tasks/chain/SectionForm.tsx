@@ -55,6 +55,8 @@ function askGroups(topic: Topic, moving: boolean, fits: (id: string) => boolean)
   }
   return [...groups]
 }
+/** זמן שכבר כתוב בסעיף, ולכן אין טעם לשאול עליו */
+const isGiven = (id: string, end: string | undefined, first: boolean) => (id === 'dt' && end === 'time') || (id === 't' && (end === 'atTime' || (end === 'time' && first)))
 const byTimes = (id: string) => /^(list|between):/.test(id)
 
 /** סעיף אחד: מה משתנה, עד מתי, מה שואלים ואיך עונים. הכול עם תשובה חיה */
@@ -95,7 +97,7 @@ export function SectionForm(props: {
   const groups = useMemo(() => {
     const plain: Step = { ...step, words: undefined, times: undefined }
     const base = whatif ? 'whatif' : solve(start, [...before, { ...plain, asks: [] }], g)[at]!.problem
-    const fits = (id: string) => base !== null || !/לא מופיע/.test(solve(start, [...before, { ...plain, asks: [id] }], g)[at]!.problem ?? '')
+    const fits = (id: string) => !isGiven(id, step.end?.id, at === 0) && (base !== null || !/לא מופיע/.test(solve(start, [...before, { ...plain, asks: [id] }], g)[at]!.problem ?? ''))
     return askGroups(topic, !!step.end, fits)
   }, [start, before, g, at, step.end, step.change])
 
@@ -121,7 +123,7 @@ export function SectionForm(props: {
           : null
   const missing =
     !chosen ? (whatif ? 'בוחרים איזו שאלה זו.' : 'בוחרים לפחות דבר אחד לשאול עליו.')
-    : (empty ?? (step.asks.some(byTimes) && !step.times?.length ? 'כתבו באילו זמנים לשאול.' : null))
+    : (empty ?? (step.asks.some(byTimes) && !step.times?.length ? 'כתבו באילו זמנים לשאול.' : step.whatif && Number.isNaN(step.whatif.value) ? 'כתבו מספר.' : null))
   const impossible = missing ? (step.asks.length || words || step.whatif ? null : solved.problem) : solved.problem
   const why = missing ?? impossible ?? wrongBad ?? null
   const live = useLive(start, step, solved, g)
@@ -225,7 +227,7 @@ export function SectionForm(props: {
               if (!next) return set({ end: undefined, asks: step.asks.filter((a) => topic.asks.some((ask) => ask.id === a && !ask.timed)) })
               const text = end?.unit === next.unit && endText ? endText : String(next.start ?? '')
               setEndText(text)
-              set({ end: { id, value: next.unit ? toNumber(text) : 0 } })
+              set({ end: { id, value: next.unit ? toNumber(text) : 0 }, asks: step.asks.filter((a) => !isGiven(a, id, at === 0)) })
             }}
           />
           {end?.unit && (
@@ -457,7 +459,7 @@ function WhatIfForm(props: { start: Start; before: Step[]; g: number; topic: Top
     if (how === 'words') return set({ whatif: undefined, words: step.words ?? EMPTY_WORDS })
     const value = how === 'times' ? '2' : ''
     setText(value)
-    set({ words: undefined, whatif: { how, key: w?.key ?? keys[0]?.key ?? '', value: toNumber(value), ask: w?.ask ?? asks.find((a) => /^(a|v|x)$/.test(a.id))?.id ?? asks[0]?.id ?? '' } })
+    set({ words: undefined, whatif: { how, key: w?.key ?? keys[0]?.key ?? '', value: toNumber(value), ask: w?.ask ?? ['a', 'v', 'x'].find((id) => asks.some((a) => a.id === id)) ?? asks[0]?.id ?? '' } })
   }
   const askPicker = <Picker label={w?.how === 'find' ? 'איזו תוצאה רוצים לקבל?' : 'על מה שואלים?'} value={w?.ask ?? ''} options={asks.map((a) => ({ value: a.id, name: a.name, group: a.group }))} onChange={(id) => update({ ask: id })} />
   const keyPicker = <Picker label={w?.how === 'find' ? 'איזה נתון התלמיד מחפש?' : 'איזה נתון היה אחר?'} value={w?.key ?? ''} options={keys.map((k) => ({ value: k.key, name: k.name }))} onChange={(key) => update({ key })} />

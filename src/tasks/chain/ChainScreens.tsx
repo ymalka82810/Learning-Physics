@@ -47,10 +47,10 @@ export function SectionView({ items, at, live }: { items: Item[]; at: number; li
       {slots.some((s) => s.choices) && (
         <small>
           לבחירה:{' '}
-          {slots
+          <Say own text={slots
             .filter((s) => s.choices)
             .map((s) => [...s.choices!.map((c) => c.label), ...(s.other ? ['אחר'] : [])].join(' , '))
-            .join(' | ')}
+            .join(' | ')} />
         </small>
       )}
       {step.recap && <p className="muted">לפני הסעיף התלמיד מקבל את הערכים הנכונים עד כאן.</p>}

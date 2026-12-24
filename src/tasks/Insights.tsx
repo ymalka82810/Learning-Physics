@@ -1,3 +1,4 @@
+import { Say } from './chain/ui'
 import type { Insights, QuestionInsight } from './insights'
 
 /** בראש הדוח של המורה: ממוצע, פיזור הציונים, על מה לחזור ולמי לעזור */
@@ -69,7 +70,7 @@ export function QuestionStats({ found }: { found: QuestionInsight }) {
       </div>
       {found.wrong.map((w) => (
         <small key={w.label} className="common">
-          תשובה שגויה <bdi>{w.label}</bdi>: {w.names.join(', ')}
+          <Say own text={w.label} />. ענו כך: {w.names.join(', ')}
         </small>
       ))}
     </div>

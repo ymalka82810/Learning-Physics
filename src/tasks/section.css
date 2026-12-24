@@ -1,5 +1,5 @@
 /* סעיף אצל התלמיד, במטלה ובמבחן */
-.exam-top { position: sticky; top: var(--strip, 0px); z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -16px 12px; padding: 8px 16px; border-bottom: 2px solid var(--line); background: var(--card); }
+.exam-top { position: sticky; top: var(--strip, 0px); z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -16px 12px; padding: 8px 16px; padding-inline-end: 62px; border-bottom: 2px solid var(--line); background: var(--card); }
 .exam-top > span { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dots { display: flex; gap: 6px; min-width: 0; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin; }
 .dots button { position: relative; flex: none; min-width: 44px; height: 44px; padding: 0 8px; border: 2px solid var(--line); border-radius: 22px; background: var(--bg); color: var(--ink); font: 700 1rem var(--hand, inherit); white-space: nowrap; cursor: pointer; }

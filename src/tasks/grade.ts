@@ -1,7 +1,7 @@
 import { isClose, showAnswer } from '../questions/engine'
 import type { Question } from '../questions/types'
 import { isClosed } from './deadline'
-import { gradeFrom, itemPoints, verdictOf, type Rules } from './marking'
+import { gradeFrom, itemPoints, verdictOf, type Answers, type Rules, type Verdict } from './marking'
 import { slotsOf, type Slot } from './slots'
 import { isDone, labelOf, questionOf, type Item, type Miss, type Task, type Work } from './tasks'
 
@@ -50,6 +50,21 @@ export function slotScore(task: Graded, work: Work | undefined, slot: Slot): num
   return again ? 1 : best
 }
 
+/**
+ * ההסבר לתשובה שרואים עכשיו. תשובה שקיבלה ניקוד לפי סעיף קודם, ואז הסעיף ההוא תוקן, כבר לא מתאימה לו:
+ * הניקוד נשמר, ואומרים למה.
+ */
+export function verdictNow(task: Graded, work: Work, slot: Slot, answers: Answers): Verdict | undefined {
+  const verdict = verdictOf(task.items, slot, answers, rulesOf(task))
+  if (!verdict || verdict.points === 1 || work.marks?.[slot.id] !== undefined || work.points?.[slot.id] !== 1) return verdict
+  return task.items.some((item) => item.kind !== 'site' && item.fixed)
+    ? { kind: 'carried', points: 1, teacher: 'הניקוד נשמר מלפני שהשאלה תוקנה.', student: 'הניקוד נשמר: כשעניתם זה היה נכון, ומאז המורה תיקן את השאלה.' }
+    : { kind: 'carried', points: 1, teacher: 'הניקוד נשמר: זה היה נכון לפי התשובה לסעיף קודם, שתוקנה מאז.', student: 'הניקוד נשמר, כי הדרך הייתה נכונה. מאז תיקנתם את המספר שהתשובה הזאת בנויה עליו.' }
+}
+/** תשובה שאפשר לעדכן אף על פי שקיבלה ניקוד מלא, כי המספר שהיא בנויה עליו תוקן */
+export const isStale = (task: Graded, work: Work, slot: Slot) =>
+  work.points?.[slot.id] === 1 && work.marks?.[slot.id] === undefined && verdictOf(task.items, slot, work.answers ?? {}, rulesOf(task))?.points === 0
+
 /** הניקוד על סעיף, 0 עד 1, או undefined כשלא ענו בו על כלום */
 export function scoreOf(task: Graded, work: Work | undefined, i: number): number | undefined {
   const slots = slotsOf(task.items, i)
@@ -79,14 +94,18 @@ export const finalGrade = (task: Task, work: Work | undefined, now: number) => (
 export const isAsking = (work: Work | undefined) => (work?.asked ?? 0) > (work?.reply?.asked ?? 0)
 /** סבב התיקונים שאושר */
 export const turnOf = (work: Work | undefined) => work?.reply?.turn ?? 0
-/** האם אפשר עכשיו לענות על השדה. נכון כבר לא משנים, וכשצריך אישור בודקים כל שדה פעם אחת בכל סבב */
+/** האם אפשר עכשיו לענות על השדה. נכון כבר לא משנים, אלא אם תיקנו את מה שלפניו, וכשצריך אישור בודקים כל שדה פעם אחת בכל סבב */
 export function canAnswer(task: Task, work: Work, slot: Slot): boolean {
   const score = slotScore(task, work, slot)
   if (score === undefined) return true
-  if (score === 1) return false
+  if (score === 1) return isStale(task, work, slot)
   if (!task.askFirst) return true
   return (work.turns?.[slot.id] ?? 0) < turnOf(work)
 }
+
+/** הסעיף הראשון שהמורה אישר לתקן ועוד לא תוקן, או ‎מינוס 1 */
+export const approvedFix = (task: Task, work: Work | undefined) =>
+  task.askFirst && work?.reply?.ok ? task.items.findIndex((_, i) => slotsOf(task.items, i).some((slot) => (slotScore(task, work, slot) ?? 1) < 1 && canAnswer(task, work, slot))) : -1
 
 /** כמה טעויות נשמרות לתלמיד במטלה. הישנות נמחקות */
 export const MAX_MISSES = 60

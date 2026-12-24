@@ -13,7 +13,7 @@ import { go } from '../shared/router'
 import { deleteTask, loadClassTasks, markMissesSeen, markWork, missesKey, updateTask, useMisses } from './data'
 import { isClosed, showDue } from './deadline'
 import { ExamReport, ExamsList } from './ExamTeacher'
-import { answeredCount, givenLabel, gradeOf, isAsking, missesOf, rightCount, rulesOf, scoreOf, slotScore } from './grade'
+import { answeredCount, givenLabel, gradeOf, isAsking, missesOf, rightCount, rulesOf, scoreOf, slotScore, verdictNow } from './grade'
 import { verdictOf } from './marking'
 import { Requests, StudentAnswers } from './Report'
 import { slotLabel, slotsOf, type Slot } from './slots'
@@ -240,7 +240,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
               <div className="extras">
                 {(mine.rounds?.length ?? 0) > 1 && (
                   <p>
-                    הציון השתפר: <bdi>{mine.rounds!.map((r) => `${r.grade} (${showDue(new Date(r.at))})`).join(' ← ')}</bdi>
+                    הציון השתפר: <bdi dir="rtl">{mine.rounds!.map((r) => `${r.grade} (${showDue(new Date(r.at))})`).join(' ← ')}</bdi>
                   </p>
                 )}
                 <StudentAnswers
@@ -251,7 +251,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
                     const last = misses.at(-1)
                     // במטלות מלפני שנשמרו תשובות יש רק הטעויות, ותשובה נכונה היא הערך הנכון
                     const value = mine.answers?.[slot.id] ?? (points === undefined ? undefined : points > 0 ? slot.value : (last?.value ?? NaN))
-                    const verdict = value === undefined || Number.isNaN(value) ? undefined : verdictOf(task.items, slot, { ...mine.answers, [slot.id]: value }, rulesOf(task))
+                    const verdict = value === undefined || Number.isNaN(value) ? undefined : verdictNow(task, mine, slot, { ...mine.answers, [slot.id]: value })
                     return { value, points, verdict, byHand: mine.marks?.[slot.id] !== undefined, earlier: misses.filter((m) => m.value !== value).map((m) => missLabel(task, slot, m)) }
                   }}
                   onMark={(slot, points) => markWork(info.id, s.uid, task.id, slot.id, points)}

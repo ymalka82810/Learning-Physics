@@ -6,8 +6,8 @@ import { useLeaveWarning } from '../shared/leaveGuard'
 import { useInExercise } from '../study/activity'
 import { Help } from './chain/ui'
 import { isClosed, showDue, useNow } from './deadline'
-import { answerSection, canAnswer, gradeOf, isAsking, isPerfect, missesOf, rulesOf, scoreOf, slotScore, solutionOpen, submitWork } from './grade'
-import { verdictOf, type Answers } from './marking'
+import { answerSection, approvedFix, canAnswer, gradeOf, isAsking, isPerfect, isStale, missesOf, scoreOf, slotScore, solutionOpen, submitWork, verdictNow } from './grade'
+import type { Answers } from './marking'
 import { numberOf, placeName } from './parts'
 import { AnswerFields, Feedback, Given, SectionBody, TopBar, useTyped, type Dot } from './Section'
 import { slotsOf, type Slot } from './slots'
@@ -40,8 +40,9 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
   const submitted = !!work.rounds?.length || work.results.length >= total
   const scores = task.items.map((_, i) => scoreOf(task, work, i))
   const firstOpen = scores.findIndex((s) => s === undefined)
+  const approved = closed || full ? -1 : approvedFix(task, work)
   /** total: מסך הסיכום */
-  const [at, setAt] = useState(() => (closed || full || submitted ? total : firstOpen < 0 ? total : firstOpen))
+  const [at, setAt] = useState(() => (approved >= 0 ? approved : closed || full || submitted ? total : firstOpen < 0 ? total : firstOpen))
   const [error, setError] = useState<string | null>(null)
   const [empty, setEmpty] = useState(false)
   const begun = scores.some((s) => s !== undefined)
@@ -131,7 +132,7 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
         )}
         {(work.rounds?.length ?? 0) > 1 && (
           <p>
-            הדרך שלכם: <bdi>{work.rounds!.map((r) => r.grade).join(' ← ')}</bdi>
+            הדרך שלכם: <bdi dir="rtl">{work.rounds!.map((r) => r.grade).join(' ← ')}</bdi>
           </p>
         )}
         {permission}
@@ -178,11 +179,13 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
   }
 
   const done = scores[at] === 1
+  const stale = !closed && !full ? slots.filter((s) => isStale(task, work, s)) : []
   return (
     <>
       {top}
       {alert}
       <h2>{placeName(task.items, at)}</h2>
+      {approved === at && <p className="feedback right">קיבלתם אישור מהמורה לתקן. משנים את התשובה ולוחצים ״לבדוק״.</p>}
       {closed && <p className="feedback hint">הזמן נגמר. אפשר לראות, ואי אפשר לשנות.</p>}
       <SectionBody
         key={at}
@@ -199,14 +202,19 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
           at={at}
           typed={typed}
           set={set}
-          locked={(slot) => closed || !canAnswer(task, work, slot)}
+          locked={(slot) => closed || full || !canAnswer(task, work, slot)}
           after={(slot) => {
             const score = slotScore(task, work, slot)
             if (score === undefined) return closed && <Feedback slot={slot} value={undefined} verdict={undefined} points={0} open />
             if (fresh(slot)) return <p className="muted">שיניתם את התשובה. לחצו ״לבדוק״.</p>
             const value = given(task, work, slot)
-            const verdict = value === undefined ? undefined : verdictOf(task.items, slot, { ...answersOf(task, work), [slot.id]: value }, rulesOf(task))
-            return <Feedback slot={slot} value={value ?? NaN} verdict={verdict} points={score} open={solutions} byHand={work.marks?.[slot.id] !== undefined} />
+            const verdict = value === undefined ? undefined : verdictNow(task, work, slot, { ...answersOf(task, work), [slot.id]: value })
+            return (
+              <>
+                <Feedback slot={slot} value={value ?? NaN} verdict={verdict} points={score} open={solutions} byHand={work.marks?.[slot.id] !== undefined} />
+                {stale.includes(slot) && <p className="muted">אפשר לחשב שוב, לשנות וללחוץ ״לבדוק״.</p>}
+              </>
+            )
           }}
         />
         {save && slots[0] && <HelpButton question={itemHelp('task', task.id, at)} />}
@@ -220,7 +228,7 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
       {helpOff(task) && <p className="muted">במטלה הזאת עונים {helpOff(task)}.</p>}
       {!done && !closed && <p className="muted">אפשר לבדוק ולתקן {task.askFirst ? 'באישור המורה' : 'כמה פעמים שרוצים'}. המורה רואה גם תשובות לא נכונות, כדי שיוכל לעזור.</p>}
       <div className="exam-foot">
-        {done || closed || slots.every((s) => !canAnswer(task, work, s)) ? (
+        {(done && !stale.length) || closed || slots.every((s) => !canAnswer(task, work, s)) ? (
           at > 0 && (
             <button type="button" className="button" onClick={() => open(at - 1)}>
               הקודם
@@ -231,7 +239,7 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
             לבדוק
           </button>
         )}
-        <button type="button" className={done || closed ? 'button primary' : 'button'} onClick={() => open(at + 1)}>
+        <button type="button" className={(done && !stale.length) || closed ? 'button primary' : 'button'} onClick={() => open(at + 1)}>
           {at + 1 < total ? 'לסעיף הבא' : 'לסיכום'}
         </button>
       </div>

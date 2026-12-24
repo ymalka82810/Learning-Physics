@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { SceneView } from '../engine/SceneView'
 import { NumberField } from '../play/NumberField'
@@ -184,16 +184,19 @@ export function AnswerFields(props: {
   return (
     <>
       {slots.map((slot, i) => (
-        <fieldset key={slot.id} className="part" disabled={locked(slot)}>
+        <Fragment key={slot.id}>
+          {/* מחוץ ל־fieldset, כי legend תמיד מצויר ראשון */}
           {slot.graphAt !== undefined && slots[i - 1]?.graphAt === undefined && <p>בנו את גרף המהירות כתלות בזמן, מתחילת התנועה ועד סוף הקטע. כתבו את המהירות בכל נקודה.</p>}
-          {slot.ask && (
-            <legend>
-              <Say text={slot.graphAt === undefined ? slot.ask : slot.label} />
-            </legend>
-          )}
-          <Field slot={slot} typed={typed} set={set} who={who} />
-          {after?.(slot)}
-        </fieldset>
+          <fieldset className="part" disabled={locked(slot)}>
+            {slot.ask && (
+              <legend>
+                <Say text={slot.graphAt === undefined ? slot.ask : slot.label} />
+              </legend>
+            )}
+            <Field slot={slot} typed={typed} set={set} who={who} />
+            {after?.(slot)}
+          </fieldset>
+        </Fragment>
       ))}
       {drawn && (
         <>
@@ -284,7 +287,7 @@ export function Feedback({ slot, value, verdict, points, open, byHand }: { slot:
   return (
     <div className="explain" data-right={right || undefined}>
       <p>
-        <strong>{value === undefined ? 'בלי תשובה' : right ? '✓ נכון' : points > 0 ? 'נכון בחלקו' : '✗ לא נכון'}</strong>
+        <strong>{value === undefined ? 'בלי תשובה' : right ? (verdict?.kind === 'carried' ? '✓ הדרך נכונה' : '✓ נכון') : points > 0 ? 'נכון בחלקו' : '✗ לא נכון'}</strong>
         {byHand && <small> (הניקוד נקבע על ידי המורה)</small>}
       </p>
       {why && (

@@ -2,7 +2,7 @@ import { Timestamp } from 'firebase/firestore'
 import { describe, expect, it, vi } from 'vitest'
 import { TOPICS, topicOf } from '../src/tasks/chain/topics'
 import type { ChainItem, Start, Step } from '../src/tasks/chain/types'
-import { answerSection, canAnswer, gradeOf, isAsking, isPerfect, MAX_MISSES, solutionOpen, submitWork } from '../src/tasks/grade'
+import { answerSection, canAnswer, gradeOf, isAsking, isPerfect, isStale, MAX_MISSES, slotScore, solutionOpen, submitWork, verdictNow } from '../src/tasks/grade'
 import { examGrade, finalAnswers, itemsFor, type Sheet } from '../src/tasks/exams'
 import { slotsOf } from '../src/tasks/slots'
 import { copyGroup, groupsOf, numberOf, removeItem } from '../src/tasks/parts'
@@ -40,6 +40,16 @@ describe('מטלה: תיקון בלי הגבלה', () => {
     work = answerSection(t, work, { '0:v': 10 }, 5)
     expect(work.rounds).toEqual([{ at: 3, grade: 75 }, { at: 5, grade: 100 }])
     expect(isPerfect(t, work) && solutionOpen(t, work, NOW)).toBe(true)
+  })
+  it('מי שתיקן סעיף שומר על הניקוד של מה שבנוי עליו, ויכול לעדכן אותו', () => {
+    const t = task()
+    let work = answerSection(t, none, { '0:v': 8, '0:x': 1, '1:dx': 80 }, 1)
+    expect([isStale(t, work, slot('1:dx')), verdictNow(t, work, slot('1:dx'), work.answers!)?.kind]).toEqual([false, 'carried'])
+    work = answerSection(t, work, { '0:v': 10 }, 2)
+    expect([isStale(t, work, slot('1:dx')), canAnswer(t, work, slot('1:dx')), slotScore(t, work, slot('1:dx'))]).toEqual([true, true, 1])
+    expect(verdictNow(t, work, slot('1:dx'), work.answers!)?.student).toMatch(/הניקוד נשמר/)
+    work = answerSection(t, work, { '1:dx': 100 }, 3)
+    expect([isStale(t, work, slot('1:dx')), canAnswer(t, work, slot('1:dx'))]).toEqual([false, false])
   })
   it('הפתרון נפתח אחרי המועד', () => expect(solutionOpen(task(), none, NOW + 1000)).toBe(true))
   it('כשצריך אישור: כל שדה נבדק פעם אחת, ואחרי שהמורה מאשר אפשר שוב', () => {

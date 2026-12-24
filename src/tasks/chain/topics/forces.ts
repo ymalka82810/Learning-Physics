@@ -797,10 +797,10 @@ const stack: Topic = {
   },
   changes: stackChanges,
   ends: [
+    ...timeEnds,
     { id: 'fall', name: 'כשהעליון נופל', group: 'לפי מיקום', dt: (s) => edgeTime(s) ?? (s.L ? 'העליון לא מחליק, ולכן לא נופל.' : 'לא כתבתם כמה העליון יכול להחליק עד שהוא נופל. מוסיפים את זה בנתוני ההתחלה.'), text: (names) => `עד ש${the(names[0]!)} ${by(names[0]!, 'נופל', 'נופלת', 'נופלים')} מ${the(names[1]!)}`, how: (s, _, dt) => [{ text: 'מסתכלים על התנועה של העליון ביחס לתחתון. התאוצה היחסית:', math: `a = |a₁ − a₂| = ${q(Math.abs(s.a1! - s.a2!), 'm/s²')}` }, { text: `פותרים עבור החלקה של ${q(s.L!, 'm')}:`, math: `t = ${q(dt, 's')}` }] },
     { id: 'even', name: 'כשההחלקה נגמרת', group: 'לפי מהירות', dt: (s) => evenTime(s) ?? 'המהירויות של שני הגופים לא משתוות.', text: () => 'עד ששני הגופים נעים באותה מהירות', how: (s, _, dt) => [line('הפרש המהירויות חלקי הפרש התאוצות:', 't', '|v₁ − v₂| / |a₁ − a₂|', `${f(Math.abs(s.v1! - s.v2!))} / ${f(Math.abs(s.a1! - s.a2!))}`, dt, 's')] },
     { ...lineEnds(LOW).find((end) => end.id === 'stop')!, name: 'בעצירה של התחתון' },
-    ...timeEnds,
   ],
   asks: [
     ...timeAsks,

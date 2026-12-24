@@ -292,7 +292,7 @@ function whatIf(topic: Topic, segment: Segment, step: Step, start: Start, g: num
           ask: `מה ${x.gender === 'f' ? 'צריכה' : 'צריך'} להיות ${name} כדי ש${short}${where} ${ask.gender === 'f' ? 'תהיה' : ask.gender === 'm' ? 'יהיה' : 'יהיו'} ${q(w.value, unit)}?`,
           unit: x.unit,
           value: exact(value),
-          how: [{ text: `כותבים את אותם חישובים, אבל ${name} לא ${x.gender === 'f' ? 'ידועה' : 'ידוע'}, ומבודדים ${x.gender === 'f' ? 'אותה' : 'אותו'}:`, math: q(value, x.unit) }, { text: `בודקים: עם ${q(value, x.unit)} מקבלים את התוצאה המבוקשת.` }, ...solution(context, ask, m, w.value, unit)],
+          how: [{ text: `כותבים את אותם חישובים, אבל ${name} לא ${x.gender === 'f' ? 'ידועה' : 'ידוע'}, ומבודדים ${x.gender === 'f' ? 'אותה' : 'אותו'}. מקבלים ${q(value, x.unit)}.` }, { text: 'בודקים שזה נותן את התוצאה המבוקשת:' }, ...solution(context, ask, m, w.value, unit)],
         },
       ],
     }
@@ -460,7 +460,8 @@ export function leadText(start: Start, step: Step, solved: Solved, index: number
   const happens = change ? `${first ? '' : 'לאחר מכן '}${change.text(names, step.change!.values)}` : ''
   if (solved.problem && !solved.answers.length) return happens && `${happens}.`
   const { before } = solved
-  if (change && (before.rest || !end)) return `${happens}.${end ? ` ${topic.goes(names, false, before)}${until}.` : ''}`
+  // ״גודל הכוח משתנה״ לא אומר מה הגוף עושה, ולכן התנועה נכתבת במשפט משלה
+  if (change && (before.rest || !end || /משתנ/.test(happens))) return `${happens}.${end ? ` ${topic.goes(names, false, before)}${until}.` : ''}`
   if (change) return `${happens},${until}.`
   return end ? `${topic.goes(names, first, before)}${until}.` : ''
 }

@@ -8,7 +8,7 @@ import { isClosed, showDue, timeLeft, useNow } from './deadline'
 import { TasksTab } from './TasksTab'
 import { loadPaper } from './examData'
 import { examGrade, examState, itemsFor, type Exam, type Sheet } from './exams'
-import { answeredCount, gradeOf, isAsking, isPerfect, rightCount } from './grade'
+import { approvedFix, answeredCount, gradeOf, isAsking, isPerfect, rightCount } from './grade'
 import { countBoth, describe } from './parts'
 import { isDone, type Task, type Work } from './tasks'
 import './tasks.css'
@@ -79,6 +79,7 @@ function Student({ tasks, work }: { tasks: Task[]; work: Record<string, Work> })
               {describe(t.items)}
               {answered > 0 && `, עניתם על ${answered}`}
             </p>
+            {approvedFix(t, work[t.id]) >= 0 && <p className="feedback right">קיבלתם אישור מהמורה לתקן.</p>}
             {t.due && (
               <p>
                 להגיש עד {showDue(t.due.toDate())} (נשארו {timeLeft(dueOf(t), now)})
@@ -119,7 +120,7 @@ function Student({ tasks, work }: { tasks: Task[]; work: Record<string, Work> })
                 <a className="row" href={`#/tasks/${t.id}`}>
                   <span>
                     <strong>{t.title}</strong>
-                    {!isPerfect(t, work[t.id]) && !isClosed(t, now) && <small>{isAsking(work[t.id]) ? 'מחכה לאישור של המורה לתקן' : `אפשר עוד לתקן${t.due ? `, עד ${showDue(t.due.toDate())}` : ''}`}</small>}
+                    {!isPerfect(t, work[t.id]) && !isClosed(t, now) && <small>{isAsking(work[t.id]) ? 'מחכה לאישור של המורה לתקן' : approvedFix(t, work[t.id]) >= 0 ? 'קיבלתם אישור מהמורה לתקן' : `אפשר עוד לתקן${t.due ? `, עד ${showDue(t.due.toDate())}` : ''}`}</small>}
                   </span>
                   <small>
                     <span className="grade">ציון {gradeOf(t, work[t.id])}</span>, {rightCount(t, work[t.id])} מתוך {t.items.length} נכונות
