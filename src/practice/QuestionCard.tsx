@@ -160,6 +160,12 @@ export function QuestionCard(props: {
               פתרון מלא
             </button>
           )}
+          {subtopic && !noFormulas && (
+            <button type="button" className="button small" onClick={() => setFormula(!formula)} aria-expanded={formula}>
+              <MenuIcon name="formula" />
+              נוסחה
+            </button>
+          )}
           {help && <HelpButton question={help} menu />}
         </QuestionMenu>
       )}
@@ -197,13 +203,6 @@ export function QuestionCard(props: {
             </div>
           </form>
           )}
-          <div className="actions">
-            {subtopic && !noFormulas && (
-              <button className="button small" onClick={() => setFormula(!formula)} aria-expanded={formula}>
-                נוסחה
-              </button>
-            )}
-          </div>
         </div>
       )}
       <div aria-live="polite" className="reply" ref={reply}>
