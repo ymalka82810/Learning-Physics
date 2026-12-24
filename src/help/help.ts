@@ -30,6 +30,8 @@ export interface ItemHelp {
   id: string
   at: number
   g: number
+  /** במבחן: איזו גרסה התלמיד קיבל, מ־0 */
+  version?: number
 }
 /** שאלת הבנה */
 export interface ConceptHelp {
@@ -47,7 +49,7 @@ export const siteHelp = (from: SiteHelp['from'], subtopicId: string, { templateI
   g: G,
   ...(part !== undefined && { part }),
 })
-export const itemHelp = (from: ItemHelp['from'], id: string, at: number): ItemHelp => ({ from, id, at, g: G })
+export const itemHelp = (from: ItemHelp['from'], id: string, at: number, version?: number): ItemHelp => ({ from, id, at, g: G, ...(version && { version }) })
 
 /** מה שכתוב על הקישור בצ'אט */
 export function helpTitle(q: HelpQuestion): string {

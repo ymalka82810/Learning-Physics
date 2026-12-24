@@ -2,7 +2,9 @@ import { findSubtopic } from '../../content/topics'
 import { buildQuestion, isClose } from '../questions/engine'
 import type { Question } from '../questions/types'
 import { findings, hasSections, missions, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro } from '../story/story'
-import { questionOf, type Task, type Work } from '../tasks/tasks'
+import { type Task, type Work } from '../tasks/tasks'
+import { missesOf, slotScore, solutionOpen } from '../tasks/grade'
+import { slotQuestion, slotsOf } from '../tasks/slots'
 import type { AnswerDoc } from './history'
 
 export const LETTERS = 'אבגדהוזחטי'
@@ -72,26 +74,29 @@ export function mistakesIn(doc: AnswerDoc): Mistake[] {
   return [{ ...base, key: doc.id, ...(section && { part: lastIndex }), question: section ?? whole, given: doc.value }]
 }
 
-/** שאלות במטלות שנגמרו בלי פתרון נכון. שאלה שעוד באמצע לא מופיעה, כדי לא לגלות לה פתרון */
-export function taskMistakes(tasks: Task[], work: Record<string, Work>): Mistake[] {
+/** מה שלא נפתר במטלות, אחרי שמותר לראות את הפתרון. במטלות ישנות הפתרון כבר הוצג אחרי הניסיון השני */
+export function taskMistakes(tasks: Task[], work: Record<string, Work>, now = Date.now()): Mistake[] {
   return tasks.flatMap((task) =>
     task.items.flatMap((item, i) => {
       const mine = work[task.id]
-      if (mine?.results[i] !== 0) return []
-      const question = questionOf(item)
-      if (!question) return []
-      const miss = mine.misses?.findLast((m) => m.question === i)
-      return [
-        {
-          key: `${task.id}/${i}`,
-          at: miss?.at ?? task.createdAt?.toMillis() ?? 0,
-          title: task.title,
-          task: { id: task.id, at: i },
-          ...(item.kind === 'site' && { subtopicId: item.subtopicId }),
-          question,
-          given: miss?.value ?? null,
-        },
-      ]
+      if (!mine || (!solutionOpen(task, mine, now) && mine.results[i] !== 0)) return []
+      return slotsOf(task.items, i).flatMap((slot) => {
+        const score = slotScore(task, mine, slot)
+        const question = score === 0 && slotQuestion(task.items, slot)
+        if (!question) return []
+        const miss = missesOf(mine, slot).at(-1)
+        return [
+          {
+            key: `${task.id}/${slot.id}`,
+            at: miss?.at ?? task.createdAt?.toMillis() ?? 0,
+            title: task.title,
+            task: { id: task.id, at: i },
+            ...(item.kind === 'site' && { subtopicId: item.subtopicId }),
+            question,
+            given: miss?.value ?? null,
+          },
+        ]
+      })
     }),
   )
 }

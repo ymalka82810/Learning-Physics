@@ -3,7 +3,7 @@ import { SceneView } from '../engine/SceneView'
 import { activeSkins } from '../game/rules'
 import { Formula } from '../questions/Formula'
 import { GraphView } from './GraphForm'
-import { headOf, numberOf, stemOf } from './parts'
+import { headOf, stemOf } from './parts'
 import { TaskImage } from './TaskImage'
 import { questionOf, type Item, type Stem } from './tasks'
 
@@ -27,7 +27,7 @@ export function PartContext({ items, at }: { items: Item[]; at: number }) {
   if (!stem && !question) return null
   return (
     <aside className="part-context">
-      <strong>שאלה {numberOf(items, at)}</strong>
+      <strong>{stem ? 'הפתיח' : 'השאלה הראשונה'}</strong>
       {stem && <StemView stem={stem} />}
       {question && (
         <>

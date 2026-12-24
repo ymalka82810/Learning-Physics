@@ -7,8 +7,8 @@ import { useTasks, type MyTasks } from './data'
 import { isClosed, showDue, timeLeft, useNow } from './deadline'
 import { TasksTab } from './TasksTab'
 import { loadPaper } from './examData'
-import { examGrade, examState, type Exam, type Sheet } from './exams'
-import { gradeOf, rightCount } from './grade'
+import { examGrade, examState, itemsFor, type Exam, type Sheet } from './exams'
+import { approvedFix, answeredCount, gradeOf, isAsking, isPerfect, rightCount } from './grade'
 import { countBoth, describe } from './parts'
 import { isDone, type Task, type Work } from './tasks'
 import './tasks.css'
@@ -71,7 +71,7 @@ function Student({ tasks, work }: { tasks: Task[]; work: Record<string, Work> })
     <>
       {open.length === 0 && <p>אין מטלות שמחכות לכם. מטלה חדשה מהמורה תופיע כאן.</p>}
       {open.map((t) => {
-        const answered = work[t.id]?.results.length ?? 0
+        const answered = answeredCount(t, work[t.id])
         return (
           <section key={t.id} className="card task-card">
             <h2>{t.title}</h2>
@@ -79,6 +79,7 @@ function Student({ tasks, work }: { tasks: Task[]; work: Record<string, Work> })
               {describe(t.items)}
               {answered > 0 && `, עניתם על ${answered}`}
             </p>
+            {approvedFix(t, work[t.id]) >= 0 && <p className="feedback right">קיבלתם אישור מהמורה לתקן.</p>}
             {t.due && (
               <p>
                 להגיש עד {showDue(t.due.toDate())} (נשארו {timeLeft(dueOf(t), now)})
@@ -95,15 +96,16 @@ function Student({ tasks, work }: { tasks: Task[]; work: Record<string, Work> })
           <h2>הזמן נגמר</h2>
           <ul className="list">
             {missed.map((t) => (
-              <li key={t.id} className="row">
+              <li key={t.id}>
+                <a className="row" href={`#/tasks/${t.id}`}>
                 <span>
                   <strong>{t.title}</strong>
-                  <small>נסגרה: {showDue(t.due!.toDate())}</small>
+                  <small>נסגרה: {showDue(t.due!.toDate())}. אפשר לראות את הפתרון</small>
                 </span>
                 <small>
-                  נענו {work[t.id]?.results.length ?? 0} מתוך {t.items.length}
-                  , <span className="grade">ציון {gradeOf(t, work[t.id])}</span>
+                  נענו {answeredCount(t, work[t.id])} מתוך {t.items.length}, <span className="grade">ציון {gradeOf(t, work[t.id])}</span>
                 </small>
+                </a>
               </li>
             ))}
           </ul>
@@ -111,12 +113,15 @@ function Student({ tasks, work }: { tasks: Task[]; work: Record<string, Work> })
       )}
       {done.length > 0 && (
         <>
-          <h2>מטלות שסיימתם</h2>
+          <h2>מטלות שהגשתם</h2>
           <ul className="list">
             {done.map((t) => (
               <li key={t.id}>
                 <a className="row" href={`#/tasks/${t.id}`}>
-                  <strong>{t.title}</strong>
+                  <span>
+                    <strong>{t.title}</strong>
+                    {!isPerfect(t, work[t.id]) && !isClosed(t, now) && <small>{isAsking(work[t.id]) ? 'מחכה לאישור של המורה לתקן' : approvedFix(t, work[t.id]) >= 0 ? 'קיבלתם אישור מהמורה לתקן' : `אפשר עוד לתקן${t.due ? `, עד ${showDue(t.due.toDate())}` : ''}`}</small>}
+                  </span>
                   <small>
                     <span className="grade">ציון {gradeOf(t, work[t.id])}</span>, {rightCount(t, work[t.id])} מתוך {t.items.length} נכונות
                   </small>
@@ -140,10 +145,10 @@ function MyExams({ exams, sheets }: { exams: Exam[]; sheets: Record<string, Shee
     if (!classId) return
     for (const exam of done)
       loadPaper(classId, exam.id).then(
-        (items) => setPapers((old) => ({ ...old, [exam.id]: examGrade(items, sheets[exam.id]!) })),
+        (paper) => setPapers((old) => ({ ...old, [exam.id]: examGrade(itemsFor(paper, sheets[exam.id]), sheets[exam.id]!, exam) })),
         (e) => console.warn('paper', e),
       )
-  }, [classId, done.map((e) => e.id).join()])
+  }, [classId, done.map((e) => `${e.id}${JSON.stringify(sheets[e.id]?.marks)}`).join()])
   if (exams.length === 0) return <p>אין מבחנים כרגע. מבחן חדש מהמורה יופיע כאן.</p>
   const says = (exam: Exam) => {
     const state = examState(exam, sheets[exam.id], now)

@@ -39,7 +39,7 @@ export function graphOf(d: GraphDraft): TaskGraph {
 const NOTHING = {}
 
 /** המורה בונה גרף: סוג, תצוגה, נקודות וטווחים, ורואה אותו מתעדכן */
-export function GraphForm({ draft, onChange }: { draft: GraphDraft; onChange: (draft: GraphDraft) => void }) {
+export function GraphForm({ draft, onChange, plain }: { draft: GraphDraft; onChange: (draft: GraphDraft) => void; /** רק הנקודות, בלי לבחור סוג, תצוגה וטווחים */ plain?: boolean }) {
   const graph = graphOf(draft)
   const problem = graphProblem(graph)
   const key = JSON.stringify(graph)
@@ -55,16 +55,20 @@ export function GraphForm({ draft, onChange }: { draft: GraphDraft; onChange: (d
   )
   return (
     <div className="graph-form">
-      <Picker label="איזה גרף?" value={draft.kind} options={GRAPH_KINDS} onChange={(kind) => set({ kind })} />
-      <Picker
-        label="תצוגה"
-        value={draft.vector ? 'vector' : 'scalar'}
-        options={[
-          { value: 'vector', name: 'וקטורית: עם כיוון וסימן' },
-          { value: 'scalar', name: draft.kind === 'x' ? 'סקלרית: הדרך שעברו' : 'סקלרית: גודל בלבד' },
-        ]}
-        onChange={(v) => set({ vector: v === 'vector' })}
-      />
+      {!plain && (
+        <>
+          <Picker label="איזה גרף?" value={draft.kind} options={GRAPH_KINDS} onChange={(kind) => set({ kind })} />
+          <Picker
+            label="תצוגה"
+            value={draft.vector ? 'vector' : 'scalar'}
+            options={[
+              { value: 'vector', name: 'וקטורית: עם כיוון וסימן' },
+              { value: 'scalar', name: draft.kind === 'x' ? 'סקלרית: הדרך שעברו' : 'סקלרית: גודל בלבד' },
+            ]}
+            onChange={(v) => set({ vector: v === 'vector' })}
+          />
+        </>
+      )}
       <h3>הנקודות בגרף</h3>
       <p className="muted">
         מקלידים את התנועה כמו שהיא, עם מינוס לכיוון ההפוך. {!draft.vector && `התלמידים יראו ${quantityName(draft)}. `}שתי שורות עם אותו זמן הן קפיצה.
@@ -98,17 +102,19 @@ export function GraphForm({ draft, onChange }: { draft: GraphDraft; onChange: (d
           + עוד נקודה
         </button>
       )}
-      <details className="chapter-fold">
-        <summary className="row">
-          <strong>טווחי הצירים</strong>
-          <small>{draft.tMax || draft.min || draft.max ? 'לפי מה שבחרתם' : 'לפי הנקודות'}</small>
-        </summary>
-        <div className="ranges">
-          {range('tMax', 'זמן עד')}
-          {range('min', 'ציר אנכי מ־')}
-          {range('max', 'ציר אנכי עד')}
-        </div>
-      </details>
+      {!plain && (
+        <details className="chapter-fold">
+          <summary className="row">
+            <strong>טווחי הצירים</strong>
+            <small>{draft.tMax || draft.min || draft.max ? 'לפי מה שבחרתם' : 'לפי הנקודות'}</small>
+          </summary>
+          <div className="ranges">
+            {range('tMax', 'זמן עד')}
+            {range('min', 'ציר אנכי מ־')}
+            {range('max', 'ציר אנכי עד')}
+          </div>
+        </details>
+      )}
       {scene ? <SceneView scene={scene} revealed skins={NOTHING} /> : <p className={problemClass(problem!)}>{problem}</p>}
     </div>
   )

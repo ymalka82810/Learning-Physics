@@ -23,6 +23,7 @@ import './practice.css'
 import { QuestionCard, Solution } from './QuestionCard'
 import { allMistakes, LETTERS, rebuild, sectionContext, type Mistake } from './review'
 import { NEW_ATTEMPT, type Attempt } from './round'
+import { Say } from '../tasks/chain/ui'
 
 /** כמה תשובות אחורה מחפשים טעויות */
 const ANSWERS = 150
@@ -112,7 +113,7 @@ function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
   return (
     <div className="mistake">
       {context && <Context context={context} />}
-      <p className="ask">{question.text}</p>
+      <p className="ask">{question.templateId === 'own' ? <Say own text={question.text} /> : question.text}</p>
       {question.math && (
         <p className="math given" dir="ltr">
           {question.math.map((math) => (

@@ -2,6 +2,7 @@ import { G_OPTIONS, withG } from '../physics/dynamics'
 import { buildQuestion } from '../questions/engine'
 import { findSubtopic } from '../../content/topics'
 import { wrongAnswers, wrongProblem } from './choices'
+import { usesG } from './chain/engine'
 import { GRAVITY } from './laws'
 import { relink } from './parts'
 import { questionOf, type Item } from './tasks'
@@ -11,8 +12,8 @@ import { questionOf, type Item } from './tasks'
  * בשאלה שהמורה כתב g הוא אחד הנתונים, וכתוב בה במפורש.
  */
 
-/** רושם את g בשאלות מהאתר */
-export const stampG = (items: Item[], g: number): Item[] => items.map((item) => (item.kind === 'site' ? { ...item, g } : item))
+/** רושם את g בשאלות מהאתר ובשאלות בסעיפים */
+export const stampG = (items: Item[], g: number): Item[] => items.map((item) => (item.kind === 'own' ? item : { ...item, g }))
 
 /** המורה החליף את g: גם שאלות שכתב עם ה־g הקודם מתעדכנות. g אחר, למשל של הירח, נשאר */
 export function changeG(items: Item[], from: number, to: number): Item[] {
@@ -29,6 +30,7 @@ export function changeG(items: Item[], from: number, to: number): Item[] {
 /** האם התשובות במבחן תלויות ב־g. במבחן על מהירות בלבד אין מה להזהיר */
 export const needsG = (items: Item[], g: number) =>
   items.some((item) => {
+    if (item.kind === 'chain') return !!item.start && usesG(item.start)
     if (item.kind === 'own') return item.by === 'law' && item.values[GRAVITY] === g
     const source = findSubtopic(item.subtopicId)?.subtopic.templates.find((t) => t.id === item.templateId)
     if (!source) return false

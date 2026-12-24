@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { topics } from '../../content/topics'
 import type { ClassInfo } from '../admin/data'
 import { Picker } from '../play/Picker'
-import { G_OPTIONS } from '../physics/dynamics'
+import { G, G_OPTIONS } from '../physics/dynamics'
+import { newSeed } from '../questions/random'
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty } from '../questions/types'
 import { Confirm } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
@@ -11,7 +12,7 @@ import { go } from '../shared/router'
 import { dayOf, playable, showDay } from '../study/plan'
 import { giveTask } from './data'
 import { showDue } from './deadline'
-import { clearDraft, dueOf, emptyDraft, loadDraft, opensOf, saveDraft, timesProblem, type Draft } from './draft'
+import { clearDraft, dueOf, emptyDraft, extraOf, hasRecap, loadDraft, opensOf, saveDraft, timesProblem, type Draft } from './draft'
 import { changeG, needsG, stampG } from './examG'
 import { giveExam } from './examData'
 import { MINUTES } from './exams'
@@ -23,11 +24,20 @@ import { HOW, KINDS, OwnForm, type How } from './OwnForm'
 import { copyGroup, countSections, describe, groupsOf, isPart, moveGroup, numberOf, relink, removeItem, sourcesBefore } from './parts'
 import { StemView } from './PartContext'
 import { drawItems, helpOff, labelOf, MAX_ITEMS, questionOf, type Item, type OwnItem, type Stem } from './tasks'
+import { AfterRecap, AntiCopy, Redo, Scoring } from './Scoring'
+import { ChainOverview, TopicList } from './chain/ChainScreens'
+import { kindsFor, kindTitle, newStep, SectionForm, type StepKind } from './chain/SectionForm'
+import { StartForm } from './chain/StartForm'
+import { topicOf } from './chain/topics'
+import type { ChainItem, Start, Step } from './chain/types'
+import { Main, pointAt, Say, StoryView } from './chain/ui'
+import { sectionName } from './chain/say'
+import { chainProblem } from './slots'
+import { Try } from './Try'
+import { brokenVersion, versionName, Versions } from './Versions'
+import { makeVersions } from './versions'
 import './builder.css'
 import { problemClass } from './problemClass'
-
-const LETTERS = 'אבגדהוזחטיכלמנ'
-const sectionName = (n: number) => `סעיף ${LETTERS[n] ?? n + 1}׳`
 
 /** הכניסה להכנה, מרשימת המטלות או המבחנים. אומרת כשיש משהו שהתחילו ולא שלחו */
 export function StartBuilding({ info, exam = false }: { info: ClassInfo; exam?: boolean }) {
@@ -92,16 +102,17 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
   const sent = screen === 'settings' && second === 'send' ? gone : null
   const lost =
     !sent &&
-    ((screen === 'q' && (!group || items[head]!.kind !== 'own')) ||
+    ((screen === 'q' && (!group || items[head]!.kind === 'site')) ||
       (screen === 'settings' && items.length === 0) ||
-      (second === 'story' && third === 'section' && !story))
+      (screen === 'add' && second === 'chain' && third !== undefined && !draft.chain) ||
+      (screen === 'add' && second === 'story' && third === 'section' && !story))
   useEffect(() => {
     if (lost) window.location.replace(`#/${base}`)
   }, [lost, base])
   // הפתיח כבר נכנס לשאלה, והבאה מתחילה מפתיח ריק
-  const placed = screen === 'q' && story !== undefined
+  const placed = screen === 'q' && (story !== undefined || draft.chain !== undefined)
   useEffect(() => {
-    if (placed) change({ stem: undefined })
+    if (placed) change({ stem: undefined, chain: undefined })
   }, [placed])
   if (lost) return null
   if (sent)
@@ -175,7 +186,105 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
     )
   }
 
+  /** ה־g של השאלות המחושבות: במבחן זה שהמורה קבע, ובמטלה זה של כל תלמיד. כאן רואים לפי שלכם */
+  const itemG = exam ? g : G
   const newTitle = `${word} חד${exam ? 'ש' : 'שה'}`
+
+  /** סעיף של שאלה מחושבת: קודם מה קורה בו, ואז הפרטים */
+  function chainSection(options: { path: string; kind: string | undefined; start: Start; before: Step[]; note: string; back: string; place: string; initial?: ChainItem; onSave: (step: Step) => void }) {
+    const { kind, start, before, note, back, place, initial, onSave } = options
+    const topic = topicOf(start.topic)
+    if (!topic) return null
+    const kinds = kindsFor(topic, before.length)
+    const known = initial?.step.type ?? kinds.find((k) => k.value === kind)?.value
+    const story = (
+      <details className="chapter-fold">
+        <summary className="row">
+          <strong>ההתחלה</strong>
+          <small className="cut">{start.story || topic.name}</small>
+        </summary>
+        <div className="extras">
+          <StoryView start={start} g={itemG} />
+        </div>
+      </details>
+    )
+    if (!known)
+      return (
+        <>
+          <Head base={base} to={back} place={place} note={`${note}, ${sectionName(before.length)}`} title="מה קורה בסעיף?" />
+          {story}
+          <Choices>
+            {kinds.map((k) => (
+              <Choice key={k.value} href={at(`${options.path}/${k.value}`)} name={k.name}>
+                {k.about}
+              </Choice>
+            ))}
+          </Choices>
+        </>
+      )
+    return (
+      <>
+        <Head base={base} to={initial ? back : at(options.path)} place={initial ? place : 'סוג הסעיף'} note={`${note}, ${sectionName(before.length)}`} title={kindTitle[known as StepKind]} />
+        {story}
+        <SectionForm
+          key={`${options.path}/${known}`}
+          start={start}
+          before={before}
+          initial={initial?.step ?? newStep(topic, known as StepKind)}
+          seed={initial?.seed ?? 1}
+          g={itemG}
+          saveLabel={initial ? 'לשמור את השינוי' : 'לשמור את הסעיף'}
+          onCancel={() => leave(back.slice(base.length + 1))}
+          onSave={onSave}
+        />
+      </>
+    )
+  }
+
+  if (screen === 'add' && second === 'chain' && third === undefined)
+    return (
+      <>
+        <Head base={base} to={at('add')} place="הוספת שאלה" note={newTitle} title="על מה השאלה?" />
+        <TopicList
+          onPick={(chain) => {
+            change({ chain })
+            go(at('add/chain/start'))
+          }}
+        />
+      </>
+    )
+
+  if (screen === 'add' && second === 'chain' && draft.chain) {
+    if (third === 'section')
+      return chainSection({
+        path: 'add/chain/section',
+        kind: fourth,
+        start: draft.chain,
+        before: [],
+        note: newTitle,
+        back: at('add/chain/start'),
+        place: 'ההתחלה',
+        onSave: (step) => {
+          setItems([...items, { kind: 'chain', seed: newSeed(), start: draft.chain!, step }])
+          leave(`q/${items.length}`)
+        },
+      })
+    return (
+      <>
+        <Head base={base} to={at('add/chain')} place="הנושאים" note={`${newTitle}, ${topicOf(draft.chain.topic)?.name ?? ''}`} title="ההתחלה" />
+        <StartForm
+          key={draft.chain.topic}
+          initial={draft.chain}
+          g={itemG}
+          saveLabel="להמשיך לסעיף א׳"
+          onSave={(chain) => {
+            change({ chain })
+            go(at('add/chain/section'))
+          }}
+        />
+      </>
+    )
+  }
 
   if (screen === 'add' && second === 'site')
     return (
@@ -233,6 +342,70 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
         <AddChoices at={at} />
       </>
     )
+
+  if (screen === 'q' && group && items[head]!.kind === 'chain') {
+    const chain = group.map((i) => items[i] as ChainItem)
+    const start = chain[0]!.start!
+    const number = numberOf(items.slice(0, head + 1), head)
+    const back = at(`q/${head}`)
+    const note = `${newTitle}, שאלה ${number}`
+    const place = `שאלה ${number}`
+    const replace = (i: number, item: ChainItem) => {
+      setItems(items.map((old, j) => (j === i ? item : old)))
+      leave(`q/${head}`)
+    }
+    if (third === 'story')
+      return (
+        <>
+          <Head base={base} to={back} place={place} note={note} title="ההתחלה" />
+          <StartForm initial={start} g={itemG} saveLabel="לשמור את ההתחלה" onSave={(next) => replace(head, { ...chain[0]!, start: next })} />
+        </>
+      )
+    if (third === 'section') {
+      const end = group.at(-1)! + 1
+      return chainSection({
+        path: `q/${head}/section`,
+        kind: fourth,
+        start,
+        before: chain.map((item) => item.step),
+        note,
+        back,
+        place,
+        onSave: (step) => {
+          setItems([...items.slice(0, end), { kind: 'chain', part: true, seed: newSeed(), step }, ...items.slice(end)])
+          leave(`q/${head}`)
+        },
+      })
+    }
+    const edited = third === 'edit' ? group.indexOf(Number(fourth)) : -1
+    if (edited >= 0)
+      return chainSection({
+        path: `q/${head}/edit/${fourth}`,
+        kind: undefined,
+        start,
+        before: chain.slice(0, edited).map((item) => item.step),
+        note,
+        back,
+        place,
+        initial: chain[edited]!,
+        onSave: (step) => replace(group[edited]!, { ...chain[edited]!, step }),
+      })
+    const bad = group.some((i) => chainProblem(items, i))
+    return (
+      <>
+        <Head base={base} to={base} place="כל השאלות" note={newTitle} title={place} />
+        {undoBar}
+        <p className="what-now">כאן רואים את כל השאלה, כולל התשובות. את התשובות רואים רק אתם.</p>
+        <ChainOverview items={items} group={group} back={back} onRemove={(i) => remove(removeItem(items, i))} />
+        {!full && (
+          <a className="button add-wide" href={`#/${back}/section`}>
+            + להוסיף {sectionName(group.length)}
+          </a>
+        )}
+        <Main label="השאלה מוכנה" why={bad ? 'יש סעיף שלא אפשרי. הוא מסומן באדום.' : null} onClick={() => leave('')} />
+      </>
+    )
+  }
 
   if (screen === 'q' && group) {
     const own = items[head] as OwnItem
@@ -348,6 +521,7 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
           exam={exam}
           word={word}
           draft={draft}
+          onChange={change}
           base={base}
           onSent={() => {
             clearDraft(exam)
@@ -356,6 +530,14 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
             window.scrollTo(0, 0)
           }}
         />
+      </>
+    )
+
+  if (screen === 'settings' && second === 'try')
+    return (
+      <>
+        <Head base={base} to={at('settings/send')} place="בדיקה ושליחה" note="כך התלמיד רואה את זה. שום דבר לא נשמר" title={draft.title || newTitle} step={2} />
+        <Try exam={exam} draft={draft} items={items} back={`#/${at('settings/send')}`} />
       </>
     )
 
@@ -395,11 +577,7 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
               + להוסיף שאלה
             </a>
           )}
-          <Footer>
-            <button className="button primary big" onClick={() => go(at('settings'))}>
-              המשך להגדרות
-            </button>
-          </Footer>
+          <Main label="המשך להגדרות" why={items.some((_, i) => chainProblem(items, i)) ? 'יש שאלה עם סעיף שלא אפשרי. היא מסומנת באדום.' : null} onClick={() => go(at('settings'))} />
           <Confirm
             label="להתחיל מחדש"
             className="button small delete"
@@ -468,11 +646,14 @@ function Choice({ href, name, children }: { href: string; name: string; children
 function AddChoices({ at }: { at: (to: string) => string }) {
   return (
     <Choices>
+      <Choice href={at('add/chain')} name="שאלה בסעיפים, שהאתר מחשב">
+        בוחרים נושא וכותבים מה קורה. כל סעיף ממשיך מהמקום שבו הקודם נגמר, והאתר מחשב את כל התשובות.
+      </Choice>
       <Choice href={at('add/short')} name="שאלה קצרה">
         שאלה אחת ותשובה אחת.
       </Choice>
-      <Choice href={at('add/story')} name="שאלה בסעיפים, כמו בספר">
-        פתיח עם סיפור, שרטוט או גרף, ואז סעיפים א׳, ב׳, ג׳.
+      <Choice href={at('add/story')} name="שאלה על סיפור, תמונה או גרף">
+        פתיח אחד, ומתחתיו סעיפים נפרדים שאתם כותבים.
       </Choice>
       <Choice href={at('add/site')} name="שאלות מוכנות מהאתר">
         בוחרים נושא, רמה וכמות.
@@ -536,19 +717,22 @@ function QuestionList(props: { items: Item[]; base: string; onMove: (group: numb
       {groups.map((group, n) => {
         const first = items[group[0]!]!
         const stem = first.kind === 'own' ? first.stem : undefined
-        const sections = stem || group.length > 1
+        const chain = first.kind === 'chain' ? first : null
+        const bad = group.some((i) => chainProblem(items, i))
+        const sections = chain || stem || group.length > 1
         const question = questionOf(first)
         const kind = first.kind === 'site' ? 'מהאתר' : sections ? countSections(group.length) : 'שאלה קצרה'
         return (
-          <li key={n} className="card">
+          <li key={n} className="card" data-bad={bad || undefined}>
             <h2>
               שאלה {n + 1} <small>{kind}</small>
             </h2>
-            <p className="cut-lines">{stem?.text || question?.text || 'שאלה שהוסרה מהאתר'}</p>
+            <p className="cut-lines">{chain ? <Say own text={chain.start?.story || topicOf(chain.start?.topic ?? '')?.name || 'שאלה שהוסרה מהאתר'} /> : stem?.text || question?.text || 'שאלה שהוסרה מהאתר'}</p>
+            {bad && <p className="feedback wrong">יש סעיף שלא אפשרי. פתחו את השאלה כדי לתקן.</p>}
             {!sections && question && <p className="muted">התשובה: {labelOf(question, question.answer)}</p>}
             {(stem?.graph || stem?.image) && <p className="muted">{[stem.graph && 'עם גרף', stem.image && 'עם תמונה'].filter(Boolean).join(', ')}</p>}
             <div className="actions">
-              {first.kind === 'own' && (
+              {first.kind !== 'site' && (
                 <a className="button small" href={`#/${base}/q/${group[0]}`}>
                   {sections ? 'לפתוח ולערוך' : 'לערוך או להוסיף סעיף'}
                 </a>
@@ -563,7 +747,7 @@ function QuestionList(props: { items: Item[]; base: string; onMove: (group: numb
                   </button>
                 </>
               )}
-              {first.kind === 'own' && items.length + group.length <= MAX_ITEMS && (
+              {first.kind !== 'site' && items.length + group.length <= MAX_ITEMS && (
                 <button className="button small" onClick={() => onCopy(n)}>
                   לשכפל
                 </button>
@@ -638,6 +822,15 @@ function Settings({ exam, word, draft, onChange }: { exam: boolean; word: string
           <p className="muted">זה חל על כל הכיתה. תלמיד שרגיל ל־g אחר מקבל אזהרה לפני המבחן ובמהלכו.</p>
         </section>
       )}
+      <Scoring draft={draft} onChange={onChange} />
+      {exam ? (
+        <>
+          <AfterRecap draft={draft} onChange={onChange} />
+          <AntiCopy draft={draft} onChange={onChange} />
+        </>
+      ) : (
+        <Redo draft={draft} onChange={onChange} />
+      )}
       <section className="card task-form">
         <h2>עזרה לתלמידים</h2>
         <div>
@@ -652,30 +845,41 @@ function Settings({ exam, word, draft, onChange }: { exam: boolean; word: string
             לאפשר נוסחאות
           </label>
         </div>
-        <p className="muted">רמזים ונוסחאות יש רק בשאלות מהאתר.</p>
+        <p className="muted">רמזים יש רק בשאלות מהאתר. נוסחאות יש גם בשאלות בסעיפים שהאתר מחשב.</p>
       </section>
     </>
   )
 }
 
-function Send({ info, exam, word, draft, base, onSent }: { info: ClassInfo; exam: boolean; word: string; draft: Draft; base: string; onSent: () => void }) {
+function Send({ info, exam, word, draft, onChange, base, onSent }: { info: ClassInfo; exam: boolean; word: string; draft: Draft; onChange: (next: Partial<Draft>) => void; base: string; onSent: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const items = exam ? stampG(draft.items, draft.g) : draft.items
   const withGravity = exam && needsG(items, draft.g)
   const [opens, due] = [opensOf(draft), dueOf(draft)]
+  const extra = useMemo(() => (exam ? extraOf(draft, items) : { of: '', list: [] }), [exam, draft])
+  // הגרסאות שהמורה רואה הן אלה שנשלחות, גם אחרי שיוצאים וחוזרים
+  useEffect(() => {
+    if (exam && draft.extra !== extra) onChange({ extra })
+  }, [exam, extra])
+  const lock = exam && hasRecap(items) && !draft.allowFix
   const title = draft.title.trim() || `${word} ${showDay(dayOf())}`
 
   async function send() {
     // נבדק גם כאן, כי הזמן עובר כשהמסך פתוח
     const problem = timesProblem(draft, Date.now())
     if (problem) return setError(problem)
+    const broken = brokenVersion([items, ...extra.list])
+    if (broken >= 0) {
+      pointAt(document.querySelector('.version[data-bad]'))
+      return setError(broken ? `ב${versionName(broken)} יש סעיף שלא אפשרי. שנו שם מספר, או הגרילו גרסאות אחרות.` : 'יש סעיף שלא אפשרי. חזרו לשאלות ותקנו אותו.')
+    }
     setBusy(true)
     setError(null)
     try {
-      const data = { title, items, due, ...(draft.noHints && { noHints: true as const }), ...(draft.noFormulas && { noFormulas: true as const }) }
-      if (exam) await giveExam([info.id], { ...data, opens, minutes: draft.minutes, ...(withGravity && { g: draft.g }) })
-      else await giveTask([info.id], { ...data, ...(opens && { opens }) })
+      const data = { title, items, due, tolerance: draft.tolerance, ...(draft.carried && { carried: draft.carried }), ...(draft.noHints && { noHints: true as const }), ...(draft.noFormulas && { noFormulas: true as const }) }
+      if (exam) await giveExam([info.id], { ...data, opens, minutes: draft.minutes, extra: extra.list, ...(draft.shuffle && { shuffle: true as const }), ...(lock && { lock: true as const }), ...(withGravity && { g: draft.g }) })
+      else await giveTask([info.id], { ...data, ...(draft.askFirst && { askFirst: true as const }), ...(opens && { opens }) })
       onSent()
     } catch (e) {
       setError(`לא נשלח. ${errorText(e) ?? ''}`)
@@ -691,8 +895,19 @@ function Send({ info, exam, word, draft, base, onSent }: { info: ClassInfo; exam
     ['נפתח', opens ? showDue(opens) : 'מיד'],
     ['עד', due ? showDue(due) : 'בלי הגבלה'],
     ['עזרה', helpOff(draft) || 'רמזים ונוסחאות פתוחים'],
-    ['איך עונים', exam ? 'תשובה אחת לכל סעיף, ואפשר לשנות עד ההגשה' : 'שני ניסיונות לכל סעיף, ואחריהם הפתרון'],
-    ['מתי רואים תשובות', exam ? (due ? 'אחרי שהמבחן נסגר לכולם' : 'מיד אחרי ההגשה') : 'אחרי כל סעיף'],
+    ['טעות נגררת', draft.carried ? 'מורידה ניקוד' : 'לא מורידה ניקוד'],
+    ['סטייה מותרת', `${draft.tolerance}%`],
+    ...(exam
+      ? ([
+          ['איך עונים', lock ? 'אפשר לשנות עד ההגשה, חוץ מסעיפים שננעלו לפני ״ידוע כי״' : 'אפשר לשנות תשובות עד ההגשה'],
+          ['ערבוב תשובות', draft.shuffle ? 'כן, סדר אחר לכל תלמיד' : 'לא'],
+          ['גרסאות', draft.versions > 1 ? `${draft.versions}, מחולקות באקראי` : 'אחת לכולם'],
+          ['מתי רואים תשובות', due ? 'אחרי שהמבחן נסגר לכולם' : 'מיד אחרי ההגשה'],
+        ] as [string, string][])
+      : ([
+          ['איך עונים', `בודקים כל סעיף ומתקנים בלי הגבלה${draft.askFirst ? ', באישור שלכם' : ''}`],
+          ['מתי רואים פתרון', due ? 'אחרי המועד, או בציון מלא' : 'רק בציון מלא'],
+        ] as [string, string][])),
   ]
   return (
     <>
@@ -715,7 +930,10 @@ function Send({ info, exam, word, draft, base, onSent }: { info: ClassInfo; exam
           </a>
         </div>
       </section>
-      <h2>השאלות והתשובות</h2>
+      <a className="button wide" href={`#/${base}/settings/try`}>
+        לעשות את {exam ? 'המבחן' : 'המטלה'} כמו תלמיד
+      </a>
+      <h2>{extra.list.length ? versionName(0) : 'השאלות והתשובות'}</h2>
       <p className="muted">כדאי לעבור עליהן פעם אחת. את התשובות רואים רק אתם.</p>
       <ol className="list">
         {items.map((_, i) => (
@@ -724,6 +942,12 @@ function Send({ info, exam, word, draft, base, onSent }: { info: ClassInfo; exam
           </li>
         ))}
       </ol>
+      {extra.list.length > 0 && (
+        <>
+          <h2>שאר הגרסאות</h2>
+          <Versions key={extra.of} items={items} list={extra.list} onChange={(list) => onChange({ extra: { ...extra, list } })} onRedraw={() => onChange({ extra: { ...extra, list: makeVersions(items, draft.versions - 1, newSeed()) } })} />
+        </>
+      )}
       {error && (
         <p className="feedback wrong" role="alert">
           {error}

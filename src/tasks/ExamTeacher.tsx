@@ -9,16 +9,18 @@ import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { go } from '../shared/router'
 import { showDue } from './deadline'
-import { deleteExam, loadClassExams, loadExamReport, updateExam } from './examData'
-import { examGrade, examState, examStatus, isExamRight, MINUTES, type Exam } from './exams'
-import { givenLabel } from './grade'
+import { deleteExam, loadClassExams, loadExamReport, markExam, updateExam } from './examData'
+import { examGrade, examPoints, examState, examStatus, examVerdict, finalAnswers, itemsFor, MINUTES, slotPoints, type Exam } from './exams'
+import { StudentAnswers } from './Report'
+import { slotLabel, slotsOf } from './slots'
+import { Versions, versionName } from './Versions'
 import { insights } from './insights'
 import { Overview, QuestionStats } from './Insights'
 import { emptyDraft, saveDraft } from './draft'
 import { ItemText } from './ItemText'
 import { Picker } from '../play/Picker'
 import { StartBuilding } from './Builder'
-import { countBoth, isCarried, numberOf } from './parts'
+import { countBoth, isPart, numberOf } from './parts'
 import { helpOff } from './tasks'
 import './tasks.css'
 
@@ -65,7 +67,8 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
   const back = `tasks/class/${info.id}/exams`
   if (error) return <p className="feedback wrong">{error}</p>
   if (!data) return <Loading />
-  const { exam, students, items, sheets } = data
+  const { exam, students, paper, sheets } = data
+  const { items } = paper
   if (!exam) return <PageHead to={back} place="כל המבחנים" title="המבחן לא נמצא" />
   const now = Date.now()
   // מי שלא התחיל ומועד הנעילה עבר מקבל 0, ולכן נספר בציונים
@@ -74,21 +77,25 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
       const sheet = sheets[s.uid]
       const state = examState(exam, sheet, now)
       if (!sheet || state !== 'done') return { name: s.name, grade: state === 'missed' ? 0 : null, answers: [] }
+      const own = itemsFor(paper, sheet)
+      const answers = finalAnswers(sheet)
       return {
         name: s.name,
-        grade: examGrade(items, sheet),
-        answers: items.map((item, i) => {
-          const value = sheet.answers[i]
-          const right = isExamRight(items, sheet, i)
-          return { score: right ? 1 : 0, wrong: right || value === undefined ? [] : [givenLabel(item, value, sheet.startedAt?.toMillis() ?? 0)] }
-        }),
+        grade: examGrade(own, sheet, exam),
+        answers: own.map((_, i) => ({
+          score: examPoints(own, sheet, i, exam),
+          wrong: slotsOf(own, i).flatMap((slot) => {
+            const value = answers[slot.id]
+            return value === undefined || slotPoints(own, sheet, slot, exam) === 1 ? [] : [`${slot.label && slot.key !== 'words' ? `${slot.label}: ` : ''}${slotLabel(slot, value)}${sheet.version ? ` (גרסה ${sheet.version + 1})` : ''}`]
+          }),
+        })),
       }
     }),
     items.length,
   )
 
   function copy() {
-    saveDraft(true, { ...emptyDraft(true), title: exam!.title, items, minutes: exam!.minutes, ...(exam!.g !== undefined && { g: exam!.g }), noHints: exam!.noHints, noFormulas: exam!.noFormulas })
+    saveDraft(true, { ...emptyDraft(true), title: exam!.title, items, minutes: exam!.minutes, ...(exam!.g !== undefined && { g: exam!.g }), noHints: exam!.noHints, noFormulas: exam!.noFormulas, carried: exam!.carried, tolerance: exam!.tolerance ?? 1, shuffle: exam!.shuffle, versions: exam!.versions ?? 1, allowFix: exam!.lock ? undefined : true })
     go(`tasks/class/${info.id}/exam-new`)
   }
 
@@ -131,32 +138,42 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
             <details key={s.uid} className="chapter-fold">
               <summary className="row">
                 <strong>{s.name}</strong>
-                <small>ציון {examGrade(items, sheet)}</small>
+                <small>
+                  {exam.versions && `גרסה ${(sheet.version ?? 0) + 1}, `}ציון {examGrade(itemsFor(paper, sheet), sheet, exam)}
+                </small>
               </summary>
-              <ul>
-                {items.map((item, i) => (
-                  <li key={i} className="row">
-                    <span>
-                      שאלה {numberOf(items, i)}
-                      <small>{sheet.answers[i] === undefined ? 'בלי תשובה' : `נענה: ${givenLabel(item, sheet.answers[i], sheet.startedAt?.toMillis() ?? 0)}`}</small>
-                    </span>
-                    <small>{isCarried(items, sheet.answers, i) ? '✓ טעות נגררת, התקבל' : isExamRight(items, sheet, i) ? '✓ נכון' : '✗ לא נכון'}</small>
-                  </li>
-                ))}
-              </ul>
+              <div className="extras">
+                <StudentAnswers
+                  items={itemsFor(paper, sheet)}
+                  check={(slot) => {
+                    const own = itemsFor(paper, sheet)
+                    return { value: finalAnswers(sheet)[slot.id], verdict: examVerdict(own, sheet, slot, exam), points: slotPoints(own, sheet, slot, exam), byHand: sheet.marks?.[slot.id] !== undefined }
+                  }}
+                  onMark={async (slot, points) => {
+                    await markExam(info.id, exam.id, s.uid, slot.id, points)
+                    await refresh()
+                  }}
+                />
+              </div>
             </details>
           )
         })}
       </div>
-      <h2>השאלות</h2>
+      <h2>{paper.versions ? versionName(0) : 'השאלות'}</h2>
       <ol className="list">
         {items.map((_, i) => (
-          <li key={i} className="topic">
+          <li key={i} className="topic" data-part={isPart(items, i) || undefined}>
             <ItemText items={items} at={i} />
             <QuestionStats found={found.questions[i]!} />
           </li>
         ))}
       </ol>
+      {paper.versions && (
+        <>
+          <h2>שאר הגרסאות</h2>
+          <Versions items={items} list={paper.versions.map((v) => v.items)} />
+        </>
+      )}
       <Confirm
         label="למחוק את המבחן"
         className="button delete"

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Picker } from '../../src/play/Picker'
 import { Confirm } from '../../src/shared/Confirm'
 import {
@@ -28,7 +28,7 @@ import {
   type TopicId,
 } from './model'
 import { Live } from './demo'
-import { Cards, Head, Help, Main, Num, sectionName, Say, Steps, StoryCard, Timeline, Toggle, toNumber, Unit } from './ui'
+import { Cards, Head, Help, Main, Num, pointAt, sectionName, Say, Steps, StoryCard, Timeline, Toggle, toNumber, Unit } from './ui'
 
 export type TeacherScreen =
   | { at: 'home' }
@@ -474,6 +474,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
   const [endText, setEndText] = useState(initial.end.kind === 'stop' ? '' : String(initial.end.value))
   const [timesText, setTimesText] = useState(initial.times.join(', '))
   const [showWhy, setShowWhy] = useState(false)
+  const reason = useRef<HTMLParagraphElement>(null)
   const set = (more: Partial<Section>) => setS({ ...s, ...more })
   const all = [...sections.slice(0, at), s]
   const solved = solve(start, all, settings.g)[at]!
@@ -706,32 +707,44 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
         </section>
       )}
 
-      <section className="computed" aria-live="polite">
-        <strong>{words ? 'כך זה ייראה' : 'התשובות, כפי שהאתר חישב'}</strong>
-        <p>
-          <Say text={questionText(start, s, solved)} />
-        </p>
-        {solved.answers.map((a) => (
-          <p key={a.key}>
-            <Say text={a.label} />: <bdi dir="ltr">
-                      <b>{f(a.value)}</b> <Unit u={a.unit} />
-                    </bdi>
-          </p>
-        ))}
-      </section>
-      {showWhy && why && (
-        <p className="feedback wrong" role="alert">
-          <Say text={why} />
-        </p>
-      )}
-      {solved.problem && !showWhy && (
-        <p className="feedback wrong">
+      {/* כשמשהו לא ייתכן אין קופסה ירוקה, כדי שלא ייראה שהכול בסדר */}
+      {solved.problem ? (
+        <p ref={reason} className="feedback wrong" role="alert">
+          <strong>הסעיף לא אפשרי כך, ואי אפשר לשמור אותו.</strong>
+          <br />
           <Say text={solved.problem} />
         </p>
+      ) : (
+        <>
+          <section className="computed" aria-live="polite">
+            <strong>{words ? 'כך זה ייראה' : 'התשובות, כפי שהאתר חישב'}</strong>
+            <p>
+              <Say text={questionText(start, s, solved)} />
+            </p>
+            {solved.answers.map((a) => (
+              <p key={a.key}>
+                <Say text={a.label} />:{' '}
+                <bdi dir="ltr">
+                  <b>{f(a.value)}</b> <Unit u={a.unit} />
+                </bdi>
+              </p>
+            ))}
+          </section>
+          {showWhy && why && (
+            <p ref={reason} className="feedback wrong" role="alert">
+              <Say text={why} />
+            </p>
+          )}
+        </>
       )}
       <Main
         label={edit === undefined ? 'לשמור את הסעיף' : 'לשמור את השינוי'}
-        onClick={() => (why ? setShowWhy(true) : save(s))}
+        onClick={() => {
+          if (!why) return save(s)
+          setShowWhy(true)
+          // אחרי שההודעה כבר על המסך
+          requestAnimationFrame(() => pointAt(reason.current))
+        }}
         second={
           <button type="button" className="button quiet wide" onClick={back}>
             ביטול

@@ -21,9 +21,11 @@ import { PageHead } from '../shared/PageHead'
 import { dayOf, storyShown } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { useTasks } from '../tasks/data'
-import { isClosed } from '../tasks/deadline'
 import { loadPaper } from '../tasks/examData'
-import { answersOpen, examState } from '../tasks/exams'
+import { answersOpen, examState, itemsFor } from '../tasks/exams'
+import { scoreOf, solutionOpen } from '../tasks/grade'
+import { chainOf, sectionText, slotQuestion, slotsOf } from '../tasks/slots'
+import { Say, StoryView } from '../tasks/chain/ui'
 import { PartContext } from '../tasks/PartContext'
 import { hideLinked } from '../tasks/parts'
 import { TaskImage } from '../tasks/TaskImage'
@@ -146,7 +148,10 @@ function FromClass({ q, classId, back }: { q: ItemHelp; classId: string; back: R
   const { role } = useSession()
   const mine = useTasks()
   const { data, error } = useLoaded(async () => {
-    if (q.from === 'exam') return { items: await loadPaper(classId, q.id).catch(denied), task: null }
+    if (q.from === 'exam') {
+      const paper = await loadPaper(classId, q.id).catch(denied)
+      return { items: paper && itemsFor(paper, { version: q.version }), task: null }
+    }
     const found = await getDoc(doc(db, 'classes', classId, 'tasks', q.id))
     const task = found.exists() ? ({ id: found.id, ...found.data() } as Task) : null
     return { items: task?.items ?? [], task }
@@ -160,7 +165,8 @@ function FromClass({ q, classId, back }: { q: ItemHelp; classId: string; back: R
 
   const now = Date.now()
   let waiting: Waiting | null = null
-  if (!role && q.from === 'task' && !isClosed(data.task!, now) && (mine?.work[q.id]?.results.length ?? 0) <= q.at)
+  // הפתרון של שאלה ממטלה נפתח רק למי שקיבל עליה את מלוא הניקוד, או אחרי המועד
+  if (!role && q.from === 'task' && !solutionOpen(data.task!, mine?.work[q.id], now) && scoreOf(data.task!, mine?.work[q.id], q.at) !== 1)
     waiting = { where: 'במטלה', path: `tasks/${q.id}` }
   if (!role && q.from === 'exam') {
     const exam = mine?.exams.find((e) => e.id === q.id)
@@ -172,15 +178,60 @@ function FromClass({ q, classId, back }: { q: ItemHelp; classId: string; back: R
 
 function ClassItem({ q, items, item, waiting, back }: { q: ItemHelp; items: Item[]; item: Item; waiting: Waiting | null; back: ReactNode }) {
   const hidden = waiting !== null
+  const slots = useMemo(() => (item.kind === 'chain' ? withG(q.g, () => slotsOf(items, q.at)) : []), [items, item, q])
+  const [chosen, setChosen] = useState(0)
+  const slot = slots[chosen]
   const question = useMemo(() => {
-    const build = () => (hidden ? hideLinked(items, q.at) : questionOf(item))
+    const build = () => (slot ? slotQuestion(items, slot) : hidden ? hideLinked(items, q.at) : questionOf(item))
     return withG(q.g, build) && underG(q.g, () => build()!)
-  }, [items, item, q, hidden])
+  }, [items, item, q, hidden, slot])
+  if (item.kind === 'chain' && (hidden || !question)) {
+    const chain = chainOf(items, q.at)
+    if (!chain) return <Missing />
+    // לא מראים את ״ידוע כי״ של שאלה שעוד מחכה, כי יש בו תשובות של סעיפים קודמים
+    return (
+      <article className="question">
+        <StoryView start={chain.start} g={chain.g} />
+        {[...sectionText(items, q.at), ...slots.map((s) => s.ask)].filter(Boolean).map((text) => (
+          <p key={text} className="ask">
+            <Say text={text} />
+          </p>
+        ))}
+        {waiting && <Waits waiting={waiting} />}
+        {back}
+      </article>
+    )
+  }
   if (!question) return <Missing />
   return (
     <>
       <PartContext items={items} at={q.at} />
-      <Shown question={question} subtopic={item.kind === 'site' ? findSubtopic(item.subtopicId)?.subtopic : undefined} waiting={waiting} back={back} />
+      {slots.length > 1 && (
+        <div className="actions" role="group" aria-label="מה ששאלו בסעיף">
+          {slots.map((s, i) => (
+            <button key={s.id} type="button" className="button small" aria-pressed={i === chosen} onClick={() => setChosen(i)}>
+              <Say text={s.label} />
+            </button>
+          ))}
+        </div>
+      )}
+      <Shown key={slot?.id} question={question} subtopic={item.kind === 'site' ? findSubtopic(item.subtopicId)?.subtopic : undefined} waiting={waiting} back={back} />
+    </>
+  )
+}
+
+/** למה הפתרון עוד סגור, ולאן ללכת כדי לענות */
+function Waits({ waiting }: { waiting: Waiting }) {
+  return (
+    <>
+      <p className="feedback hint">השאלה הזאת, עם אותם מספרים, עוד מחכה לכם {waiting.where}. אפשר לקרוא אותה ולעזור, והפתרון ייפתח כאן אחרי שתסיימו אותה שם.</p>
+      {waiting.path && (
+        <p>
+          <a className="button small" href={`#/${waiting.path}`}>
+            לענות עליה {waiting.where}
+          </a>
+        </p>
+      )}
     </>
   )
 }
@@ -208,7 +259,7 @@ function Shown(props: { question: Question; subtopic?: Subtopic; sceneOpen?: { a
     )
   return (
     <article className="question">
-      <p className="ask">{question.text}</p>
+      <p className="ask">{question.templateId === 'own' ? <Say own text={question.text} /> : question.text}</p>
       {question.image && <TaskImage id={question.image} />}
       {question.math && (
         <p className="math given" dir="ltr">
@@ -227,15 +278,8 @@ function Shown(props: { question: Question; subtopic?: Subtopic; sceneOpen?: { a
           ))}
         </ul>
       )}
-      <p className="feedback hint">השאלה הזאת, עם אותם מספרים, עוד מחכה לכם {waiting.where}. אפשר לקרוא אותה ולעזור, והפתרון ייפתח כאן אחרי שתסיימו אותה שם.</p>
+      <Waits waiting={waiting} />
       {back}
-      {waiting.path && (
-        <p>
-          <a className="button small" href={`#/${waiting.path}`}>
-            לענות עליה {waiting.where}
-          </a>
-        </p>
-      )}
     </article>
   )
 }

@@ -1,6 +1,9 @@
 import { auth } from '../shared/firebase'
 import { G } from '../physics/dynamics'
+import type { Start } from './chain/types'
+import { newSeed } from '../questions/random'
 import type { Item, Stem } from './tasks'
+import { makeVersions } from './versions'
 
 /** מטלה או מבחן בזמן ההכנה */
 export interface Draft {
@@ -8,6 +11,8 @@ export interface Draft {
   items: Item[]
   /** פתיח של שאלה חדשה, עד שנשמר לה סעיף ראשון */
   stem?: Stem
+  /** ההתחלה של שאלה מחושבת חדשה, עד שנשמר לה סעיף ראשון */
+  chain?: Start
   /** מתי זה מופיע אצל התלמידים. יום ריק: מיד */
   opensDay: string
   opensTime: string
@@ -20,6 +25,20 @@ export interface Draft {
   g: number
   /** במבחן: כמה דקות מרגע שמתחילים */
   minutes: number
+  /** טעות נגררת מורידה ניקוד */
+  carried?: 'deduct'
+  /** כמה אחוזים מותר לסטות */
+  tolerance: number
+  /** במטלה: כדי לחזור ולתקן צריך אישור */
+  askFirst?: boolean
+  /** במבחן: אחרי ״ידוע כי״ מותר לתקן את הסעיפים הקודמים */
+  allowFix?: boolean
+  /** במבחן: כל תלמיד רואה את התשובות לבחירה בסדר אחר */
+  shuffle?: boolean
+  /** במבחן: כמה גרסאות עם מספרים שונים, כולל זו של המורה */
+  versions: number
+  /** הגרסאות הנוספות, ולאילו שאלות הן נבנו */
+  extra?: { of: string; list: Item[][] }
 }
 
 /** במבחן הרמזים והנוסחאות כבויים, עד שהמורה מדליק */
@@ -32,6 +51,8 @@ export const emptyDraft = (exam: boolean): Draft => ({
   time: '20:00',
   g: G,
   minutes: 45,
+  tolerance: 1,
+  versions: 1,
   ...(exam && { noHints: true, noFormulas: true }),
 })
 
@@ -64,3 +85,11 @@ export function timesProblem(d: Draft, now: number): string | null {
   if (due && opens && opens >= due) return 'מועד הפתיחה צריך להיות לפני מועד הסיום.'
   return null
 }
+
+const printOf = (items: Item[], versions: number) => JSON.stringify([versions, items])
+/** הגרסאות הנוספות של השאלות האלה. נבנות מחדש כשמשהו בשאלות השתנה */
+export function extraOf(draft: Draft, items: Item[]): NonNullable<Draft['extra']> {
+  const of = printOf(items, draft.versions)
+  return draft.extra?.of === of ? draft.extra : { of, list: draft.versions > 1 ? makeVersions(items, draft.versions - 1, newSeed()) : [] }
+}
+export const hasRecap = (items: Item[]) => items.some((item) => item.kind === 'chain' && item.step.recap)

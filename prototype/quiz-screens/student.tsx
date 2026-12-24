@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NumberField } from '../../src/play/NumberField'
 import { Warning } from '../../src/shared/Confirm'
+import { TextWithUnits } from '../../src/questions/Formula'
 import { by, f, leadText, q, solve, wrongOptions, isNear, type Answer, type Quiz } from './model'
 import { Live } from './demo'
+import { howTo, why } from './feedback'
 import { SKINS } from './skins'
 import { Head, Help, LETTERS, sectionName, Say, StoryCard, toNumber, Unit } from './ui'
 
@@ -78,9 +80,19 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
   if (stage === 'done' || left === 0) {
     let right = 0
     let total = 0
+    /** מה שהתלמיד עצמו כתב, לבדיקת טעות נגררת */
+    const numbers = Object.fromEntries(Object.entries(given).flatMap(([k, v]) => (Number.isNaN(toNumber(v)) ? [] : [[k, toNumber(v)]])))
     const rows = sections.map((s, i) => {
       const words = s.asks.includes('words')
-      const items = words ? [{ label: s.words.text, ok: given[`${i}:words`] === s.words.options[s.words.right], mine: given[`${i}:words`], right: s.words.options[s.words.right]! }] : solved[i]!.answers.map((a) => ({ label: a.ask, ok: isNear(toNumber(given[`${i}:${a.key}`] ?? ''), a.value, settings.tolerance), mine: given[`${i}:${a.key}`], right: q(a.value, a.unit) }))
+      const items = words
+        ? [{ label: s.words.text, ok: given[`${i}:words`] === s.words.options[s.words.right], mine: given[`${i}:words`], right: s.words.options[s.words.right]!, note: null as string | null, steps: [] as string[] }]
+        : solved[i]!.answers.map((a) => {
+            const mine = given[`${i}:${a.key}`]
+            const value = toNumber(mine ?? '')
+            const exact = isNear(value, a.value, settings.tolerance)
+            const reason = exact || Number.isNaN(value) ? null : why(quiz, i, a.key, value, numbers)
+            return { label: a.ask, ok: exact || !!reason?.credit, mine, right: q(a.value, a.unit), note: reason?.text ?? null, steps: exact ? [] : howTo(start, s, solved[i]!, a, settings.g) }
+          })
       right += items.filter((x) => x.ok).length / items.length
       total += 1
       return items
@@ -91,23 +103,44 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
         <p className="ask">
           הציון שלכם: <span className="grade">{Math.round((100 * right) / total)}</span>
         </p>
+        <p className="muted">במבחן אמיתי התשובות וההסברים נפתחים אחרי שהמבחן ננעל לכל הכיתה.</p>
         {rows.map((items, i) => (
           <section key={i} className="card">
             <h2>{sectionName(i)}</h2>
             {items.map((x, j) => (
-              <p key={j}>
-                {x.ok ? '✓' : '✗'} <Say text={x.label} />
-                <br />
-                <small>
-                  עניתם: <Say text={x.mine || 'בלי תשובה'} />
-                  {!x.ok && (
-                    <>
-                      {' · התשובה: '}
-                      <Say text={x.right} />
-                    </>
-                  )}
-                </small>
-              </p>
+              <div key={j} className="answered">
+                <p>
+                  {x.ok ? '✓' : '✗'} <Say text={x.label} />
+                  <br />
+                  <small>
+                    עניתם: <Say text={x.mine || 'בלי תשובה'} />
+                  </small>
+                </p>
+                {(!x.ok || x.note) && (
+                  <div className="explain">
+                    {x.note && (
+                      <p>
+                        <Say text={x.note} />
+                      </p>
+                    )}
+                    <p>
+                      <strong>התשובה:</strong> <Say text={x.right} />
+                    </p>
+                    {x.steps.length > 0 && (
+                      <>
+                        <p>
+                          <strong>איך מגיעים אליה:</strong>
+                        </p>
+                        {x.steps.map((line) => (
+                          <p key={line} className="step" dir="ltr">
+                            <TextWithUnits text={line} />
+                          </p>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
             ))}
           </section>
         ))}

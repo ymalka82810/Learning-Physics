@@ -1,7 +1,7 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, doc, FieldPath, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import { loadClassStudents } from '../admin/data'
 import { auth, db } from '../shared/firebase'
-import type { Exam, Sheet } from './exams'
+import type { Exam, Paper, Sheet } from './exams'
 import { groupsOf } from './parts'
 import type { Item } from './tasks'
 
@@ -27,15 +27,21 @@ export interface NewExam {
   g?: number
   noHints?: true
   noFormulas?: true
+  carried?: 'deduct'
+  tolerance: number
+  shuffle?: true
+  lock?: true
+  /** הגרסאות הנוספות */
+  extra: Item[][]
 }
 
 /** אותו מבחן לכל אחת מהכיתות, בפעולה אחת */
-export async function giveExam(classIds: string[], { items, ...exam }: NewExam) {
+export async function giveExam(classIds: string[], { items, extra, ...exam }: NewExam) {
   const batch = writeBatch(db)
   for (const classId of classIds) {
     const ref = doc(examsOf(classId))
-    batch.set(ref, { ...exam, count: items.length, questions: groupsOf(items).length, createdAt: serverTimestamp() })
-    batch.set(doc(ref, 'paper', 'items'), { items })
+    batch.set(ref, { ...exam, count: items.length, questions: groupsOf(items).length, ...(extra.length > 0 && { versions: extra.length + 1 }), createdAt: serverTimestamp() })
+    batch.set(doc(ref, 'paper', 'items'), { items, ...(extra.length > 0 && { versions: extra.map((list) => ({ items: list })) }) })
   }
   await batch.commit()
 }
@@ -54,16 +60,16 @@ export async function deleteExam(classId: string, examId: string) {
   await deleteDoc(examRef(classId, examId))
 }
 
-export const loadPaper = async (classId: string, examId: string) => ((await getDoc(paperRef(classId, examId))).data()?.items ?? []) as Item[]
+export const loadPaper = async (classId: string, examId: string) => ({ items: [], ...(await getDoc(paperRef(classId, examId))).data() }) as Paper
 
 export interface ExamReportData {
-  items: Item[]
+  paper: Paper
   sheets: Record<string, Sheet>
 }
 
 export async function loadExamReport(classId: string, examId: string): Promise<ExamReportData> {
-  const [items, sheets] = await Promise.all([loadPaper(classId, examId), getDocs(sheetsOf(classId, examId))])
-  return { items, sheets: Object.fromEntries(sheets.docs.map((d) => [d.id, d.data() as Sheet])) }
+  const [paper, sheets] = await Promise.all([loadPaper(classId, examId), getDocs(sheetsOf(classId, examId))])
+  return { paper, sheets: Object.fromEntries(sheets.docs.map((d) => [d.id, d.data() as Sheet])) }
 }
 
 /** המבחנים של כיתה והתלמידים שלה, למורה */
@@ -72,17 +78,22 @@ export async function loadClassExams(classId: string) {
   return { exams: exams.docs.map(toExam), students: students.filter((s) => s.uid !== auth.currentUser?.uid) }
 }
 
-export async function startExam(classId: string, examId: string, uid: string) {
+/** כשיש כמה גרסאות, כל תלמיד מקבל אחת באקראי ונשאר איתה */
+export async function startExam(classId: string, exam: Pick<Exam, 'id' | 'versions'>, uid: string) {
   const batch = writeBatch(db)
-  batch.set(sheetRef(classId, examId, uid), { startedAt: serverTimestamp(), answers: {} })
+  batch.set(sheetRef(classId, exam.id, uid), { startedAt: serverTimestamp(), answers: {}, ...(exam.versions && { version: Math.floor(Math.random() * exam.versions) }) })
   await batch.commit()
 }
 
-export const saveAnswers = (classId: string, examId: string, uid: string, answers: Sheet['answers']) =>
-  updateDoc(sheetRef(classId, examId, uid), { answers })
+export type Written = Pick<Sheet, 'answers' | 'frozen'>
+export const saveAnswers = (classId: string, examId: string, uid: string, written: Written) => updateDoc(sheetRef(classId, examId, uid), { ...written })
 
-export const submitExam = (classId: string, examId: string, uid: string, answers: Sheet['answers']) =>
-  updateDoc(sheetRef(classId, examId, uid), { answers, submittedAt: serverTimestamp() })
+export const submitExam = (classId: string, examId: string, uid: string, written: Written) =>
+  updateDoc(sheetRef(classId, examId, uid), { ...written, submittedAt: serverTimestamp() })
+
+/** המורה קובע ניקוד לשדה אחד */
+export const markExam = (classId: string, examId: string, uid: string, slotId: string, points: number) =>
+  updateDoc(sheetRef(classId, examId, uid), new FieldPath('marks', slotId), points)
 
 /** כשיוצאים מהכיתה */
 export async function deleteMySheets(classId: string, uid: string, examIds: string[]) {

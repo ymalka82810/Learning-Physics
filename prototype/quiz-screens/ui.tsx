@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { SceneView } from '../../src/engine/SceneView'
 import { NumberField } from '../../src/play/NumberField'
 import { taskGraphScene, type TaskGraph } from '../../src/tasks/graph'
@@ -35,6 +35,15 @@ export function Say({ text }: { text: string }) {
       )}
     </>
   )
+}
+
+/** גולל להסבר למה אי אפשר, ומדגיש אותו. בכל לחיצה מחדש */
+export function pointAt(element: Element | null | undefined) {
+  if (!(element instanceof HTMLElement)) return
+  element.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  element.removeAttribute('data-flash')
+  void element.offsetWidth
+  element.setAttribute('data-flash', '')
 }
 
 export function Head({ back, note, title }: { back?: () => void; note?: string; title: string }) {
@@ -85,10 +94,11 @@ export const Help = ({ children }: { children: ReactNode }) => <p className="wha
 
 /** הכפתור הראשי, תמיד באותו מקום. why: למה אי אפשר ללחוץ עכשיו */
 export function Main({ label, onClick, why, second }: { label: string; onClick: () => void; why?: string | null; second?: ReactNode }) {
+  const reason = useRef<HTMLParagraphElement>(null)
   return (
     <div className="builder-foot">
-      {why && <p className={problemClass(why)}>{why}</p>}
-      <button type="button" className="button primary big" disabled={!!why} onClick={onClick}>
+      {why && <p ref={reason} className={problemClass(why)}>{why}</p>}
+      <button type="button" className="button primary big" aria-disabled={!!why || undefined} onClick={() => (why ? pointAt(document.querySelector('.card[data-bad]') ?? reason.current) : onClick())}>
         {label}
       </button>
       {second}
