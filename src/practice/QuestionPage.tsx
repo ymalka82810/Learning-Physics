@@ -311,6 +311,10 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
           onSection={(index, { shown }) => shown && charge(index)}
           onReveal={charge}
           onFinish={finish}
+          leaving={() => ({
+            title: 'לצאת באמצע השאלה?',
+            text: ['הנקודות על השאלה ניתנות רק בסופה. אם תצאו עכשיו לא תקבלו אותן.', 'השאלה מחכה לכם כל עוד האתר פתוח. אם תסגרו אותו, תתחילו שאלה חדשה.'],
+          })}
           note={({ now, next, attempt }) => {
             if (attempt.wrong.length >= TRIES) return 'נגמרו הניסיונות לנקודות בסעיף הזה. אפשר להמשיך לנסות, או לראות את הפתרון.'
             const have = practiceHalves(progress)[difficulty] ?? 0

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { topics } from '../../content/topics'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
+import { Confirm, Warning } from '../shared/Confirm'
 import type { Subtopic } from '../questions/types'
 import type { ClassInfo } from '../admin/data'
 import { addDays, dailyShown, dayOf, firstOpens, showDay, type StudyPlan } from '../study/plan'
@@ -32,6 +33,8 @@ export function PracticeArea() {
 function Plan({ info }: { info: ClassInfo }) {
   const plan = useClassPlan(info.id)
   const { error, save } = usePlanSaver(info.id)
+  /** מעבר לציר לימוד מסתיר נושאים, ולכן שואלים קודם */
+  const [narrowing, setNarrowing] = useState(false)
   if (plan === undefined) return <Loading />
 
   const turn = (on: boolean) => save({ 'plan.on': on, ...(on && !plan?.opens && { 'plan.opens': firstOpens(dayOf()) }) })
@@ -43,7 +46,12 @@ function Plan({ info }: { info: ClassInfo }) {
   return (
     <>
       <Picker label="חזרה יומית" value={dailyShown(plan) ? 'on' : 'off'} options={[...DAILY]} onChange={(next) => save({ 'plan.daily': next === 'on' })} />
-      <Picker label="מה פתוח בתרגול" value={on ? 'plan' : 'all'} options={[...MODES]} onChange={(mode) => (mode === 'plan') !== on && turn(mode === 'plan')} />
+      <Picker label="מה פתוח בתרגול" value={on ? 'plan' : 'all'} options={[...MODES]} onChange={(mode) => (mode === 'plan') !== on && (mode === 'plan' ? setNarrowing(true) : turn(false))} />
+      {narrowing && (
+        <Warning title="לעבור לציר לימוד?" action="כן, לעבור" onConfirm={async () => turn(true)} onClose={() => setNarrowing(false)}>
+          <p>נושאים שלא פתוחים בציר ייעלמו מיד מהתרגול של תלמידי {info.name}. ההתקדמות שלהם בהם נשמרת.</p>
+        </Warning>
+      )}
       {error && (
         <p className="feedback wrong" role="alert">
           {error}
@@ -63,9 +71,9 @@ function Plan({ info }: { info: ClassInfo }) {
               <button className="button small" onClick={() => open(ready, dayOf())}>
                 לפתוח הכול
               </button>
-              <button className="button small" onClick={() => open(ready, null)}>
-                לסגור הכול
-              </button>
+              <Confirm label="לסגור הכול" className="button small" title={`לסגור את כל הנושאים ב״${topic.title}״?`} action="כן, לסגור" onConfirm={async () => open(ready, null)}>
+                <p>הם ייעלמו מיד מהתרגול של תלמידי {info.name}, והתאריכים שקבעתם להם יימחקו. ההתקדמות של התלמידים נשמרת.</p>
+              </Confirm>
             </div>
             <ul className="list">
               {ready.map((s) => (

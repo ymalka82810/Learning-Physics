@@ -12,6 +12,7 @@ import { Formula } from '../questions/Formula'
 import { Confirm } from '../shared/Confirm'
 import { said } from '../shared/notation'
 import { errorText } from '../shared/errors'
+import { useLeaveWarning } from '../shared/leaveGuard'
 import { PageHead } from '../shared/PageHead'
 import { useInExercise } from '../study/activity'
 import { useTasks } from './data'
@@ -128,6 +129,10 @@ function Running({ classId, uid, exam, sheet, items, now }: { classId: string; u
   const { profile } = useSession()
   const skins = useMemo(() => activeSkins(profile), [profile])
   useInExercise()
+  useLeaveWarning({
+    title: 'לצאת באמצע המבחן?',
+    text: ['השעון ממשיך לרוץ גם אחרי שיוצאים.', 'התשובות שכתבתם נשמרות, וכשהזמן נגמר המבחן נסגר עם מה שיש בו. שאלה בלי תשובה לא מקבלת ניקוד.'],
+  })
   const [answers, setAnswers] = useState(sheet.answers)
   /** מה שכתוב בשדות, גם כשזה עוד לא מספר */
   const [raw, setRaw] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(sheet.answers).map(([i, v]) => [i, String(v)])))

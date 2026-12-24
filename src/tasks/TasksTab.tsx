@@ -6,7 +6,7 @@ import { useLoaded } from '../admin/useLoaded'
 import { seenAt } from '../chat/unread'
 import { Loading } from '../nerdy/Loading'
 import { dayOf } from '../study/plan'
-import { Confirm } from '../shared/Confirm'
+import { Confirm, Warning } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { go } from '../shared/router'
@@ -253,7 +253,8 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
           go(`tasks/class/${info.id}`)
         }}
       >
-        <p>היא תיעלם אצל כל התלמידים, ולא תראו יותר את התשובות שלהם בה.</p>
+        <p>היא תיעלם אצל כל תלמידי {info.name}, ולא תראו יותר את התשובות שלהם בה.</p>
+        <p>הציונים בה יוסרו מטבלת הציונים, והממוצע של התלמידים ישתנה. אי אפשר לשחזר.</p>
       </Confirm>
     </>
   )
@@ -267,6 +268,8 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
   const [time, setTime] = useState(old ? old.toTimeString().slice(0, 5) : '20:00')
   const [editing, setEditing] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  /** תיקון שאלה שמחכה לאישור */
+  const [pending, setPending] = useState<{ i: number; item: OwnItem } | null>(null)
 
   async function save(change: Parameters<typeof updateTask>[2]) {
     setMessage(null)
@@ -299,8 +302,21 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
     void save({ items })
   }
 
+  const sameKind = (i: number, item: OwnItem) => ((task.items[i] as OwnItem).by === 'words') === (item.by === 'words')
+
   return (
     <section className="card task-form">
+      {pending && (
+        <Warning
+          title="לשמור את התיקון?"
+          action="כן, לשמור"
+          onConfirm={async () => saveItem(pending.i, pending.item)}
+          onClose={() => setPending(null)}
+        >
+          <p>שאלה {numberOf(task.items, pending.i)} תשתנה מיד אצל כל התלמידים.</p>
+          <p>{sameKind(pending.i, pending.item) ? 'מה שנענה יקבל את השאלה אם הוא נכון לפי התיקון. ציון לא יורד בגלל תיקון.' : 'שיניתם את סוג התשובה, ולכן תשובות שכבר ניתנו לא ייבדקו מחדש.'}</p>
+        </Warning>
+      )}
       <label>
         שם המטלה
         <input maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -315,9 +331,10 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
           <input type="time" disabled={!day} value={time} onChange={(e) => setTime(e.target.value)} />
         </label>
       </div>
-      <button className="button primary" onClick={saveDetails}>
-        לשמור את השם והמועד
-      </button>
+      <Confirm label="לשמור את השם והמועד" className="button primary" title="לשנות את המטלה?" action="כן, לשנות" onConfirm={async () => saveDetails()}>
+        <p>התלמידים יראו מיד את השם והמועד החדשים. התשובות שלהם נשמרות.</p>
+        <p>אם הקדמתם את המועד, מי שלא יספיק יקבל ציון רק על מה שענה. אם האחרתם או ביטלתם אותו, המטלה תיפתח שוב למי שלא סיים.</p>
+      </Confirm>
       {message && <p role="status">{message}</p>}
       {task.items.some((i) => i.kind === 'own') && (
         <>
@@ -333,7 +350,7 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
             initial={item}
             stemGraph={stemOf(task.items, i)?.graph}
             sources={isPart(task.items, i) ? sourcesBefore(task.items, i).map((s) => ({ id: s.id, value: s.value, name: `התשובה לשאלה ${numberOf(task.items, s.at)}` })) : []}
-            onSave={(next) => saveItem(i, next)}
+            onSave={(next) => setPending({ i, item: next })}
             onCancel={() => setEditing(null)}
           />
         ) : (
