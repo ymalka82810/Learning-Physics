@@ -85,7 +85,7 @@ export async function startExam(classId: string, exam: Pick<Exam, 'id' | 'versio
   await batch.commit()
 }
 
-type Written = Pick<Sheet, 'answers' | 'frozen'>
+export type Written = Pick<Sheet, 'answers' | 'frozen'>
 export const saveAnswers = (classId: string, examId: string, uid: string, written: Written) => updateDoc(sheetRef(classId, examId, uid), { ...written })
 
 export const submitExam = (classId: string, examId: string, uid: string, written: Written) =>

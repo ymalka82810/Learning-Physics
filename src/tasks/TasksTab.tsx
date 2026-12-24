@@ -10,10 +10,18 @@ import { Confirm, Warning } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { go } from '../shared/router'
-import { deleteTask, loadClassTasks, markMissesSeen, missesKey, updateTask, useMisses } from './data'
+import { deleteTask, loadClassTasks, markMissesSeen, markWork, missesKey, updateTask, useMisses } from './data'
 import { isClosed, showDue } from './deadline'
 import { ExamReport, ExamsList } from './ExamTeacher'
-import { gradeOf, givenLabel, pointsOf, rightCount } from './grade'
+import { answeredCount, givenLabel, gradeOf, isAsking, missesOf, rightCount, rulesOf, scoreOf, slotScore } from './grade'
+import { verdictOf } from './marking'
+import { Requests, StudentAnswers } from './Report'
+import { slotLabel, slotsOf, type Slot } from './slots'
+import { Say } from './chain/ui'
+import { SectionForm } from './chain/SectionForm'
+import { StartForm } from './chain/StartForm'
+import type { ChainItem } from './chain/types'
+import { G } from '../physics/dynamics'
 import { Grades } from './Grades'
 import { insights } from './insights'
 import { Overview, QuestionStats } from './Insights'
@@ -21,8 +29,8 @@ import { Builder, StartBuilding } from './Builder'
 import { emptyDraft, saveDraft } from './draft'
 import { ItemText } from './ItemText'
 import { OwnForm } from './OwnForm'
-import { describe, isPart, numberOf, relink, sourcesBefore, stemOf } from './parts'
-import { helpOff, isDone, isOpened, labelOf, questionOf, type Item, type LawItem, type Miss, type OwnItem, type Task, type Work } from './tasks'
+import { describe, groupsOf, isPart, numberOf, placeName, relink, sourcesBefore, stemOf } from './parts'
+import { helpOff, isDone, isOpened, type Item, type LawItem, type Miss, type OwnItem, type Task, type Work } from './tasks'
 import './tasks.css'
 
 /** המטלות, המבחנים והציונים של כיתה, למורה. item הוא החלק בכתובת אחרי הכיתה */
@@ -52,6 +60,7 @@ function Given({ info, taskId }: { info: ClassInfo; taskId?: string }) {
   return (
     <>
       <StartBuilding info={info} />
+      <Requests classId={info.id} tasks={tasks} students={students} work={work} />
       <Misses info={info} tasks={tasks} students={students} work={work} />
       {tasks.length === 0 ? (
         <p className="muted">עוד לא ניתנו מטלות ל{info.name}.</p>
@@ -95,7 +104,7 @@ function Misses({ info, tasks, students, work }: { info: ClassInfo; tasks: Task[
     .flatMap((student) => tasks.flatMap((task) => (work[student.uid]?.[task.id]?.misses ?? []).map((miss) => ({ student, task, miss }))))
     .sort((a, b) => b.miss.at - a.miss.at)
   // גם טעויות במטלה שנמחקה, כדי שלא יישאר מספר שאי אפשר להעלים
-  const latest = Math.max(0, ...Object.values(work).flatMap((tasks) => Object.values(tasks).flatMap((w) => w.misses.map((m) => m.at))))
+  const latest = Math.max(0, ...Object.values(work).flatMap((tasks) => Object.values(tasks).flatMap((w) => [...w.misses.map((m) => m.at), ...(isAsking(w) && w.askedAt ? [w.askedAt] : [])])))
   useEffect(() => {
     if (latest > seenBefore) markMissesSeen(user.uid, info.id).catch((e) => console.warn('misses', e))
   }, [latest, seenBefore, user.uid, info.id])
@@ -109,15 +118,15 @@ function Misses({ info, tasks, students, work }: { info: ClassInfo; tasks: Task[
       </summary>
       <ul>
         {all.slice(0, SHOWN).map(({ student, task, miss }) => (
-          <li key={`${student.uid}/${task.id}/${miss.question}/${miss.at}`} data-fresh={miss.at > seenBefore || undefined}>
+          <li key={`${student.uid}/${task.id}/${miss.question}/${miss.key}/${miss.at}`} data-fresh={miss.at > seenBefore || undefined}>
             <a className="row" href={`#/tasks/class/${info.id}/${task.id}`}>
               <span>
                 <strong>{student.name}</strong>
                 <small>
-                  {task.title}, שאלה {numberOf(task.items, miss.question)}
+                  {task.title}, {placeName(task.items, miss.question)}
                 </small>
               </span>
-              <MissText task={task} miss={miss} />
+              <MissText task={task} miss={miss} work={work[student.uid]?.[task.id]} />
             </a>
           </li>
         ))}
@@ -126,19 +135,30 @@ function Misses({ info, tasks, students, work }: { info: ClassInfo; tasks: Task[
   )
 }
 
-function MissText({ task, miss }: { task: Task; miss: Miss }) {
-  const item = task.items[miss.question]
-  const question = item && questionOf(item)
-  if (!question) return null
+const slotOf = (task: Task, miss: Miss) => slotsOf(task.items, miss.question).find((slot) => slot.key === (miss.key ?? ''))
+/** בשאלות ישנות עם תשובות במילים המקום ברשימה מתייחס לרשימה שלפני התיקון */
+const missLabel = (task: Task, slot: Slot, miss: Miss) => (slot.key ? slotLabel(slot, miss.value) : givenLabel(task.items[slot.at]!, miss.value, miss.at))
+
+function MissText({ task, miss, work }: { task: Task; miss: Miss; work?: Work }) {
+  const slot = slotOf(task, miss)
+  if (!slot) return null
+  const verdict = verdictOf(task.items, slot, { ...work?.answers, [slot.id]: miss.value }, rulesOf(task), miss.at)
   return (
     <span className="miss-text">
-      <span className="wrong">נענה: {givenLabel(item, miss.value, miss.at)}</span>
-      <small>הנכון: {labelOf(question, question.answer)}</small>
+      <span className="wrong">
+        נענה: <Say own text={missLabel(task, slot, miss)} />
+      </span>
+      <small>
+        הנכון: <Say own text={slotLabel(slot, slot.value)} />
+      </small>
+      {verdict && verdict.kind !== 'unknown' && verdict.kind !== 'right' && (
+        <small>
+          <Say text={verdict.teacher} />
+        </small>
+      )}
     </span>
   )
 }
-
-const RESULTS = ['לא נפתר', 'נכון, עם עזרה', 'נכון']
 
 function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; work: Record<string, Record<string, Work>>; onSaved: () => Promise<void> }) {
   const { info, task, students, work, onSaved } = props
@@ -149,11 +169,13 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
       return {
         name: s.name,
         grade: closed || isDone(task, mine) ? gradeOf(task, mine) : null,
-        answers: task.items.map((item, i) => {
-          const points = pointsOf(task, mine, i)
-          const wrong = mine?.misses.filter((m) => m.question === i).map((m) => givenLabel(item, m.value, m.at)) ?? []
-          return { score: points === undefined ? undefined : points / 2, wrong }
-        }),
+        answers: task.items.map((_, i) => ({
+          score: scoreOf(task, mine, i),
+          wrong: mine?.misses.flatMap((m) => {
+            const slot = m.question === i && slotOf(task, m)
+            return slot ? [`${slot.label && slot.key !== 'words' ? `${slot.label}: ` : ''}${missLabel(task, slot, m)}`] : []
+          }) ?? [],
+        })),
       }
     }),
     task.items.length,
@@ -163,11 +185,11 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
   /** מעתיק את המטלה לטיוטה חדשה, בלי מועד */
   function copy() {
     const items = task.items.map((item) => {
-      if (item.kind !== 'own') return item
-      const { fixed: _, was: __, ...rest } = item
+      if (item.kind === 'site') return item
+      const { fixed: _, was: __, ...rest } = item as OwnItem
       return rest as Item
     })
-    saveDraft(false, { ...emptyDraft(false), title: task.title, items: relink(items), noHints: task.noHints, noFormulas: task.noFormulas })
+    saveDraft(false, { ...emptyDraft(false), title: task.title, items: relink(items), noHints: task.noHints, noFormulas: task.noFormulas, carried: task.carried, tolerance: task.tolerance ?? 1, askFirst: task.askFirst })
     go(`tasks/class/${info.id}/new`)
   }
 
@@ -179,6 +201,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
         {!isOpened(task, Date.now()) && `. תופיע אצל התלמידים: ${showDue(task.opens!.toDate())}`}
         {task.due && `. ${closed ? 'נסגרה' : 'פתוחה עד'}: ${showDue(task.due.toDate())}`}
         {helpOff(task) && `. ${helpOff(task)}`}
+        {task.askFirst && '. תיקון רק באישור שלכם'}
       </p>
       <div className="actions">
         <button className="button small" aria-expanded={fixing} onClick={() => setFixing(!fixing)}>
@@ -189,6 +212,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
         </button>
       </div>
       {fixing && <Fix info={info} task={task} onSaved={onSaved} />}
+      <Requests classId={info.id} tasks={[task]} students={students} work={work} />
       <Overview found={found} total={students.length} numberOf={(i) => numberOf(task.items, i)} />
       <h2>התלמידים</h2>
       {students.length === 0 && <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>}
@@ -209,27 +233,30 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
                 <strong>{s.name}</strong>
                 <small>
                   {done || closed ? `ציון ${gradeOf(task, mine)}, ` : 'באמצע, '}
-                  {done ? `${rightCount(task, mine)} מתוך ${task.items.length} נכונות` : `נענו ${mine.results.length} מתוך ${task.items.length}`}
+                  {(mine.rounds?.length ?? 0) > 1 && 'תוקנה, '}
+                  {done ? `${rightCount(task, mine)} מתוך ${task.items.length} נכונות` : `נענו ${answeredCount(task, mine)} מתוך ${task.items.length}`}
                 </small>
               </summary>
-              <ul>
-                {task.items.map((_, i) => {
-                  const result = pointsOf(task, mine, i)
-                  return (
-                    <li key={i} className="row">
-                      <span>
-                        שאלה {numberOf(task.items, i)}
-                        {mine.misses
-                          .filter((m) => m.question === i)
-                          .map((m) => (
-                            <MissText key={m.at} task={task} miss={m} />
-                          ))}
-                      </span>
-                      <small>{result === undefined ? 'עוד לא נענתה' : RESULTS[result]}</small>
-                    </li>
-                  )
-                })}
-              </ul>
+              <div className="extras">
+                {(mine.rounds?.length ?? 0) > 1 && (
+                  <p>
+                    הציון השתפר: <bdi>{mine.rounds!.map((r) => `${r.grade} (${showDue(new Date(r.at))})`).join(' ← ')}</bdi>
+                  </p>
+                )}
+                <StudentAnswers
+                  items={task.items}
+                  check={(slot) => {
+                    const points = slotScore(task, mine, slot)
+                    const misses = missesOf(mine, slot)
+                    const last = misses.at(-1)
+                    // במטלות מלפני שנשמרו תשובות יש רק הטעויות, ותשובה נכונה היא הערך הנכון
+                    const value = mine.answers?.[slot.id] ?? (points === undefined ? undefined : points > 0 ? slot.value : (last?.value ?? NaN))
+                    const verdict = value === undefined || Number.isNaN(value) ? undefined : verdictOf(task.items, slot, { ...mine.answers, [slot.id]: value }, rulesOf(task))
+                    return { value, points, verdict, byHand: mine.marks?.[slot.id] !== undefined, earlier: misses.filter((m) => m.value !== value).map((m) => missLabel(task, slot, m)) }
+                  }}
+                  onMark={(slot, points) => markWork(info.id, s.uid, task.id, slot.id, points)}
+                />
+              </div>
             </details>
           )
         })}
@@ -269,7 +296,9 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
   const [editing, setEditing] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   /** תיקון שאלה שמחכה לאישור */
-  const [pending, setPending] = useState<{ i: number; item: OwnItem } | null>(null)
+  const [pending, setPending] = useState<{ i: number; item: OwnItem | ChainItem } | null>(null)
+  /** ההתחלה של שאלה בסעיפים, לפי המקום של הסעיף הראשון */
+  const [starting, setStarting] = useState<number | null>(null)
 
   async function save(change: Parameters<typeof updateTask>[2]) {
     setMessage(null)
@@ -289,7 +318,14 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
     void save({ title: title.trim() || task.title, ...(moved && { due }) })
   }
 
-  function saveItem(i: number, item: OwnItem) {
+  function saveItem(i: number, item: OwnItem | ChainItem) {
+    if (item.kind === 'chain') {
+      setEditing(null)
+      setStarting(null)
+      const group = groupsOf(task.items).find((g) => g.includes(i))!
+      // כל סעיף ממשיך מהקודמים, ולכן התיקון חל על כל השאלה
+      return void save({ items: task.items.map((other, j) => (group.includes(j) ? { ...((j === i ? item : other) as ChainItem), fixed: Date.now() } : other)) })
+    }
     const before = task.items[i] as OwnItem
     // מעבר בין תשובות במילים לחישוב משנה את משמעות התשובות הישנות, ולכן לא בודקים אותן מחדש
     const same = (before.by === 'words') === (item.by === 'words')
@@ -302,7 +338,7 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
     void save({ items })
   }
 
-  const sameKind = (i: number, item: OwnItem) => ((task.items[i] as OwnItem).by === 'words') === (item.by === 'words')
+  const sameKind = (i: number, item: OwnItem | ChainItem) => item.kind === 'chain' || ((task.items[i] as OwnItem).by === 'words') === (item.by === 'words')
 
   return (
     <section className="card task-form">
@@ -313,7 +349,7 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
           onConfirm={async () => saveItem(pending.i, pending.item)}
           onClose={() => setPending(null)}
         >
-          <p>שאלה {numberOf(task.items, pending.i)} תשתנה מיד אצל כל התלמידים.</p>
+          <p>{placeName(task.items, pending.i)} תשתנה מיד אצל כל התלמידים.</p>
           <p>{sameKind(pending.i, pending.item) ? 'מה שנענה יקבל את השאלה אם הוא נכון לפי התיקון. ציון לא יורד בגלל תיקון.' : 'שיניתם את סוג התשובה, ולכן תשובות שכבר ניתנו לא ייבדקו מחדש.'}</p>
         </Warning>
       )}
@@ -336,14 +372,16 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
         <p>אם הקדמתם את המועד, מי שלא יספיק יקבל ציון רק על מה שענה. אם האחרתם או ביטלתם אותו, המטלה תיפתח שוב למי שלא סיים.</p>
       </Confirm>
       {message && <p role="status">{message}</p>}
-      {task.items.some((i) => i.kind === 'own') && (
+      {task.items.some((i) => i.kind !== 'site') && (
         <>
           <h3>תיקון שאלה שכתבתם</h3>
           <p className="muted">מי שנפסל ומה שענה נכון אחרי התיקון יקבל את השאלה. ציון לא יורד בגלל תיקון.</p>
         </>
       )}
       {task.items.map((item, i) =>
-        item.kind !== 'own' ? null : editing === i ? (
+        item.kind === 'chain' ? (
+          <FixChain key={i} items={task.items} at={i} open={editing === i ? 'section' : starting === i ? 'start' : null} onOpen={(what) => (setEditing(what === 'section' ? i : null), setStarting(what === 'start' ? i : null))} onSave={(next) => setPending({ i, item: next })} />
+        ) : item.kind !== 'own' ? null : editing === i ? (
           <OwnForm
             key={i}
             kind={item.by}
@@ -360,5 +398,28 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
         ),
       )}
     </section>
+  )
+}
+
+/** תיקון של שאלה בסעיפים: ההתחלה, או סעיף אחד */
+function FixChain({ items, at, open, onOpen, onSave }: { items: Item[]; at: number; open: 'start' | 'section' | null; onOpen: (what: 'start' | 'section' | null) => void; onSave: (item: ChainItem) => void }) {
+  const group = groupsOf(items).find((g) => g.includes(at))!
+  const chain = group.map((i) => items[i] as ChainItem)
+  const item = items[at] as ChainItem
+  const start = chain[0]!.start!
+  if (open === 'start') return <StartForm initial={start} g={G} saveLabel="לשמור את ההתחלה" onSave={(next) => onSave({ ...item, start: next })} />
+  if (open === 'section')
+    return <SectionForm start={start} before={chain.slice(0, group.indexOf(at)).map((c) => c.step)} initial={item.step} seed={item.seed} g={G} saveLabel="לשמור את התיקון" onSave={(step) => onSave({ ...item, step })} onCancel={() => onOpen(null)} />
+  return (
+    <>
+      {item.start && (
+        <button className="button small" onClick={() => onOpen('start')}>
+          לתקן את ההתחלה של שאלה {numberOf(items.slice(0, at + 1), at)}
+        </button>
+      )}
+      <button className="button small" onClick={() => onOpen('section')}>
+        לתקן את {placeName(items, at)}
+      </button>
+    </>
   )
 }

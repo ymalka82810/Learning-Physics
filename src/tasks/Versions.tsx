@@ -11,8 +11,8 @@ export const versionName = (n: number) => (n === 0 ? 'גרסה 1: המספרים
 export const brokenVersion = (list: Item[][]) => list.findIndex((items) => items.some((_, i) => chainProblem(items, i)))
 
 /** כל הגרסאות הנוספות, עם התשובות. כל מספר אפשר לשנות */
-export function Versions({ items, list, onChange, onRedraw }: { items: Item[]; list: Item[][]; onChange: (list: Item[][]) => void; onRedraw: () => void }) {
-  const notes = groupsOf(items).flatMap((group) => {
+export function Versions({ items, list, onChange, onRedraw }: { items: Item[]; list: Item[][]; /** בלעדיהם: לקריאה בלבד, אחרי השליחה */ onChange?: (list: Item[][]) => void; onRedraw?: () => void }) {
+  const notes = !onChange ? [] : groupsOf(items).flatMap((group) => {
     const note = versionNote(items, group, list)
     return note ? [`שאלה ${numberOf(items.slice(0, group[0]! + 1), group[0]!)}: ${note}`] : []
   })
@@ -23,17 +23,19 @@ export function Versions({ items, list, onChange, onRedraw }: { items: Item[]; l
           {note}
         </p>
       ))}
-      <button type="button" className="button small" onClick={onRedraw}>
-        להגריל מספרים אחרים לכל הגרסאות
-      </button>
+      {onRedraw && (
+        <button type="button" className="button small" onClick={onRedraw}>
+          להגריל מספרים אחרים לכל הגרסאות
+        </button>
+      )}
       {list.map((version, n) => (
-        <Version key={n} name={versionName(n + 1)} items={version} onChange={(next) => onChange(list.map((old, j) => (j === n ? next : old)))} />
+        <Version key={n} name={versionName(n + 1)} items={version} onChange={onChange && ((next) => onChange(list.map((old, j) => (j === n ? next : old))))} />
       ))}
     </>
   )
 }
 
-function Version({ name, items, onChange }: { name: string; items: Item[]; onChange: (items: Item[]) => void }) {
+function Version({ name, items, onChange }: { name: string; items: Item[]; onChange?: (items: Item[]) => void }) {
   const bad = items.some((_, i) => chainProblem(items, i))
   return (
     <details className="chapter-fold version" open={bad || undefined} data-bad={bad || undefined}>
@@ -49,10 +51,12 @@ function Version({ name, items, onChange }: { name: string; items: Item[]; onCha
             </li>
           ))}
         </ol>
-        <details>
-          <summary>לשנות מספרים בגרסה הזאת</summary>
-          <Numbers items={items} onChange={onChange} />
-        </details>
+        {onChange && (
+          <details>
+            <summary>לשנות מספרים בגרסה הזאת</summary>
+            <Numbers items={items} onChange={onChange} />
+          </details>
+        )}
       </div>
     </details>
   )

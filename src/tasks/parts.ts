@@ -1,3 +1,4 @@
+import { LETTERS } from './chain/say'
 import { showAnswer } from '../questions/engine'
 import { newSeed } from '../questions/random'
 import { lawOf, quantityOf, showGiven, solveLaw } from './laws'
@@ -10,7 +11,6 @@ import { countQuestions, questionOf, type Item, type LawItem, type OwnItem, type
  * סעיף יכול לקחת כמות מהתשובה של סעיף קודם (from), וגם אז נשמר המספר עצמו ב־values.
  */
 
-const LETTERS = 'אבגדהוזחטיכלמנ'
 
 export const isPart = (items: Item[], i: number) => {
   const item = items[i]
@@ -30,6 +30,13 @@ export function numberOf(items: Item[], i: number) {
   const head = headOf(items, i)
   const number = items.slice(0, head + 1).filter((_, j) => !isPart(items, j)).length
   return hasParts(items, i) ? `${number} ${LETTERS[i - head] ?? i - head + 1}׳` : String(number)
+}
+
+/** ״שאלה 3, סעיף ב׳״ */
+export function placeName(items: Item[], i: number) {
+  const head = headOf(items, i)
+  const question = `שאלה ${numberOf(items.slice(0, head + 1), head)}`
+  return hasParts(items, i) ? `${question}, סעיף ${LETTERS[i - head] ?? i - head + 1}׳` : question
 }
 
 const indexOfId = (items: Item[], id: string) => items.findIndex((item) => item.kind === 'own' && item.id === id)
