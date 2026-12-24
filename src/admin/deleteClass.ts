@@ -3,7 +3,7 @@ import { deleteClassChat } from '../chat/chat'
 import { db } from '../shared/firebase'
 import { deleteTask } from '../tasks/data'
 import { deleteExam, examsQuery } from '../tasks/examData'
-import { loadClassStudents, setManager } from './data'
+import { loadClassMembers, setManager } from './data'
 
 // אחת אחת, כי כללי האבטחה מגבילים כמה בדיקות אפשר בפעולה אחת
 async function deleteFound(source: Query) {
@@ -19,7 +19,7 @@ export async function deleteClass(classId: string) {
   // קודם סוגרים את הדרך פנימה, ואז מוציאים את התלמידים, כדי שלא ייכתב שום דבר חדש בזמן המחיקה
   await deleteFound(inClass('classCodes'))
   await deleteFound(inClass('joinRequests'))
-  for (const student of await loadClassStudents(classId)) await updateDoc(doc(db, 'users', student.uid), { classId: null, joinCode: null })
+  for (const student of await loadClassMembers(classId)) await updateDoc(doc(db, 'users', student.uid), { classId: null, joinCode: null })
   await deleteFound(collection(db, 'classes', classId, 'players'))
   for (const task of (await getDocs(collection(db, 'classes', classId, 'tasks'))).docs) await deleteTask(classId, task.id)
   await deleteFound(collection(db, 'classes', classId, 'taskResults'))

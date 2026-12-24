@@ -143,6 +143,18 @@ service cloud.firestore {
           && request.resource.data.points is int
           && request.resource.data.points >= 0 && request.resource.data.points <= 1000000000
           && validStats(request.resource.data.stats);
+        // מי שאושר ועוד לא נכנס מאז: המורה מוסיף לו כרטיס, בלי סטטיסטיקות, ולא משנה כרטיס קיים
+        allow create: if isAdminOf(classId)
+          && userOf(uid).classId == classId
+          && !(exists(/databases/$(database)/documents/roles/$(uid))
+            && get(/databases/$(database)/documents/roles/$(uid)).data.role == 'class'
+            && classId in managed(get(/databases/$(database)/documents/roles/$(uid)).data))
+          && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats'])
+          && request.resource.data.name == userOf(uid).name
+          && (!('photo' in request.resource.data) || request.resource.data.photo == userOf(uid).photo)
+          && request.resource.data.points is int
+          && request.resource.data.points >= 0 && request.resource.data.points <= 1000000000
+          && request.resource.data.stats == {};
         // מנהל האתר מוחק כרטיסים של מורים
         allow delete: if isMe(uid) || isHead();
       }

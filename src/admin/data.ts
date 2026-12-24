@@ -1,6 +1,6 @@
 import { collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch, type Timestamp } from 'firebase/firestore'
 import type { Difficulty } from '../questions/types'
-import { db } from '../shared/firebase'
+import { auth, db } from '../shared/firebase'
 import { OWNER_UID } from '../shared/owner'
 import { readRole } from '../account/session'
 import type { DayActivity, Profile, Role, SavedRole, Time } from '../shared/types'
@@ -42,8 +42,30 @@ export async function loadStudents(role: Role): Promise<Student[]> {
 const toStudents = (docs: { id: string; data: () => unknown }[]): Student[] =>
   docs.map((d) => ({ uid: d.id, ...(d.data() as Profile) })).sort((a, b) => a.name.localeCompare(b.name, 'he'))
 
-export const loadClassStudents = async (classId: string) =>
+/** כל מי ששייך לכיתה, כולל מורה שלה שנכנס בקישור ההזמנה */
+export const loadClassMembers = async (classId: string) =>
   toStudents((await getDocs(query(collection(db, 'users'), where('classId', '==', classId)))).docs)
+
+/** תלמידי הכיתה, בלי המורים שלה: הם לא נספרים, כמו שהם לא מופיעים בדירוג */
+export async function loadClassStudents(classId: string) {
+  const [members, teachers] = await Promise.all([loadClassMembers(classId), teachersOf(classId)])
+  return members.filter((s) => !teachers.has(s.uid))
+}
+
+/** רק מנהל ראשי רואה את כל התפקידים. מורה של כיתה יודע רק על עצמו. */
+async function teachersOf(classId: string): Promise<Set<string>> {
+  const teaches = (saved: unknown) => {
+    const role = readRole(saved as SavedRole | undefined)
+    return role?.role === 'class' && role.classIds.includes(classId)
+  }
+  try {
+    const roles = await getDocs(collection(db, 'roles'))
+    return new Set(roles.docs.filter((d) => teaches(d.data())).map((d) => d.id))
+  } catch {
+    const me = auth.currentUser?.uid
+    return new Set(me && teaches((await getDoc(doc(db, 'roles', me))).data()) ? [me] : [])
+  }
+}
 
 /** הפעילות של תלמיד מהיום from והלאה, לפי יום */
 export async function loadDays(uid: string, from: string): Promise<Record<string, DayActivity>> {
