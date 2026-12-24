@@ -706,28 +706,35 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
         </section>
       )}
 
-      <section className="computed" aria-live="polite">
-        <strong>{words ? 'כך זה ייראה' : 'התשובות, כפי שהאתר חישב'}</strong>
-        <p>
-          <Say text={questionText(start, s, solved)} />
-        </p>
-        {solved.answers.map((a) => (
-          <p key={a.key}>
-            <Say text={a.label} />: <bdi dir="ltr">
-                      <b>{f(a.value)}</b> <Unit u={a.unit} />
-                    </bdi>
-          </p>
-        ))}
-      </section>
-      {showWhy && why && (
+      {/* כשמשהו לא ייתכן אין קופסה ירוקה, כדי שלא ייראה שהכול בסדר */}
+      {solved.problem ? (
         <p className="feedback wrong" role="alert">
-          <Say text={why} />
-        </p>
-      )}
-      {solved.problem && !showWhy && (
-        <p className="feedback wrong">
+          <strong>הסעיף לא אפשרי כך, ואי אפשר לשמור אותו.</strong>
+          <br />
           <Say text={solved.problem} />
         </p>
+      ) : (
+        <>
+          <section className="computed" aria-live="polite">
+            <strong>{words ? 'כך זה ייראה' : 'התשובות, כפי שהאתר חישב'}</strong>
+            <p>
+              <Say text={questionText(start, s, solved)} />
+            </p>
+            {solved.answers.map((a) => (
+              <p key={a.key}>
+                <Say text={a.label} />:{' '}
+                <bdi dir="ltr">
+                  <b>{f(a.value)}</b> <Unit u={a.unit} />
+                </bdi>
+              </p>
+            ))}
+          </section>
+          {showWhy && why && (
+            <p className="feedback wrong" role="alert">
+              <Say text={why} />
+            </p>
+          )}
+        </>
       )}
       <Main
         label={edit === undefined ? 'לשמור את הסעיף' : 'לשמור את השינוי'}
