@@ -2,6 +2,7 @@ import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTime
 import { loadClassStudents } from '../admin/data'
 import { auth, db } from '../shared/firebase'
 import type { Exam, Sheet } from './exams'
+import { groupsOf } from './parts'
 import type { Item } from './tasks'
 
 const examsOf = (classId: string) => collection(db, 'classes', classId, 'exams')
@@ -32,7 +33,7 @@ export async function giveExam(classIds: string[], { items, ...exam }: NewExam) 
   const batch = writeBatch(db)
   for (const classId of classIds) {
     const ref = doc(examsOf(classId))
-    batch.set(ref, { ...exam, count: items.length, createdAt: serverTimestamp() })
+    batch.set(ref, { ...exam, count: items.length, questions: groupsOf(items).length, createdAt: serverTimestamp() })
     batch.set(doc(ref, 'paper', 'items'), { items })
   }
   await batch.commit()

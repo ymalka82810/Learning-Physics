@@ -26,7 +26,6 @@ export function ImageField({ image, onChange, onBusy }: { image: string | undefi
 
   return (
     <div>
-      <h3>תמונה או שרטוט (לא חובה)</h3>
       {image && <TaskImage id={image} />}
       {sketching ? (
         <SketchPad onDone={(blob) => void add(blob)} onCancel={() => setSketching(false)} />

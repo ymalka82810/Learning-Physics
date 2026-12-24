@@ -117,6 +117,9 @@ export interface Read {
 }
 
 /** מחשב את התשובה מהגרף. null כשהזמנים מחוץ לגרף או שאי אפשר לשאול את זה */
+/** רצף אחד משמאל לימין, שלא נשבר בסוף שורה */
+const moment = (t: number) => `\u2066t\u00a0=\u00a0${f(t)}\u00a0s\u2069`
+
 export function readGraph(graph: TaskGraph, ask: Ask, t1: number, t2: number): Read | null {
   if (graphProblem(graph) || !asksOf(graph).some((a) => a.value === ask) || !Number.isFinite(t1)) return null
   const points = shownPoints(graph)
@@ -127,12 +130,12 @@ export function readGraph(graph: TaskGraph, ask: Ask, t1: number, t2: number): R
     if (value === null) return null
     const name = graph.kind === 'x' && !graph.vector ? 'הדרך עד ' : `ה${quantityName(graph)} ב־`
     const full = graph.vector || graph.kind === 'x' ? name : `${quantityName(graph)} ב־`
-    return { value: clean(value), unit, math: `${f(clean(value), 4)} ${unit}`, text: `קוראים מהגרף ברגע t = ${f(t1)} s:`, name: `${full}t = ${f(t1)} s` }
+    return { value: clean(value), unit, math: `${f(clean(value), 4)} ${unit}`, text: `קוראים מהגרף ברגע ${moment(t1)}:`, name: `${full}${moment(t1)}` }
   }
   if (!Number.isFinite(t2) || t2 <= t1) return null
   const [a, b] = [valueAt(points, t1), valueAt(points, t2)]
   if (a === null || b === null) return null
-  const range = `בין t = ${f(t1)} s ל־t = ${f(t2)} s`
+  const range = `בין ${moment(t1)} ל־${moment(t2)}`
   if (ask === 'slope') {
     // שיפוע אחד רק כשהקטע ישר
     const straight = points.every((p) => p.t <= t1 || p.t >= t2 || Math.abs(p.v - (a + ((b - a) * (p.t - t1)) / (t2 - t1))) < 1e-9)

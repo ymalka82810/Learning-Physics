@@ -9,7 +9,8 @@ import { TasksTab } from './TasksTab'
 import { loadPaper } from './examData'
 import { examGrade, examState, type Exam, type Sheet } from './exams'
 import { gradeOf, rightCount } from './grade'
-import { countQuestions, isDone, type Task, type Work } from './tasks'
+import { countBoth, describe } from './parts'
+import { isDone, type Task, type Work } from './tasks'
 import './tasks.css'
 
 /** המסכים שיש להם רשימה. כל השאר הם מטלה או מבחן אחד */
@@ -20,10 +21,10 @@ const isList = (item?: string): item is keyof typeof LISTS => item !== undefined
  * אזור המטלות ואזור המבחנים. המורה מכין ורואה תוצאות, והתלמיד עושה.
  * הכתובות: tasks ו־tasks/exams, ואצל המורה tasks/class/<כיתה>, ומתחתיה exams, grades, new או מטלה.
  */
-export function TasksPage({ item }: { item?: string }) {
+export function TasksPage({ item, path = [] }: { item?: string; path?: string[] }) {
   const { role } = useSession()
   const mine = useTasks()
-  if (role) return <Teacher item={item} mine={mine} />
+  if (role) return <Teacher item={item} path={path} mine={mine} />
   const exams = item === 'exams'
   return (
     <>
@@ -38,14 +39,14 @@ function Received({ mine, exams }: { mine: MyTasks | undefined; exams: boolean }
   return exams ? <MyExams exams={mine.exams} sheets={mine.sheets} /> : <Student tasks={mine.tasks} work={mine.work} />
 }
 
-function Teacher({ item, mine }: { item?: string; mine: MyTasks | null | undefined }) {
+function Teacher({ item, path, mine }: { item?: string; path: string[]; mine: MyTasks | null | undefined }) {
   // מטלה חדשה ומטלה שנפתחה הן מסכים משלהן, עם כותרת וחזרה משלהן
   const one = item !== undefined && !isList(item)
   return (
     <TeacherArea title={isList(item) ? LISTS[item] : 'מטלות'} bare={one}>
       {(info) => (
         <>
-          <TasksTab key={`${info.id}/${item}`} info={info} item={item} />
+          <TasksTab key={`${info.id}/${item}`} info={info} item={item} path={path} />
           {/* מורה שלומד גם בכיתה של מורה אחר */}
           {mine && !one && item !== 'grades' && (
             <>
@@ -75,7 +76,7 @@ function Student({ tasks, work }: { tasks: Task[]; work: Record<string, Work> })
           <section key={t.id} className="card task-card">
             <h2>{t.title}</h2>
             <p>
-              {countQuestions(t.items.length)}
+              {describe(t.items)}
               {answered > 0 && `, עניתם על ${answered}`}
             </p>
             {t.due && (
@@ -158,7 +159,7 @@ function MyExams({ exams, sheets }: { exams: Exam[]; sheets: Record<string, Shee
             <span>
               <strong>{exam.title}</strong>
               <small>
-                {exam.minutes} דקות, {countQuestions(exam.count)}
+                {exam.minutes} דקות, {countBoth(exam.questions ?? exam.count, exam.count)}
               </small>
             </span>
             <small>{says(exam)}</small>

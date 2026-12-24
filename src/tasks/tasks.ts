@@ -19,6 +19,13 @@ export interface SiteItem {
   american: boolean
 }
 
+/** הפתיח של שאלה בסעיפים, כמו בספר: סיפור, ותמונה או גרף שכל הסעיפים מתייחסים אליהם */
+export interface Stem {
+  text: string
+  image?: string
+  graph?: TaskGraph
+}
+
 /** שאלה שהמורה כתב. text יכול להיות ריק, ואז מוצגים רק הנתונים או התרגיל */
 interface Written {
   kind: 'own'
@@ -33,6 +40,8 @@ interface Written {
   id?: string
   /** שאלת המשך: סעיף נוסף של השאלה שלפניה */
   part?: boolean
+  /** הפתיח. רק בסעיף הראשון של השאלה */
+  stem?: Stem
   /** מתי המורה תיקן את השאלה אחרי שנשלחה, במילישניות */
   fixed?: number
   /** בשאלה עם תשובות במילים: התשובות לפני התיקון, כדי לדעת על מה לחץ מי שענה לפניו */
@@ -60,6 +69,8 @@ export interface SumItem extends Written {
 export interface GraphItem extends Written {
   by: 'graph'
   graph: TaskGraph
+  /** הגרף הוא זה שבפתיח, ולכן לא מציירים אותו שוב בסעיף */
+  stemGraph?: boolean
   ask: Ask
   t1: number
   /** בקטע: עד מתי */
@@ -81,6 +92,8 @@ export interface Task {
   items: Item[]
   /** מתי המטלה נסגרת, או null כשאין הגבלת זמן */
   due: Timestamp | null
+  /** מתי המטלה מופיעה אצל התלמידים. חסר או null כשהיא מופיעה מיד */
+  opens?: Timestamp | null
   createdAt: Time
   /** המורה כיבה את הרמזים או את הנוסחאות. נשמר רק כשכבוי */
   noHints?: boolean
@@ -118,7 +131,7 @@ export function questionOf(item: Item): Question | null {
     return { ...question, choices: numberChoices(question.answer, wrong, item.seed) }
   }
   const { text, seed, image, graph } = item
-  const base = { templateId: 'own', seed, difficulty: 'medium' as const, numbers: {}, hint: '', mistakes: [], otherG: [], ...(image && { image }), ...(graph && { scene: taskGraphScene(graph) }) }
+  const base = { templateId: 'own', seed, difficulty: 'medium' as const, numbers: {}, hint: '', mistakes: [], otherG: [], ...(image && { image }), ...(graph && !(item.by === 'graph' && item.stemGraph) && { scene: taskGraphScene(graph) }) }
   if (item.by === 'words')
     return {
       ...base,
@@ -198,6 +211,9 @@ export function helpOff({ noHints, noFormulas }: Pick<Task, 'noHints' | 'noFormu
   if (noHints && noFormulas) return 'בלי רמזים ובלי נוסחאות'
   return noHints ? 'בלי רמזים' : noFormulas ? 'בלי נוסחאות' : ''
 }
+
+/** האם התלמידים כבר רואים את המטלה */
+export const isOpened = (task: Pick<Task, 'opens'>, now: number) => !task.opens || task.opens.toMillis() <= now
 
 export const isDone = (task: Task, work: Work | undefined) => (work?.results.length ?? 0) >= task.items.length
 

@@ -15,6 +15,8 @@ export interface Exam {
   minutes: number
   /** כמה שאלות */
   count: number
+  /** כמה שאלות, כשיש בהן כמה סעיפים. count הוא מספר הסעיפים */
+  questions?: number
   /** מתי אפשר להתחיל, או null כשאפשר מיד */
   opens: Timestamp | null
   /** מתי המבחן ננעל לכולם, או null */

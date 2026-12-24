@@ -16,7 +16,7 @@ export interface GraphDraft {
   max: string
 }
 
-export const newGraph = (): GraphDraft => ({ kind: 'v', vector: true, points: [{ t: '0', v: '0' }, { t: '', v: '' }], tMax: '', min: '', max: '' })
+export const newGraph = (): GraphDraft => ({ kind: 'v', vector: true, points: [{ t: '0', v: '' }, { t: '', v: '' }], tMax: '', min: '', max: '' })
 
 export const draftOf = (g: TaskGraph): GraphDraft => ({
   kind: g.kind,
@@ -110,5 +110,30 @@ export function GraphForm({ draft, onChange }: { draft: GraphDraft; onChange: (d
       </details>
       {scene ? <SceneView scene={scene} revealed skins={NOTHING} stopped="" /> : <p className="muted">{problem}</p>}
     </div>
+  )
+}
+
+/** גרף מוכן, להצגה בלבד */
+export function GraphView({ graph }: { graph: TaskGraph }) {
+  const key = JSON.stringify(graph)
+  const scene = useMemo(() => taskGraphScene(graph), [key])
+  return <SceneView scene={scene} revealed skins={NOTHING} stopped="" />
+}
+
+/** גרף שמצרפים אם רוצים. null כשאין */
+export function OptionalGraph({ draft, onChange }: { draft: GraphDraft | null; onChange: (draft: GraphDraft | null) => void }) {
+  if (!draft)
+    return (
+      <button type="button" className="button small" onClick={() => onChange(newGraph())}>
+        לבנות גרף
+      </button>
+    )
+  return (
+    <>
+      <GraphForm draft={draft} onChange={onChange} />
+      <button type="button" className="button small" onClick={() => onChange(null)}>
+        להסיר את הגרף
+      </button>
+    </>
   )
 }

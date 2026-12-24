@@ -8,7 +8,7 @@ import { countAnswer } from '../study/activity'
 import { isClosed } from './deadline'
 import { deleteMySheets, examsQuery, sheetRef, toExam, toSheet } from './examData'
 import { examState, type Exam, type Sheet } from './exams'
-import { isDone, type Item, type Task, type Work } from './tasks'
+import { isDone, isOpened, type Item, type Task, type Work } from './tasks'
 
 /*
  * המטלות של כיתה ב־classes/<כיתה>/tasks. התשובות של כל תלמיד במסמך אחד, classes/<כיתה>/taskResults/<תלמיד>,
@@ -24,6 +24,7 @@ export interface NewTaskData {
   title: string
   items: Item[]
   due: Date | null
+  opens?: Date
   noHints?: true
   noFormulas?: true
 }
@@ -143,7 +144,8 @@ export function useMyTasks(session: Session): MyTasks | null | undefined {
   }, [wanted, uid, examIds.join()])
   if (!wanted) return null
   if (tasks?.classId !== wanted || work?.classId !== wanted || exams?.classId !== wanted) return undefined
-  return { classId: wanted, tasks: tasks.list, work: work.map, exams: exams.list, sheets }
+  const now = Date.now()
+  return { classId: wanted, tasks: tasks.list.filter((t) => isOpened(t, now)), work: work.map, exams: exams.list, sheets }
 }
 
 /** מטלות שאפשר עוד להגיש */

@@ -17,16 +17,18 @@ import { gradeOf, givenLabel, pointsOf, rightCount } from './grade'
 import { Grades } from './Grades'
 import { insights } from './insights'
 import { Overview, QuestionStats } from './Insights'
-import { draftKey, emptyDraft, ItemText, NewTask } from './NewTask'
+import { Builder, StartBuilding } from './Builder'
+import { emptyDraft, saveDraft } from './draft'
+import { ItemText } from './ItemText'
 import { OwnForm } from './OwnForm'
-import { isPart, numberOf, relink, sourcesBefore } from './parts'
-import { countQuestions, helpOff, isDone, labelOf, questionOf, type Item, type LawItem, type Miss, type OwnItem, type Task, type Work } from './tasks'
+import { describe, isPart, numberOf, relink, sourcesBefore, stemOf } from './parts'
+import { helpOff, isDone, isOpened, labelOf, questionOf, type Item, type LawItem, type Miss, type OwnItem, type Task, type Work } from './tasks'
 import './tasks.css'
 
 /** המטלות, המבחנים והציונים של כיתה, למורה. item הוא החלק בכתובת אחרי הכיתה */
-export function TasksTab({ info, item }: { info: ClassInfo; item?: string }) {
-  if (item === 'new') return <NewTask key="task" info={info} />
-  if (item === 'exam-new') return <NewTask key="exam" info={info} exam />
+export function TasksTab({ info, item, path }: { info: ClassInfo; item?: string; path: string[] }) {
+  if (item === 'new') return <Builder key="task" info={info} path={path} />
+  if (item === 'exam-new') return <Builder key="exam" info={info} path={path} exam />
   if (item?.startsWith('exam-')) return <ExamReport info={info} examId={item.slice(5)} />
   if (item && item !== 'exams' && item !== 'grades') return <Given info={info} taskId={item} />
   return item === 'exams' ? <ExamsList info={info} /> : item === 'grades' ? <Grades info={info} /> : <Given info={info} />
@@ -49,11 +51,7 @@ function Given({ info, taskId }: { info: ClassInfo; taskId?: string }) {
   }
   return (
     <>
-      <p>
-        <a className="button primary" href={`#/tasks/class/${info.id}/new`}>
-          מטלה חדשה
-        </a>
-      </p>
+      <StartBuilding info={info} />
       <Misses info={info} tasks={tasks} students={students} work={work} />
       {tasks.length === 0 ? (
         <p className="muted">עוד לא ניתנו מטלות ל{info.name}.</p>
@@ -67,7 +65,8 @@ function Given({ info, taskId }: { info: ClassInfo; taskId?: string }) {
                   <span>
                     <strong>{t.title}</strong>
                     <small>
-                      {countQuestions(t.items.length)}
+                      {describe(t.items)}
+                      {!isOpened(t, Date.now()) && `, תופיע אצל התלמידים ${showDue(t.opens!.toDate())}`}
                       {t.due && `, ${isClosed(t, Date.now()) ? 'נסגרה' : 'פתוחה עד'} ${showDue(t.due.toDate())}`}
                     </small>
                   </span>
@@ -168,10 +167,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
       const { fixed: _, was: __, ...rest } = item
       return rest as Item
     })
-    sessionStorage.setItem(
-      draftKey(false),
-      JSON.stringify({ ...emptyDraft(false), title: task.title, items, noHints: task.noHints, noFormulas: task.noFormulas }),
-    )
+    saveDraft(false, { ...emptyDraft(false), title: task.title, items: relink(items), noHints: task.noHints, noFormulas: task.noFormulas })
     go(`tasks/class/${info.id}/new`)
   }
 
@@ -180,6 +176,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
       <PageHead to={`tasks/class/${info.id}`} place="כל המטלות" title={task.title} />
       <p className="muted">
         ניתנה: {lastSeen(task.createdAt)}
+        {!isOpened(task, Date.now()) && `. תופיע אצל התלמידים: ${showDue(task.opens!.toDate())}`}
         {task.due && `. ${closed ? 'נסגרה' : 'פתוחה עד'}: ${showDue(task.due.toDate())}`}
         {helpOff(task) && `. ${helpOff(task)}`}
       </p>
@@ -332,7 +329,9 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
         item.kind !== 'own' ? null : editing === i ? (
           <OwnForm
             key={i}
+            kind={item.by}
             initial={item}
+            stemGraph={stemOf(task.items, i)?.graph}
             sources={isPart(task.items, i) ? sourcesBefore(task.items, i).map((s) => ({ id: s.id, value: s.value, name: `התשובה לשאלה ${numberOf(task.items, s.at)}` })) : []}
             onSave={(next) => saveItem(i, next)}
             onCancel={() => setEditing(null)}

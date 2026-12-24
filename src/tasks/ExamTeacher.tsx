@@ -14,16 +14,18 @@ import { examGrade, examState, examStatus, isExamRight, MINUTES, type Exam } fro
 import { givenLabel } from './grade'
 import { insights } from './insights'
 import { Overview, QuestionStats } from './Insights'
-import { draftKey, emptyDraft, ItemText } from './NewTask'
+import { emptyDraft, saveDraft } from './draft'
+import { ItemText } from './ItemText'
 import { Picker } from '../play/Picker'
-import { isCarried, numberOf } from './parts'
-import { countQuestions, helpOff, type Item } from './tasks'
+import { StartBuilding } from './Builder'
+import { countBoth, isCarried, numberOf } from './parts'
+import { helpOff } from './tasks'
 import './tasks.css'
 
 const when = (exam: Exam) =>
   [
     `${exam.minutes} דקות`,
-    countQuestions(exam.count),
+    countBoth(exam.questions ?? exam.count, exam.count),
     exam.opens && exam.opens.toMillis() > Date.now() && `נפתח ${showDue(exam.opens.toDate())}`,
     exam.due && `${exam.due.toMillis() > Date.now() ? 'ננעל' : 'ננעל ב־'} ${showDue(exam.due.toDate())}`,
   ]
@@ -36,11 +38,7 @@ export function ExamsList({ info }: { info: ClassInfo }) {
   if (!data) return <Loading />
   return (
     <>
-      <p>
-        <a className="button primary" href={`#/tasks/class/${info.id}/exam-new`}>
-          מבחן חדש
-        </a>
-      </p>
+      <StartBuilding info={info} exam />
       {data.exams.length === 0 && <p className="muted">עוד לא ניתנו מבחנים ל{info.name}.</p>}
       <ul className="list">
         {data.exams.map((exam) => (
@@ -90,10 +88,7 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
   )
 
   function copy() {
-    sessionStorage.setItem(
-      draftKey(true),
-      JSON.stringify({ ...emptyDraft(true), title: exam!.title, items: items as Item[], minutes: exam!.minutes, noHints: exam!.noHints, noFormulas: exam!.noFormulas }),
-    )
+    saveDraft(true, { ...emptyDraft(true), title: exam!.title, items, minutes: exam!.minutes, noHints: exam!.noHints, noFormulas: exam!.noFormulas })
     go(`tasks/class/${info.id}/exam-new`)
   }
 
