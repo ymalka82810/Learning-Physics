@@ -4,12 +4,11 @@ import { useKeyboardFit } from '../chat/useKeyboardFit'
 import '../chat/chat.css'
 import { Wallpaper } from '../chat/Wallpaper'
 import { withLinks } from '../chat/text'
-import { loadPeople } from '../admin/data'
 import { markSiteSeen } from '../chat/unread'
 import { formatNumber } from '../questions/engine'
 import { errorText } from '../shared/errors'
 import type { Inquiry } from '../shared/types'
-import { markSeen, sendInquiry, sendPersonal, sendReply, setStatus, useReplies } from './inquiries'
+import { markSeen, sendInquiry, sendReply, setStatus, useReplies } from './inquiries'
 import { people, timeline, type SiteMessage } from './timeline'
 import { BackButton } from '../shared/PageHead'
 
@@ -23,37 +22,26 @@ export function SiteChat({ uid, inquiries, admin }: { uid: string; inquiries: In
   const screen = useKeyboardFit()
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
-  /** מי שעוד לא כתב ולא קיבל, ורק מנהל צריך לטעון אותו */
-  const [fresh, setFresh] = useState<{ uid: string; name: string; classId: string | null } | null>(null)
-  const empty = inquiries?.length === 0
-  useEffect(() => {
-    if (!admin || !empty) return
-    loadPeople(session.role!).then(
-      (all) => setFresh(all.find((p) => p.uid === uid) ?? null),
-      (e) => setError(errorText(e)),
-    )
-  }, [admin, empty, uid])
-
   const unseen = admin ? '' : (inquiries ?? []).filter((i) => !i.ownerSeen).map((i) => i.id).join()
   useEffect(() => {
     if (unseen) for (const id of unseen.split(',')) markSeen(id).catch(console.error)
   }, [unseen])
 
   // אצל מנהל: פתיחת השיחה היא צפייה, גם בלי לענות
-  const unread = admin && people(inquiries ?? [], session.profile.chatSeen).some((p) => p.unread)
+  const unread = admin && people(inquiries ?? [], replies, session.profile.chatSeen).some((p) => p.unread)
   useEffect(() => {
     if (unread) markSiteSeen(session.user.uid, uid).catch(console.error)
   }, [unread, uid])
 
   const messages = timeline(inquiries ?? [], replies)
-  const name = admin ? (inquiries?.[0]?.name ?? fresh?.name ?? '') : 'צוות האתר'
-  const ready = inquiries !== null && (!admin || !empty || fresh !== null)
+  const name = admin ? (inquiries?.[0]?.name ?? '') : 'צוות האתר'
+  // צוות האתר רק עונה, ולכן בלי פנייה אין לו מה לכתוב
+  const ready = inquiries !== null && (!admin || inquiries.length > 0)
 
   async function write(written: string) {
     if (admin) {
       const [latest, ...older] = inquiries!
-      if (!latest) return sendPersonal(session, fresh!, written)
-      await sendReply(session, latest, written, true)
+      await sendReply(session, latest!, written, true)
       // תשובה אחת עונה על כל מה שחיכה
       await Promise.all(older.filter((i) => i.status !== 'answered').map((i) => setStatus(i.id, 'answered')))
       return

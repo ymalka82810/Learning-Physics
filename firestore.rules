@@ -443,26 +443,6 @@ service cloud.firestore {
         && shortText(request.resource.data.name, 120)
         && request.resource.data.status == 'new'
         && request.resource.data.createdAt == request.time;
-      // צוות האתר פותח שיחה עם משתמש
-      function student() { return get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data; }
-      function studentIsAdmin() {
-        return request.resource.data.uid == 'dsNEizPqjicg4XM1rO87buVsMOH3'
-          || exists(/databases/$(database)/documents/roles/$(request.resource.data.uid));
-      }
-      allow create: if isHead() && !studentIsAdmin()
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'classId', 'from', 'type', 'text', 'status', 'ownerSeen', 'question', 'device', 'createdAt', 'updatedAt'])
-        && request.resource.data.type == 'personal'
-        && request.resource.data.classId == student().classId
-        && request.resource.data.name == student().name
-        && request.resource.data.from.keys().hasOnly(['uid', 'name'])
-        && request.resource.data.from.uid == request.auth.uid
-        && shortText(request.resource.data.from.name, 120)
-        && shortText(request.resource.data.text, 2000)
-        && request.resource.data.status == 'answered'
-        && request.resource.data.ownerSeen == false
-        && request.resource.data.question == null
-        && request.resource.data.device == null
-        && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && changesOnly(['status', 'ownerSeen', 'updatedAt'])
         && request.resource.data.status in ['new', 'working', 'answered']
         && (isHead()
