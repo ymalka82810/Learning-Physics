@@ -4,23 +4,31 @@ import { useClassName } from '../account/classes'
 import { useSessionState, type Session } from '../account/session'
 import { chatRoute, send, type ChatPlace } from '../chat/chat'
 import { errorText } from '../shared/errors'
+import { MenuIcon } from '../practice/QuestionMenu'
 import type { HelpQuestion } from './help'
 import './help.css'
 
-/** שולח קישור לשאלה הזאת לצ'אט הכיתה או למורה. רק לתלמיד שנמצא בכיתה. bar: בשורת התשובה, ליד הרמז */
-export function HelpButton({ question, bar }: { question: HelpQuestion; bar?: boolean }) {
+/** שולח קישור לשאלה הזאת לצ'אט הכיתה או למורה. רק לתלמיד שנמצא בכיתה. menu: בתפריט של השאלה */
+export function HelpButton({ question, menu }: { question: HelpQuestion; menu?: boolean }) {
   const session = useSessionState()
   const [open, setOpen] = useState(false)
   if (session.status !== 'in' || session.role || !session.profile.classId) return null
   const button = (
     <button type="button" className="button small" onClick={() => setOpen(true)}>
-      {bar ? 'קישור עזרה' : 'לא ברור? לשלוח קישור עזרה'}
+      {menu ? (
+        <>
+          <MenuIcon name="help" />
+          קישור עזרה
+        </>
+      ) : (
+        'לא ברור? לשלוח קישור עזרה'
+      )}
     </button>
   )
   return (
     <>
-      {bar ? button : <div className="actions help-ask">{button}</div>}
-      {/* מחוץ לשורת התשובה, כדי שהעיצוב שלה לא יחול על החלון */}
+      {menu ? button : <div className="actions help-ask">{button}</div>}
+      {/* מחוץ לתפריט, כדי שהעיצוב שלו לא יחול על החלון */}
       {open && createPortal(<SendHelp session={session} classId={session.profile.classId} question={question} onClose={() => setOpen(false)} />, document.body)}
     </>
   )

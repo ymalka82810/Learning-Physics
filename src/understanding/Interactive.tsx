@@ -1,3 +1,5 @@
+import { unitText } from '../questions/unitText'
+import { TextWithUnits } from '../questions/Formula'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneView } from '../engine/SceneView'
 import type { Scene } from '../engine/scene'
@@ -170,8 +172,9 @@ export function TypeAnswer({ item, done, onCheck }: { item: Calc; done: boolean;
       </label>
       <div className="answer">
         <NumberField id={item.id} value={raw} onChange={setRaw} />
-        <span>{item.unit}</span>
-        <button className="button primary">בדיקה</button>
+        <span>
+          <TextWithUnits text={unitText(item.unit)} />
+        </span>
       </div>
       {problem && <p className="feedback wrong">כתבו מספר בלבד, למשל 12 או 2.5.</p>}
     </form>
