@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase/firestore'
 import { describe, expect, it, vi } from 'vitest'
+import { graphKind } from '../src/tasks/chain/topics/graphs'
 import { TOPICS, topicOf } from '../src/tasks/chain/topics'
 import type { ChainItem, Start, Step } from '../src/tasks/chain/types'
 import { answerSection, canAnswer, gradeOf, isAsking, isPerfect, isStale, MAX_MISSES, slotScore, solutionOpen, submitWork, verdictNow } from '../src/tasks/grade'
@@ -93,7 +94,8 @@ describe('מבחן: נעילה, ניקוד ביד וגרסאות', () => {
   })
   it('בכל נושא: מספרים אחרים, בלי סתירות, ואותו סיפור', () => {
     for (const topic of TOPICS) {
-      if (topic.id === 'graph') continue
+      // גרף שהמורה צייר לא משתנה לבד
+      if (graphKind(topic.id)) continue
       const from = start(topic.id, topic.id === 'vertical' ? { v0: 15 } : {})
       const id = topic.asks.find((a) => !a.timed && !a.marks && typeof slotsOf(chain(from, ask([a.id], undefined)), 0)[0]?.value === 'number' && slotsOf(chain(from, ask([a.id])), 0)[0]!.value !== 0)?.id
       const items = id ? chain(from, ask([id])) : chain(from, ask([topic.asks.find((a) => !['dt', 't'].includes(a.id))!.id], ['time', 1]))
