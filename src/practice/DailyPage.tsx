@@ -17,7 +17,7 @@ import { drawDaily } from './daily'
 import { addResult } from './mastery'
 import { QuestionCard, type Finish } from './QuestionCard'
 import { RewardNote } from './RewardNote'
-import { clearRound, isHalf, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from './round'
+import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from './round'
 import { saveAnswer } from './save'
 import { PageHead } from '../shared/PageHead'
 
@@ -147,8 +147,6 @@ function DailyQuestionView(props: {
         onAttempt={setAttempt}
         onFinish={finish}
         help={siteHelp('single', subtopicId, question)}
-        solutionNote="פתיחת הפתרון: בלי נקודות על השאלה הזאת."
-        worth={(a) => dailyPoints(isHalf(a) ? 1 : 2)}
         after={
           <>
             {reward && <RewardNote reward={reward} />}

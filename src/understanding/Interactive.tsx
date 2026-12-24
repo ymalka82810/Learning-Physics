@@ -95,7 +95,7 @@ export function GuessPlace({ item, skins, values, done, onChange, onCheck }: Pro
   )
   return (
     <>
-      {done ? <SceneView scene={marked} revealed skins={skins} stopped="" /> : <Still scene={marked} skins={skins} />}
+      {done ? <SceneView scene={marked} revealed skins={skins} /> : <Still scene={marked} skins={skins} />}
       {!done && (
         <>
           <label className="guess-place">

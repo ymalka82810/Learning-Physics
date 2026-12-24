@@ -37,7 +37,7 @@ export function PartContext({ items, at }: { items: Item[]; at: number }) {
             </p>
           )}
           {question.image && <TaskImage id={question.image} />}
-          {question.scene && <SceneView scene={question.scene} revealed skins={{}} stopped="" />}
+          {question.scene && <SceneView scene={question.scene} revealed skins={{}} />}
         </>
       )}
     </aside>

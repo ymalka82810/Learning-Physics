@@ -5,7 +5,7 @@ import { CARDS, hasCard } from '../game/awards'
 import { activeSkins } from '../game/rules'
 import { CardView } from '../me/Award'
 import { skills } from '../../content/understanding/skills'
-import { extraOf, type Credit } from './logic'
+import { type Credit } from './logic'
 import { Quiz } from './Quiz'
 import type { Item } from './types'
 import { useAnswer } from './useAnswer'
@@ -35,7 +35,6 @@ export function Run({ items, storageKey, end }: { items: Item[]; storageKey: str
         storageKey={storageKey}
         skins={skins}
         onAnswer={answer}
-        note={(item) => (extraOf(progress).extra?.[item.id] === undefined ? '' : 'על השאלה הזאת כבר קיבלתם את הנקודות. עכשיו לתרגול.')}
         end={(credits) => (
           <section>
             {cards.map((card) => (

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
-import { activeSkins, formatPoints, gameState, sectionPoints, type GameState } from '../game/rules'
+import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { addResult, countTry } from '../practice/mastery'
-import { clearRound, isHalf, loadRound, saveRound } from '../practice/round'
+import { clearRound, loadRound, saveRound } from '../practice/round'
 import { saveAnswer, saveProgress } from '../practice/save'
 import { SectionedQuestion, type Place, type SectionsResult } from '../practice/SectionedQuestion'
 import { errorText } from '../shared/errors'
@@ -52,8 +52,6 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
   const before = session.profile.progress
   const best = savedShare(before, mission)
 
-  /** הנקודות על השלב אם נפתרו בו כך וכך סעיפים, בלי לרדת ממה שכבר יש */
-  const pointsWith = (reached: number) => sectionPoints(difficulty, Math.max(best, reached))
 
   /** הניסיון נספר כבר בסעיף הראשון, כדי שמי שראה פתרון ויצא יקבל בחזרה מספרים אחרים */
   function count(index: number) {
@@ -128,12 +126,6 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
             `המקום שלכם נשמר כל עוד האתר פתוח. אם תסגרו אותו, השלב יתחיל מההתחלה${started ? ', עם מספרים אחרים' : ''}.`,
           ],
         })}
-        solutionNote={() => 'פתיחת הפתרון: בלי נקודות על הסעיף בניסיון הזה. בניסיון חוזר יהיו מספרים אחרים, ואפשר לקבל את כולן.'}
-        note={({ now, next, attempt }) => {
-          const gained = pointsWith(next) - pointsWith(now)
-          if (gained === 0) return 'הנקודות על הסעיף הזה לא יתווספו שוב.'
-          return `תשובה נכונה עכשיו מוסיפה ${formatPoints(gained)} נקודות.${isHalf(attempt) ? '' : ' רמז או טעות מורידים חצי.'}`
-        }}
         after={
           ending && (
             <section className="card result">

@@ -108,7 +108,7 @@ export function GraphForm({ draft, onChange }: { draft: GraphDraft; onChange: (d
           {range('max', 'ציר אנכי עד')}
         </div>
       </details>
-      {scene ? <SceneView scene={scene} revealed skins={NOTHING} stopped="" /> : <p className="muted">{problem}</p>}
+      {scene ? <SceneView scene={scene} revealed skins={NOTHING} /> : <p className="muted">{problem}</p>}
     </div>
   )
 }
@@ -117,7 +117,7 @@ export function GraphForm({ draft, onChange }: { draft: GraphDraft; onChange: (d
 export function GraphView({ graph }: { graph: TaskGraph }) {
   const key = JSON.stringify(graph)
   const scene = useMemo(() => taskGraphScene(graph), [key])
-  return <SceneView scene={scene} revealed skins={NOTHING} stopped="" />
+  return <SceneView scene={scene} revealed skins={NOTHING} />
 }
 
 /** גרף שמצרפים אם רוצים. null כשאין */
