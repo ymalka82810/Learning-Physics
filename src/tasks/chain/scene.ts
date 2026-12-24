@@ -4,6 +4,7 @@ import { drawThing, type ThingName } from '../../engine/things'
 import { withG } from '../../physics/dynamics'
 import { valueAt } from '../graph'
 import { still } from './line'
+import { seenPoints } from './topics/graphs'
 import { f, q, the } from './say'
 import type { Name, Solved, Start, State, Step } from './types'
 
@@ -146,14 +147,25 @@ function build(start: Start, step: Step, solved: Solved): Scene | null {
   switch (start.topic) {
     case 'line':
       return dt > 0 ? along((t) => s.v! * t + (s.a! * t * t) / 2, dt, name!, step) : null
-    case 'graph': {
-      const points = start.points ?? []
-      const area = (to: number) => {
-        let sum = 0
-        for (let i = 0; i < 60; i++) sum += ((valueAt(points, s.t! + (to * i) / 60) ?? 0) + (valueAt(points, s.t! + (to * (i + 1)) / 60) ?? 0)) * (to / 120)
-        return sum
+    case 'graph':
+    case 'graphx':
+    case 'grapha':
+    case 'graphF': {
+      const points = seenPoints(start)
+      const value = (to: number) => valueAt(points, s.t! + to) ?? 0
+      const sum = (rate: (at: number) => number, to: number) => {
+        let total = 0
+        for (let i = 0; i < 60; i++) total += (rate((to * i) / 60) + rate((to * (i + 1)) / 60)) * (to / 120)
+        return total
       }
-      return dt > 0 ? along(area, dt, name!, step) : null
+      /** המקום לפי הזמן שעבר בקטע. מתאוצה ומכוח: קודם המהירות ואז המקום */
+      const place = (to: number) => {
+        if (start.topic === 'graphx') return value(to)
+        if (start.topic === 'graph') return sum(value, to)
+        const per = start.topic === 'graphF' ? 1 / s.m! : 1
+        return sum((at) => (s.v ?? 0) + per * sum(value, at), to)
+      }
+      return dt > 0 ? along(place, dt, name!, step) : null
     }
     case 'meet':
       return dt > 0 ? pair(names, s, dt, step) : null

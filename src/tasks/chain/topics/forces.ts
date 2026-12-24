@@ -113,7 +113,7 @@ function gripHow(o: { push: number; N: number; v: number; mus: number; mu: numbe
 const net: AskDef = force('sum', 'הכוח השקול', (m) => `מהו גודלו של הכוח השקול הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => Math.abs(m.before.m! * m.before.a!), (m) => [line('לפי החוק השני של ניוטון:', 'ΣF', 'm · a', `${n(m.before.m!)} · ${n(m.before.a!)}`, Math.abs(m.before.m! * m.before.a!), 'N')], { bare: false })
 const motionAsks = [...timeAsks, ...lineAsks(X), ...wholeAsks()]
 const goes = (names: Name[], first: boolean, s: State) =>
-  s.rest ? `${the(names[0]!)} ${by(names[0]!, 'נשאר', 'נשארת', 'נשארים')} במנוחה` : `${the(names[0]!)} ${first ? by(names[0]!, 'נע', 'נעה', 'נעים') : `${by(names[0]!, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע`}`
+  s.rest ? `${the(names[0]!)} ${by(names[0]!, 'נשאר', 'נשארת', 'נשארים')} במנוחה` : `${the(names[0]!)} ${first ? by(names[0]!, 'נע', 'נעה', 'נעים') : `${still(s.v!) ? by(names[0]!, 'מתחיל', 'מתחילה', 'מתחילים') : by(names[0]!, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע`}`
 
 /* ---------- משטח אופקי ---------- */
 const crate: Name = { text: 'ארגז', gender: 'm' }
@@ -241,7 +241,7 @@ const lift: Topic = {
   ],
   givens: ({ names: [who, box], values: { m, a, v0 } }) => [mass(who!, m!), ...startMotion(box!, v0!, a!)],
   gravity: true,
-  goes: ([, box], first, s) => (still(s.v!) && still(s.a!) ? `${the(box!)} ${by(box!, 'נשאר', 'נשארת', 'נשארים')} במנוחה` : `${the(box!)} ${first ? by(box!, 'נע', 'נעה', 'נעים') : `${by(box!, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע`}`),
+  goes: ([, box], first, s) => (still(s.v!) && still(s.a!) ? `${the(box!)} ${by(box!, 'נשאר', 'נשארת', 'נשארים')} במנוחה` : `${the(box!)} ${first ? by(box!, 'נע', 'נעה', 'נעים') : still(s.v!) ? `${by(box!, 'מתחיל', 'מתחילה', 'מתחילים')} לנוע` : `${by(box!, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע`}`),
   recap: ([, box], s) => `${by(box!, 'מהירותו', 'מהירותה', 'מהירותם')} של ${the(box!)} היא ${q(s.v!, 'm/s')}`,
 }
 lift.changes.forEach((change) => {
@@ -441,7 +441,7 @@ const rope: Topic = {
   ],
   how: ropeHow,
   gravity: true,
-  goes: (_, first, s) => (s.rest ? 'הגופים נשארים במנוחה' : first ? 'הגופים נעים' : 'הגופים ממשיכים לנוע'),
+  goes: (_, first, s) => (s.rest ? 'הגופים נשארים במנוחה' : first ? 'הגופים נעים' : still(s.v!) ? 'הגופים מתחילים לנוע' : 'הגופים ממשיכים לנוע'),
   recap: (names, s) => (s.cut ? `${placed(names[0]!, s.x!, s.v!)}. ${placed(names[1]!, s.x2!, s.v2!)}` : `הגופים עברו ${q(s.x!, 'm')}, ומהירותם ${q(s.v!, 'm/s')}`),
 }
 
@@ -546,7 +546,7 @@ const pulley: Topic = {
   ],
   how: pulleyHow,
   gravity: true,
-  goes: (names, first, s) => (s.cut ? goes(names, first, s) : s.rest ? 'המערכת נשארת במנוחה' : first ? 'המערכת נעה' : 'המערכת ממשיכה לנוע'),
+  goes: (names, first, s) => (s.cut ? goes(names, first, s) : s.rest ? 'המערכת נשארת במנוחה' : first ? 'המערכת נעה' : still(s.v!) ? 'המערכת מתחילה לנוע' : 'המערכת ממשיכה לנוע'),
   recap: (names, s) => `${the(names[0]!)} ${by(names[0]!, 'עבר', 'עברה', 'עברו')} ${q(s.x!, 'm')}, ו${by(names[0]!, 'מהירותו', 'מהירותה', 'מהירותם')} ${q(s.v!, 'm/s')}. ${the(names[1]!)} ${by(names[1]!, 'נמצא', 'נמצאת', 'נמצאים')} בגובה ${q(s.h!, 'm')}`,
 }
 
@@ -667,7 +667,7 @@ const atwood: Topic = {
   ],
   how: atwoodHow,
   gravity: true,
-  goes: (_, first, s) => (s.cut ? 'הגופים ממשיכים לנוע כשהחוט רפוי' : still(s.a1!) && still(s.v1!) ? 'המערכת נשארת במנוחה' : first ? 'המערכת נעה' : 'המערכת ממשיכה לנוע'),
+  goes: (_, first, s) => (s.cut ? 'הגופים ממשיכים לנוע כשהחוט רפוי' : still(s.a1!) && still(s.v1!) ? 'המערכת נשארת במנוחה' : first ? 'המערכת נעה' : still(s.v1!) ? 'המערכת מתחילה לנוע' : 'המערכת ממשיכה לנוע'),
   recap: (names, s) => [0, 1].map((i) => `${the(names[i]!)} ${by(names[i]!, 'נמצא', 'נמצאת', 'נמצאים')} בגובה ${q(s[`h${i + 1}`]!, 'm')}, ו${by(names[i]!, 'מהירותו', 'מהירותה', 'מהירותם')} ${q(Math.abs(s[`v${i + 1}`]!), 'm/s')}`).join('. '),
 }
 
@@ -846,7 +846,7 @@ const stack: Topic = {
   ],
   how: stackHow,
   gravity: true,
-  goes: (names, first, s) => (s.gone ? goes([names[1]!], first, { rest: s.rest0! }) : s.rest && s.rest0 && still(s.v2!) ? 'הגופים נשארים במנוחה' : first ? 'הגופים נעים' : 'הגופים ממשיכים לנוע'),
+  goes: (names, first, s) => (s.gone ? goes([names[1]!], first, { rest: s.rest0!, v: s.v2! }) : s.rest && s.rest0 && still(s.v2!) ? 'הגופים נשארים במנוחה' : first ? 'הגופים נעים' : still(s.v1!) && still(s.v2!) ? 'הגופים מתחילים לנוע' : 'הגופים ממשיכים לנוע'),
   recap: (names, s) => (s.gone ? placed(names[1]!, s.x2!, s.v2!) : `${placed(names[0]!, s.x1!, s.v1!)}. ${placed(names[1]!, s.x2!, s.v2!)}`),
 }
 // נפילה מהקצה משאירה את התחתון לבד

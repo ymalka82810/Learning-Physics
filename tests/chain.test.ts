@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { givensOf, leadText, listable, recapText, solve, startProblem, whatIfKeys } from '../src/tasks/chain/engine'
 import { TOPICS, topicOf } from '../src/tasks/chain/topics'
+import { graphStep, newStep } from '../src/tasks/chain/SectionForm'
+import { newStart } from '../src/tasks/chain/StartForm'
 import type { Name, Start, Step } from '../src/tasks/chain/types'
 
 const begin = (topic: string, values: Record<string, number> = {}, more: Partial<Start> = {}): Start => {
   const t = topicOf(topic)!
-  return { topic, story: t.story, names: t.bodies.map((b) => b.start), values: { ...Object.fromEntries(t.fields.map((x) => [x.key, x.start])), ...values }, ...(topic === 'graph' && { points: [{ t: 0, v: 0 }, { t: 5, v: 10 }, { t: 9, v: 10 }, { t: 14, v: -10 }] }), ...more }
+  return { topic, story: t.story, names: t.bodies.map((b) => b.start), values: { ...Object.fromEntries(t.fields.map((x) => [x.key, x.start])), ...values }, ...(topic.startsWith('graph') && { points: [{ t: 0, v: 0 }, { t: 5, v: 10 }, { t: 9, v: 10 }, { t: 14, v: -10 }] }), ...more }
 }
 const step = (asks: string[], end?: [string, number?], more: Partial<Step> = {}): Step => ({ type: 'ask', asks, mode: 'type', ...(end && { end: { id: end[0], value: end[1] ?? 0 } }), ...more })
 const change = (id: string, values: Record<string, number>, asks: string[], end?: [string, number?], more: Partial<Step> = {}): Step => step(asks, end, { type: 'change', change: { id, values }, ...more })
@@ -37,6 +39,33 @@ describe('שאלות בסעיפים: תשובות ידועות', () => {
     expect(run(begin('graph'), [step(['x', 'a'], ['time', 5]), step(['dx'], ['atTime', 9]), step(['dx', 'path', 'a'], ['atTime', 14])])).toEqual([[25, 2], [40], [0, 90, -4]])
     expect(run(begin('graph'), [step(['a'], ['time', 9])])[0]).toMatch(/השיפוע של הגרף משתנה/)
     expect(run(begin('graph'), [step(['x'], ['time', 20])])[0]).toMatch(/הגרף נגמר ב־14 s/)
+  })
+  it('גרף מקום: מקום, העתק, דרך ומהירות, עם חזרה', () => {
+    // 0-4: מ־2 ל־10. 4-6: עומד. 6-10: חוזר ל־−2
+    const points = [{ t: 0, v: 2 }, { t: 4, v: 10 }, { t: 6, v: 10 }, { t: 10, v: -2 }]
+    const s = begin('graphx', {}, { points })
+    expect(run(s, [step(['x', 'v'], ['time', 4]), step(['v'], ['atTime', 6]), step(['dx', 'path', 'v', 'dxAll'], ['atTime', 10])])).toEqual([[10, 2], [0], [-12, 20, -3, -4]])
+    expect(run(s, [step(['v'], ['time', 8])])[0]).toMatch(/השיפוע של הגרף משתנה/)
+    // בסקלרי רואים דרך מצטברת: 8, 8, 20
+    const way = { ...s, view: { vector: false } }
+    // בקטע מ־4 עד 10: דרך 12 ב־6 שניות. כולל המנוחה אין שיפוע אחד
+    expect(run(way, [step(['path', 'v'], ['time', 4]), step(['path', 'avg'], ['atTime', 10])])).toEqual([[8, 2], [20, 2]])
+    expect(run(way, [step(['x'], ['time', 4])])[0]).toMatch(/לא רואים את הכיוון/)
+    expect(startProblem(begin('graphx', {}, { points: [{ t: 0, v: 0 }, { t: 2, v: 1 }, { t: 2, v: 5 }] }))).toMatch(/אין קפיצות/)
+  })
+  it('גרף תאוצה: ערך, שינוי במהירות ומהירות בסוף', () => {
+    const points = [{ t: 0, v: 2 }, { t: 3, v: 2 }, { t: 3, v: -4 }, { t: 5, v: -4 }]
+    expect(run(begin('grapha', { v0: 1 }, { points }), [step(['a', 'dv', 'v'], ['time', 3]), step(['a', 'dv', 'v'], ['atTime', 5])])).toEqual([[2, 6, 7], [-4, -8, -1]])
+  })
+  it('גרף כוח: כוח ותאוצה', () => {
+    const points = [{ t: 0, v: 0 }, { t: 4, v: 12 }]
+    expect(run(begin('graphF', { m: 3 }, { points }), [step(['F', 'a'], ['time', 2])])).toEqual([[6, 2]])
+    expect(run(begin('graphF', { m: 3 }, { points, view: { vector: false } }), [step(['F'], ['time', 4])])).toEqual([[12]])
+  })
+  it('גרף מהירות סקלרי: גודל ודרך, בלי העתק', () => {
+    const s = begin('graph', {}, { points: [{ t: 0, v: 4 }, { t: 4, v: -4 }], view: { vector: false } })
+    expect(run(s, [step(['v', 'path'], ['time', 4])])).toEqual([[4, 8]])
+    expect(run(s, [step(['dx'], ['time', 4])])[0]).toMatch(/לא רואים את הכיוון/)
   })
   it('שני גופים: מפגש, יציאה מאוחרת והמשך אחרי המפגש', () => {
     expect(run(begin('meet'), [step(['dt', '1x'], ['meet'])])).toEqual([[10, 200]])
@@ -162,4 +191,40 @@ describe('כל הנושאים, כל השינויים וכל השאלות', () =>
         for (const how of ['set', 'times', 'find'] as const) for (const ask of topic.asks) check([step([], end), { type: 'whatif', asks: [], mode: 'type', whatif: { how, key, value: 2, ask: ask.id } }])
       for (const text of texts) expect(text).not.toMatch(/undefined|NaN|\[object|Infinity|e[−-]\d|null/)
     })
+})
+
+describe('שאלה חדשה על גרף', () => {
+  it.each(['graph', 'graphx', 'grapha', 'graphF'])('%s: הדוגמה תקינה, והקטע נגמר בנקודה הבאה', (id) => {
+    const start = newStart(id)
+    expect(startProblem(start)).toBeNull()
+    const blank = newStep(topicOf(id)!, 'ask')
+    expect(graphStep(blank, start, 0).end).toEqual({ id: 'atTime', value: 5 })
+    expect(graphStep(blank, start, 5).end).toEqual({ id: 'atTime', value: 10 })
+  })
+})
+
+describe('ניסוח', () => {
+  const lead = (start: Start, steps: Step[]) => {
+    const done = solve(start, steps, 10)
+    return steps.map((one, i) => leadText(start, one, done[i]!, i))
+  }
+  it('חוט שנקרע וכוח שמתחיל לפעול: התנועה במשפט משלה', () => {
+    expect(lead(begin('rope'), [step(['a'], ['time', 2]), change('cut', {}, ['a'], ['time', 4])])[1]).toMatch(/^לאחר מכן החוט נקרע\. .* במשך 4 s\.$/)
+  })
+  it('גוף שהיה במנוחה מתחיל לנוע, ולא ממשיך', () => {
+    const rest = begin('force', { F: 5, mus: 0.5, mu: 0.3, v0: 0 })
+    const text = lead(rest, [step(['a'], ['time', 2]), change('F', { F: 500 }, ['a'], ['time', 4])])
+    expect(text[0]).toMatch(/במנוחה/)
+    expect(text[1]).toMatch(/מתחיל לנוע במשך 4 s/)
+  })
+  it('״ידוע כי״ בגרפים: רק מה שרואים בגרף', () => {
+    const at = (id: string, vector: boolean) => {
+      const s = { ...begin(id), view: { vector } }
+      return recapText(s, solve(s, [step([], ['time', 5])], 10)[0]!.after)
+    }
+    expect(at('graphx', true)).toMatch(/במיקום x = 10 m\.$/)
+    expect(at('graphx', false)).toMatch(/דרך של 10 m/)
+    expect(at('graph', false)).toMatch(/גודל המהירות של הרכב הוא 10 m\/s/)
+    expect(at('graphF', true)).toBe('')
+  })
 })

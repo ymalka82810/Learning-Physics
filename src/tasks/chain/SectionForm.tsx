@@ -7,6 +7,7 @@ import { wrongOptions } from './diagnose'
 import { drawable, leadText, listable, recapText, solve, whatIfKeys } from './engine'
 import { Fields, FrictionNote, textsOf, toNumber, valuesOf } from './StartForm'
 import { topicOf } from './topics'
+import { graphKind } from './topics/graphs'
 import type { Answer, AskDef, Start, State, Step, Topic, WhatIf } from './types'
 import { AnswerList, Cards, Live, Main, Num, pointAt, Say, Toggle, useLive } from './ui'
 
@@ -22,6 +23,12 @@ export function newStep(topic: Topic, type: StepKind): Step {
   if (type === 'whatif') return { type, asks: [], mode: 'type' }
   const change = topic.changes[0]
   return { type, ...(end && { end }), ...(type === 'change' && change && { change: { id: change.id, values: Object.fromEntries(change.fields.map((x) => [x.key, x.start])) } }), asks: [], mode: 'type' }
+}
+
+/** בגרף, קטע חדש נגמר בנקודה הבאה שבה הקו נשבר */
+export function graphStep(step: Step, start: Start, now: number): Step {
+  const next = graphKind(start.topic) && start.points?.find((p) => p.t > now + 1e-9)
+  return next ? { ...step, end: { id: 'atTime', value: next.t } } : step
 }
 
 /** מה אפשר לעשות בסעיף הזה */

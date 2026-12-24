@@ -26,7 +26,8 @@ import { StemView } from './PartContext'
 import { drawItems, helpOff, labelOf, MAX_ITEMS, questionOf, type Item, type OwnItem, type Stem } from './tasks'
 import { AfterRecap, AntiCopy, Redo, Scoring } from './Scoring'
 import { ChainOverview, TopicList } from './chain/ChainScreens'
-import { kindsFor, kindTitle, newStep, SectionForm, type StepKind } from './chain/SectionForm'
+import { solve } from './chain/engine'
+import { graphStep, kindsFor, kindTitle, newStep, SectionForm, type StepKind } from './chain/SectionForm'
 import { StartForm } from './chain/StartForm'
 import { topicOf } from './chain/topics'
 import type { ChainItem, Start, Step } from './chain/types'
@@ -58,7 +59,7 @@ export function StartBuilding({ info, exam = false }: { info: ClassInfo; exam?: 
 /**
  * הכנת מטלה או מבחן, באותם שלושה שלבים: שאלות, הגדרות, בדיקה ושליחה.
  * כל מסך הוא כתובת מתחת ל־new (או exam-new), ולכן גם ״אחורה״ בטלפון עובד:
- * add ו־add/short, add/story, add/site, ‏q/<מקום> לשאלה, ומתחתיה story, section ו־edit/<מקום>, ואחריהם settings ו־settings/send.
+ * add ו־add/chain, add/site, ‏q/<מקום> לשאלה, ומתחתיה story, section ו־edit/<מקום>, ואחריהם settings ו־settings/send.
  */
 export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: boolean; path: string[] }) {
   const word = exam ? 'מבחן' : 'מטלה'
@@ -69,7 +70,7 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
   const [undo, setUndo] = useState<Item[] | null>(null)
   /** מה שנשלח עכשיו, למסך הסיום */
   const [gone, setGone] = useState<Draft | null>(null)
-  const { stem: story, g } = draft
+  const { g } = draft
   const items = useMemo(() => (exam ? stampG(draft.items, g) : draft.items), [exam, draft.items, g])
 
   function change(next: Partial<Draft>) {
@@ -105,14 +106,14 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
     ((screen === 'q' && (!group || items[head]!.kind === 'site')) ||
       (screen === 'settings' && items.length === 0) ||
       (screen === 'add' && second === 'chain' && third !== undefined && !draft.chain) ||
-      (screen === 'add' && second === 'story' && third === 'section' && !story))
+      (screen === 'add' && (second === 'short' || second === 'story')))
   useEffect(() => {
     if (lost) window.location.replace(`#/${base}`)
   }, [lost, base])
-  // הפתיח כבר נכנס לשאלה, והבאה מתחילה מפתיח ריק
-  const placed = screen === 'q' && (story !== undefined || draft.chain !== undefined)
+  // ההתחלה כבר נכנסה לשאלה, והבאה מתחילה מחדש
+  const placed = screen === 'q' && draft.chain !== undefined
   useEffect(() => {
-    if (placed) change({ stem: undefined, chain: undefined })
+    if (placed) change({ chain: undefined })
   }, [placed])
   if (lost) return null
   if (sent)
@@ -230,7 +231,7 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
           key={`${options.path}/${known}`}
           start={start}
           before={before}
-          initial={initial?.step ?? newStep(topic, known as StepKind)}
+          initial={initial?.step ?? graphStep(newStep(topic, known as StepKind), start, solve(start, before, itemG).at(-1)?.after.t ?? 0)}
           seed={initial?.seed ?? 1}
           g={itemG}
           saveLabel={initial ? 'לשמור את השינוי' : 'לשמור את הסעיף'}
@@ -300,40 +301,6 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
         />
       </>
     )
-
-  if (screen === 'add' && second === 'story' && third === undefined)
-    return (
-      <>
-        <Head base={base} to={at('add')} place="הוספת שאלה" note={`${newTitle}, שאלה בסעיפים`} title="הפתיח" />
-        <StoryForm
-          initial={story}
-          saveLabel="המשך לסעיף א׳"
-          onSave={(stem) => {
-            change({ stem })
-            go(at('add/story/section'))
-          }}
-        />
-      </>
-    )
-
-  if (screen === 'add' && (second === 'short' || second === 'story')) {
-    const long = second === 'story'
-    return section({
-      path: long ? 'add/story/section' : 'add/short',
-      kind: long ? fourth : third,
-      title: long ? sectionName(0) : 'שאלה קצרה',
-      note: newTitle,
-      back: at(long ? 'add/story' : 'add'),
-      place: long ? 'הפתיח' : 'הוספת שאלה',
-      before: [],
-      stem: long ? story : undefined,
-      onSave: (item) => {
-        setItems([...items, long ? { ...item, stem: story! } : item])
-        // שאלה בסעיפים נפתחת, כדי להוסיף לה את הסעיף הבא
-        leave(long ? `q/${items.length}` : '')
-      },
-    })
-  }
 
   if (screen === 'add')
     return (
@@ -646,14 +613,8 @@ function Choice({ href, name, children }: { href: string; name: string; children
 function AddChoices({ at }: { at: (to: string) => string }) {
   return (
     <Choices>
-      <Choice href={at('add/chain')} name="שאלה בסעיפים, שהאתר מחשב">
-        בוחרים נושא וכותבים מה קורה. כל סעיף ממשיך מהמקום שבו הקודם נגמר, והאתר מחשב את כל התשובות.
-      </Choice>
-      <Choice href={at('add/short')} name="שאלה קצרה">
-        שאלה אחת ותשובה אחת.
-      </Choice>
-      <Choice href={at('add/story')} name="שאלה על סיפור, תמונה או גרף">
-        פתיח אחד, ומתחתיו סעיפים נפרדים שאתם כותבים.
+      <Choice href={at('add/chain')} name="לבנות שאלה">
+        בוחרים נושא וכותבים מה קורה. סעיף אחד או כמה, והאתר מחשב את התשובות.
       </Choice>
       <Choice href={at('add/site')} name="שאלות מוכנות מהאתר">
         בוחרים נושא, רמה וכמות.

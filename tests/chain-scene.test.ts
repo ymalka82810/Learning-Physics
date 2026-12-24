@@ -10,7 +10,7 @@ import { numbersIn, writtenOn } from './scene-text'
 
 function startOf(id: string): Start {
   const start = newStart(id)
-  if (id === 'graph') return { ...start, points: [{ t: 0, v: 0 }, { t: 6, v: 12 }] }
+  if (id.startsWith('graph')) return { ...start, points: [{ t: 0, v: 0 }, { t: 6, v: 12 }] }
 
   return start
 }

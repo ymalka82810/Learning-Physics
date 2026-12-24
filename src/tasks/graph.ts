@@ -25,14 +25,14 @@ export interface TaskGraph {
 export const MAX_POINTS = 20
 
 export const GRAPH_KINDS: { value: GraphKind; name: string }[] = [
-  { value: 'x', name: 'מקום לפי זמן' },
+  { value: 'x', name: 'מיקום לפי זמן' },
   { value: 'v', name: 'מהירות לפי זמן' },
   { value: 'a', name: 'תאוצה לפי זמן' },
   { value: 'F', name: 'כוח לפי זמן' },
 ]
 
 const NAMES: Record<GraphKind, { sign: string; unit: string; vector: string; scalar: string }> = {
-  x: { sign: 'x', unit: 'm', vector: 'מקום', scalar: 'דרך' },
+  x: { sign: 'x', unit: 'm', vector: 'מיקום', scalar: 'דרך' },
   v: { sign: 'v', unit: 'm/s', vector: 'מהירות', scalar: 'גודל המהירות' },
   a: { sign: 'a', unit: 'm/s²', vector: 'תאוצה', scalar: 'גודל התאוצה' },
   F: { sign: 'F', unit: 'N', vector: 'כוח', scalar: 'גודל הכוח' },
@@ -95,7 +95,7 @@ export type Ask = 'value' | 'slope' | 'area'
 export function asksOf({ kind, vector }: Pick<TaskGraph, 'kind' | 'vector'>): { value: Ask; name: string }[] {
   const ask = (value: Ask, name: string) => ({ value, name })
   if (kind === 'x')
-    return [ask('value', vector ? 'המקום ברגע מסוים' : 'הדרך עד רגע מסוים'), ask('slope', vector ? 'המהירות בקטע (שיפוע)' : 'גודל המהירות בקטע (שיפוע)')]
+    return [ask('value', vector ? 'המיקום ברגע מסוים' : 'הדרך עד רגע מסוים'), ask('slope', vector ? 'המהירות בקטע (שיפוע)' : 'גודל המהירות בקטע (שיפוע)')]
   if (kind === 'v')
     return [
       ask('value', vector ? 'המהירות ברגע מסוים' : 'גודל המהירות ברגע מסוים'),

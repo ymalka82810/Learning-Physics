@@ -2,15 +2,13 @@ import { auth } from '../shared/firebase'
 import { G } from '../physics/dynamics'
 import type { Start } from './chain/types'
 import { newSeed } from '../questions/random'
-import type { Item, Stem } from './tasks'
+import type { Item } from './tasks'
 import { makeVersions } from './versions'
 
 /** מטלה או מבחן בזמן ההכנה */
 export interface Draft {
   title: string
   items: Item[]
-  /** פתיח של שאלה חדשה, עד שנשמר לה סעיף ראשון */
-  stem?: Stem
   /** ההתחלה של שאלה מחושבת חדשה, עד שנשמר לה סעיף ראשון */
   chain?: Start
   /** מתי זה מופיע אצל התלמידים. יום ריק: מיד */
