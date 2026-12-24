@@ -5,10 +5,12 @@ import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
 import { db } from '../shared/firebase'
 import type { Profile } from '../shared/types'
+import { ActionBar } from './ActionBar'
+import { actionsFor } from './actions'
 import { Bubble } from './Bubble'
-import { isFromOtherSide, isTeacher, seenKey, sweepExpired, useMessages, type ChatPlace, type Message } from './chat'
+import { isFromOtherSide, isMine, isTeacher, removeMessage, seenKey, sweepExpired, useMessages, type ChatPlace, type Message } from './chat'
 import './chat.css'
-import { Composer } from './Composer'
+import { Composer, type About } from './Composer'
 import { useKeyboardFit } from './useKeyboardFit'
 import { markChatSeen, seenAt } from './unread'
 import { Wallpaper } from './Wallpaper'
@@ -30,6 +32,8 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   useEffect(() => void sweepExpired(place).catch(console.warn), [])
   const list = useRef<HTMLDivElement>(null)
   const [far, setFar] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [about, setAbout] = useState<About | null>(null)
 
   const title = !uid ? (className ?? 'הכיתה') : teacher ? (student?.name ?? '') : 'שיחה עם המורה'
   const note = !uid ? 'כל הכיתה והמורה' : teacher ? `בפרטי. רואים רק התלמיד ומורי הכיתה` : 'בפרטי. רואים רק אתם ומורי הכיתה'
@@ -37,9 +41,32 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   // ״חדשות״ מסומן פעם אחת, לפני ההודעה הראשונה שלא נקראה
   const firstNew = seenBefore > 0 ? messages?.find((m) => isFromOtherSide(m, place, session.user.uid, teacher) && (m.at?.toMillis() ?? 0) > seenBefore)?.id : undefined
 
+  const selected = messages?.find((m) => m.id === selectedId)
+  const can = (m: Message) => actionsFor(m, { uid: session.user.uid, teacher, closed: gone })
+  const start = (to: About['to'], message: Message) => {
+    setSelectedId(null)
+    setAbout({ to, message })
+  }
+  const unselect = () => {
+    document.getElementById(`msg-${selectedId}`)?.focus({ preventScroll: true })
+    setSelectedId(null)
+  }
+
   return (
-    <div className="chat" ref={screen}>
+    // לחיצה מחוץ להודעות ולבר מבטלת את הסימון
+    <div className="chat" ref={screen} onClick={(e) => selectedId && !(e.target as Element).closest('.msg-box, .chat-actions') && setSelectedId(null)}>
       <header>
+        {selected && (
+          <ActionBar
+            can={can(selected)}
+            mine={isMine(selected, session.user.uid, teacher)}
+            onClose={unselect}
+            onReply={() => start('reply', selected)}
+            onCopy={() => void navigator.clipboard.writeText(selected.text).then(unselect, console.error)}
+            onEdit={() => start('edit', selected)}
+            onRemove={() => removeMessage(place, selected)}
+          />
+        )}
         <BackButton to="messages" came />
         <div>
           <h1>{title}</h1>
@@ -65,7 +92,17 @@ export function ChatPage({ classId, uid }: ChatPlace) {
               <div key={m.id} className="chat-line">
                 {newDay && <p className="chat-day">{dayName(m)}</p>}
                 {m.id === firstNew && <p className="chat-day chat-new">הודעות חדשות</p>}
-                <Bubble message={m} place={place} teacher={teacher} first={newDay || before.uid !== m.uid || before.fromAdmin !== m.fromAdmin} />
+                <Bubble
+                  message={m}
+                  place={place}
+                  teacher={teacher}
+                  first={newDay || before.uid !== m.uid || before.fromAdmin !== m.fromAdmin}
+                  selected={m.id === selectedId}
+                  quoted={m.reply ? messages.find((other) => other.id === m.reply) : undefined}
+                  canReply={can(m).reply}
+                  onSelect={() => setSelectedId(m.id === selectedId ? null : m.id)}
+                  onReply={() => start('reply', m)}
+                />
               </div>
             )
           })}
@@ -86,6 +123,9 @@ export function ChatPage({ classId, uid }: ChatPlace) {
           polls={teacher && !uid}
           studentName={teacher ? (student?.name ?? '') : session.profile.name}
           ready={!uid || !teacher || student !== null}
+          // הודעה שנמחקה בינתיים כבר אין על מה להגיב
+          about={about && messages?.some((m) => m.id === about.message.id) ? about : null}
+          onAboutDone={() => setAbout(null)}
           onSent={() => list.current?.scrollTo({ top: 0 })}
         />
       )}

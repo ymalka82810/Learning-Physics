@@ -26,9 +26,38 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 .chat-down { position: absolute; bottom: 84px; left: 14px; display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--edge); border-radius: 50%; background: var(--card); color: var(--ink); cursor: pointer; }
 .chat-down svg { width: 22px; height: 22px; }
 
+/* במקום ראש הצ'אט, כשהודעה מסומנת */
+.chat header:has(.chat-actions) > :not(.chat-actions) { display: none; }
+.chat-actions { flex: 1; display: flex; align-items: center; gap: 4px; }
+.chat-actions > i { flex: 1; }
+.chat-actions > button { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px; background: none; color: var(--ink); cursor: pointer; }
+.chat-actions > .delete-icon { color: var(--wrong); }
+.chat-actions > button > svg { width: 25px; height: 25px; }
+@media (hover: hover) { .chat-actions > button:hover { background: var(--line); } }
+
 /* מה שכתבתי בצד שמאל, ומה שכתבו לי בצד ימין */
 .msg { display: flex; flex-direction: column; align-items: flex-start; margin-top: 3px; }
+.msg { position: relative; touch-action: pan-y pinch-zoom; }
 .msg[data-first] { margin-top: 10px; }
+.msg[data-selected] { border-radius: 14px; background: color-mix(in srgb, var(--mark) 34%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--mark) 34%, transparent); }
+/* ההחלקה: --pull הוא כמה ההודעה זזה ו־--part החלק מהדרך, ושניהם מגיעים מ־useSwipe.ts */
+.msg > .msg-box { translate: var(--pull, 0) 0; transition: translate 0.28s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.msg[data-swipe] > .msg-box { transition: none; }
+.msg[data-swipe] { user-select: none; -webkit-user-select: none; }
+.msg-apple { position: absolute; inset-inline-start: -5px; top: 50%; width: 54px; height: 54px; margin-top: -27px; overflow: visible; color: var(--ink); opacity: calc(var(--part, 0) * 1.6); scale: calc(0.25 + var(--part, 0) * 0.65); }
+.msg[data-mine] .msg-apple { inset-inline: auto -5px; }
+.msg-apple .fruit { transform-origin: 24px 24px; rotate: calc((1 - var(--part, 0)) * -200deg); }
+.msg-apple .skin { fill: var(--wrong); stroke: none; }
+.msg-apple .orbits { transform-origin: 24px 24px; scale: 0.3; opacity: 0; transition: scale 0.25s cubic-bezier(0.3, 1.9, 0.6, 1), opacity 0.12s; stroke: var(--pen); }
+.msg-apple circle { fill: var(--pen); stroke: none; }
+.msg[data-ready] .msg-apple { animation: apple-pop 0.28s; }
+.msg[data-ready] .msg-apple .orbits { scale: 1; opacity: 1; }
+@keyframes apple-pop { 45% { scale: 1.2; } }
+@media (prefers-reduced-motion: reduce) { .msg > .msg-box, .msg-apple .orbits { transition: none; } .msg-apple .fruit { rotate: none; } .msg[data-ready] .msg-apple { animation: none; } }
+.msg-quote { display: block; width: 100%; margin: 2px 0 5px; padding: 5px 9px; border: 0; border-inline-start: 4px solid var(--edge); border-radius: 8px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: inherit; font: inherit; font-size: 0.88rem; line-height: 1.4; text-align: start; cursor: pointer; }
+.msg-quote:disabled { cursor: default; opacity: 1; }
+.msg-quote strong, .msg-quote span { display: block; }
+.msg-quote span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .msg[data-mine] { align-items: flex-end; }
 .msg-box { position: relative; min-width: 84px; max-width: min(84%, 520px); padding: 7px 11px 5px; border-radius: 14px; background: var(--theirs); border: 1px solid color-mix(in srgb, var(--edge) 28%, transparent); overflow-wrap: anywhere; }
 .msg[data-mine] .msg-box { background: var(--mine); }
@@ -51,7 +80,6 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 .msg-role { margin-inline-start: 6px; padding: 0 8px; border-radius: 8px; background: var(--mark); color: var(--on-mark); font-size: 0.78rem; }
 .msg-time { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 0.75rem; line-height: 1.4; }
 .msg-time svg { width: 15px; height: 12px; }
-.msg-menu { display: flex; gap: 6px; margin: 5px 0; }
 .msg-picture { display: grid; place-items: center; width: 100%; margin: 2px 0 4px; padding: 0; border: 0; border-radius: 9px; background: var(--line); color: var(--soft); font: inherit; font-size: 0.9rem; overflow: hidden; cursor: zoom-in; }
 .msg-picture img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: rgb(0 0 0 / 0.92); touch-action: pinch-zoom; }
@@ -96,6 +124,12 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 .recording b { font-variant-numeric: tabular-nums; }
 .recording b[data-live]::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-inline-end: 7px; border-radius: 50%; background: #d23c22; animation-name: chat-live; animation-duration: 1s; animation-iteration-count: infinite; animation-direction: alternate; }
 @keyframes chat-live { to { opacity: 0.25; } }
+/* על מה מגיבים, או מה עורכים */
+.composer-about { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; padding: 6px 12px; border: 1.5px solid var(--edge); border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px; background: var(--card); }
+.composer-about > svg { flex: none; color: var(--main); }
+.composer-about span { flex: 1; min-width: 0; }
+.composer-about strong, .composer-about small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+.composer-about button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -8px; padding: 0; border: 0; background: none; color: var(--soft); cursor: pointer; }
 .composer-picture { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 7px; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
 .composer-picture img { max-width: 60%; max-height: 170px; border-radius: 8px; }
 .poll-form { max-height: 52dvh; margin-bottom: 7px; padding: 14px; overflow-y: auto; border: 1.5px solid var(--edge); border-radius: 16px; background: var(--card); }

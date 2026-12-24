@@ -693,6 +693,49 @@ describe("צ'אט", () => {
     const mine = await assertSucceeds(getDocs(query(collection(as('dana'), ROOM), where('uid', '==', 'dana'))))
     await assertSucceeds(deleteDoc(doc(as('dana'), mine.docs[0]!.ref.path)))
   })
+  /** הודעה שנשלחה לפני כך וכך דקות */
+  const past = (path: string, minutes: number, data: object) =>
+    env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), path), { ...data, at: new Date(Date.now() - minutes * 60_000) }))
+  it('עורכים רק טקסט שכתבת, עד רבע שעה, ומסומן שנערך', async () => {
+    const edit = (uid: string, path: string, data: object = { text: 'אחרת', edited: true }) => updateDoc(doc(as(uid), path), data)
+    for (const room of [ROOM, DANA]) {
+      await past(`${room}/new`, 14, text('dana'))
+      await past(`${room}/old`, 16, text('dana'))
+      await assertFails(edit('dana', `${room}/new`, { text: 'אחרת' }))
+      await assertFails(edit('dana', `${room}/new`, { text: '', edited: true }))
+      await assertFails(edit('dana', `${room}/new`, { text: 'אחרת', edited: true, at: serverTimestamp() }))
+      await assertFails(edit('teacher', `${room}/new`))
+      await assertFails(edit('omer', `${room}/new`))
+      await assertFails(edit('dana', `${room}/old`))
+      await assertSucceeds(edit('dana', `${room}/new`))
+    }
+    await past(`${ROOM}/poll`, 1, poll('teacher'))
+    await assertFails(edit('teacher', `${ROOM}/poll`))
+    await past(`${DANA}/answer`, 1, text('teacher', true))
+    await assertFails(edit('dana', `${DANA}/answer`))
+    await assertSucceeds(edit('teacher', `${DANA}/answer`))
+  })
+  it('מוחקים את שלך עד שעה, ואחרי יציאה מהכיתה הכול', async () => {
+    const remove = (uid: string, path: string) => deleteDoc(doc(as(uid), path))
+    for (const room of [ROOM, DANA]) {
+      await past(`${room}/new`, 59, text('dana'))
+      await past(`${room}/old`, 61, text('dana'))
+      await past(`${room}/older`, 5000, text('dana'))
+      await assertSucceeds(remove('dana', `${room}/new`))
+      await assertFails(remove('dana', `${room}/old`))
+      await assertSucceeds(remove('teacher', `${room}/old`))
+    }
+    await past(`${DANA}/answer`, 1, text('teacher', true))
+    await assertFails(remove('dana', `${DANA}/answer`))
+    await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { classId: null, joinCode: null }))
+    for (const path of [`${ROOM}/older`, `${DANA}/older`, `${DANA}/answer`]) await assertSucceeds(remove('dana', path))
+  })
+  it('בתגובה נשמר רק המזהה של ההודעה', async () => {
+    await assertSucceeds(say('dana', ROOM, { ...text('dana'), reply: 'abc123' }))
+    await assertSucceeds(say('teacher', DANA, { ...text('teacher', true), reply: 'abc123' }))
+    for (const reply of ['', 'a/b', 7, { id: 'abc' }]) await assertFails(say('dana', ROOM, { ...text('dana'), reply }))
+    await assertFails(say('dana', ROOM, { ...text('dana'), edited: true }))
+  })
   it('כל אחד שומר מה כבר קרא', async () => {
     await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { 'chatSeen.a': serverTimestamp() }))
     await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { 'chatSeen.a': serverTimestamp() }))
