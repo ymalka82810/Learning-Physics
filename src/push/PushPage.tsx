@@ -23,12 +23,44 @@ export function usePushRefresh() {
   }, [teaching.join(), classId])
 }
 
+const BLOCKED = 'ההתראות חסומות לאתר הזה. לוחצים על הסמל שליד כתובת האתר, בוחרים בהרשאות, מאפשרים התראות וחוזרים לכאן.'
+const DISMISSED = 'ההתראות עדיין לא אושרו. לוחצים שוב על ״הפעלת התראות״ ובוחרים באישור. אם לא קופצת בקשה, לוחצים על הסמל שליד כתובת האתר ומאפשרים התראות בהרשאות.'
+
 /** ההדלקה והכיבוי, לעמוד ההתראות ולהצעה */
 function usePush() {
   const teaching = useTeaching()
   const [on, setOn] = useState(pushOn)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [, setChecks] = useState(0)
+  useEffect(() => {
+    if (!canPush) return
+    // את ההרשאה משנים בתפריט של הדפדפן, אז בודקים שוב כשחוזרים לאתר
+    const check = () => {
+      setChecks((n) => n + 1)
+      setOn(pushOn())
+      if (Notification.permission === 'granted') setError((e) => (e === DISMISSED ? '' : e))
+    }
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    let status: PermissionStatus | undefined
+    let gone = false
+    navigator.permissions?.query({ name: 'notifications' }).then(
+      (s) => {
+        if (gone) return
+        status = s
+        s.addEventListener('change', check)
+      },
+      () => {},
+    )
+    return () => {
+      gone = true
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+      status?.removeEventListener('change', check)
+    }
+  }, [])
+  const blocked = pushBlocked()
   const run = (work: () => Promise<unknown>) => {
     setBusy(true)
     setError('')
@@ -45,8 +77,10 @@ function usePush() {
   return {
     on,
     busy,
-    error,
-    enable: () => run(async () => void ((await turnOn(teaching)) || setError('הדפדפן לא קיבל הרשאה להציג התראות.'))),
+    blocked,
+    /** מה להציג למשתמש, כולל מה ללחוץ כשאין הרשאה */
+    error: blocked ? BLOCKED : error,
+    enable: () => run(async () => void ((await turnOn(teaching)) || setError(DISMISSED))),
     disable: () => run(turnOff),
     choose: (kinds: Kind[]) => run(() => chooseKinds(kinds, teaching)),
   }
@@ -62,7 +96,7 @@ export function PushRow() {
 
 export function PushPage() {
   const { view } = useSession()
-  const { on, busy, error, enable, disable, choose } = usePush()
+  const { on, busy, blocked, error, enable, disable, choose } = usePush()
   const kinds = chosenKinds()
   if (needsInstall) return <p>{INSTALL}</p>
   if (!canPush) return <p>הדפדפן הזה לא תומך בהתראות. אם פתחתם את האתר מתוך וואטסאפ או אפליקציה אחרת, פתחו אותו בדפדפן הרגיל.</p>
@@ -74,13 +108,12 @@ export function PushPage() {
     <>
       <div className="card">
         <p>{on ? 'ההתראות פועלות במכשיר הזה, גם כשהאתר סגור.' : 'אפשר לקבל התראה במכשיר הזה כשיש משהו חדש, גם כשהאתר סגור.'}</p>
-        {pushBlocked() && <p>ההתראות חסומות בדפדפן. כדי לאפשר אותן, לוחצים על הסמל שליד כתובת האתר, ובהרשאות מתירים התראות.</p>}
         {error && (
           <p className="feedback wrong" role="alert">
             {error}
           </p>
         )}
-        {!pushBlocked() && (
+        {!blocked && (
           <button type="button" className={on ? 'button' : 'button primary'} disabled={busy} onClick={on ? disable : enable}>
             {on ? 'כיבוי ההתראות' : 'הפעלת התראות'}
           </button>
@@ -111,7 +144,7 @@ export function PushPage() {
 /** ההצעה במסך הבית, פעם אחת בכל מכשיר. הדפדפן מרשה לבקש הרשאה רק אחרי לחיצה */
 export function PushOffer() {
   const [open, setOpen] = useState(shouldOffer)
-  const { on, busy, error, enable } = usePush()
+  const { on, busy, blocked, error, enable } = usePush()
   if (!open || on) return null
   const close = () => {
     stopOffering()
@@ -127,7 +160,7 @@ export function PushOffer() {
         </p>
       )}
       <div className="actions">
-        {!needsInstall && (
+        {!needsInstall && !blocked && (
           <button type="button" className="button primary" disabled={busy} onClick={enable}>
             הפעלת התראות
           </button>
