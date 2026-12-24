@@ -10,6 +10,7 @@ import { preloadSkins } from './engine/vehicles'
 import { startFocus } from './focus/focus'
 import { startSplash } from './nerdy/splash'
 import { startGravity } from './shared/gravity'
+import { startKeyboardRoom } from './shared/keyboardRoom'
 import { startRouter } from './shared/router'
 import { startTheme } from './shared/theme'
 
@@ -17,6 +18,7 @@ startRouter()
 startTheme()
 startGravity()
 startFocus()
+startKeyboardRoom()
 startSplash()
 // אחרי שהמסך הראשון כבר על המסך, כדי לא לעכב אותו
 window.addEventListener('load', preloadSkins)

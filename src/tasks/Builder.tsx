@@ -24,6 +24,7 @@ import { copyGroup, countSections, describe, groupsOf, isPart, moveGroup, number
 import { StemView } from './PartContext'
 import { drawItems, helpOff, labelOf, MAX_ITEMS, questionOf, type Item, type OwnItem, type Stem } from './tasks'
 import './builder.css'
+import { problemClass } from './problemClass'
 
 const LETTERS = 'אבגדהוזחטיכלמנ'
 const sectionName = (n: number) => `סעיף ${LETTERS[n] ?? n + 1}׳`
@@ -512,7 +513,7 @@ function StoryForm({ initial, saveLabel, onSave, onRemove }: { initial?: Stem; s
       <ImageField image={image} onChange={setImage} onBusy={setUploading} />
       <h3>גרף (לא חובה)</h3>
       <OptionalGraph draft={drawing} onChange={setDrawing} />
-      {problem && <p className="muted">{problem}</p>}
+      {problem && <p className={problemClass(problem)}>{problem}</p>}
       <div className="actions">
         <button className="button primary" disabled={problem !== null || uploading} onClick={() => onSave({ text: text.trim(), ...(image && { image }), ...(graph && { graph }) })}>
           {saveLabel}

@@ -9,10 +9,13 @@ import '../../src/practice/question.css'
 import '../../src/shared/pagehead.css'
 import '../../src/tasks/builder.css'
 import '../../src/tasks/tasks.css'
+import { startKeyboardRoom } from '../../src/shared/keyboardRoom'
 import { example, solve, type Quiz } from './model'
 import './proto.css'
 import { newSitting, Student } from './student'
 import { Teacher, type TeacherScreen } from './teacher'
+
+startKeyboardRoom()
 
 function App() {
   const [who, setWho] = useState<'teacher' | 'student'>('teacher')

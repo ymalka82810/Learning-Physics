@@ -4,6 +4,7 @@ import { NumberField } from '../../src/play/NumberField'
 import { taskGraphScene, type TaskGraph } from '../../src/tasks/graph'
 import { TextWithUnits } from '../../src/questions/Formula'
 import { parseAnswer } from '../../src/questions/engine'
+import { problemClass } from '../../src/tasks/problemClass'
 import { f, givens, velocityGraph, type Solved, type Start } from './model'
 
 export const LETTERS = 'אבגדהוזחטי'
@@ -86,7 +87,7 @@ export const Help = ({ children }: { children: ReactNode }) => <p className="wha
 export function Main({ label, onClick, why, second }: { label: string; onClick: () => void; why?: string | null; second?: ReactNode }) {
   return (
     <div className="builder-foot">
-      {why && <p className="muted">{why}</p>}
+      {why && <p className={problemClass(why)}>{why}</p>}
       <button type="button" className="button primary big" disabled={!!why} onClick={onClick}>
         {label}
       </button>

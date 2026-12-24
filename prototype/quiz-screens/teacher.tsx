@@ -391,7 +391,7 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
   /** שם מהרשימה שנשאר בסיפור אחרי שהחליפו את מי שזז */
   const stale = BODIES.map(([n]) => n).find((n) => n !== start.body && new RegExp(`(^|[^א-ת])[הולב]?${n}($|[^א-ת])`).test(start.story))
   const update = (next: Partial<Start>) => setQuiz({ ...quiz, start: { ...start, ...next } })
-  const bad = !start.body.trim() ? 'כתבו איזה גוף נע.' : keys.some((k) => Number.isNaN(toNumber(text[k]!))) ? 'צריך למלא את כל המספרים.' : forces && !(start.m > 0) ? 'המסה צריכה להיות גדולה מאפס.' : forces && start.v0 < 0 ? 'בשאלת כוחות בהדגמה, המהירות ההתחלתית לא יכולה להיות שלילית.' : null
+  const bad = !start.body.trim() ? 'כתבו איזה גוף נע.' : keys.some((k) => Number.isNaN(toNumber(text[k]!))) ? 'צריך למלא את כל המספרים.' : forces && !(start.m > 0) ? 'המסה צריכה להיות גדולה מאפס.' : forces && (start.mu < 0 || start.mus < 0) ? 'מקדם חיכוך לא יכול להיות שלילי.' : forces && start.v0 < 0 ? 'בשאלת כוחות בהדגמה, המהירות ההתחלתית לא יכולה להיות שלילית.' : null
   return (
     <>
       <Head back={back} note="שאלה חדשה" title="ההתחלה" />
@@ -402,7 +402,7 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
           הסיפור
           <textarea rows={3} value={start.story} placeholder={forces ? 'למשל: ארגז מונח על משטח אופקי.' : 'למשל: רכב נוסע בכביש ישר.'} onChange={(e) => update({ story: e.target.value })} />
         </label>
-        {stale && <p className="feedback hint">בסיפור עוד כתוב ״{stale}״, ועכשיו בחרתם ״{start.body}״. כדאי לתקן את הסיפור.</p>}
+        {stale && <p className="feedback wrong">בסיפור עוד כתוב ״{stale}״, ועכשיו בחרתם ״{start.body}״. כדאי לתקן את הסיפור.</p>}
         <Picker
           label="איזה גוף נע?"
           value={custom ? 'other' : start.body}
@@ -448,7 +448,7 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
             }}
           />
         ))}
-        {forces && start.mus < start.mu && <p className="feedback hint">המקדם הסטטי קטן מהקינטי. זה לא המצב הרגיל, כדאי לבדוק.</p>}
+        {forces && start.mus < start.mu && <p className="feedback wrong">המקדם הסטטי קטן מהקינטי. זה לא המצב הרגיל, כדאי לבדוק.</p>}
       </section>
       <h2>כך התלמיד יראה את זה</h2>
       <section className="as-student">
@@ -534,6 +534,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
   const why =
     (s.type === 'change' && s.change.kind !== 'steady' && Number.isNaN(toNumber(changeText)) ? 'כמה? צריך מספר.' : null) ??
     (s.change.kind === 'mu' && s.type === 'change' && Number.isNaN(s.change.mus) ? 'כמה המקדם הסטטי? צריך מספר.' : null) ??
+    (s.type === 'change' && ((s.change.kind === 'mu' && (s.change.mu < 0 || s.change.mus < 0)) || (s.change.kind === 'mass' && s.change.m <= 0)) ? 'מסה חייבת להיות גדולה מאפס, ומקדם חיכוך לא יכול להיות שלילי.' : null) ??
     (s.type !== 'whatif' && s.end.kind !== 'stop' && Number.isNaN(toNumber(endText)) ? 'מתי הקטע מסתיים? צריך מספר.' : null) ??
     (s.asks.length === 0 ? 'עוד לא בחרתם מה שואלים.' : null) ??
     (words && (!s.words.text.trim() || s.words.options.filter((o) => o.trim()).length < 2 || !s.words.options[s.words.right]?.trim()) ? 'כתבו שאלה, לפחות שתי תשובות, וסמנו את הנכונה.' : null) ??
@@ -585,6 +586,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
               }}
             />
           )}
+          {s.change.kind === 'mu' && s.change.mus < s.change.mu && <p className="feedback wrong">המקדם הסטטי קטן מהקינטי. זה לא המצב הרגיל, כדאי לבדוק.</p>}
           {s.change.kind === 'mu' && (
             <Num
               id="change-mus"
