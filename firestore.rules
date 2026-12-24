@@ -121,7 +121,8 @@ service cloud.firestore {
       match /tasks/{taskId} {
         allow read: if isAdminOf(classId) || (signedIn() && myClass() == classId);
         allow create: if isAdminOf(classId)
-          && request.resource.data.keys().hasOnly(['title', 'items', 'due', 'createdAt', 'noHints', 'noFormulas'])
+          && request.resource.data.keys().hasOnly(['title', 'items', 'due', 'opens', 'createdAt', 'noHints', 'noFormulas'])
+          && (!('opens' in request.resource.data) || request.resource.data.opens is timestamp)
           && request.resource.data.get('noHints', true) == true
           && request.resource.data.get('noFormulas', true) == true
           && shortText(request.resource.data.title, 80)
@@ -145,10 +146,11 @@ service cloud.firestore {
         function exam() { return get(/databases/$(database)/documents/classes/$(classId)/exams/$(examId)).data; }
         function optionalTime(value) { return value == null || value is timestamp; }
         function validExam(data) {
-          return data.keys().hasOnly(['title', 'minutes', 'count', 'opens', 'due', 'noHints', 'noFormulas', 'createdAt'])
+          return data.keys().hasOnly(['title', 'minutes', 'count', 'questions', 'opens', 'due', 'noHints', 'noFormulas', 'createdAt'])
             && shortText(data.title, 80)
             && data.minutes is int && data.minutes >= 1 && data.minutes <= 600
             && data.count is int && data.count >= 1 && data.count <= 30
+            && (!('questions' in data) || (data.questions is int && data.questions >= 1 && data.questions <= data.count))
             && optionalTime(data.opens) && optionalTime(data.due)
             && data.get('noHints', true) == true && data.get('noFormulas', true) == true;
         }
@@ -193,6 +195,7 @@ service cloud.firestore {
       match /taskResults/{uid} {
         function before() { return resource == null ? {} : resource.data.tasks; }
         function dueOf(taskId) { return get(/databases/$(database)/documents/classes/$(classId)/tasks/$(taskId)).data.due; }
+        function opensOf(taskId) { return get(/databases/$(database)/documents/classes/$(classId)/tasks/$(taskId)).data.get('opens', null); }
         allow read: if isMe(uid) || isAdminOf(classId);
         // כל שמירה משנה מטלה אחת, זו שכתובה ב־last, ורק עד שהזמן שלה נגמר. שתי דקות נוספות לשעון שלא מדויק
         allow create, update: if isMe(uid) && myClass() == classId
@@ -200,6 +203,7 @@ service cloud.firestore {
           && shortText(request.resource.data.last, 80)
           && request.resource.data.tasks is map && request.resource.data.tasks.size() <= 1000
           && request.resource.data.tasks.diff(before()).affectedKeys().hasOnly([request.resource.data.last])
+          && (opensOf(request.resource.data.last) == null || request.time >= opensOf(request.resource.data.last))
           && (dueOf(request.resource.data.last) == null || request.time < dueOf(request.resource.data.last) + duration.value(2, 'm'));
         // רק אחרי שיצאו מהכיתה, כדי שאי אפשר יהיה למחוק ציון ולענות שוב
         allow delete: if isMe(uid) && myClass() != classId;

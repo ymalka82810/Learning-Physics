@@ -189,7 +189,7 @@ function SignedIn() {
   else if (area === 'practice' && first === 'formulas') page = <FormulasPage />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
-  else if (area === 'tasks') page = first === 'class' ? <TasksPage item={third} />
+  else if (area === 'tasks') page = first === 'class' ? <TasksPage item={third} path={route.slice(4)} />
     : first?.startsWith('exam-') ? <ClassExamPage key={first} examId={first.slice(5)} />
     : first === 'exams' ? <TasksPage item="exams" />
     : first ? <TaskPage key={first} taskId={first} /> : <TasksPage />

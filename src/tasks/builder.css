@@ -1,0 +1,33 @@
+/* הכנת מטלה או מבחן */
+.steps-bar { margin: 0 0 16px; }
+.steps-bar ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.steps-bar :is(a, span) { display: flex; align-items: center; gap: 4px; padding-top: 6px; border-top: 5px solid var(--line); color: var(--soft); font-size: 0.9rem; text-align: center; text-decoration: none; }
+.steps-bar b { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--line); border-radius: 50%; }
+.steps-bar [data-state='now'] span { border-color: var(--mark); color: var(--ink); font-weight: 700; }
+.steps-bar [data-state='now'] b { border-color: var(--edge); background: var(--mark); color: var(--on-mark); }
+.steps-bar [data-state='done'] a { border-color: var(--right); color: var(--ink); }
+.steps-bar [data-state='done'] b { border-color: var(--right); color: var(--right); }
+.choices-list { display: grid; gap: 12px; margin: 12px 0; }
+.choice-card { display: block; padding: 14px 18px; border: 2px solid var(--edge); border-radius: 16px 11px 17px 10px / 11px 17px 10px 16px; background: var(--card); box-shadow: 0 4px 0 var(--edge); color: var(--ink); text-decoration: none; }
+.choice-card:active { translate: 0 4px; box-shadow: none; }
+.choice-card strong { display: block; font-size: 1.15rem; }
+.choice-card span { color: var(--soft); }
+.question-cards { margin: 0; padding: 0; list-style: none; }
+.question-cards h2, .builder-foot + h2 { margin-top: 0; }
+.question-cards h2 small { color: var(--soft); font-size: 0.85rem; font-weight: 400; }
+.cut-lines { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.cut { overflow: hidden; max-width: 55%; text-overflow: ellipsis; white-space: nowrap; }
+.button.add-wide { display: flex; justify-content: center; margin: 14px 0; border-style: dashed; }
+.builder-foot { margin: 22px 0 12px; }
+.builder-foot .button { width: 100%; justify-content: center; }
+.extras { padding: 0 14px 14px; }
+.as-student { margin: 16px 0; padding: 12px 14px; border: 2px dashed var(--line); border-radius: 12px; }
+.as-student h3 { margin-top: 0; }
+.undo { position: sticky; top: calc(var(--strip) + 64px); z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.when { margin: 16px 0 0; padding: 0; border: 0; }
+.when legend { padding: 0; font-weight: 700; }
+.facts { margin: 0; }
+.facts div { display: grid; grid-template-columns: 8em 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; }
+@media (max-width: 350px) { .when .due { grid-template-columns: 1fr; } }

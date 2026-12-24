@@ -19,7 +19,7 @@ import { answersOpen, endsAt, examGrade, examState, isExamRight, type Exam, type
 import { givenLabel } from './grade'
 import { TaskImage } from './TaskImage'
 import { PartContext } from './PartContext'
-import { hideLinked, numberOf } from './parts'
+import { countBoth, hideLinked, numberOf } from './parts'
 import { countQuestions, helpOff, labelOf, questionOf, type Item } from './tasks'
 import './tasks.css'
 import '../practice/question.css'
@@ -72,7 +72,7 @@ function Stages({ classId, uid, exam, sheet, now }: { classId: string; uid: stri
     return (
       <section className="card">
         <p className="ask">
-          {countQuestions(exam.count)}, {exam.minutes} דקות.
+          {countBoth(exam.questions ?? exam.count, exam.count)}, {exam.minutes} דקות.
         </p>
         <p>
           הזמן מתחיל לרוץ כשלוחצים, וממשיך גם אם יוצאים מהאתר. אפשר לעבור בין השאלות ולשנות תשובות עד שמגישים. אין סימון של נכון או לא נכון עד הסוף.

@@ -1,7 +1,7 @@
 import { showAnswer } from '../questions/engine'
 import { lawOf, quantityOf, showGiven, solveLaw } from './laws'
 import type { Question } from '../questions/types'
-import { questionOf, type Item, type LawItem, type OwnItem } from './tasks'
+import { countQuestions, questionOf, type Item, type LawItem, type OwnItem, type Stem } from './tasks'
 
 /*
  * שאלה בסעיפים: כל סעיף הוא שאלה ברשימה, ו־part אומר שהוא ממשיך את זו שלפניו.
@@ -52,7 +52,11 @@ export function relink(items: Item[]): Item[] {
   const done: Item[] = []
   for (const [i, original] of items.entries()) {
     // השאלה הראשונה ברשימה לא יכולה להמשיך שאלה אחרת
-    const item = i === 0 && original.kind === 'own' && original.part ? withoutPart(original) : original
+    const own = i === 0 && original.kind === 'own' && original.part ? withoutPart(original) : original
+    const stem = stemOf(items, i)
+    // סעיף שקורא מהגרף של הפתיח מתעדכן יחד איתו, וכשהגרף נמחק מהפתיח הוא נשאר בסעיף
+    const item: Item =
+      own.kind !== 'own' || own.by !== 'graph' || !own.stemGraph ? own : stem?.graph ? { ...own, graph: stem.graph } : (({ stemGraph: _, ...rest }) => rest)(own)
     if (item.kind !== 'own' || item.by !== 'law' || !item.from) {
       done.push(item)
       continue
@@ -70,6 +74,58 @@ export function relink(items: Item[]): Item[] {
     done.push({ ...rest, values, ...(Object.keys(from).length > 0 && { from }) })
   }
   return done
+}
+
+/** הפתיח של השאלה ש־i הוא סעיף שלה */
+export function stemOf(items: Item[], i: number): Stem | undefined {
+  const head = items[headOf(items, i)]
+  return head?.kind === 'own' ? head.stem : undefined
+}
+
+/** השאלות, וכל אחת עם המקומות של הסעיפים שלה */
+export function groupsOf(items: Item[]): number[][] {
+  const groups: number[][] = []
+  items.forEach((_, i) => (isPart(items, i) ? groups.at(-1)!.push(i) : groups.push([i])))
+  return groups
+}
+
+export const countSections = (n: number) => (n === 1 ? 'סעיף אחד' : `${n} סעיפים`)
+/** ״2 שאלות״, וכשיש שאלה בסעיפים גם כמה סעיפים יש בסך הכול */
+export const countBoth = (questions: number, sections: number) => `${countQuestions(questions)}${sections > questions ? `, ${countSections(sections)}` : ''}`
+export const describe = (items: Item[]) => countBoth(groupsOf(items).length, items.length)
+
+/** מוחק סעיף. כשנמחק הסעיף הראשון, הבא פותח את השאלה ומקבל את הפתיח */
+export function removeItem(items: Item[], i: number): Item[] {
+  const gone = items[i]!
+  const rest = items.filter((_, j) => j !== i)
+  const next = rest[i]
+  if (!isPart(items, i) && next?.kind === 'own' && next.part) rest[i] = { ...withoutPart(next), ...(gone.kind === 'own' && gone.stem && { stem: gone.stem }) }
+  return relink(rest)
+}
+
+/** מזיז שאלה שלמה, עם כל הסעיפים שלה, מקום אחד למעלה (‎-1) או למטה (1) */
+export function moveGroup(items: Item[], at: number, by: -1 | 1): Item[] {
+  const groups = groupsOf(items)
+  const other = groups[at + by]
+  if (!other) return items
+  ;[groups[at], groups[at + by]] = [other, groups[at]!]
+  return relink(groups.flat().map((i) => items[i]!))
+}
+
+/** עותק של שאלה, אחריה, עם מזהים חדשים */
+export function copyGroup(items: Item[], at: number): Item[] {
+  const group = groupsOf(items)[at]!
+  const ids = new Map<string, string>()
+  const copies = group.map((i): Item => {
+    const item = items[i]!
+    if (item.kind !== 'own') return item
+    const id = newId()
+    if (item.id) ids.set(item.id, id)
+    if (item.by !== 'law' || !item.from) return { ...item, id }
+    return { ...item, id, from: Object.fromEntries(Object.entries(item.from).map(([sign, old]) => [sign, ids.get(old) ?? old])) }
+  })
+  const end = group.at(-1)! + 1
+  return relink([...items.slice(0, end), ...copies, ...items.slice(end)])
 }
 
 const withoutPart = ({ part: _, ...item }: OwnItem) => item as OwnItem

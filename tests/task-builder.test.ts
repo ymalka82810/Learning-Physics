@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { insights } from '../src/tasks/insights'
 import { areaUnder, graphProblem, readGraph, shownPoints, valueAt, type TaskGraph } from '../src/tasks/graph'
 import { examGrade, type Sheet } from '../src/tasks/exams'
-import { hideLinked, isCarried, numberOf, relink } from '../src/tasks/parts'
-import { questionOf, type Item, type LawItem } from '../src/tasks/tasks'
+import { copyGroup, describe as describeItems, groupsOf, hideLinked, isCarried, moveGroup, numberOf, relink, removeItem, stemOf } from '../src/tasks/parts'
+import { questionOf, type GraphItem, type Item, type LawItem } from '../src/tasks/tasks'
 
 /** מהירות: 0 עד 10 ב־4 שניות, קבועה עד 6, ויורדת ל־(‎-10) ב־10 */
 const v: TaskGraph = { kind: 'v', vector: true, points: [{ t: 0, v: 0 }, { t: 4, v: 10 }, { t: 6, v: 10 }, { t: 10, v: -10 }] }
@@ -99,5 +99,52 @@ describe('תמונת מצב למורה', () => {
   it('שאלה קשה והטעות הנפוצה, בלי לספור אדם פעמיים', () => {
     expect(found.hard.map((q) => q.success)).toEqual([33])
     expect(found.questions[0]!.wrong).toEqual([{ label: '5', names: ['ב', 'ג'] }])
+  })
+})
+
+describe('שאלה בסעיפים, כמו בספר', () => {
+  const speed: TaskGraph = { kind: 'v', vector: true, points: [{ t: 0, v: 0 }, { t: 4, v: 20 }] }
+  const a: GraphItem = { kind: 'own', id: 'a', by: 'graph', text: '', seed: 1, wrong: null, graph: speed, stemGraph: true, ask: 'slope', t1: 0, t2: 4, stem: { text: 'רכבת', graph: speed } }
+  const b: LawItem = { kind: 'own', id: 'b', part: true, by: 'law', text: '', seed: 2, wrong: null, law: 'second-law', find: 'ΣF', values: { m: 2, a: 5 }, from: { a: 'a' } }
+  const short: LawItem = { kind: 'own', id: 'c', by: 'law', text: '', seed: 3, wrong: null, law: 'second-law', find: 'a', values: { ΣF: 6, m: 3 } }
+  const items: Item[] = [a, b, short]
+  const law = (item: Item | undefined) => item as LawItem
+
+  it('שאלות וסעיפים, והפתיח שייך לכל הסעיפים', () => {
+    expect(groupsOf(items)).toEqual([[0, 1], [2]])
+    expect(describeItems(items)).toBe('2 שאלות, 3 סעיפים')
+    expect(stemOf(items, 1)?.text).toBe('רכבת')
+    expect(stemOf(items, 2)).toBeUndefined()
+    // הגרף כבר מוצג בפתיח
+    expect(questionOf(a)?.scene).toBeUndefined()
+  })
+  it('שינוי הגרף בפתיח מעדכן את הסעיף שקורא ממנו ואת מי שממשיך אותו', () => {
+    const faster: TaskGraph = { ...speed, points: [{ t: 0, v: 0 }, { t: 4, v: 40 }] }
+    const next = relink([{ ...a, stem: { text: 'רכבת', graph: faster } }, b, short])
+    expect(questionOf(next[0]!)?.answer).toBe(10)
+    expect(questionOf(next[1]!)?.answer).toBe(20)
+  })
+  it('כשהגרף יורד מהפתיח הוא נשאר בסעיף', () => {
+    const next = relink([{ ...a, stem: { text: 'רכבת' } }, b])[0] as GraphItem
+    expect(next.stemGraph).toBeUndefined()
+    expect(questionOf(next)?.scene).toBeDefined()
+  })
+  it('מחיקת הסעיף הראשון: הבא פותח את השאלה, עם הפתיח ובלי קישור', () => {
+    const next = removeItem(items, 0)
+    expect(groupsOf(next)).toEqual([[0], [1]])
+    expect(stemOf(next, 0)?.text).toBe('רכבת')
+    expect(law(next[0]).from).toBeUndefined()
+    expect(questionOf(next[0]!)?.answer).toBe(10)
+  })
+  it('הזזה ושכפול של שאלה שלמה שומרים על הקישור', () => {
+    const moved = moveGroup(items, 1, -1)
+    expect(groupsOf(moved)).toEqual([[0], [1, 2]])
+    expect(law(moved[2]).from).toEqual({ a: 'a' })
+    expect(moveGroup(items, 0, -1)).toEqual(items)
+    const copied = copyGroup(items, 0)
+    expect(groupsOf(copied)).toEqual([[0, 1], [2, 3], [4]])
+    const id = (copied[2] as GraphItem).id
+    expect(id).not.toBe('a')
+    expect(law(copied[3]).from).toEqual({ a: id })
   })
 })

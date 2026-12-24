@@ -742,6 +742,12 @@ describe('מטלות', () => {
       await setDoc(doc(context.firestore(), 'classes/a/tasks/old'), { ...task(), due: new Date(Date.now() - 600_000) })
       await setDoc(doc(context.firestore(), 'classes/a/tasks/open'), { ...task(), due: new Date(Date.now() + 600_000) })
     })
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'classes/a/tasks/later'), { ...task(), opens: new Date(Date.now() + 600_000) })
+    })
+    await assertFails(setDoc(mine, { tasks: { later: one }, last: 'later' }, { merge: true }))
+    await assertSucceeds(setDoc(doc(as('teacher'), 'classes/a/tasks/timed'), { ...task(), opens: new Date(Date.now() + 600_000) }))
+    await assertFails(setDoc(doc(as('teacher'), 'classes/a/tasks/wrong'), { ...task(), opens: 'מחר' }))
     await assertFails(setDoc(mine, { tasks: { old: one }, last: 'old' }, { merge: true }))
     await assertFails(setDoc(mine, { tasks: { old: one }, last: 'open' }, { merge: true }))
     await assertFails(setDoc(mine, { tasks: { old: one, open: one }, last: 'open' }, { merge: true }))
@@ -765,6 +771,10 @@ describe('מבחנים וציונים', () => {
     await assertSucceeds(setDoc(doc(as('teacher'), `${E}/paper/items`), { items: [{ kind: 'own' }] }))
   }
 
+  it('מספר השאלות לא גדול ממספר הסעיפים', async () => {
+    await assertSucceeds(setDoc(doc(as('teacher'), 'classes/a/exams/q1'), exam({ count: 3, questions: 1 })))
+    await assertFails(setDoc(doc(as('teacher'), 'classes/a/exams/q2'), exam({ count: 1, questions: 2 })))
+  })
   it('השאלות נפתחות רק למי שהתחיל', async () => {
     await make()
     await assertFails(setDoc(doc(as('dana'), 'classes/a/exams/x'), exam()))
