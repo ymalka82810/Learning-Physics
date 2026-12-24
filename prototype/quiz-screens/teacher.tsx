@@ -27,6 +27,7 @@ import {
   type Start,
   type TopicId,
 } from './model'
+import { Live } from './demo'
 import { Cards, Head, Help, Main, Num, sectionName, Say, Steps, StoryCard, Timeline, Toggle, toNumber, Unit } from './ui'
 
 export type TeacherScreen =
@@ -171,6 +172,7 @@ export function Teacher(props: Props) {
         {sections.map((s, i) => (
           <section key={s.id} className="card" data-bad={solved[i]!.problem ? true : undefined}>
             <h2>{sectionName(i)}</h2>
+            {s.live && <Live start={start} section={s} solved={solved[i]!} />}
             <p>
               <Say text={questionText(start, s, solved[i]!)} />
             </p>
@@ -673,6 +675,13 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
       {s.type !== 'whatif' && at > 0 && (
         <section className="card task-form">
           <Toggle label="להתחיל ב״ידוע כי...״" on={s.recap} set={(recap) => set({ recap })} off="התלמיד ממשיך מהמספרים שהוא עצמו קיבל." onText="לפני הסעיף התלמיד יקבל את הזמן, המיקום והמהירות הנכונים." />
+        </section>
+      )}
+
+      {s.type !== 'whatif' && (
+        <section className="card task-form">
+          <Toggle label="להוסיף הדגמה חיה" on={!!s.live} set={(live) => set({ live })} off="הסעיף בלי הדגמה." onText="מעל השאלה התלמיד רואה את המקרה זז, בלי מספרים שמגלים את התשובה." />
+          {s.live && <Live start={start} section={s} solved={solved} />}
         </section>
       )}
 

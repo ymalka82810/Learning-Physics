@@ -192,7 +192,8 @@ export function taskGraphScene(graph: TaskGraph): Scene {
     still: true,
     label: `גרף של ${quantityName(graph)} לפי זמן: ${points.map((p) => `ב־${f(p.t)} שניות ${f(p.v)}`).join(', ')}`,
     draw(c, { w, h }) {
-      const [x0, x1, y0, y1] = [48, w - 16, h - 26, 38]
+      // מימין נשאר טור ל־t [s], כדי שלא ישב על סוף הגרף
+      const [x0, x1, y0, y1] = [48, w - 42, h - 26, 38]
       const px = (t: number) => x0 + (t / tMax) * (x1 - x0)
       const py = (v: number) => y0 - ((v - low) / (high - low)) * (y0 - y1)
       c.fillStyle = '#fff'
@@ -221,7 +222,8 @@ export function taskGraphScene(graph: TaskGraph): Scene {
       label(c, 't [s]', w - 4, zero - 10, INK, 'right')
       c.save()
       c.beginPath()
-      c.rect(x0, y1, x1 - x0, y0 - y1)
+      // שוליים, כדי שנקודה או קו בקצה הטווח לא ייחתכו לחצי
+      c.rect(x0 - 6, y1 - 6, x1 - x0 + 12, y0 - y1 + 12)
       c.clip()
       c.strokeStyle = BLUE
       c.lineWidth = 3.5

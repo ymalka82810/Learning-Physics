@@ -69,6 +69,8 @@ export interface Section {
   other: boolean
   /** מציגים לתלמיד את מה שידוע עד כאן */
   recap: boolean
+  /** הדגמה חיה של המקרה, מעל השאלה */
+  live?: boolean
 }
 
 export interface Settings {
@@ -384,7 +386,7 @@ export function example(topic: TopicId): Quiz {
     return {
       start: { ...emptyStart('motion'), story: 'רכב נוסע בכביש ישר.' },
       sections: [
-        s('ask', { end: { kind: 'time', value: 5 }, asks: ['v', 'x'] }),
+        s('ask', { end: { kind: 'time', value: 5 }, asks: ['v', 'x'], live: true }),
         s('change', { change: { kind: 'brake', a: 1 }, end: { kind: 'stop' }, asks: ['dt', 'x'], recap: true }),
         s('change', { change: { kind: 'accel', a: 5 }, end: { kind: 'time', value: 10 }, asks: ['v'], mode: 'choice', other: true }),
       ],
@@ -393,7 +395,7 @@ export function example(topic: TopicId): Quiz {
   return {
     start: { ...emptyStart('forces'), x0: 7, story: 'ארגז מונח על משטח אופקי.' },
     sections: [
-      s('ask', { end: { kind: 'time', value: 10 }, asks: ['a', 'v', 'x'] }),
+      s('ask', { end: { kind: 'time', value: 10 }, asks: ['a', 'v', 'x'], live: true }),
       s('change', { change: { kind: 'mu', mu: 0.15 }, end: { kind: 'time', value: 5 }, asks: ['a', 'v'], recap: true }),
       s('whatif', { asks: ['massOld'], times: [2] }),
     ],
