@@ -69,3 +69,9 @@
 @keyframes flash { 50% { transform: scale(1.04); outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { [data-flash] { animation: none; } }
 .button[aria-disabled] { opacity: 0.55; }
+
+/* משוב על טעות */
+.answered + .answered { border-top: 1px solid var(--line); }
+.explain { padding: 8px 12px; border-radius: 12px; background: var(--hint-bg); }
+.explain p { margin: 6px 0; }
+.explain .step { text-align: center; }

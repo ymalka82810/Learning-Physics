@@ -37,3 +37,12 @@ const [moves] = solve(fq.start, [ask], 10)
 assert.deepEqual(moves.answers.map((x) => [x.label, x.value]), [['התאוצה בקטע', 2], ['כוח החיכוך הקינטי', 20]])
 assert.equal(givens(fq.start, 10).filter((t) => t.startsWith('מקדם החיכוך')).length, 2)
 console.log('friction ok')
+
+// משוב: שלבי החישוב מסתיימים בתשובה הנכונה, וטעות נגררת מזוכה
+import { howTo, why } from './feedback.ts'
+for (const quiz of [example('motion'), example('forces')])
+  solve(quiz.start, quiz.sections, 10).forEach((s, i) =>
+    s.answers.forEach((x) => assert.ok(howTo(quiz.start, quiz.sections[i], s, x, 10).at(-1).includes(String(Number(x.value.toFixed(2)))), x.key)),
+  )
+assert.equal(why(example('motion'), 1, 'dt', 8, { '0:v': 8 }).credit, true)
+console.log('feedback ok')
