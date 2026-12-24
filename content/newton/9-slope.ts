@@ -17,13 +17,14 @@ const slope = (rng: Rng) =>
   ])
 const along = (n: Slope) => weight(n.mass) * n.sin
 
-const scene = (n: Slope, kind: 'smooth' | 'held' | 'rough') =>
+const scene = (n: Slope, kind: 'smooth' | 'held' | 'rough', look?: 'sledder' | 'fridge') =>
   forcesScene({
     label: `גוף על מדרון בזווית ${n.angle} מעלות`,
     angle: n.angle,
     move: kind === 'held' ? undefined : { kind: 'along', a: kind === 'rough' ? 2 : G * n.sin },
     bodies: [
       {
+        look,
         text: '',
         forces: [
           { to: 'down', size: 1, text: 'mg' },
@@ -87,7 +88,7 @@ export const inclinedPlane: Subtopic = {
         { value: along(n), explain: 'זה הכוח במורד המדרון. חלקו אותו במסה.' },
         { value: G * n.cos, explain: 'השתמשת בקוסינוס. במורד המדרון פועל החלק עם הסינוס.' },
       ],
-      scene: (n) => scene(n, 'smooth'),
+      scene: (n) => scene(n, 'smooth', 'sledder'),
     }),
     template<Slope>({
       id: 'newton-9-hold',
@@ -106,7 +107,7 @@ export const inclinedPlane: Subtopic = {
         { value: weight(n.mass), explain: 'זה כל המשקל. הרמפה עצמה מחזיקה חלק ממנו.' },
         { value: weight(n.mass) * n.cos, explain: 'זה הנורמל, מה שהרמפה מחזיקה. במורד פועל החלק עם הסינוס.' },
       ],
-      scene: (n) => scene(n, 'held'),
+      scene: (n) => scene(n, 'held', 'fridge'),
     }),
     template<Rough>({
       id: 'newton-9-rough',

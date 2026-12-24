@@ -54,7 +54,7 @@ export const freeFall: Subtopic = {
         { value: fallDistance(n.t), explain: 'זו הדרך שהאבן נפלה, במטרים. השאלה היא על המהירות.' },
         { value: G, explain: 'זו תאוצת הכובד. היא אומרת כמה מהירות נוספת בכל שנייה, וצריך לכפול במספר השניות.' },
       ],
-      scene: (n) => flightScene({ label: 'אבן נופלת ממצוק, והמרווחים בין הסימנים גדלים', from: fallDistance(n.t), duration: n.t }),
+      scene: (n) => flightScene({ label: 'אבן נופלת ממצוק, והמרווחים בין הסימנים גדלים', from: fallDistance(n.t), duration: n.t, look: 'stone' }),
     }),
     template<Drop>({
       id: 'fall-1-height',
@@ -74,7 +74,7 @@ export const freeFall: Subtopic = {
         { value: G * n.t, explain: 'זו המהירות בפגיעה, ולא הדרך.' },
         { value: (G * n.t) / 2, explain: 'שכחת להעלות את הזמן בריבוע.' },
       ],
-      scene: (n) => flightScene({ label: 'אבן נופלת מגובה לא ידוע', from: fallDistance(n.t), duration: n.t, height: 'h = ?' }),
+      scene: (n) => flightScene({ label: 'אבן נופלת לתוך באר בעומק לא ידוע', from: fallDistance(n.t), duration: n.t, look: 'stone', start: 'well', height: 'h = ?' }),
     }),
     template<Height>({
       id: 'fall-1-impact',
@@ -95,7 +95,7 @@ export const freeFall: Subtopic = {
         { value: G * n.h, explain: 'כפלת את תאוצת הכובד בגובה. כדי לקבל מהירות כופלים אותה בזמן, או משתמשים בנוסחה עם הריבוע.' },
       ],
       scene: (n) =>
-        flightScene({ label: 'פטיש נופל מגובה ידוע', from: n.h, duration: fallSpeed(n.h) / G, height: `${n.h} m` }),
+        flightScene({ label: 'פטיש נופל מפיגום', look: 'hammer', start: 'scaffold', from: n.h, duration: fallSpeed(n.h) / G, height: `${n.h} m` }),
     }),
   ],
 }

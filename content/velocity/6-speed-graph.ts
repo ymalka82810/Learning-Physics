@@ -1,3 +1,4 @@
+import { onRoad } from '../decor'
 import { graphScene } from '../../src/engine/scenes'
 import { areaUnder } from '../../src/physics/kinematics'
 import { formatNumber as f } from '../../src/questions/engine'
@@ -10,7 +11,8 @@ type Full = Rise & { t3: number }
 
 const risePoints = (n: Rise): [number, number][] => [[0, 0], [n.t1, n.v], [n.t1 + n.t2, n.v]]
 const fullPoints = (n: Full): [number, number][] => [...risePoints(n), [n.t1 + n.t2 + n.t3, 0]]
-const scene = (points: [number, number][], label: string) => graphScene({ label, value: 'v [m/s]', area: true, points })
+const scene = (points: [number, number][], label: string, more: Pick<Parameters<typeof graphScene>[0], 'rider' | 'decor'>) =>
+  graphScene({ label, value: 'v [m/s]', area: true, points, ...more })
 
 export const speedGraph: Subtopic = {
   id: 'velocity-6',
@@ -59,7 +61,7 @@ export const speedGraph: Subtopic = {
         { value: n.v / n.t, explain: 'חילקת במקום לכפול. הדרך היא השטח מתחת לגרף.' },
         { value: (n.v * n.t) / 2, explain: 'חצי שטח מתאים למשולש. כאן המהירות קבועה, והצורה היא מלבן.' },
       ],
-      scene: (n) => scene([[0, n.v], [n.t, n.v]], 'גרף מהירות לפי זמן: קו אופקי'),
+      scene: (n) => scene([[0, n.v], [n.t, n.v]], 'משאית, והגרף של המהירות שלה', { rider: 'truck' }),
     }),
     template<Rise>({
       id: 'velocity-6-rise',
@@ -82,7 +84,7 @@ export const speedGraph: Subtopic = {
         { value: n.v * (n.t1 + n.t2), explain: 'חישבת כאילו הוא נסע מהר מהרגע הראשון. בזמן ההאצה השטח הוא משולש, חצי מלבן.' },
         { value: n.v * n.t2, explain: 'זו רק הדרך במהירות הקבועה. גם בזמן ההאצה הוא התקדם.' },
       ],
-      scene: (n) => scene(risePoints(n), 'גרף מהירות לפי זמן: עלייה ואז קו אופקי'),
+      scene: (n) => scene(risePoints(n), 'אופנוע בדרך לגשר, והגרף של המהירות שלו', { rider: 'motorcycle', decor: onRoad(['bridge', 1, 8]) }),
     }),
     template<Full>({
       id: 'velocity-6-station',
@@ -106,7 +108,7 @@ export const speedGraph: Subtopic = {
         { value: n.v * (n.t1 + n.t2 + n.t3), explain: 'חישבת מלבן אחד גדול. בהאצה ובבלימה המהירות קטנה יותר, והשטח הוא משולש.' },
         { value: areaUnder(risePoints(n)), explain: 'שכחת את הבלימה. גם תוך כדי עצירה הרכבת מתקדמת.' },
       ],
-      scene: (n) => scene(fullPoints(n), 'גרף מהירות לפי זמן: עלייה, קו אופקי וירידה עד אפס'),
+      scene: (n) => scene(fullPoints(n), 'רכבת בין שתי תחנות, והגרף של המהירות שלה', { rider: 'train', decor: onRoad(['station', 0, -24], ['station', 1, 6]) }),
     }),
   ],
 }

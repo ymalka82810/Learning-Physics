@@ -1,5 +1,6 @@
 import { drawLandscape, INK, label, ruler, type Scene } from '../../src/engine/scene'
 import { graphScene, moveScene } from '../../src/engine/scenes'
+import { drawThing, type ThingName } from '../../src/engine/things'
 import { CAR_LENGTH, drawBus, drawCar, drawTruck } from '../../src/engine/vehicles'
 import {
   areaUnder,
@@ -27,7 +28,7 @@ const ACCEL = { unit: 'מטר לשנייה בריבוע', sign: 'm/s²' }
 const nice = (value: number) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-6
 
 /** שני כלי רכב שיוצאים מאותו קו ונוסעים ימינה: מכונית ומשאית (או אוטובוס), או שתי מכוניות שמסומנות א ו־ב */
-export function sideBySide(o: { label: string; duration: number; meters: number; first: (t: number) => number; second: (t: number) => number; twoCars?: boolean; bus?: boolean }): Scene {
+export function sideBySide(o: { label: string; duration: number; meters: number; first: (t: number) => number; second: (t: number) => number; twoCars?: boolean; bus?: boolean; chaser?: ThingName; decor?: (c: CanvasRenderingContext2D, at: { w: number; ground: number; x: (meter: number) => number; skins: Parameters<Scene['draw']>[1]['skins'] }) => void }): Scene {
   return {
     duration: o.duration,
     revealUntil: o.duration * 0.35,
@@ -39,7 +40,9 @@ export function sideBySide(o: { label: string; duration: number; meters: number;
       drawLandscape(c, w, h, ground)
       c.fillStyle = INK
       c.fillRect(0, ground - 52, w, 2)
-      drawCar(c, { x: margin + o.first(t) * scale, ground: ground - 52, skins })
+      o.decor?.(c, { w, ground, x: (meter) => margin + meter * scale, skins })
+      if (o.chaser) drawThing(c, o.chaser, margin + o.first(t) * scale - CAR_LENGTH / 2, ground - 52, skins)
+      else drawCar(c, { x: margin + o.first(t) * scale, ground: ground - 52, skins })
       ;(o.twoCars ? drawCar : o.bus ? drawBus : drawTruck)(c, { x: margin + o.second(t) * scale, ground, skins })
       if (o.twoCars) {
         label(c, 'א', 12, ground - 64, INK)
@@ -100,8 +103,8 @@ const stop = extraQuestion<Stop>({
   ],
   scene: (n) =>
     moveScene({
-      who: 'car',
-      label: 'כלי רכב בולם עד עצירה',
+      who: 'motorcycle',
+      label: 'אופנוע בולם עד עצירה',
       duration: n.t,
       meters: (stopSpeed(n) * n.t) / 2,
       position: (t) => distanceWithAcceleration({ speed: stopSpeed(n), acceleration: -stopSpeed(n) / n.t, time: t }),
@@ -199,7 +202,7 @@ const phases = extraQuestion<Phases>({
       hint: 'כל השטח מתחת לגרף חלקי כל הזמן.', how: 'טרפז, מלבן ומשולש, וחלקי כל הזמן.', math: (n) => `v̄ = (${f(riseArea(n))} + ${n.v * n.t2} + ${f((n.v * n.t3) / 2)}) / ${phaseTime(n)}`,
       mistakes: (n) => [{ value: n.v, explain: 'זו המהירות הגבוהה. בתחילת התנועה ובסופה המכונית נסעה לאט יותר.' }] }),
   ],
-  scene: (n) => graphScene({ label: 'גרף מהירות לפי זמן: עלייה, קו אופקי וירידה עד אפס', value: 'v [m/s]', area: true, points: phasePoints(n) }),
+  scene: (n) => graphScene({ label: 'מכונית, והגרף של המהירות שלה', value: 'v [m/s]', area: true, points: phasePoints(n), rider: 'car' }),
 })
 
 type Chase = { kmh: number; a: number }
@@ -309,6 +312,7 @@ const race = extraQuestion<Race>({
   scene: (n) =>
     sideBySide({
       label: 'שתי מכוניות מתחרות מאותו קו',
+      decor: (c, { x, ground, skins }) => drawThing(c, 'finish', x(n.d), ground, skins),
       twoCars: true,
       duration: time1(n),
       meters: n.d,

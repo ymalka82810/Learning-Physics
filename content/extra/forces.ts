@@ -1,3 +1,5 @@
+import { drawLandscape, type Scene } from '../../src/engine/scene'
+import { drawThing } from '../../src/engine/things'
 import { forcesScene, moveScene } from '../../src/engine/scenes'
 import { clean, G } from '../../src/physics/dynamics'
 import { fallSpeed } from '../../src/physics/flight'
@@ -70,7 +72,7 @@ const release = extraQuestion<Release>({
     const v = a * n.T
     const d = n.k / n.m
     const stop = v / d
-    return moveScene({ who: 'sled', label: 'ארגז מאיץ, ואחרי שהכוח מפסיק מאט ונעצר', duration: n.T + stop, meters: (a * n.T * n.T) / 2 + (v * stop) / 2,
+    return moveScene({ who: 'crate', label: 'ארגז מאיץ, ואחרי שהכוח מפסיק מאט ונעצר', duration: n.T + stop, meters: (a * n.T * n.T) / 2 + (v * stop) / 2,
       position: (t) => (t <= n.T ? (a * t * t) / 2 : (a * n.T * n.T) / 2 + v * (t - n.T) - (d * (t - n.T) ** 2) / 2) })
   },
 })
@@ -99,7 +101,7 @@ const reverse = extraQuestion<Back>({
     const a = n.F / n.m
     const stop = n.v / a
     const far = (n.v * stop) / 2
-    return moveScene({ who: 'sled', label: 'גוף נבלם, נעצר וחוזר', duration: 2 * stop, meters: far * 1.1, position: (t) => far - n.v * t + (a * t * t) / 2 })
+    return moveScene({ who: 'box', label: 'גוף נבלם, נעצר וחוזר', duration: 2 * stop, meters: far * 1.1, position: (t) => far - n.v * t + (a * t * t) / 2 })
   },
 })
 
@@ -140,7 +142,11 @@ const bullet = extraQuestion<Bullet>({
       mistakes: (n) => [{ value: clean(n.g * bulletSlow(n)), explain: 'המסה בגרמים. צריך לחלק ב־1000.' }] }),
   ],
   scene: (n) =>
-    pathScene({ label: 'קליע חודר קיר ויוצא לאט יותר', duration: 3, width: 3, height: 2, lines: [[[1.3, 0], [1.3, 2]], [[1.7, 0], [1.7, 2]]],
+    pathScene({ label: 'קליע חודר קיר ויוצא לאט יותר', looks: ['bullet'],
+      decor: (c, { px, py }) => {
+        c.fillStyle = '#b4735a'
+        c.fillRect(px(1.3), py(2), px(1.7) - px(1.3), py(0) - py(2))
+      }, duration: 3, width: 3, height: 2, lines: [[[1.3, 0], [1.3, 2]], [[1.7, 0], [1.7, 2]]],
       bodies: [(t) => [t < 1 ? t * 1.3 : t < 1.6 ? 1.3 + ((t - 1) / 0.6) * 0.4 : 1.7 + ((t - 1.6) * (1.3 * n.b)) / n.a, 1]] }),
 })
 
@@ -168,7 +174,7 @@ const lift = extraQuestion<Lift>({
       hint: 'השטח מתחת לגרף המהירות.', how: 'טרפז: בהאצה ובבלימה המהירות הממוצעת היא חצי.', math: (n) => `H = ${f(liftSpeed(n))} · (${n.t1} / 2 + ${n.t2} + ${n.t3} / 2)`,
       mistakes: (n) => [{ value: clean(liftSpeed(n) * (n.t1 + n.t2 + n.t3)), explain: 'בהאצה ובבלימה המהירות לא קבועה.' }] }),
   ],
-  scene: (n) => forcesScene({ label: 'שק במעלית שעולה', move: { kind: 'up', a: n.a }, bodies: [{ text: `${n.m} kg`, forces: [{ to: 'down', size: 1, text: 'mg' }, { to: 'up', size: 1.2, text: 'N', color: '#0a5cbd' }] }] }),
+  scene: (n) => forcesScene({ label: 'שק במעלית שעולה', move: { kind: 'up', a: n.a }, bodies: [{ look: 'sack', text: `${n.m} kg`, forces: [{ to: 'down', size: 1, text: 'mg' }, { to: 'up', size: 1.2, text: 'N', color: '#0a5cbd' }] }] }),
 })
 
 export const forcePractice = [push, release, reverse, planet, bullet, lift]
@@ -232,7 +238,13 @@ const scales = extraQuestion<Scales>({
       hint: 'שקול הכוחות כלפי מעלה.', how: 'מסה כפול (g ועוד התאוצה).', math: (n) => `N = ${n.m} · (${G} + ${n.up})`,
       mistakes: (n) => [{ value: clean(n.m * (G - n.up)), explain: 'כשמאיצים למעלה הנורמל גדול מהמשקל.' }] }),
   ],
-  scene: (n) => forcesScene({ label: 'אדם על מאזניים במעלית', move: { kind: 'up', a: n.up }, bodies: [{ text: '', look: 'person', forces: [{ to: 'down', size: 1, text: 'mg' }, { to: 'up', size: 1.2, text: 'N', color: '#0a5cbd' }] }] }),
+  scene: (n) => forcesScene({ label: 'אדם על מאזניים במעלית', move: { kind: 'up', a: n.up },
+    front: (c, { cx, ground }) => {
+      c.fillStyle = '#8fa1ad'
+      c.fillRect(cx - 20, ground - 2, 40, 7)
+      c.fillStyle = '#f7fafb'
+      c.fillRect(cx - 7, ground, 14, 4)
+    }, bodies: [{ text: '', look: 'person', forces: [{ to: 'down', size: 1, text: 'mg' }, { to: 'up', size: 1.2, text: 'N', color: '#0a5cbd' }] }] }),
 })
 
 type Cable = { M: number; L: number; a: number }
@@ -262,7 +274,8 @@ const cable = extraQuestion<Cable>({
       hint: 'אין חצי נוסע.', how: 'מחלקים במסה של נוסע ומעגלים כלפי מטה.', math: (n) => `(${n.L - n.M}) / ${PERSON} → k`,
       mistakes: (n) => [{ value: Math.floor((n.L - n.M) / PERSON) + 1, explain: 'עיגלת כלפי מעלה, והכבל לא יחזיק.' }] }),
   ],
-  scene: (n) => forcesScene({ label: 'תא מעלית עולה בתאוצה', move: { kind: 'up', a: n.a }, bodies: [{ text: '', forces: [{ to: 'down', size: 1, text: 'Mg' }, { to: 'up', size: 1.2, text: 'T', color: '#0a5cbd' }] }] }),
+  scene: (n) => forcesScene({ label: 'תא מעלית עם נוסעים עולה בתאוצה', move: { kind: 'up', a: n.a },
+    decor: (c, { cx, ground, skins }) => [-62, -42, 42, 62].forEach((dx) => drawThing(c, 'person', cx + dx, ground, skins)), bodies: [{ text: '', forces: [{ to: 'down', size: 1, text: 'Mg' }, { to: 'up', size: 1.2, text: 'T', color: '#0a5cbd' }] }] }),
 })
 
 type Clay = { h: number; dt: number; m: number }
@@ -286,7 +299,7 @@ const clay = extraQuestion<Clay>({
       mistakes: (n) => [{ value: clean((n.m * fallSpeed(n.h)) / n.dt), explain: 'זה הכוח השקול. הקרקע צריכה גם לשאת את המשקל.' }] }),
   ],
   scene: (n) =>
-    pathScene({ label: 'ארגז נופל ונעצר על הקרקע', duration: fallSpeed(n.h) / G + 0.5, width: 10, height: n.h, lines: [[[0, 0], [10, 0]]],
+    pathScene({ label: 'ארגז נופל ונעצר על הקרקע', looks: ['crate'], duration: fallSpeed(n.h) / G + 0.5, width: 10, height: n.h, lines: [[[0, 0], [10, 0]]],
       bodies: [(t) => [5, Math.max(0, n.h - (G * t * t) / 2)]] }),
 })
 
@@ -321,7 +334,16 @@ const toss = extraQuestion<Toss>({
     const v = a * n.dt
     const rise = v / G
     const start = (a * n.dt * n.dt) / 2
-    return pathScene({ label: 'משקולת נדחפת למעלה ועוזבת את היד', duration: n.dt + rise, width: 10, height: start + (v * v) / (2 * G),
+    return pathScene({ label: 'משקולת נדחפת למעלה ועוזבת את היד', looks: ['weight'],
+      // היד עולה עם המשקולת, ונעצרת במקום העזיבה
+      decor: (c, { t, px, py }) => {
+        const y = py(t <= n.dt ? (a * t * t) / 2 : start) + 9
+        c.fillStyle = '#a8713a'
+        c.beginPath()
+        c.roundRect(px(5) - 14, y, 28, 8, 4)
+        c.fill()
+        c.fillRect(px(5) - 36, y + 1, 24, 6)
+      }, duration: n.dt + rise, width: 10, height: start + (v * v) / (2 * G),
       bodies: [(t) => [5, t <= n.dt ? (a * t * t) / 2 : start + v * (t - n.dt) - (G * (t - n.dt) ** 2) / 2]] })
   },
 })
@@ -350,7 +372,7 @@ const ropes = extraQuestion<Ropes>({
       mistakes: (n) => [{ value: clean(n.max / G), explain: 'שכחת שרק הרכיב האנכי נושא את הפנס.' }] }),
   ],
   scene: (n) =>
-    pathScene({ label: 'פנס תלוי בחבל אלכסוני ובחבל אופקי', duration: 1, width: 10, height: 10, reveal: 1,
+    pathScene({ label: 'פנס תלוי בחבל אלכסוני ובחבל אופקי', looks: ['lantern'], duration: 1, width: 10, height: 10, reveal: 1,
       lines: [[[0, 0], [0, 10], [10, 10]], [[0, 5], [5, 5], [5 + (5 * n.cos) / n.sin, 10]]],
       bodies: [() => [5, 5]] }),
 })
@@ -384,13 +406,68 @@ const belt = extraQuestion<Brake>({
     part<Brake>({ weight: 4, ...SPEED, sym: 'u', uses: ['t'], got: 'מהירות הפגיעה ביחס למכונית:', ask: () => 'באיזו מהירות ביחס למכונית הוא פוגע בלוח?', answer: (n) => clean(n.a * hitTime(n)),
       hint: 'ההפרש בין המהירויות גדל בקצב של התאוטה.', how: 'תאוטה כפול זמן.', math: (n) => `u = ${n.a} · ${f(hitTime(n))}` }),
   ],
-  scene: (n) => {
-    const T = hitTime(n)
-    const v = n.a * T * 2
-    return pathScene({ label: 'מכונית בולמת, והנוסע ממשיך קדימה', duration: T, width: v * T + n.d, height: 2, reveal: 0.5,
-      bodies: [(t) => [v * t, 1], (t) => [v * t - (n.a * t * t) / 2 + n.d, 1]] })
-  },
+  scene: (n) => beltScene(hitTime(n)),
 })
+
+/** מבט לתוך המכונית: היא בולמת, והנוסע ממשיך קדימה ביחס אליה עד הלוח. */
+function beltScene(duration: number): Scene {
+  return {
+    duration,
+    revealUntil: duration * 0.5,
+    label: 'מכונית בולמת, ונוסע לא חגור ממשיך קדימה אל הלוח',
+    draw(c, { w, h, t }) {
+      const ground = h - 36
+      drawLandscape(c, w, h, ground)
+      // הדרך זזה אחורה, ולאט יותר ככל שהמכונית מאטה
+      c.fillStyle = '#8a6a45'
+      const moved = 90 * (t - (t * t) / (2.5 * duration))
+      for (let i = 0; i < 9; i++) c.fillRect((((i * 48 - moved) % 432) + 432) % 432 - 40, ground + 10, 18, 3)
+      const x = w / 2
+      // שלדת מכונית פתוחה: גג, שמשה, לוח מחוונים ומושב
+      c.fillStyle = '#c4321a'
+      c.beginPath()
+      c.roundRect(x - 100, ground - 42, 200, 30, [8, 16, 6, 6])
+      c.fill()
+      c.strokeStyle = '#c4321a'
+      c.lineWidth = 7
+      c.beginPath()
+      c.moveTo(x - 72, ground - 40)
+      c.lineTo(x - 66, ground - 106)
+      c.lineTo(x + 30, ground - 106)
+      c.lineTo(x + 62, ground - 42)
+      c.stroke()
+      c.fillStyle = '#3d4a55'
+      c.fillRect(x + 34, ground - 62, 22, 20)
+      c.fillRect(x - 52, ground - 86, 10, 46)
+      c.fillStyle = '#0d2438'
+      for (const wx of [x - 62, x + 62]) {
+        c.beginPath()
+        c.arc(wx, ground - 12, 14, 0, Math.PI * 2)
+        c.fill()
+      }
+      const gone = 40 * (Math.min(t, duration) / duration) ** 2
+      const px = x - 30 + gone
+      c.strokeStyle = '#0a5cbd'
+      c.lineWidth = 11
+      c.lineCap = 'round'
+      c.beginPath()
+      c.moveTo(px, ground - 46)
+      c.lineTo(px + 3, ground - 72)
+      c.stroke()
+      c.strokeStyle = '#0d2438'
+      c.lineWidth = 5
+      c.beginPath()
+      c.moveTo(px, ground - 45)
+      c.lineTo(px + 18, ground - 45)
+      c.stroke()
+      c.lineCap = 'butt'
+      c.fillStyle = '#a8713a'
+      c.beginPath()
+      c.arc(px + 4, ground - 85, 9, 0, Math.PI * 2)
+      c.fill()
+    },
+  }
+}
 
 type Bounce = { h: number; dt: number; m: number }
 const hitSpeed = (n: Bounce) => clean(fallSpeed(n.h))
@@ -418,7 +495,7 @@ const bounce = extraQuestion<Bounce>({
   ],
   scene: (n) => {
     const T = fallSpeed(n.h) / G
-    return pathScene({ label: 'כדור נופל וקופץ חזרה', duration: 2 * T, width: 10, height: n.h, reveal: 0.4, lines: [[[0, 0], [10, 0]]],
+    return pathScene({ label: 'כדור נופל וקופץ חזרה', looks: ['ball'], duration: 2 * T, width: 10, height: n.h, reveal: 0.4, lines: [[[0, 0], [10, 0]]],
       bodies: [(t) => [5, Math.abs(n.h - (G * Math.min(t, 2 * T - t) ** 2) / 2)]] })
   },
 })
@@ -446,7 +523,27 @@ const hook = extraQuestion<Hook>({
       mistakes: (n) => [{ value: clean(n.m * G), explain: 'החוט נטוי, ולכן המתיחות גדולה מהמשקל.' }] }),
   ],
   scene: () =>
-    forcesScene({ label: 'משקולת תלויה במשאית מאיצה', hanging: true, move: { kind: 'along', a: 2 }, bodies: [{ text: '', forces: [{ to: 'down', size: 1, text: 'mg' }] }] }),
+    forcesScene({ label: 'משקולת תלויה במשאית מאיצה', hanging: true,
+      decor: (c, { cx, h }) => {
+        // ארגז המשאית פתוח לצד, כדי לראות את החוט והמשקולת שבתוכו
+        c.fillStyle = '#f1f5f7'
+        c.strokeStyle = '#0d2438'
+        c.lineWidth = 3
+        c.fillRect(cx - 80, 3, 150, h - 25)
+        c.strokeRect(cx - 80, 3, 150, h - 25)
+        c.fillStyle = '#0a5cbd'
+        c.beginPath()
+        c.roundRect(cx + 72, h - 90, 46, 68, [6, 20, 4, 0])
+        c.fill()
+        c.fillStyle = '#eaf7fb'
+        c.fillRect(cx + 90, h - 80, 22, 22)
+        c.fillStyle = '#0d2438'
+        for (const x of [cx - 55, cx - 25, cx + 94]) {
+          c.beginPath()
+          c.arc(x, h - 14, 12, 0, Math.PI * 2)
+          c.fill()
+        }
+      }, move: { kind: 'along', a: 2 }, bodies: [{ look: 'weight', text: '', forces: [{ to: 'down', size: 1, text: 'mg' }] }] }),
 })
 
 export const forceBonus = [belt, bounce, hook]

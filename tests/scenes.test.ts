@@ -5,7 +5,10 @@ import { MAP_SEED, missions, sceneIsOpen, sectionQuestion } from '../src/story/s
 import { allUnderstanding } from '../src/understanding/subtopic'
 import { BUS_LENGTH } from '../src/engine/vehicles'
 import { extras } from '../content/extra'
+import { topics } from '../content/topics'
 import { numbersIn, textOn, writtenOn } from './scene-text'
+
+const allTemplates = topics.flatMap((t) => t.subtopics.flatMap((s) => s.templates))
 
 describe('הציורים בשלבי המפה', () => {
   beforeAll(() => {
@@ -109,13 +112,34 @@ describe('כשכתוב אוטובוס מצויר אוטובוס', () => {
     return seen
   }
 
-  it('בשלב במפה', () => {
+  it('בתרגול ובחזרה היומית, שבהם כתוב אוטובוס', () => {
+    const template = allTemplates.find((t) => t.id === 'velocity-2-two-parts')!
+    expect(widths(buildQuestion(template, 1).scene!)).toContain(BUS_LENGTH)
+  })
+
+  it('ובשלב במפה כתוב משאית, ולכן לא מצויר אוטובוס', () => {
     const mission = missions.find((m) => m.templateId === 'velocity-2-two-parts')!
-    expect(widths(sectionQuestion(mission, 0).scene!)).toContain(BUS_LENGTH)
+    const { scene } = sectionQuestion(mission, 0)
+    expect(scene!.label).toContain('משאית')
+    expect(widths(scene!)).not.toContain(BUS_LENGTH)
   })
 
   it('במרדף בתרגול', () => {
     const { template } = extras.find((e) => e.template.id === 'velocity-7-chase')!
     expect(widths(buildQuestion(template, 1).scene!)).toContain(BUS_LENGTH)
+  })
+})
+
+describe('מה שטס בשאלה מצויר, ולא אדם על צוק', () => {
+  beforeAll(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null })
+  })
+
+  it.each([
+    ['fall-3-plane', 'מטוס'],
+    ['fall-3-impact', 'רחפן'],
+  ])('%s', (id, what) => {
+    const scene = sectionQuestion(missions.find((m) => m.templateId === id)!, 0).scene!
+    expect(scene.label).toContain(what)
   })
 })

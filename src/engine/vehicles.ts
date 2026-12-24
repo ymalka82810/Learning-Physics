@@ -123,6 +123,7 @@ function wheels(c: CanvasRenderingContext2D, xs: number[], ground: number, radiu
 export const CAR_LENGTH = 60
 export const TRUCK_LENGTH = 72
 export const BUS_LENGTH = 76
+export const PLANE_LENGTH = 64
 
 /** נוסעת ימינה, והחזית שלה ב־x. */
 export function drawCar(c: CanvasRenderingContext2D, at: { x: number; ground: number; skins: Skins }) {
@@ -175,6 +176,62 @@ export function drawBus(c: CanvasRenderingContext2D, at: { x: number; ground: nu
   for (const offset of [5, 18, 31, 44]) c.fillRect(left + offset, ground - 32, 10, 11)
   c.fillRect(left + 61, ground - 32, 11, 16)
   wheels(c, [left + 15, left + 60], ground, 6.5)
+}
+
+/** טס ימינה. x הוא מרכז המטוס, ו־y תחתיתו, שממנה משתחררת החבילה */
+export function drawPlane(c: CanvasRenderingContext2D, at: { x: number; y: number; skins: Skins }) {
+  const { x, y, skins } = at
+  const left = x - PLANE_LENGTH / 2
+  const image = skinImage(skins, 'plane', 'plain')
+  if (image) return drawImage(c, image, { left, bottom: y, length: PLANE_LENGTH, flip: false })
+  c.fillStyle = '#e9eef1'
+  c.strokeStyle = INK
+  c.lineWidth = 1.5
+  c.beginPath()
+  // גוף, זנב וחרטום
+  c.moveTo(left, y - 26)
+  c.lineTo(left + 10, y - 26)
+  c.lineTo(left + 18, y - 16)
+  c.lineTo(left + 52, y - 16)
+  c.quadraticCurveTo(left + PLANE_LENGTH, y - 12, left + PLANE_LENGTH, y - 8)
+  c.quadraticCurveTo(left + 56, y - 2, left + 44, y - 2)
+  c.lineTo(left + 10, y - 7)
+  c.closePath()
+  c.fill()
+  c.stroke()
+  c.fillStyle = BLUE
+  c.beginPath()
+  c.moveTo(left + 26, y - 10)
+  c.lineTo(left + 42, y - 10)
+  c.lineTo(left + 28, y)
+  c.lineTo(left + 20, y)
+  c.fill()
+  for (const offset of [28, 35, 42]) c.fillRect(left + offset, y - 14, 4, 4)
+}
+
+/** רחפן שממורכז ב־x, ותחתיתו ב־y */
+export function drawDrone(c: CanvasRenderingContext2D, at: { x: number; y: number }) {
+  const { x, y } = at
+  c.strokeStyle = INK
+  c.lineWidth = 2.5
+  c.beginPath()
+  c.moveTo(x - 24, y - 10)
+  c.lineTo(x + 24, y - 10)
+  for (const side of [-24, 24]) {
+    c.moveTo(x + side, y - 10)
+    c.lineTo(x + side, y - 17)
+    c.moveTo(x + side - 12, y - 17)
+    c.lineTo(x + side + 12, y - 17)
+  }
+  c.moveTo(x - 8, y - 6)
+  c.lineTo(x - 11, y)
+  c.moveTo(x + 8, y - 6)
+  c.lineTo(x + 11, y)
+  c.stroke()
+  c.fillStyle = BLUE
+  c.beginPath()
+  c.roundRect(x - 11, y - 14, 22, 10, 4)
+  c.fill()
 }
 
 /** x הוא מרכז הדמות. */

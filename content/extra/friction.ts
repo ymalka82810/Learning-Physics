@@ -1,3 +1,4 @@
+import { drawThing } from '../../src/engine/things'
 import { forcesScene, moveScene, pulleyScene, stackScene } from '../../src/engine/scenes'
 import { clean, G } from '../../src/physics/dynamics'
 import { formatNumber as f, seconds } from '../../src/questions/engine'
@@ -25,6 +26,15 @@ const onSlope = (s: number): [number, number] => [s * 0.8, s * 0.6]
 const slopeLines = (length: number): [number, number][][] => [[onSlope(0), onSlope(length), [length * 0.8, 0], [0, 0]]]
 
 /* ---------- תרגול בלבד ---------- */
+
+/** גלגלת שהחוט עובר עליה */
+function wheelAt(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  c.strokeStyle = '#0d2438'
+  c.lineWidth = 2
+  c.beginPath()
+  c.arc(x, y + r * 0.12, Math.min(14, r), 0, Math.PI * 2)
+  c.stroke()
+}
 
 type Start = { m: number; s: number; k: number; F1: number; F2: number }
 const start = extraQuestion<Start>({
@@ -72,7 +82,7 @@ const stop = extraQuestion<Stop>({
   scene: (n) => {
     const a = n.k * G
     const T = n.v / a
-    return moveScene({ who: 'sled', label: 'ארגז מחליק ונעצר', duration: T, meters: (n.v * T) / 2, position: (t) => n.v * t - (a * t * t) / 2 })
+    return moveScene({ who: 'crate', label: 'ארגז מחליק ונעצר', duration: T, meters: (n.v * T) / 2, position: (t) => n.v * t - (a * t * t) / 2 })
   },
 })
 
@@ -127,7 +137,7 @@ const upAndBack = extraQuestion<Up>({
     const T1 = n.v / upAccel()
     const T2 = Math.sqrt((2 * d) / downAccel())
     const L = d * 1.3
-    return pathScene({ label: 'גוף עולה במדרון, נעצר ומחליק חזרה', duration: T1 + T2, width: L * 0.8, height: L * 0.6, reveal: 0.25, lines: slopeLines(L),
+    return pathScene({ label: 'גוף עולה במדרון, נעצר ומחליק חזרה', looks: ['box'], slope: true, duration: T1 + T2, width: L * 0.8, height: L * 0.6, reveal: 0.25, lines: slopeLines(L),
       bodies: [(t) => onSlope(t <= T1 ? n.v * t - (upAccel() * t * t) / 2 : Math.max(0, d - (downAccel() * (t - T1) ** 2) / 2))] })
   },
 })
@@ -152,7 +162,15 @@ const wall = extraQuestion<Wall>({
       hint: 'עכשיו החיכוך קטן מהמשקל.', how: 'המשקל פחות החיכוך, חלקי המסה.', math: (n) => `a = ${G} − (${f(n.mu)} · ${n.F2}) / ${n.m}`,
       mistakes: () => [{ value: G, explain: 'יש עדיין חיכוך.' }] }),
   ],
-  scene: (n) => forcesScene({ label: 'ספר לחוץ אל קיר', hanging: true, bodies: [{ text: `${n.m} kg`, forces: [{ to: 'right', size: 1, text: 'F' }, { to: 'left', size: 1, text: 'N', color: '#0a5cbd' }, { to: 'up', size: 0.9, text: 'f', color: '#b4232a' }, { to: 'down', size: 0.9, text: 'mg' }] }] }),
+  scene: (n) => forcesScene({ label: 'ספר לחוץ אל קיר', hanging: true,
+    decor: (c, { cx, h }) => {
+      c.fillStyle = '#c9b8a0'
+      c.fillRect(cx + 8, 0, 60, h)
+      c.strokeStyle = '#8a7a63'
+      c.lineWidth = 1
+      for (let y = 14; y < h; y += 14) c.strokeRect(cx + 8, y, 60, 14)
+    },
+    bodies: [{ look: 'book', text: `${n.m} kg`, forces: [{ to: 'right', size: 1, text: 'F' }, { to: 'left', size: 1, text: 'N', color: '#0a5cbd' }, { to: 'up', size: 0.9, text: 'f', color: '#b4232a' }, { to: 'down', size: 0.9, text: 'mg' }] }] }),
 })
 
 type Pair = { a: number; b: number; F: number }
@@ -214,7 +232,7 @@ const ramp = extraQuestion<Ramp>({
   scene: (n) => {
     const L = n.h / 0.6
     const a = G * (0.6 - 0.8 * n.mu)
-    return pathScene({ label: 'ארגז מחליק במורד רמפה', duration: Math.sqrt((2 * L) / a), width: L * 0.8, height: n.h, lines: slopeLines(L),
+    return pathScene({ label: 'ארגז מחליק במורד רמפה', looks: ['crate'], slope: true, duration: Math.sqrt((2 * L) / a), width: L * 0.8, height: n.h, lines: slopeLines(L),
       bodies: [(t) => onSlope(Math.max(0, L - (a * t * t) / 2))] })
   },
 })
@@ -242,10 +260,10 @@ const together = extraQuestion<Stack>({
       hint: 'שני הגופים מאיצים יחד.', how: 'סכום המסות כפול התאוצה המרבית.', math: (n) => `F₁ = (${n.top} + ${n.bottom}) · ${f(stackMax(n))}`,
       mistakes: (n) => [{ value: clean(n.bottom * stackMax(n)), explain: 'הכוח מאיץ גם את המזוודה.' }] }),
     part<Stack>({ weight: 4, ...FORCE, sym: 'F₂', got: 'הכוח על המזוודה:', ask: () => 'ואם דוחפים את המזוודה עצמה, מה הכוח הגדול ביותר בלי שתחליק?', answer: (n) => clean((n.mu * n.top * G * (n.top + n.bottom)) / n.bottom),
-      hint: 'עכשיו החיכוך הוא שמאיץ את העגלה.', scene: (n) => stackScene({ label: 'דוחפים את המזוודה שעל העגלה', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F', pushTop: true }), how: 'תאוצת העגלה היא חיכוך חלקי מסת העגלה, והכוח הוא סכום המסות כפול התאוצה הזאת.', math: (n) => `F₂ = (${n.top} + ${n.bottom}) · ((${f(n.mu)} · ${n.top} · ${G}) / ${n.bottom})`,
+      hint: 'עכשיו החיכוך הוא שמאיץ את העגלה.', scene: (n) => stackScene({ label: 'דוחפים את המזוודה שעל העגלה', load: 'suitcase', carrier: 'cart', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F', pushTop: true }), how: 'תאוצת העגלה היא חיכוך חלקי מסת העגלה, והכוח הוא סכום המסות כפול התאוצה הזאת.', math: (n) => `F₂ = (${n.top} + ${n.bottom}) · ((${f(n.mu)} · ${n.top} · ${G}) / ${n.bottom})`,
       mistakes: (n) => [{ value: clean((n.top + n.bottom) * stackMax(n)), explain: 'זה המקרה שבו דוחפים את העגלה.' }] }),
   ],
-  scene: (n) => stackScene({ label: 'מזוודה על עגלה', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F' }),
+  scene: (n) => stackScene({ label: 'מזוודה על עגלה', load: 'suitcase', carrier: 'cart', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F' }),
 })
 
 type Atwood = { a: number; b: number; t: number }
@@ -275,7 +293,8 @@ const atwood = extraQuestion<Atwood>({
     const a = atwoodAccel(n)
     const half = (a * n.t * n.t) / 2
     const h = half * 2.5
-    return pathScene({ label: 'שתי משקולות על גלגלת', duration: n.t, width: 10, height: h * 1.2, lines: [[[3, h * 0.5], [3, h * 1.1], [7, h * 1.1], [7, h * 0.5]]],
+    return pathScene({ label: 'שתי משקולות על גלגלת', looks: ['weight', 'weight'],
+      decor: (c, { px, py }) => wheelAt(c, px(5), py(h * 1.1), (px(7) - px(3)) / 2), duration: n.t, width: 10, height: h * 1.2, lines: [[[3, h * 0.5], [3, h * 1.1], [7, h * 1.1], [7, h * 0.5]]],
       bodies: [(t) => [3, h * 0.5 + (a * t * t) / 2], (t) => [7, h * 0.5 - (a * t * t) / 2]] })
   },
 })
@@ -305,7 +324,7 @@ const measured = extraQuestion<Measure>({
       hint: 'על המשקולת פועלים רק המשקל והחוט.', how: 'המסה התלויה כפול (g פחות התאוצה).', math: (n) => `T = ${n.m} · (${G} − ${f(measuredAccel(n))})`,
       mistakes: (n) => [{ value: clean(n.m * G), explain: 'המשקולת מאיצה, ולכן המתיחות קטנה מהמשקל.' }] }),
   ],
-  scene: (n) => pulleyScene({ label: 'גוף על שולחן נמשך על ידי משקולת', table: `${n.M} kg`, hanging: `${n.m} kg`, duration: n.t, acceleration: measuredAccel(n) }),
+  scene: (n) => pulleyScene({ label: 'גוף על שולחן נמשך על ידי משקולת', load: 'weight', table: `${n.M} kg`, hanging: `${n.m} kg`, duration: n.t, acceleration: measuredAccel(n) }),
 })
 
 type Kick = { m: number; mu: number; F: number; t: number }
@@ -338,7 +357,7 @@ const pushOff = extraQuestion<Kick>({
     const v = a * n.t
     const d = n.mu * G
     const T = v / d
-    return moveScene({ who: 'sled', label: 'ארגז נדחף, ואז מחליק ונעצר', duration: n.t + T, meters: (v * n.t) / 2 + (v * T) / 2,
+    return moveScene({ who: 'crate', label: 'ארגז נדחף, ואז מחליק ונעצר', duration: n.t + T, meters: (v * n.t) / 2 + (v * T) / 2,
       position: (t) => (t <= n.t ? (a * t * t) / 2 : (v * n.t) / 2 + v * (t - n.t) - (d * (t - n.t) ** 2) / 2) })
   },
 })
@@ -366,7 +385,7 @@ const hold = extraQuestion<Hold>({
       hint: 'בלי הכוח, התאוצה היא רק מהמשקל.', how: 'התאוצה g כפול sin.', math: (n) => `x = (${G} · 0.6 · ${n.t}²) / 2` }),
   ],
   scene: (n) =>
-    pathScene({ label: 'גוף מוחזק על מדרון', duration: 1, width: 8, height: 6, reveal: 1, lines: slopeLines(10),
+    pathScene({ label: 'גוף מוחזק על מדרון', looks: ['box'], slope: true, duration: 1, width: 8, height: 6, reveal: 1, lines: slopeLines(10),
       bodies: [() => onSlope(5 + 0 * n.m)] }),
 })
 
@@ -404,7 +423,15 @@ const detach = extraQuestion<Drop>({
   scene: (n) => {
     const a = dropAccel(n)
     const h = (a * n.t * n.t) / 2 + a * n.t * n.T
-    return pathScene({ label: 'שתי משקולות על גלגלת, ותוספת שנושרת', duration: n.t + n.T, width: 10, height: h * 2.4, reveal: 0.2, lines: [[[3, h * 1.1], [3, h * 2.3], [7, h * 2.3], [7, h * 1.1]]],
+    return pathScene({ label: 'שתי משקולות על גלגלת, ותוספת שנושרת', looks: ['weight', 'weight'],
+      // התוספת מונחת על המשקולת השמאלית עד שהיא נושרת
+      decor: (c, { t, px, py, skins }) => {
+        wheelAt(c, px(5), py(h * 2.3), (px(7) - px(3)) / 2)
+        const held = Math.min(t, n.t)
+        const y = py(h * 1.1 + (a * held * held) / 2) - 14
+        const fallen = Math.max(0, t - n.t)
+        drawThing(c, 'coin', px(3) - (fallen > 0 ? 24 : 0), Math.min(py(0), y + fallen * fallen * 60), skins, 1.6)
+      }, duration: n.t + n.T, width: 10, height: h * 2.4, reveal: 0.2, lines: [[[3, h * 1.1], [3, h * 2.3], [7, h * 2.3], [7, h * 1.1]]],
       bodies: [(t) => [3, h * 1.1 + (t <= n.t ? (a * t * t) / 2 : (a * n.t * n.t) / 2 + a * n.t * (t - n.t))], (t) => [7, h * 1.1 - (t <= n.t ? (a * t * t) / 2 : (a * n.t * n.t) / 2 + a * n.t * (t - n.t))]] })
   },
 })
@@ -471,7 +498,7 @@ const chase = extraQuestion<Slide>({
     const T = 1.5
     const d = (a * T * T) / 2
     const L = d * 1.5 + 2
-    return pathScene({ label: 'שני ארגזים צמודים מחליקים במדרון', duration: T, width: L * 0.8, height: L * 0.6, lines: slopeLines(L), reveal: 0.4,
+    return pathScene({ label: 'שני ארגזים צמודים מחליקים במדרון', looks: ['crate', 'crate'], slope: true, duration: T, width: L * 0.8, height: L * 0.6, lines: slopeLines(L), reveal: 0.4,
       bodies: [(t) => onSlope(L - (a * t * t) / 2), (t) => onSlope(L - 0.8 - (a * t * t) / 2)] })
   },
 })

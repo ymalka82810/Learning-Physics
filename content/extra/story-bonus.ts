@@ -1,3 +1,4 @@
+import { along } from '../decor'
 import { drawLandscape, INK, ruler, type Scene } from '../../src/engine/scene'
 import { moveScene } from '../../src/engine/scenes'
 import { drawTrain, TRAIN_LENGTH } from '../../src/engine/vehicles'
@@ -113,6 +114,7 @@ const police = extraQuestion<Police>({
   scene: (n) =>
     sideBySide({
       label: 'ניידת רודפת אחרי משאית',
+      chaser: 'police',
       duration: n.r + rise(n) + after(n),
       meters: caughtAt(n),
       first: (t) =>
@@ -165,6 +167,7 @@ const roadworks = extraQuestion<Works>({
     return moveScene({
       who: 'car',
       label: 'מכונית מאטה, עוברת קטע עבודות וחוזרת להאיץ',
+      decor: along(['cone', d], ['worker', d + n.km * 150], ['cone', d + n.km * 350], ['barrier', d + n.km * 550], ['worker', d + n.km * 750], ['cone', d + n.km * 1000]),
       duration: end,
       meters: 2 * d + n.km * 1000,
       position: (x) =>

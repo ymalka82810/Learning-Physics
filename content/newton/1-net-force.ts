@@ -1,3 +1,4 @@
+import { beside } from '../decor'
 import { BLUE } from '../../src/engine/scene'
 import { forcesScene, planScene } from '../../src/engine/scenes'
 import { formatNumber as f } from '../../src/questions/engine'
@@ -61,9 +62,11 @@ export const netForce: Subtopic = {
         forcesScene({
           label: 'ספה ועליה שני כוחות בכיוונים מנוגדים, והיא זזה לכיוון הגדול',
           move: { kind: 'along', a: 2 },
+          decor: beside(['person', -130], ['person', 130]),
           bodies: [
             {
               text: '',
+              look: 'sofa',
               forces: [
                 { to: 'right', size: n.right, text: `${n.right} N` },
                 { to: 'left', size: n.left, text: `${n.left} N`, color: '#0a5cbd' },
@@ -96,6 +99,7 @@ export const netForce: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'רכב בחול: שני דוחפים קדימה, והחול מתנגד',
+          decor: beside(['person', -42], ['person', -60]),
           move: { kind: 'along', a: 2 },
           bodies: [
             {
@@ -131,7 +135,7 @@ export const netForce: Subtopic = {
         { value: Math.abs(n.x - n.y), explain: 'מחסרים רק כשהכוחות מנוגדים. כאן יש ביניהם זווית ישרה.' },
       ],
       scene: (n) =>
-        planScene({ label: 'אסדה נמשכת מזרחה וצפונה, מבט מלמעלה', kind: 'forces', east: n.x, north: n.y, unit: 'N', result: Math.hypot(n.x, n.y) }),
+        planScene({ label: 'אסדה נמשכת מזרחה וצפונה, מבט מלמעלה', kind: 'forces', towed: { load: 'raft', by: 'boat' }, east: n.x, north: n.y, unit: 'N', result: Math.hypot(n.x, n.y) }),
     }),
   ],
 }

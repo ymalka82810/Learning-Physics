@@ -1,3 +1,4 @@
+import { forcesScene } from '../../src/engine/scenes'
 import { clean, frictionForce, G, horizontalHold, tableAndHanging, weight } from '../../src/physics/dynamics'
 import { formatNumber as f } from '../../src/questions/engine'
 import type { mission } from '../../src/story/mission'
@@ -26,6 +27,17 @@ const most = (n: Box) => frictionForce(n.mus, n.mass)
 const gentle = (n: Push) => clean((most(n) * n.part) / 10)
 
 export const maxStatic: Sections<Box> = {
+  // בסיפור זה ארון בפתח, ולא ארגז
+  scene: (n) =>
+    forcesScene({
+      label: 'דוחפים ארון שחוסם את הפתח, והחיכוך מתנגד',
+      decor: (c, { cx, ground }) => {
+        c.strokeStyle = '#8a6a45'
+        c.lineWidth = 7
+        c.strokeRect(cx - 34, ground - 92, 68, 92)
+      },
+      bodies: [{ look: 'cupboard', text: `${n.mass} kg`, forces: [{ to: 'right', size: 1, text: 'F = ?' }, { to: 'left', size: 1, text: 'f', color: '#0a5cbd' }] }],
+    }),
   intro: (n) => `ארון של ${n.mass} ק״ג חוסם את הפתח. מקדם החיכוך הסטטי שלו עם הרצפה ${n.mus}. (g = ${G})`,
   parts: [
     part<Box>({ weight: 1, ...FORCE, sym: 'N', got: 'הנורמל:', ask: () => 'מה הנורמל שהרצפה מפעילה?', answer: (n) => weight(n.mass),

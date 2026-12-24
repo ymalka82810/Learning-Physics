@@ -1,3 +1,4 @@
+import { onRoad } from '../decor'
 import { graphScene } from '../../src/engine/scenes'
 import { averageSpeed } from '../../src/physics/kinematics'
 import { formatNumber as f } from '../../src/questions/engine'
@@ -9,8 +10,8 @@ type Later = Line & { later: number }
 type Trip = { far: number; t1: number; t2: number; t3: number; home: number }
 
 const end = (n: Line) => n.x0 + n.speed * n.time
-const lineScene = (n: Line) =>
-  graphScene({ label: 'גרף מקום לפי זמן: קו ישר שעולה', value: 'x [m]', points: [[0, n.x0], [n.time, end(n)]] })
+const lineScene = (rider: 'scooter' | 'bike') => (n: Line) =>
+  graphScene({ label: 'גרף מקום לפי זמן: קו ישר שעולה', rider, value: 'x [m]', points: [[0, n.x0], [n.time, end(n)]] })
 
 export const positionGraph: Subtopic = {
   id: 'velocity-3',
@@ -62,7 +63,7 @@ export const positionGraph: Subtopic = {
       mistakes: (n) => [
         { value: end(n) / n.time, explain: `חילקת את המקום הסופי. צריך קודם להחסיר את ${n.x0} המטרים שמהם הוא התחיל.` },
       ],
-      scene: lineScene,
+      scene: lineScene('scooter'),
     }),
     template<Later>({
       id: 'velocity-3-later',
@@ -87,7 +88,7 @@ export const positionGraph: Subtopic = {
         { value: n.speed * n.later, explain: `זה מה שהיא עברה. היא התחילה ממקום ${n.x0} מטר, וצריך להוסיף אותו.` },
         { value: end(n) + n.speed * n.later, explain: 'ספרת את השניות הראשונות פעמיים. הזמן נמדד מההתחלה.' },
       ],
-      scene: lineScene,
+      scene: lineScene('bike'),
     }),
     template<Trip>({
       id: 'velocity-3-return',
@@ -117,7 +118,9 @@ export const positionGraph: Subtopic = {
       ],
       scene: (n) =>
         graphScene({
-          label: 'גרף מקום לפי זמן: עלייה, קטע אופקי וירידה',
+          label: 'מונית, והגרף של המקום שלה',
+          rider: 'taxi',
+          decor: onRoad(['person', 1, 16]),
           value: 'x [m]',
           points: [[0, 0], [n.t1, n.far], [n.t2, n.far], [n.t3, n.home]],
         }),

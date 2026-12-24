@@ -1,3 +1,4 @@
+import { along } from '../decor'
 import { moveScene } from '../../src/engine/scenes'
 import { averageSpeed } from '../../src/physics/kinematics'
 import { formatNumber as f } from '../../src/questions/engine'
@@ -106,6 +107,7 @@ export const average: Subtopic = {
       scene: (n) =>
         moveScene({
           who: 'bus',
+          decor: along(['building', n.v1 * n.t1], ['house', n.v1 * n.t1 + (n.v2 * n.t2) / 2]),
           label: 'אוטובוס נוסע מהר בכביש ולאט בעיר',
           duration: n.t1 + n.t2,
           meters: n.v1 * n.t1 + n.v2 * n.t2,
@@ -144,6 +146,7 @@ export const average: Subtopic = {
         return moveScene({
           who: 'truck',
           label: 'משאית נוסעת חצי דרך מהר וחצי דרך בפקק',
+          decor: along(['car', 1.3 * n.half, 0, 0.6], ['bus', 1.55 * n.half, 0, 0.6], ['car', 1.8 * n.half, 0, 0.6]),
           duration: slowFrom + n.half / n.v2,
           meters: 2 * n.half,
           position: (t) => (t <= slowFrom ? n.v1 * t : n.half + n.v2 * (t - slowFrom)),

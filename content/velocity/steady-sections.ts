@@ -1,3 +1,5 @@
+import { along } from '../decor'
+import { moveScene } from '../../src/engine/scenes'
 import { formatNumber as f } from '../../src/questions/engine'
 import type { mission } from '../../src/story/mission'
 import { part } from '../section'
@@ -88,6 +90,17 @@ const average = (n: Parts) => (s1(n) + s2(n)) / (n.t1 + n.t2)
 export const twoParts: Sections<Parts> = {
   intro: (n) => `המשאית נסעה ${n.t1} שניות במהירות ${n.v1} מטר לשנייה בכביש הפתוח, ואז עוד ${n.t2} שניות במהירות ${n.v2} מטר לשנייה בעיר.`,
   whole: 2,
+  // בסיפור זו המשאית של הציוד, ובעיר יש בניינים
+  scene: (n) =>
+    moveScene({
+      who: 'truck',
+      label: 'משאית נוסעת מהר בכביש הפתוח ולאט בעיר',
+      duration: n.t1 + n.t2,
+      meters: n.v1 * n.t1 + n.v2 * n.t2,
+      position: (t) => n.v1 * Math.min(t, n.t1) + n.v2 * Math.max(0, t - n.t1),
+      speed: (t) => (t < n.t1 ? n.v1 : n.v2),
+      decor: along(['building', n.v1 * n.t1], ['house', n.v1 * n.t1 + (n.v2 * n.t2) / 2], ['building', n.v1 * n.t1 + n.v2 * n.t2]),
+    }),
   parts: [
     part<Parts>({ weight: 1, ...METER, sym: 'Δx₁', got: 'הדרך בכביש הפתוח:', ask: () => 'כמה מטרים עברה בכביש הפתוח?', answer: s1,
       hint: 'מהירות כפול זמן.', how: 'בקטע הזה המהירות קבועה.', math: (n) => `Δx₁ = ${n.v1} · ${n.t1}` }),

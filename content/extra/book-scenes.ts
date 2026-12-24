@@ -1,4 +1,6 @@
 import { drawLandscape, INK, type Scene } from '../../src/engine/scene'
+import { drawThing, type ThingName } from '../../src/engine/things'
+import { drawPlane, drawTruck, TRUCK_LENGTH, type Skins } from '../../src/engine/vehicles'
 
 type Point = readonly [number, number]
 
@@ -14,12 +16,18 @@ export function pathScene(o: {
   bodies: ((t: number) => Point)[]
   lines?: Point[][]
   reveal?: number
+  /** מה הוא כל גוף, לפי הסדר. null או חסר: עיגול */
+  looks?: (ThingName | null)[]
+  /** הגופים מונחים על המדרון (הקו הראשון), ולכן מוטים כמוהו */
+  slope?: boolean
+  /** נוף וחפצים שהשאלה מזכירה. px ו־py הופכים מטרים למקום בציור */
+  decor?: (c: CanvasRenderingContext2D, at: { w: number; h: number; t: number; skins: Skins; ground: number; px: (x: number) => number; py: (y: number) => number }) => void
 }): Scene {
   return {
     duration: o.duration,
     revealUntil: o.duration * (o.reveal ?? 0.35),
     label: o.label,
-    draw(c, { w, h, t }) {
+    draw(c, { w, h, t, skins }) {
       const ground = h - 28
       drawLandscape(c, w, h, ground)
       const px = (x: number) => 24 + (x / Math.max(1e-9, o.width)) * (w - 48)
@@ -31,7 +39,9 @@ export function pathScene(o: {
         line.forEach(([x, y], i) => (i ? c.lineTo(px(x), py(y)) : c.moveTo(px(x), py(y))))
         c.stroke()
       }
+      o.decor?.(c, { w, h, t, skins, ground, px, py })
       o.bodies.forEach((body, i) => {
+        const look = o.looks?.[i]
         const dot = (time: number, size: number, alpha: number) => {
           const [x, y] = body(time)
           c.globalAlpha = alpha
@@ -43,8 +53,54 @@ export function pathScene(o: {
         }
         // סימנים כל פרק זמן שווה
         for (let k = 0; (k * o.duration) / 10 < t; k++) dot((k * o.duration) / 10, 4, 0.35)
-        dot(t, 9, 1)
+        if (!look) return dot(t, 9, 1)
+        const [x, y] = body(t)
+        if (!o.slope) return drawThing(c, look, px(x), py(y) + 8, skins)
+        const [[x0, y0], [x1, y1]] = o.lines![0]! as [Point, Point, ...Point[]]
+        drawThing(c, look, px(x), py(y), skins, 0.7, Math.atan2(py(y1) - py(y0), px(x1) - px(x0)))
       })
+    },
+  }
+}
+
+/**
+ * מטוס שטס אופקית ומשחרר חבילה, ומתחתיו משאית שנוסעת לאותו כיוון. החבילה פוגשת את המשאית בסוף.
+ * at: מקום החבילה והמשאית במטרים ברגע t, מנקודת השחרור.
+ */
+export function airdropScene(o: {
+  label: string
+  duration: number
+  height: number
+  plane: (t: number) => number
+  drop: (t: number) => number
+  truck: (t: number) => number
+}): Scene {
+  return {
+    duration: o.duration,
+    revealUntil: o.duration * 0.35,
+    label: o.label,
+    draw(c, { w, h, t, skins }) {
+      const ground = h - 28
+      const top = 46
+      drawLandscape(c, w, h, ground)
+      const end = o.plane(o.duration)
+      const px = (x: number) => 46 + (x / Math.max(1e-9, end)) * (w - 100)
+      const py = (y: number) => ground - (y / o.height) * (ground - top)
+      drawTruck(c, { x: px(o.truck(t)) + TRUCK_LENGTH / 2, ground, skins })
+      drawPlane(c, { x: px(o.plane(t)), y: py(o.height), skins })
+      const parcel = (time: number, size: number) => {
+        c.fillStyle = '#c4321a'
+        c.fillRect(px(o.plane(time)) - size / 2, py(o.drop(time)) - size / 2, size, size)
+      }
+      // סימנים כל פרק זמן שווה
+      for (let k = 1; (k * o.duration) / 10 < t; k++) parcel((k * o.duration) / 10, 5)
+      // בסוף החבילה נחה על גג המשאית, ולא בתוכה
+      c.fillStyle = '#c4321a'
+      c.strokeStyle = INK
+      c.lineWidth = 2
+      const y = Math.min(py(o.drop(t)), ground - 42)
+      c.fillRect(px(o.plane(t)) - 7, y - 12, 14, 12)
+      c.strokeRect(px(o.plane(t)) - 7, y - 12, 14, 12)
     },
   }
 }
