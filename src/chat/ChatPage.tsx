@@ -6,7 +6,7 @@ import { Loading } from '../nerdy/Loading'
 import { db } from '../shared/firebase'
 import type { Profile } from '../shared/types'
 import { Bubble } from './Bubble'
-import { isTeacher, seenKey, sweepExpired, useMessages, type ChatPlace, type Message } from './chat'
+import { isFromOtherSide, isTeacher, seenKey, sweepExpired, useMessages, type ChatPlace, type Message } from './chat'
 import './chat.css'
 import { Composer } from './Composer'
 import { useKeyboardFit } from './useKeyboardFit'
@@ -26,7 +26,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   const { messages, error, more } = useMessages(place)
   const screen = useKeyboardFit()
   const [seenBefore] = useState(() => seenAt(session.profile.chatSeen, seenKey(place)))
-  useSeen(place, messages)
+  useSeen(place, messages, teacher)
   useEffect(() => void sweepExpired(place).catch(console.warn), [])
   const list = useRef<HTMLDivElement>(null)
   const [far, setFar] = useState(false)
@@ -35,7 +35,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   const note = !uid ? 'כל הכיתה והמורה' : teacher ? `בפרטי. רואים רק התלמיד ומורי הכיתה` : 'בפרטי. רואים רק אתם ומורי הכיתה'
   const gone = uid !== undefined && teacher && student !== null && student.classId !== classId
   // ״חדשות״ מסומן פעם אחת, לפני ההודעה הראשונה שלא נקראה
-  const firstNew = seenBefore > 0 ? messages?.find((m) => m.uid !== session.user.uid && (m.at?.toMillis() ?? 0) > seenBefore)?.id : undefined
+  const firstNew = seenBefore > 0 ? messages?.find((m) => isFromOtherSide(m, place, session.user.uid, teacher) && (m.at?.toMillis() ?? 0) > seenBefore)?.id : undefined
 
   return (
     <div className="chat" ref={screen}>
@@ -115,9 +115,9 @@ function useStudent({ uid }: ChatPlace, teacher: boolean) {
 }
 
 /** מסמן שהצ'אט נקרא: כשמוצגת הודעה חדשה של מישהו אחר, וגם ביציאה ובחזרה למסך. */
-function useSeen(place: ChatPlace, messages: Message[] | null) {
+function useSeen(place: ChatPlace, messages: Message[] | null, teacher: boolean) {
   const { user } = useSession()
-  const last = messages?.findLast((m) => m.uid !== user.uid)?.at?.toMillis() ?? 0
+  const last = messages?.findLast((m) => isFromOtherSide(m, place, user.uid, teacher))?.at?.toMillis() ?? 0
   const latest = useRef(0)
   latest.current = last
   const marked = useRef(0)
