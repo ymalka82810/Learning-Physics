@@ -49,7 +49,12 @@ export function Warning(props: {
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => dialog.current?.showModal(), [])
+  const back = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    dialog.current?.showModal()
+    // בלי זה הדפדפן בוחר את שדה ההקלדה, והמקלדת נפתחת ומסתירה את האזהרה
+    back.current?.focus()
+  }, [])
 
   async function confirm() {
     setBusy(true)
@@ -80,7 +85,7 @@ export function Warning(props: {
       )}
       <div className="actions">
         {/* הביטול ראשון, כדי שלחיצה בלי לקרוא לא תעשה נזק */}
-        <button type="button" className="button" disabled={busy} onClick={() => dialog.current?.close()}>
+        <button ref={back} type="button" className="button" disabled={busy} onClick={() => dialog.current?.close()}>
           {cancel}
         </button>
         <button type="button" className={deletion ? 'button delete' : 'button danger'} disabled={busy || (typed !== undefined && written.trim() !== typed.trim())} onClick={confirm}>
