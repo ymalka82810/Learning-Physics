@@ -165,13 +165,11 @@ nav a[aria-current] { font-weight: 600; }
 .button.primary:active:not(:disabled) { translate: 0 4px; box-shadow: 0 0 0 var(--edge); }
 .button.small { min-height: 42px; padding: 6px 14px; font-size: 0.92rem; }
 .button.big { min-height: 54px; font-size: 1.1rem; }
-/* ביטול, ״לא עכשיו״ ודומיהם: אותה מסגרת, שטוחה ובצבע החום, כדי שיהיה ברור שזו פעולה אחרת */
-.button.quiet { margin-bottom: 0; border-color: var(--main); background: none; box-shadow: none; color: var(--main); }
-.button.quiet:active:not(:disabled) { translate: 0 1px; box-shadow: none; }
+/* ביטול, ״לא עכשיו״ ודומיהם: אותו קו וצל, בחום, כדי שיהיה ברור שזו פעולה אחרת */
+.button.quiet { border-color: var(--main); box-shadow: 0 3px 0 var(--main); color: var(--main); }
 .button.icon { padding: 6px 12px; }
 .button.icon svg { width: 20px; height: 20px; fill: currentColor; }
 .button.danger { border-color: var(--wrong); box-shadow: 0 3px 0 var(--wrong); color: var(--wrong); }
-.button.quiet.danger { box-shadow: none; }
 /* מחיקה: אדום בוהק בכל ערכות הצבע, כדי שאי אפשר לטעות ולא שוכחים */
 .button.delete { border: 2px solid #5c0000; background: #e50000; box-shadow: 0 3px 0 #5c0000; color: #fff; font-weight: 800; }
 h2.delete-title { color: #e50000; }
