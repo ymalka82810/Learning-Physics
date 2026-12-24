@@ -3,6 +3,7 @@ import type { TaskGraph } from '../graph'
 import { placed, still } from './line'
 import { f, q, sectionName } from './say'
 import { topicOf } from './topics'
+import { givenGraph, graphKind } from './topics/graphs'
 import type { Answer, AskDef, Field, Moment, Name, Solved, Start, State, Step, Topic } from './types'
 
 /** מה שהתלמיד כתב, לפי ״סעיף:שאלה״ */
@@ -341,7 +342,7 @@ function whatIf(topic: Topic, segment: Segment, step: Step, start: Start, g: num
 }
 
 /** האם יש לנושא מהירות אחת לאורך כל השאלה, שאפשר לצייר */
-export const drawable = (topic: Topic) => topic.id !== 'graph' && topic.id !== 'throw' && topic.asks.some((ask) => ask.id === 'v') && topic.ends.length > 0
+export const drawable = (topic: Topic) => !graphKind(topic.id) && topic.id !== 'throw' && topic.asks.some((ask) => ask.id === 'v') && topic.ends.length > 0
 function drawAnswers(done: Solved[], names: Name[]): Answer[] {
   const points: { t: number; v: number }[] = []
   for (const s of done) {
@@ -460,8 +461,8 @@ export function leadText(start: Start, step: Step, solved: Solved, index: number
   const happens = change ? `${first ? '' : 'לאחר מכן '}${change.text(names, step.change!.values)}` : ''
   if (solved.problem && !solved.answers.length) return happens && `${happens}.`
   const { before } = solved
-  // ״גודל הכוח משתנה״ לא אומר מה הגוף עושה, ולכן התנועה נכתבת במשפט משלה
-  if (change && (before.rest || !end || /משתנ/.test(happens))) return `${happens}.${end ? ` ${topic.goes(names, false, before)}${until}.` : ''}`
+  // ״גודל הכוח משתנה״ או ״החוט נקרע״ לא אומר מה הגוף עושה, ולכן התנועה נכתבת במשפט משלה
+  if (change && (before.rest || !end || /משתנ|נקרע|לפעול/.test(happens))) return `${happens}.${end ? ` ${topic.goes(names, false, before)}${until}.` : ''}`
   if (change) return `${happens},${until}.`
   return end ? `${topic.goes(names, first, before)}${until}.` : ''
 }
@@ -472,6 +473,7 @@ export function recapText(start: Start, before: State, names = start.names): str
   if (!topic) return ''
   if (!topic.recap && before.x === undefined) return ''
   const says = topic.recap ? topic.recap(names, before) : placed(names[0]!, before.x!, before.v!)
+  if (!says) return ''
   return topic.ends.length ? `ידוע כי לאחר ${q(before.t!, 's')} מתחילת התנועה ${says}.` : `ידוע כי ${says}.`
 }
 
@@ -485,7 +487,7 @@ export const usesG = (start: Start) => !!topicOf(start.topic)?.gravity
 
 /** גרף המהירות של כל השאלה, נבנה לבד מהקטעים */
 export function velocityGraph(start: Start, solved: Solved[]): TaskGraph | null {
-  if (start.topic === 'graph') return start.points?.length ? { kind: 'v', vector: true, points: start.points } : null
+  if (graphKind(start.topic)) return givenGraph(start)
   const topic = topicOf(start.topic)
   if (!topic || !drawable(topic)) return null
   const points = solved.flatMap((s) => (s.problem || !(s.dt > 0) ? [] : [{ t: Number(s.before.t!.toFixed(3)), v: s.before.v! }, { t: Number(s.after.t!.toFixed(3)), v: s.after.v! }]))

@@ -39,7 +39,7 @@ export function graphOf(d: GraphDraft): TaskGraph {
 const NOTHING = {}
 
 /** המורה בונה גרף: סוג, תצוגה, נקודות וטווחים, ורואה אותו מתעדכן */
-export function GraphForm({ draft, onChange, plain }: { draft: GraphDraft; onChange: (draft: GraphDraft) => void; /** רק הנקודות, בלי לבחור סוג, תצוגה וטווחים */ plain?: boolean }) {
+export function GraphForm({ draft, onChange, fixed }: { draft: GraphDraft; onChange: (draft: GraphDraft) => void; /** סוג הגרף כבר נבחר */ fixed?: boolean }) {
   const graph = graphOf(draft)
   const problem = graphProblem(graph)
   const key = JSON.stringify(graph)
@@ -55,9 +55,8 @@ export function GraphForm({ draft, onChange, plain }: { draft: GraphDraft; onCha
   )
   return (
     <div className="graph-form">
-      {!plain && (
         <>
-          <Picker label="איזה גרף?" value={draft.kind} options={GRAPH_KINDS} onChange={(kind) => set({ kind })} />
+          {!fixed && <Picker label="איזה גרף?" value={draft.kind} options={GRAPH_KINDS} onChange={(kind) => set({ kind })} />}
           <Picker
             label="תצוגה"
             value={draft.vector ? 'vector' : 'scalar'}
@@ -68,17 +67,16 @@ export function GraphForm({ draft, onChange, plain }: { draft: GraphDraft; onCha
             onChange={(v) => set({ vector: v === 'vector' })}
           />
         </>
-      )}
       <h3>הנקודות בגרף</h3>
       <p className="muted">
-        מקלידים את התנועה כמו שהיא, עם מינוס לכיוון ההפוך. {!draft.vector && `התלמידים יראו ${quantityName(draft)}. `}שתי שורות עם אותו זמן הן קפיצה.
+        מקלידים את התנועה כמו שהיא, עם מינוס לכיוון ההפוך. {!draft.vector && `התלמידים יראו ${quantityName(draft)}. `}{draft.kind !== 'x' && 'שתי שורות עם אותו זמן הן קפיצה.'}
       </p>
       <div className="points">
         <span>
           זמן <bdi>(s)</bdi>
         </span>
         <span>
-          {draft.kind === 'x' ? 'מקום' : quantityName({ kind: draft.kind, vector: true })} (<bdi dir="ltr">{unit}</bdi>)
+          {draft.kind === 'x' ? 'מיקום' : quantityName({ kind: draft.kind, vector: true })} (<bdi dir="ltr">{unit}</bdi>)
         </span>
         <span />
         {draft.points.map((p, i) => (
@@ -102,7 +100,6 @@ export function GraphForm({ draft, onChange, plain }: { draft: GraphDraft; onCha
           + עוד נקודה
         </button>
       )}
-      {!plain && (
         <details className="chapter-fold">
           <summary className="row">
             <strong>טווחי הצירים</strong>
@@ -114,7 +111,6 @@ export function GraphForm({ draft, onChange, plain }: { draft: GraphDraft; onCha
             {range('max', 'ציר אנכי עד')}
           </div>
         </details>
-      )}
       {scene ? <SceneView scene={scene} revealed skins={NOTHING} /> : <p className={problemClass(problem!)}>{problem}</p>}
     </div>
   )

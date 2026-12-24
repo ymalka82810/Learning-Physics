@@ -13,6 +13,7 @@ import { givensOf } from './engine'
 import { liveScene } from './scene'
 import { f, sectionName } from './say'
 import { topicOf } from './topics'
+import { givenGraph } from './topics/graphs'
 import type { Answer, Solved, Start, Step } from './types'
 
 /* חלקים קטנים שמשותפים למסכי המורה והתלמיד בשאלה בסעיפים */
@@ -118,7 +119,7 @@ export function useMySkins() {
 
 /** המקרה של הסעיף, זז. solved משתנה בכל חישוב, ולכן הציור נבנה מחדש רק כשהנתונים השתנו */
 export function useLive(start: Start, step: Step, solved: Solved | undefined, g: number) {
-  const key = JSON.stringify([start.topic, start.names, start.points, step.type, step.asks, solved?.before, solved?.dt, solved?.problem, g])
+  const key = JSON.stringify([start.topic, start.names, start.points, start.view, step.type, step.asks, solved?.before, solved?.dt, solved?.problem, g])
   return useMemo(() => (solved ? liveScene(start, step, solved, g) : null), [key])
 }
 export function Live({ start, step, solved, g }: { start: Start; step: Step; solved: Solved; g: number }) {
@@ -129,6 +130,7 @@ export function Live({ start, step, solved, g }: { start: Start; step: Step; sol
 
 /** הסיפור, הנתונים, והתמונה או הגרף שהתלמיד מקבל */
 export function StoryView({ start, g }: { start: Start; g: number }) {
+  const graph = givenGraph(start)
   return (
     <>
       {start.story && (
@@ -144,7 +146,7 @@ export function StoryView({ start, g }: { start: Start; g: number }) {
         ))}
       </ul>
       {start.image && <TaskImage id={start.image} />}
-      {start.points && start.points.length > 1 && <GraphView graph={{ kind: 'v', vector: true, points: start.points }} />}
+      {graph && graph.points.length > 1 && <GraphView graph={graph} />}
     </>
   )
 }
@@ -174,11 +176,12 @@ const COLUMNS: Record<string, [name: string, unit: string]> = {
   x: ['מיקום', 'm'], y: ['גובה', 'm'], h: ['גובה', 'm'], v: ['מהירות', 'm/s'], vx: ['מהירות אופקית', 'm/s'], vy: ['מהירות אנכית', 'm/s'],
   x1: ['מיקום 1', 'm'], v1: ['מהירות 1', 'm/s'], x2: ['מיקום 2', 'm'], v2: ['מהירות 2', 'm/s'], h1: ['גובה 1', 'm'], h2: ['גובה 2', 'm'],
 }
-const SHOWN: Record<string, string[]> = { line: ['x', 'v'], graph: ['x', 'v'], meet: ['x1', 'v1', 'x2', 'v2'], vertical: ['y', 'v'], throw: ['x', 'y', 'vx', 'vy'], force: ['x', 'v'], slope: ['x', 'v'], lift: ['x', 'v'], rope: ['x', 'v'], pulley: ['x', 'v'], atwood: ['h1', 'h2', 'v1'], stack: ['v1', 'v2'] }
+const SHOWN: Record<string, string[]> = { line: ['x', 'v'], graph: ['x', 'v'], graphx: ['x', 'v'], grapha: ['v'], meet: ['x1', 'v1', 'x2', 'v2'], vertical: ['y', 'v'], throw: ['x', 'y', 'vx', 'vy'], force: ['x', 'v'], slope: ['x', 'v'], lift: ['x', 'v'], rope: ['x', 'v'], pulley: ['x', 'v'], atwood: ['h1', 'h2', 'v1'], stack: ['v1', 'v2'] }
 
 /** ציר הקטעים: איפה הגופים בסוף כל סעיף. למורה בלבד */
 export function Timeline({ start, steps, solved }: { start: Start; steps: Step[]; solved: Solved[] }) {
-  const columns = SHOWN[start.topic] ?? []
+  // בגרף של גודל בלבד אין מיקום להראות
+  const columns = (SHOWN[start.topic] ?? []).filter((key) => key !== 'x' || start.view?.vector !== false)
   if (!topicOf(start.topic)?.ends.length || !steps.some((s) => s.end)) return null
   return (
     <div className="timeline">

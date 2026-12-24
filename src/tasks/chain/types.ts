@@ -25,6 +25,8 @@ export interface Start {
   image?: string
   /** בנושא הגרפים: גרף המהירות שנתון לתלמיד */
   points?: Point[]
+  /** בנושא הגרפים: תצוגה וטווחי צירים. בלעדיו וקטורי, והטווחים לפי הנתונים */
+  view?: { vector?: boolean; tMax?: number; min?: number; max?: number }
 }
 
 export interface Words {

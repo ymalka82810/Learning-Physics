@@ -7,15 +7,18 @@ import { ImageField } from '../ImageField'
 import { startProblem, usesG } from './engine'
 import { BODIES } from './say'
 import { topicOf, TOPICS } from './topics'
+import { givenGraph, graphKind } from './topics/graphs'
 import type { Field, Gender, Name, Start } from './types'
 import { Help, Main, Num, Say, StoryView } from './ui'
 
 export const toNumber = (text: string) => parseAnswer(text) ?? NaN
 
+/** גרף לדוגמה, שהמורה משנה */
+const EXAMPLE = [{ t: 0, v: 0 }, { t: 5, v: 10 }, { t: 10, v: 10 }]
 /** שאלה חדשה בנושא, עם מספרים שאפשר לשנות */
 export function newStart(topicId: string): Start {
   const topic = topicOf(topicId) ?? TOPICS[0]!
-  return { topic: topic.id, story: topic.story, names: topic.bodies.map((b) => b.start), values: Object.fromEntries(topic.fields.map((x) => [x.key, x.start])) }
+  return { topic: topic.id, story: topic.story, names: topic.bodies.map((b) => b.start), values: Object.fromEntries(topic.fields.map((x) => [x.key, x.start])), ...(graphKind(topic.id) && { points: EXAMPLE }) }
 }
 
 /** פעלים מהסיפורים המוכנים: זכר, נקבה, רבים */
@@ -60,11 +63,19 @@ export function StartForm({ initial, g, saveLabel, onSave }: { initial: Start; g
   const [texts, setTexts] = useState(() => textsOf(topic.fields, initial.values))
   const [image, setImage] = useState(initial.image)
   const [uploading, setUploading] = useState(false)
-  const graphic = topic.id === 'graph'
-  const [drawing, setDrawing] = useState(() => (initial.points ? draftOf({ kind: 'v', vector: true, points: initial.points }) : newGraph()))
-  const points = graphic ? graphOf(drawing).points : undefined
-  const start: Start = { topic: topic.id, story: story.trim(), names, values: valuesOf(topic.fields, texts), ...(image && { image }), ...(points && { points }) }
-  const bad = (graphic ? graphProblem({ kind: 'v', vector: true, points: points! }) : null) ?? startProblem(start)
+  const kind = graphKind(topic.id)
+  const [drawing, setDrawing] = useState(() => {
+    const given = givenGraph(initial)
+    return given ? draftOf(given) : { ...newGraph(), kind: kind ?? 'v' }
+  })
+  const graph = kind ? graphOf(drawing) : null
+  let shown: Partial<Start> = {}
+  if (graph) {
+    const { kind: _, points, ...view } = graph
+    shown = { points, view }
+  }
+  const start: Start = { topic: topic.id, story: story.trim(), names, values: valuesOf(topic.fields, texts), ...(image && { image }), ...shown }
+  const bad = (graph ? graphProblem(graph) : null) ?? startProblem(start)
   /** שם מהרשימה שנשאר בסיפור אחרי שהחליפו את מי שזז */
   const stale = BODIES.find((b) => !names.some((name) => name.text.includes(b.text)) && initial.names.concat(topic.bodies.map((x) => x.start)).some((old) => old.text === b.text) && word(b.text).test(story))
 
@@ -125,7 +136,7 @@ export function StartForm({ initial, g, saveLabel, onSave }: { initial: Start; g
             מחשבים עם <Say text={`g = ${g} m/s²`} />.
           </p>
         )}
-        {graphic && <GraphForm plain draft={drawing} onChange={setDrawing} />}
+        {kind && <GraphForm fixed draft={drawing} onChange={setDrawing} />}
       </section>
       <section className="card task-form">
         <h2>שרטוט או תמונה (לא חובה)</h2>

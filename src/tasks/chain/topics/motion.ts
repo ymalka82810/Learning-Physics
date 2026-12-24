@@ -1,12 +1,11 @@
-import { areaUnder, valueAt } from '../../graph'
 import { field, firstRoot, lineAsks, lineEnds, placed, speedChanges, startMotion, still, stopEvent, timeAsks, timeEnds, wholeAsks, type Axis } from '../line'
 import { by, f, line, n, q, the } from '../say'
-import type { AskDef, Moment, Name, State, Topic } from '../types'
+import type { AskDef, Name, State, Topic } from '../types'
 
-const car: Name = { text: 'רכב', gender: 'm' }
+export const car: Name = { text: 'רכב', gender: 'm' }
 const X: Axis = { x: 'x', v: 'v', a: 'a' }
 
-const goes = (names: Name[], first: boolean) => `${the(names[0]!)} ${first ? by(names[0]!, 'נע', 'נעה', 'נעים') : `${by(names[0]!, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע`}`
+export const goes = (names: Name[], first: boolean) => `${the(names[0]!)} ${first ? by(names[0]!, 'נע', 'נעה', 'נעים') : `${by(names[0]!, 'ממשיך', 'ממשיכה', 'ממשיכים')} לנוע`}`
 
 const straight: Topic = {
   id: 'line',
@@ -31,85 +30,6 @@ const straight: Topic = {
   gravity: false,
   goes,
 }
-
-/** הדרך, גם כשהמהירות מחליפה סימן */
-const roadUnder = (points: { t: number; v: number }[], from: number, to: number) => {
-  const cuts = [from, to]
-  points.forEach((p, i) => {
-    const before = points[i - 1]
-    cuts.push(p.t)
-    if (before && before.v * p.v < 0) cuts.push(before.t + ((p.t - before.t) * before.v) / (before.v - p.v))
-  })
-  const inside = cuts.filter((t) => t >= from && t <= to).sort((a, b) => a - b)
-  return inside.slice(1).reduce((sum, t, i) => sum + Math.abs(areaUnder(points, inside[i]!, t)), 0)
-}
-const bySlope = (m: Moment) => {
-  const { points = [] } = m.start
-  const [from, to] = [m.before.t!, m.after.t!]
-  const [v1, v2] = [valueAt(points, from) ?? 0, m.after.v!]
-  const slope = (v2 - v1) / m.dt
-  const bent = points.some((p) => p.t > from && p.t < to && Math.abs(p.v - (v1 + slope * (p.t - from))) > 1e-9)
-  return bent ? 'בקטע הזה השיפוע של הגרף משתנה, ולכן אין תאוצה אחת. סיימו את הקטע בנקודה שבה הקו נשבר.' : slope
-}
-const graphAsks: AskDef[] = [
-  ...lineAsks(X)
-    .filter((ask) => ask.id !== 'a')
-    .map((ask): AskDef => {
-      const area = (m: Moment) => line('ההעתק הוא השטח בין הגרף לציר הזמן (שטח מתחת לציר הוא שלילי):', 'Δx', q(m.after.x! - m.before.x!, 'm'), '', m.after.x! - m.before.x!, 'm')
-      const short = (l: { text: string; math?: string }) => ({ ...l, math: l.math?.replace(/^(.*?) = (.*?) = .*$/, '$1 = $2') })
-      if (ask.id === 'v') return { ...ask, name: 'מהירות ברגע הסיום', how: (m) => [{ text: 'קוראים מהגרף את הערך ברגע המבוקש:', math: `v = ${q(m.after.v!, 'm/s')}` }] }
-      const { how } = ask
-      return { ...ask, how: (m) => [short(area(m)), ...how(m).slice(1)] }
-    }),
-  {
-    id: 'a',
-    group: 'תאוצה',
-    name: 'תאוצה (שיפוע)',
-    gender: 'f',
-    label: () => 'התאוצה בקטע',
-    ask: (m) => `מהי תאוצת ${the(m.names[0]!)} בקטע זה?`,
-    unit: 'm/s²',
-    value: bySlope,
-    how: (m) => {
-      const from = valueAt(m.start.points ?? [], m.before.t!) ?? 0
-      return [line('התאוצה היא שיפוע הגרף:', 'a', 'Δv / Δt', `(${n(m.after.v!)} − ${n(from)}) / (${n(m.after.t!)} − ${n(m.before.t!)})`, (m.after.v! - from) / m.dt, 'm/s²')]
-    },
-    timed: true,
-  },
-  ...wholeAsks(),
-  timeAsks[0]!,
-]
-const graph: Topic = {
-  id: 'graph',
-  group: 'תנועה',
-  name: 'גרף מהירות־זמן',
-  about: 'מקלידים את נקודות הגרף, למשל (0,0) ו־(5,7), ושואלים על כל קטע.',
-  story: 'לפניכם גרף המהירות של רכב כתלות בזמן.',
-  bodies: [{ label: 'איזה גוף נע?', start: car }],
-  fields: [field('x0', 'המיקום ההתחלתי', 'm', 0, { state: 'x', gender: 'm' })],
-  begin: ({ values: { x0 }, points = [] }) => ({ t: 0, x: x0!, v: points[0]?.v ?? 0, a: 0, from: x0!, path: 0 }),
-  derive: () => {},
-  axes: [],
-  move: (s, dt, { points = [] }) => {
-    const to = s.t! + dt
-    s.x! += areaUnder(points, s.t!, to)
-    s.path! += roadUnder(points, s.t!, to)
-    // בקפיצה לוקחים את הערך שלפניה, כי הקטע נגמר שם
-    s.v = valueAt(points.filter((p, i) => !(p.t === to && points[i - 1]?.t === to)), to) ?? 0
-    s.t = to
-  },
-  check: (_, { points = [] }) => (points[0]?.t !== 0 ? 'הגרף צריך להתחיל ב־t = 0.' : null),
-  event: (s) => ({ dt: s.last! - s.t!, say: `הגרף נגמר ב־${q(s.last!, 's')}. בחרו זמן קטן יותר, או הוסיפו נקודה לגרף.` }),
-  changes: [],
-  ends: timeEnds,
-  asks: graphAsks,
-  givens: ({ names, values: { x0 } }) => (x0 ? [`המיקום ההתחלתי של ${the(names[0]!)} הוא x₀ = ${q(x0, 'm')}.`] : []),
-  gravity: false,
-  goes,
-}
-// סוף הגרף הוא חלק מהמצב, כדי לדעת מתי הוא נגמר
-const { begin } = graph
-graph.begin = (start) => ({ ...begin(start), last: start.points?.at(-1)?.t ?? 0 })
 
 const ONE: Axis = { x: 'x1', v: 'v1', a: 'a1', who: 0 }
 const TWO: Axis = { x: 'x2', v: 'v2', a: 'a2', who: 1 }
@@ -486,4 +406,4 @@ const thrown: Topic = {
   recap: ([name], s) => `${the(name!)} ${by(name!, 'נמצא', 'נמצאת', 'נמצאים')} במרחק אופקי ${q(s.x!, 'm')} ובגובה ${q(s.y!, 'm')}, רכיב המהירות האופקי הוא ${q(s.vx!, 'm/s')} והאנכי ${q(s.vy!, 'm/s')}`,
 }
 
-export const motionTopics = [straight, graph, meet, vertical, thrown]
+export const motionTopics = [straight, meet, vertical, thrown]
