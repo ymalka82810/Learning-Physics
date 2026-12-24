@@ -1,5 +1,7 @@
 /* הצ'אט מכסה את כל המסך. --view-height ו־--view-top מגיעים מ־ChatPage.tsx, ומשאירים מקום למקלדת */
 .app:has(.chat) nav { display: none; }
+/* הדף שמאחורי הצ'אט לא זז ולא מתרענן בגרירה */
+html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 .chat { --wall-line: color-mix(in srgb, var(--ink) 17%, transparent); --mine: #ffe08a; --theirs: var(--card); position: fixed; z-index: 2; inset: calc(var(--strip) + var(--view-top, 0px)) 0 auto; height: calc(var(--view-height, 100dvh) - var(--strip)); display: flex; flex-direction: column; background: var(--bg); isolation: isolate; }
 :root[data-theme='dark'] .chat { --wall-line: color-mix(in srgb, var(--ink) 19%, transparent); --mine: #4a3a0c; --theirs: #201f1a; }
 :root[data-theme='light'] .chat { --mine: #ffe9ad; }
