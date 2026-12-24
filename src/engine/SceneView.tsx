@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatNumber } from '../questions/engine'
 import type { Scene } from './scene'
 import { loadSkins, type Skins } from './vehicles'
 
 /** מציג אירוע עם הפעלה, עצירה, הילוך איטי וגרירה בזמן. לפני שעונים, האירוע נעצר ב־revealUntil. */
-export function SceneView({ scene, revealed, skins, stopped, full }: {
+export function SceneView({ scene, revealed, skins, full }: {
   scene: Scene
   revealed: boolean
   skins: Skins
-  stopped: string
   /** להראות מיד את הסוף, בלי להפעיל. לגרף שקוראים ממנו כדי לענות */
   full?: boolean
 }) {
@@ -116,8 +114,6 @@ export function SceneView({ scene, revealed, skins, stopped, full }: {
           לאט
         </button>
       </figcaption>}
-      {rate > 1 && !scene.timeUnit && <p className="muted">הסרטון מואץ פי {formatNumber(rate, 1)}, כדי שלא תחכו.</p>}
-      {!revealed && scene.revealUntil < scene.duration && <p className="muted">האנימציה נעצרת לפני הסוף, כדי לא לגלות תשובה. {stopped}</p>}
     </figure>
   )
 }

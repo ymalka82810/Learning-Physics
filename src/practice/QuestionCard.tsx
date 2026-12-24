@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode, useMemo } 
 import { SceneView } from '../engine/SceneView'
 import { consequence } from '../engine/tried'
 import type { Skins } from '../engine/vehicles'
-import { formatPoints } from '../game/rules'
 import { NumberField } from '../play/NumberField'
 import type { HelpQuestion } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
@@ -17,7 +16,7 @@ import { useInExercise } from '../study/activity'
 import { TaskImage } from '../tasks/TaskImage'
 import '../tasks/tasks.css'
 import './question.css'
-import { isHalf, NEW_ATTEMPT, TRIES, type Attempt } from './round'
+import { isHalf, TRIES, type Attempt } from './round'
 
 export interface Finish {
   /** null כשפתחו את הפתרון בלי לענות */
@@ -42,17 +41,13 @@ export function QuestionCard(props: {
   onFinish: (finish: Finish) => void
   /** פתחו את הפתרון אחרי ששאלה כבר נגמרה בשתי טעויות */
   onReveal?: () => void
-  /** מה עולה לפתוח את הפתרון. מוצג לפני שפותחים */
-  solutionNote?: string | null
   /** מוצג מיד אחרי התוצאה: הנקודות והכפתור הבא */
   after: ReactNode
   /** בסיפור: אחרי הטעות השנייה השאלה נגמרת, והפתרון מוצג */
   endOnLoss?: boolean
   /** בסיפור: מה קורה כשהתשובה קטנה מדי או גדולה מדי */
   miss?: { low: string; high: string }
-  /** כמה נקודות תוסיף תשובה נכונה, לפי העזרה שהייתה. חסר כשאין חשבון */
-  worth?: (attempt: Attempt) => number
-  /** משפט משלו על הנקודות, במקום זה שנבנה מ־worth */
+  /** משפט מתחת לתשובה, כל עוד השאלה פתוחה */
   note?: string
   /** בשאלה עם סעיפים: האם מותר לראות את כל הציור לפני שהסעיף נגמר ואחריו. בלעדיו, אחרי שעונים */
   sceneOpen?: { asking: boolean; done: boolean }
@@ -63,7 +58,7 @@ export function QuestionCard(props: {
   /** הפתרון פתוח לכולם מההתחלה, בלי רמז או טעות לפניו */
   openSolution?: boolean
 }) {
-  const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen, onReveal, solutionNote, help, openSolution } = props
+  const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, note, guest, endOnLoss, miss, sceneOpen, onReveal, help, openSolution } = props
   const session = useSessionState()
   useInExercise()
   // צוות האתר לא פונה לעצמו
@@ -142,7 +137,6 @@ export function QuestionCard(props: {
           scene={tried?.scene ?? question.scene}
           revealed={sceneOpen ? sceneOpen[done ? 'done' : 'asking'] : done}
           skins={skins}
-          stopped={sceneOpen === undefined ? 'אחרי שעונים רואים את כולה.' : 'בסעיפים הבאים רואים את כולה.'}
         />
       )}
       {tried && <p className="feedback hint" role="status">{tried.text}</p>}
@@ -203,9 +197,7 @@ export function QuestionCard(props: {
           <p className="feedback hint">{deviation(question, given)}</p>
         )}
         {attempt.hint && !done && <p className="feedback hint">רמז: {said(question.hint)}</p>}
-        {!done && worth && <p className="muted">{worthText(worth, attempt)}</p>}
         {!done && note && <p className="muted">{note}</p>}
-        {!done && isHalf(attempt) && solutionNote && <p className="muted">{solutionNote}</p>}
       </div>
 
       {done && after}
@@ -244,15 +236,6 @@ function deviation(question: Question, given: number) {
   const other = question.otherG.find((o) => Math.abs(o.value - given) <= 0.005 && Math.abs(o.value - question.answer) > 0.005)
   const why = other ? `זו התוצאה עם g = ${other.g}, וההפרש בינה לבין הערך שבחרתם קטן מאוד.` : 'ההפרש בדרך כלל נובע מעיגול באמצע החישוב. כדאי לעגל רק בסוף.'
   return `כתבתם ${given}, והתוצאה המדויקת יותר היא ${exact}. הסטייה קטנה מ־1%, ולכן התשובה התקבלה. ${why}`
-}
-
-function worthText(worth: (attempt: Attempt) => number, attempt: Attempt) {
-  if (attempt.wrong.length >= TRIES) return 'נגמרו הניסיונות לנקודות. אפשר להמשיך לנסות, או לראות את הפתרון.'
-  if (worth(NEW_ATTEMPT) === 0) return 'את הנקודות כאן כבר קיבלתם. עכשיו משחקים בשביל הפיזיקה.'
-  const now = worth(attempt)
-  if (now === 0) return 'תשובה נכונה עכשיו לא תוסיף נקודות.'
-  if (isHalf(attempt)) return `תשובה נכונה עכשיו שווה ${formatPoints(now)} נקודות.`
-  return `תשובה נכונה שווה ${formatPoints(now)} נקודות. רמז או טעות מורידים מהן.`
 }
 
 export function Solution({ question }: { question: Question }) {

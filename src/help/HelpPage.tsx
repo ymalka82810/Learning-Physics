@@ -203,7 +203,6 @@ function Shown(props: { question: Question; subtopic?: Subtopic; sceneOpen?: { a
         sceneOpen={sceneOpen}
         openSolution
         guest
-        note="כאן פותרים בלי נקודות, ושום דבר לא נשמר."
         after={back}
       />
     )
@@ -218,7 +217,7 @@ function Shown(props: { question: Question; subtopic?: Subtopic; sceneOpen?: { a
           ))}
         </p>
       )}
-      {question.scene && <SceneView scene={question.scene} revealed={sceneOpen?.asking ?? false} skins={skins} stopped="" />}
+      {question.scene && <SceneView scene={question.scene} revealed={sceneOpen?.asking ?? false} skins={skins} />}
       {question.choices && (
         <ul>
           {question.choices.map((c) => (
@@ -265,7 +264,6 @@ function Concept({ q, place }: { q: ConceptHelp; place: ChatPlace }) {
         storageKey={`${counts ? 'understand' : 'help'}/${user.uid}/${item.id}`}
         skins={skins}
         onAnswer={counts ? answer : () => {}}
-        note={() => (counts ? '' : 'כאן פותרים בלי נקודות, ושום דבר לא נשמר.')}
       />
       {party && <Celebration title="כל הכבוד!" {...party} closeLabel="להמשיך" onClose={closeParty} />}
     </>

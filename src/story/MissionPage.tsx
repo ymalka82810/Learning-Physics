@@ -3,7 +3,7 @@ import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
-import { activeSkins, formatPoints, gameState, stagePoints, type GameState } from '../game/rules'
+import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { splashShown } from '../nerdy/splash'
 import { addResult, countTry } from '../practice/mastery'
@@ -93,13 +93,6 @@ function Play({ mission }: { mission: Mission }) {
     if (!started || ending) return clearRound(key)
     saveRound(key, { outcomes: [], open: { templateId: source.id, seed, run, wrong: attempt.wrong, hint: attempt.hint } })
   }, [key, started, ending, source, seed, run, attempt])
-
-  /** חזרה על שלב מוסיפה רק את ההפרש בין התפוחים */
-  function worth({ hint, wrong }: Attempt) {
-    const have = starsOf(session.profile.progress, mission)
-    const stars = starsAfter(have, { correct: true, hint, missed: wrong.length > 0 })
-    return stagePoints(question.difficulty, stars) - stagePoints(question.difficulty, have)
-  }
 
   function finish({ value, correct, half }: Finish) {
     const before = session.profile.progress
@@ -202,7 +195,6 @@ function Play({ mission }: { mission: Mission }) {
         attempt={attempt}
         onAttempt={setAttempt}
         onFinish={finish}
-        worth={worth}
         endOnLoss
         miss={mission.miss}
         help={siteHelp('story', subtopicId, question)}

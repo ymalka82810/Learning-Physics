@@ -120,7 +120,7 @@ function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
           ))}
         </p>
       )}
-      {question.scene && <SceneView scene={question.scene} revealed skins={skins} stopped="" />}
+      {question.scene && <SceneView scene={question.scene} revealed skins={skins} />}
       {given !== null && (
         <p className="feedback wrong">
           עניתם: <bdi>{labelOf(question, given)}</bdi>

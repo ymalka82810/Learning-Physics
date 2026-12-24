@@ -214,7 +214,7 @@ function Running({ classId, uid, exam, sheet, items, now }: { classId: string; u
               ))}
             </p>
           )}
-          {question.scene && <SceneView scene={question.scene} revealed={false} skins={skins} stopped="במבחן הציור לא מגלה את הסוף." />}
+          {question.scene && <SceneView scene={question.scene} revealed={false} skins={skins} />}
           {question.choices ? (
             <div className="choices" role="group" aria-label="התשובות לבחירה">
               {question.choices.map((c) => (

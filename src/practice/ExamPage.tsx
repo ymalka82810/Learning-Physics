@@ -184,7 +184,7 @@ function Running({ exam, onChange, onError }: { exam: Exam; onChange: (exam: Exa
       {question && (
         <article key={at}>
           <p className="ask">{question.text}</p>
-          {question.scene && <SceneView scene={question.scene} revealed={false} skins={skins} stopped="" />}
+          {question.scene && <SceneView scene={question.scene} revealed={false} skins={skins} />}
           <div className="answer">
             <label htmlFor="exam-answer" className="sr">
               התשובה לשאלה {at + 1}
@@ -297,7 +297,7 @@ function Answered({ index, result, skins }: { index: number; result: ReturnType<
       {open && (
         <div className="mistake">
           <p className="ask">{question.text}</p>
-          {question.scene && <SceneView scene={question.scene} revealed skins={skins} stopped="" />}
+          {question.scene && <SceneView scene={question.scene} revealed skins={skins} />}
           <p className="feedback right">
             התשובה: {showAnswer(question.answer)} {question.unit}
           </p>
