@@ -26,6 +26,8 @@ export function usePushRefresh() {
 const BLOCKED = 'ההתראות חסומות לאתר הזה. לוחצים על הסמל שליד כתובת האתר, בוחרים בהרשאות, מאפשרים התראות וחוזרים לכאן.'
 const DISMISSED = 'ההתראות עדיין לא אושרו. לוחצים שוב על ״הפעלת התראות״ ובוחרים באישור. אם לא קופצת בקשה, לוחצים על הסמל שליד כתובת האתר ומאפשרים התראות בהרשאות.'
 
+const SILENT = 'הדפדפן דחה את הבקשה בלי להציג אותה. אפשר לעקוף את זה: בתפריט שלוש הנקודות של Chrome בוחרים ״הוספה למסך הבית״ ואז ״התקנה״, פותחים את האתר מהסמל החדש ומפעילים שם את ההתראות.'
+
 /** ההדלקה והכיבוי, לעמוד ההתראות ולהצעה */
 function usePush() {
   const teaching = useTeaching()
@@ -33,13 +35,16 @@ function usePush() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [, setChecks] = useState(0)
+  const [details, setDetails] = useState('')
   useEffect(() => {
     if (!canPush) return
     // את ההרשאה משנים בתפריט של הדפדפן, אז בודקים שוב כשחוזרים לאתר
     const check = () => {
       setChecks((n) => n + 1)
       setOn(pushOn())
-      if (Notification.permission === 'granted') setError((e) => (e === DISMISSED ? '' : e))
+      if (Notification.permission !== 'granted') return
+      setError((e) => (e === DISMISSED || e === SILENT ? '' : e))
+      setDetails('')
     }
     window.addEventListener('focus', check)
     document.addEventListener('visibilitychange', check)
@@ -64,6 +69,7 @@ function usePush() {
   const run = (work: () => Promise<unknown>) => {
     setBusy(true)
     setError('')
+    setDetails('')
     work()
       .catch((e) => {
         console.warn('push', e)
@@ -80,13 +86,26 @@ function usePush() {
     blocked,
     /** מה להציג למשתמש, כולל מה ללחוץ כשאין הרשאה */
     error: blocked ? BLOCKED : error,
-    enable: () => run(async () => void ((await turnOn(teaching)) || setError(DISMISSED))),
+    details,
+    enable: () =>
+      run(async () => {
+        const refused = await turnOn(teaching)
+        if (!refused) return
+        setError(refused.silent ? SILENT : DISMISSED)
+        setDetails(refused.details)
+      }),
     disable: () => run(turnOff),
     choose: (kinds: Kind[]) => run(() => chooseKinds(kinds, teaching)),
   }
 }
 
 const INSTALL = 'באייפון ובאייפד מוסיפים קודם את האתר למסך הבית: לוחצים על כפתור השיתוף, ואז על ״הוספה למסך הבית״. פותחים את האתר משם, נכנסים עם גוגל ומפעילים את ההתראות.'
+
+const Details = ({ text }: { text: string }) => (
+  <p className="push-details">
+    פרטים לתמיכה: <bdi dir="ltr">{text}</bdi>
+  </p>
+)
 
 /** השורה בהגדרות. מוסתרת כשאין שולח, או כשהדפדפן לא יכול */
 export function PushRow() {
@@ -96,7 +115,7 @@ export function PushRow() {
 
 export function PushPage() {
   const { view } = useSession()
-  const { on, busy, blocked, error, enable, disable, choose } = usePush()
+  const { on, busy, blocked, error, details, enable, disable, choose } = usePush()
   const kinds = chosenKinds()
   if (needsInstall) return <p>{INSTALL}</p>
   if (!canPush) return <p>הדפדפן הזה לא תומך בהתראות. אם פתחתם את האתר מתוך וואטסאפ או אפליקציה אחרת, פתחו אותו בדפדפן הרגיל.</p>
@@ -113,6 +132,7 @@ export function PushPage() {
             {error}
           </p>
         )}
+        {details && <Details text={details} />}
         {!blocked && (
           <button type="button" className={on ? 'button' : 'button primary'} disabled={busy} onClick={on ? disable : enable}>
             {on ? 'כיבוי ההתראות' : 'הפעלת התראות'}
@@ -144,7 +164,7 @@ export function PushPage() {
 /** ההצעה במסך הבית, פעם אחת בכל מכשיר. הדפדפן מרשה לבקש הרשאה רק אחרי לחיצה */
 export function PushOffer() {
   const [open, setOpen] = useState(shouldOffer)
-  const { on, busy, blocked, error, enable } = usePush()
+  const { on, busy, blocked, error, details, enable } = usePush()
   if (!open || on) return null
   const close = () => {
     stopOffering()
@@ -159,6 +179,7 @@ export function PushOffer() {
           {error}
         </p>
       )}
+      {details && <Details text={details} />}
       <div className="actions">
         {!needsInstall && !blocked && (
           <button type="button" className="button primary" disabled={busy} onClick={enable}>
