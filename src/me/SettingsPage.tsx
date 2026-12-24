@@ -88,7 +88,7 @@ export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; 
       <ul className="list">
         <MenuRow href="#/me/about" icon="about" name={INFO.about} />
         <MenuRow href="#/me/privacy" icon="privacy" name={INFO.privacy} />
-        <MenuRow href="#/messages/site" icon="weak" name={role ? 'פניות על האתר' : 'פנייה לצוות האתר'} badge={siteWaiting} />
+        <MenuRow href="#/messages/site" icon="weak" name={role?.role === 'head' ? 'פניות על האתר' : 'פנייה לצוות האתר'} badge={siteWaiting} />
         <MenuRow href="#/me/terms" icon="terms" name={INFO.terms} />
       </ul>
     </>

@@ -19,8 +19,6 @@ import { BackButton } from '../shared/PageHead'
  */
 export function SiteChat({ uid, inquiries, admin }: { uid: string; inquiries: Inquiry[] | null; admin: boolean }) {
   const session = useSession()
-  /** מנהל האתר במצב תלמיד. מנהל לא יכול לפנות למנהלים */
-  const preview = !admin && session.actualRole !== null
   const replies = useReplies((inquiries ?? []).map((i) => i.id))
   const screen = useKeyboardFit()
   const [text, setText] = useState('')
@@ -105,27 +103,23 @@ export function SiteChat({ uid, inquiries, admin }: { uid: string; inquiries: In
           ))}
         </div>
       </div>
-      {preview ? (
-        <p className="chat-closed">זה מצב תלמיד. פנייה מכאן הייתה מגיעה אליך, ולכן אי אפשר לשלוח.</p>
-      ) : (
-        <div className="composer">
-          {error && (
-            <p className="feedback wrong" role="alert">
-              {error}
-            </p>
-          )}
-          <form onSubmit={submit}>
-            <div className="composer-field">
-              <textarea rows={1} maxLength={2000} dir="auto" aria-label="הודעה" placeholder="הודעה" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} />
-            </div>
-            <button className="composer-main" aria-label="שליחה" disabled={!ready || !text.trim()}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 4L3 11l7 3 3 7zM20 4L10 14" />
-              </svg>
-            </button>
-          </form>
-        </div>
-      )}
+      <div className="composer">
+        {error && (
+          <p className="feedback wrong" role="alert">
+            {error}
+          </p>
+        )}
+        <form onSubmit={submit}>
+          <div className="composer-field">
+            <textarea rows={1} maxLength={2000} dir="auto" aria-label="הודעה" placeholder="הודעה" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} />
+          </div>
+          <button className="composer-main" aria-label="שליחה" disabled={!ready || !text.trim()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 4L3 11l7 3 3 7zM20 4L10 14" />
+            </svg>
+          </button>
+        </form>
+      </div>
     </div>
   )
 }

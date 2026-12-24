@@ -60,8 +60,8 @@ export function QuestionCard(props: {
   const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen, onReveal, solutionNote } = props
   const session = useSessionState()
   useInExercise()
-  // מנהלים לא שולחים פניות למנהלים
-  const canReport = !guest && subtopic !== undefined && !(session.status === 'in' && session.actualRole)
+  // צוות האתר לא פונה לעצמו
+  const canReport = !guest && subtopic !== undefined && !(session.status === 'in' && session.role?.role === 'head')
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
   const [feedback, setFeedback] = useState<string | null>(null)

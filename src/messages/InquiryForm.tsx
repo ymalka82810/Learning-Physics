@@ -30,7 +30,7 @@ export function InquiryForm({ types, question = null }: { types: InquiryType[]; 
   if (state === 'sent')
     return (
       <div className="card" role="status">
-        <p>הפנייה נשלחה למנהלים. התשובה תופיע בהודעות.</p>
+        <p>הפנייה נשלחה לצוות האתר. התשובה תופיע בהגדרות, ב״פנייה לצוות האתר״.</p>
         <button className="button small" onClick={() => setState('idle')}>
           פנייה נוספת
         </button>
@@ -48,7 +48,7 @@ export function InquiryForm({ types, question = null }: { types: InquiryType[]; 
       {type === 'bug' && <p className="muted">סוג המכשיר והדפדפן מצורפים אוטומטית.</p>}
       {error && <p className="feedback wrong">{error}</p>}
       <button className="button primary" disabled={state === 'sending'}>
-        {state === 'sending' ? 'שולח…' : 'שליחה למנהלים'}
+        {state === 'sending' ? 'שולח…' : 'שליחה לצוות האתר'}
       </button>
     </form>
   )

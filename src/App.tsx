@@ -23,7 +23,7 @@ import { OldNewsPage } from './messages/OldNewsPage'
 import { SiteChat } from './messages/SiteChat'
 import { SiteList } from './messages/SiteList'
 import { people } from './messages/timeline'
-import { useInbox, useMyInquiries } from './messages/inquiries'
+import { isSiteStaff, useInbox, useMyInquiries } from './messages/inquiries'
 import { Avatar, GEAR, PERSON } from './me/Avatar'
 import { Loading } from './nerdy/Loading'
 import { NerdyNote } from './nerdy/NerdyNote'
@@ -110,6 +110,7 @@ function SignedIn() {
   const route = currentRoute(useRoute())
   const mine = useMyInquiries(session.user.uid)
   const inbox = useInbox(session)
+  const staff = isSiteStaff(session)
   const news = useNews(session)
   const card = useMyCard(session)
   const plan = useClassPlan(session.profile.classId)
@@ -135,8 +136,8 @@ function SignedIn() {
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
   const needsClass = !session.profile.classId && !session.actualRole
-  // רק מה שעוד לא ראו: אצל מנהל פניות, ואצל תלמיד תשובות. ואצל שניהם הודעות לכיתה
-  const siteWaiting = session.role
+  // רק מה שעוד לא ראו: אצל צוות האתר פניות, ואצל כל השאר תשובות. ואצל שניהם הודעות לכיתה
+  const siteWaiting = staff
     ? people(inbox ?? [], session.profile.chatSeen).filter((p) => p.unread).length
     : (mine?.filter((i) => !i.ownerSeen).length ?? 0)
   // אצל מורה רק מה ששייך לכיתה שבראש המסך, ולכיתה שבה הוא עצמו לומד
@@ -145,8 +146,8 @@ function SignedIn() {
   const chatUnread = session.role ? [...new Set([classId, session.profile.classId])].reduce((sum, id) => sum + (id ? chatIn(id) : 0), 0) : chats.total
   // פניות על האתר נמצאות בהגדרות, ולכן הן לא נספרות עם ההודעות של הכיתה
   const unread = chatUnread + oldUnread
-  // הפניות על האתר: תלמיד נכנס ישר לשיחה שלו, ומנהל בוחר אדם מרשימה
-  const siteOpen = area === 'messages' && first === 'site' && (!session.role || !!second)
+  // הפניות על האתר: כל אחד נכנס ישר לשיחה שלו, וצוות האתר בוחר אדם מרשימה
+  const siteOpen = area === 'messages' && first === 'site' && (!staff || !!second)
   const chatOpen = siteOpen || (area === 'messages' && !!second && (first === 'chat' || (first === 'private' && !!third)))
 
   const home = session.role ? <TeacherHome /> : <HomePage />
@@ -155,9 +156,9 @@ function SignedIn() {
   let messages: ReactNode
   if (siteOpen) {
     // קישור ישן מכיל מזהה של פנייה, ולא של אדם
-    const person = session.role ? (inbox?.find((i) => i.id === second)?.uid ?? second!) : session.user.uid
-    const theirs = session.role ? (inbox?.filter((i) => i.uid === person) ?? null) : mine
-    messages = <SiteChat key={person} uid={person} inquiries={theirs} admin={session.role !== null} />
+    const person = staff ? (inbox?.find((i) => i.id === second)?.uid ?? second!) : session.user.uid
+    const theirs = staff ? (inbox?.filter((i) => i.uid === person) ?? null) : mine
+    messages = <SiteChat key={person} uid={person} inquiries={theirs} admin={staff} />
   } else if (chatOpen) messages = <ChatPage key={route.join('/')} classId={second!} uid={first === 'private' ? third : undefined} />
   else if (first === 'site' || first === 'old')
     messages = (

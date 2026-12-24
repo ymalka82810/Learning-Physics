@@ -332,11 +332,11 @@ describe('פניות', () => {
     await assertFails(addDoc(collection(as('dana'), 'inquiries'), inquiry('dana', 'b')))
     await assertFails(addDoc(collection(as('dana'), 'inquiries'), { ...inquiry('dana', 'a'), text: '' }))
   })
-  it('רק השולח ומנהל מתאים קוראים', async () => {
+  it('רק השולח וצוות האתר קוראים, ולא מורה של הכיתה', async () => {
     await assertSucceeds(getDocs(query(collection(as('dana'), 'inquiries'), where('uid', '==', 'dana'))))
     await assertFails(getDoc(doc(as('omer'), 'inquiries/dana1')))
-    await assertSucceeds(getDocs(query(collection(as('teacher'), 'inquiries'), where('classId', '==', 'a'))))
-    await assertFails(getDocs(collection(as('teacher'), 'inquiries')))
+    await assertFails(getDocs(query(collection(as('teacher'), 'inquiries'), where('classId', '==', 'a'))))
+    await assertFails(getDoc(doc(as('teacher'), 'inquiries/dana1')))
     await assertSucceeds(getDocs(collection(as('head'), 'inquiries')))
   })
   it('תלמיד לא מסמן פנייה כנענתה ולא מתחזה למנהל', async () => {
@@ -347,9 +347,10 @@ describe('פניות', () => {
     await assertFails(addDoc(replies('dana'), { ...reply, fromAdmin: true }))
     await assertSucceeds(addDoc(replies('dana'), { ...reply, fromAdmin: false }))
     await assertFails(addDoc(replies('omer'), { ...reply, uid: 'omer', fromAdmin: false }))
-    await assertSucceeds(addDoc(replies('teacher'), { ...reply, uid: 'teacher', fromAdmin: true }))
-    await assertSucceeds(updateDoc(doc(as('teacher'), 'inquiries/dana1'), { status: 'answered', ownerSeen: false }))
-    await assertFails(updateDoc(doc(as('teacher'), 'inquiries/dana1'), { text: 'שיניתי' }))
+    await assertFails(addDoc(replies('teacher'), { ...reply, uid: 'teacher', fromAdmin: true }))
+    await assertSucceeds(addDoc(replies('head'), { ...reply, uid: 'head', fromAdmin: true }))
+    await assertSucceeds(updateDoc(doc(as('head'), 'inquiries/dana1'), { status: 'answered', ownerSeen: false }))
+    await assertFails(updateDoc(doc(as('head'), 'inquiries/dana1'), { text: 'שיניתי' }))
   })
 })
 
@@ -385,12 +386,13 @@ describe('מנהלים והודעות', () => {
   const inquiries = (uid: string) => collection(as(uid), 'inquiries')
   const news = (from: string, classId: string) => ({ classId, uid: from, name: from, text: 'שלום', at: serverTimestamp() })
 
-  it('מנהל לא שולח פנייה למנהלים', async () => {
-    await assertFails(addDoc(inquiries('teacher'), inquiry('teacher', 'a')))
-    await assertFails(addDoc(inquiries('head'), inquiry('head', null)))
+  it('כל אחד פונה לצוות האתר, גם מורה ומנהל', async () => {
+    await assertSucceeds(addDoc(inquiries('dana'), inquiry('dana', 'a')))
+    await assertSucceeds(addDoc(inquiries('teacher'), inquiry('teacher', 'a')))
+    await assertSucceeds(addDoc(inquiries('head'), inquiry('head', null)))
   })
-  it('מנהל כותב בפרטי רק לתלמידים שלו, ולא למנהל', async () => {
-    await assertSucceeds(addDoc(inquiries('teacher'), personal('teacher', 'dana', 'a')))
+  it('רק צוות האתר פותח משם שיחה, ולא מורה של כיתה', async () => {
+    await assertFails(addDoc(inquiries('teacher'), personal('teacher', 'dana', 'a')))
     await assertSucceeds(addDoc(inquiries('head'), personal('head', 'noa', 'b')))
     await assertSucceeds(addDoc(inquiries('head'), personal('head', 'new', null)))
     await assertFails(addDoc(inquiries('teacher'), personal('teacher', 'noa', 'b')))
@@ -482,7 +484,8 @@ describe('מנהל של כמה כיתות', () => {
   const of = (uid: string, name: string, classIds: string[]) => getDocs(query(collection(as(uid), name), where('classId', 'in', classIds)))
   beforeEach(() => assertSucceeds(setDoc(doc(as('head'), 'roles/new'), { role: 'class', classIds: ['a', 'b'] })))
   it('רואה את כל הכיתות שלו, ורק אותן', async () => {
-    for (const name of ['users', 'inquiries', 'news']) await assertSucceeds(of('new', name, ['a', 'b']))
+    for (const name of ['users', 'news']) await assertSucceeds(of('new', name, ['a', 'b']))
+    await assertFails(of('new', 'inquiries', ['a', 'b']))
     await assertSucceeds(getDoc(doc(as('new'), 'classes/a')))
     await assertSucceeds(getDoc(doc(as('new'), 'classes/b')))
     await assertFails(getDocs(collection(as('new'), 'users')))
