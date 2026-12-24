@@ -1,4 +1,4 @@
-import { halvesAfterSolution, practiceHalves } from '../game/rules'
+import { practiceHalves } from '../game/rules'
 import type { Difficulty } from '../questions/types'
 import type { SubtopicProgress } from '../shared/types'
 
@@ -39,12 +39,6 @@ export function addResult(progress: SubtopicProgress = EMPTY, { correct, difficu
   if (daily && halves > 0) next.daily = (progress.daily ?? 0) + halves
   else if (!story && !exam && halves > 0) next.practice = { ...practice, [difficulty]: (practice[difficulty] ?? 0) + halves }
   return next
-}
-
-/** פתיחת פתרון בתרגול מורידה נקודות. part הוא החלק של הסעיף מהשאלה */
-export function afterSolution(progress: SubtopicProgress = EMPTY, difficulty: Difficulty, part = 1): SubtopicProgress {
-  const practice = practiceHalves(progress)
-  return { ...progress, practice: { ...practice, [difficulty]: halvesAfterSolution(practice[difficulty] ?? 0, part) } }
 }
 
 /** הניסיון שמספרו run בשלב התחיל להיספר. קריאה חוזרת באותו ניסיון לא משנה כלום */

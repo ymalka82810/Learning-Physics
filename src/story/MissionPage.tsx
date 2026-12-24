@@ -7,7 +7,7 @@ import { activeSkins, formatPoints, gameState, type GameState } from '../game/ru
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { splashShown } from '../nerdy/splash'
 import { addResult, countTry } from '../practice/mastery'
-import { QuestionCard, type Finish } from '../practice/QuestionCard'
+import { pointsStakes, QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
 import { saveAnswer } from '../practice/save'
 import { siteHelp } from '../help/help'
@@ -196,6 +196,7 @@ function Play({ mission }: { mission: Mission }) {
         onAttempt={setAttempt}
         onFinish={finish}
         endOnLoss
+        stakes={pointsStakes('השאלה')}
         miss={mission.miss}
         help={siteHelp('story', subtopicId, question)}
         after={

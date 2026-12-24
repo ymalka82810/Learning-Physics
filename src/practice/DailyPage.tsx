@@ -15,7 +15,7 @@ import { dayOf } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { drawDaily } from './daily'
 import { addResult } from './mastery'
-import { QuestionCard, type Finish } from './QuestionCard'
+import { pointsStakes, QuestionCard, type Finish } from './QuestionCard'
 import { RewardNote } from './RewardNote'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from './round'
 import { saveAnswer } from './save'
@@ -146,6 +146,7 @@ function DailyQuestionView(props: {
         attempt={attempt}
         onAttempt={setAttempt}
         onFinish={finish}
+        stakes={pointsStakes('השאלה', 'מחר תהיה חזרה חדשה עם שאלות נוספות.')}
         help={siteHelp('single', subtopicId, question)}
         after={
           <>

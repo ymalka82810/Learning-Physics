@@ -1,5 +1,6 @@
 import { useSessionState } from '../account/session'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, useMemo } from 'react'
+import { Warning } from '../shared/Confirm'
 import { SceneView } from '../engine/SceneView'
 import { consequence } from '../engine/tried'
 import type { Skins } from '../engine/vehicles'
@@ -17,6 +18,17 @@ import { TaskImage } from '../tasks/TaskImage'
 import '../tasks/tasks.css'
 import './question.css'
 import { isHalf, TRIES, type Attempt } from './round'
+
+export interface Stakes {
+  hint: string[]
+  solution: string[]
+}
+
+/** what: ״השאלה״ או ״הסעיף״. again: איך אפשר לקבל נקודות בהמשך */
+export const pointsStakes = (what: string, again?: string): Stakes => ({
+  hint: [`אם תפתחו את הרמז, תשובה נכונה תיתן רק חצי מהנקודות על ${what}.`],
+  solution: [`אם תפתחו את הפתרון, לא תרוויחו את הנקודות על ${what}.`, ...(again ? [again] : [])],
+})
 
 export interface Finish {
   /** null כשפתחו את הפתרון בלי לענות */
@@ -39,8 +51,6 @@ export function QuestionCard(props: {
   onAttempt: (attempt: Attempt) => void
   /** נקרא פעם אחת, כשהשאלה הוכרעה: ניצחון, שתי טעויות או פתיחת הפתרון */
   onFinish: (finish: Finish) => void
-  /** פתחו את הפתרון אחרי ששאלה כבר נגמרה בשתי טעויות */
-  onReveal?: () => void
   /** מוצג מיד אחרי התוצאה: הנקודות והכפתור הבא */
   after: ReactNode
   /** בסיפור: אחרי הטעות השנייה השאלה נגמרת, והפתרון מוצג */
@@ -55,10 +65,12 @@ export function QuestionCard(props: {
   guest?: boolean
   /** מה נשלח בקישור עזרה על השאלה הזאת. בלעדיו אין כפתור */
   help?: HelpQuestion
+  /** יש נקודות שאפשר להפסיד: מה יקרה אם פותחים רמז או פתרון. לפני הפתיחה מוצגת אזהרה */
+  stakes?: Stakes
   /** הפתרון פתוח לכולם מההתחלה, בלי רמז או טעות לפניו */
   openSolution?: boolean
 }) {
-  const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, note, guest, endOnLoss, miss, sceneOpen, onReveal, help, openSolution } = props
+  const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, note, guest, endOnLoss, miss, sceneOpen, stakes, help, openSolution } = props
   const session = useSessionState()
   useInExercise()
   // צוות האתר לא פונה לעצמו
@@ -70,6 +82,7 @@ export function QuestionCard(props: {
   const [given, setGiven] = useState<number | null>(null)
   const [formula, setFormula] = useState(false)
   const [reporting, setReporting] = useState(false)
+  const [asking, setAsking] = useState<'hint' | 'solution' | null>(null)
   const done = phase !== 'asking'
   /** התשובה השגויה האחרונה, מוצגת בציור */
   const [missed, setMissed] = useState<number | null>(null)
@@ -115,11 +128,12 @@ export function QuestionCard(props: {
   }
 
   function show() {
-    if (lost) onReveal?.()
-    else onFinish({ value: null, correct: false, half: false, shown: true })
+    if (!lost) onFinish({ value: null, correct: false, half: false, shown: true })
     setFeedback(null)
     setPhase('shown')
   }
+
+  const openHint = () => onAttempt({ ...attempt, hint: true })
 
   return (
     <article className="question">
@@ -167,7 +181,7 @@ export function QuestionCard(props: {
           )}
           <div className="actions">
             {!attempt.hint && question.hint && (
-              <button className="button small" onClick={() => onAttempt({ ...attempt, hint: true })}>
+              <button className="button small" onClick={() => (stakes && !isHalf(attempt) ? setAsking('hint') : openHint())}>
                 רמז
               </button>
             )}
@@ -178,7 +192,7 @@ export function QuestionCard(props: {
             )}
             {/* הפתרון מסיים את השאלה, ולכן הוא מוצע רק אחרי רמז או טעות */}
             {(openSolution || isHalf(attempt)) && (
-              <button className="button small" onClick={show}>
+              <button className="button small" onClick={() => (stakes && !lost ? setAsking('solution') : show())}>
                 פתרון מלא
               </button>
             )}
@@ -200,6 +214,18 @@ export function QuestionCard(props: {
         {!done && note && <p className="muted">{note}</p>}
       </div>
 
+      {asking && stakes && !done && (
+        <Warning
+          title={asking === 'hint' ? 'לפתוח רמז?' : 'לראות את הפתרון?'}
+          action={asking === 'hint' ? 'לפתוח רמז' : 'לראות את הפתרון'}
+          onConfirm={async () => (asking === 'hint' ? openHint() : show())}
+          onClose={() => setAsking(null)}
+        >
+          {stakes[asking].map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </Warning>
+      )}
       {done && after}
       {formula && subtopic && !done && (
         <div className="reply" ref={sheet}>

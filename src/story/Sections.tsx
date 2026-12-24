@@ -6,6 +6,7 @@ import { NerdyNote } from '../nerdy/NerdyNote'
 import { addResult, countTry } from '../practice/mastery'
 import { clearRound, loadRound, saveRound } from '../practice/round'
 import { saveAnswer, saveProgress } from '../practice/save'
+import { pointsStakes } from '../practice/QuestionCard'
 import { SectionedQuestion, type Place, type SectionsResult } from '../practice/SectionedQuestion'
 import { errorText } from '../shared/errors'
 import { Apples } from './Apples'
@@ -119,6 +120,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
         onFinish={finish}
         step={step}
         endOnLoss
+        stakes={best < 1 ? pointsStakes('הסעיף', 'בניסיון חוזר תקבלו שאלה באותו סגנון עם מספרים אחרים, ואז אפשר לקבל את הנקודות.') : undefined}
         leaving={(started) => ({
           title: 'לצאת באמצע השלב?',
           text: [

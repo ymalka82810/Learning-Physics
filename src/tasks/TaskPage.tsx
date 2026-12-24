@@ -181,6 +181,10 @@ function OneQuestion(props: {
       onAttempt={change}
       onFinish={finish}
       endOnLoss
+      stakes={{
+        hint: ['אם תפתחו את הרמז, תשובה נכונה תיתן רק חצי מהציון על השאלה.'],
+        solution: ['אם תפתחו את הפתרון, לא תקבלו ציון על השאלה הזאת.'],
+      }}
       help={itemHelp('task', task.id, at)}
       note={`${helpOff(task) ? `במטלה הזאת עונים ${helpOff(task)}. ` : ''}יש שני ניסיונות. המורה רואה גם תשובות לא נכונות, כדי שיוכל לעזור.`}
       after={next}

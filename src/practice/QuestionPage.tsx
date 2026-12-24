@@ -3,23 +3,23 @@ import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/LevelCard'
 import { Celebration } from '../game/Celebration'
-import { activeSkins, formatPoints, gameState, practiceHalves, practicePoints, rewardBetween, type GameState, type Reward } from '../game/rules'
+import { activeSkins, formatPoints, gameState, PAID_PRACTICE, practiceHalves, rewardBetween, type GameState, type Reward } from '../game/rules'
 import { buildQuestion, nextQuestion } from '../questions/engine'
 import { DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
-import type { SubtopicProgress } from '../shared/types'
 import { Lesson } from './LessonPage'
-import { addResult, afterSolution, EMPTY } from './mastery'
+import { addResult, EMPTY } from './mastery'
 import { levelsOf, openLevels } from './open-levels'
 import { afterRound, clearRound, isWin, loadRound, NEW_ATTEMPT, ROUND_LENGTH, roundKey, saveRound, type Outcome } from './round'
 import { RewardNote } from './RewardNote'
-import { saveAnswer, saveProgress } from './save'
+import { saveAnswer } from './save'
+import { pointsStakes } from './QuestionCard'
 import { SectionedQuestion, type Place, type SectionsResult } from './SectionedQuestion'
 import { BackToStory } from '../story/BackToStory'
 import { canPractice, dayOf, isStudied, storyShown } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { Loading } from '../nerdy/Loading'
-import { currentMission, practiceMission, sectionPart } from '../story/story'
+import { currentMission, practiceMission } from '../story/story'
 import { PageHead } from '../shared/PageHead'
 import './practice.css'
 import { extraOf } from '../understanding/logic'
@@ -186,7 +186,6 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
   })
   const [place, setPlace] = useState<Place>({ sections: saved.open?.sections ?? [], attempt: saved.open ?? NEW_ATTEMPT })
   /** כמה נקודות ירדו בשאלה הזאת על פתיחת פתרונות, לפני שהיא נגמרה */
-  const [spent, setSpent] = useState(saved.open?.spent ?? 0)
   const [result, setResult] = useState<{ won: boolean; solved: number; reward: Reward } | null>(null)
   const [summary, setSummary] = useState(saved.outcomes.length >= ROUND_LENGTH)
   const [party, setParty] = useState<{ before: GameState; after: GameState } | null>(null)
@@ -207,43 +206,24 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
     if (summary) return clearRound(key)
     const { templateId, seed } = question
     const { wrong, hint } = place.attempt
-    saveRound(key, { outcomes, open: result ? null : { templateId, seed, wrong, hint, sections: place.sections, spent } })
-  }, [key, summary, outcomes, question, place, spent, result])
+    saveRound(key, { outcomes, open: result ? null : { templateId, seed, wrong, hint, sections: place.sections } })
+  }, [key, summary, outcomes, question, place, result])
 
   const progress = session.profile.progress[subtopic.id] ?? EMPTY
-  const pointsOf = (p: SubtopicProgress) => practicePoints(difficulty, practiceHalves(p)[difficulty] ?? 0)
-  const opened = (p: SubtopicProgress, index: number) => afterSolution(p, difficulty, sectionPart(mission, index))
-  /** כמה נקודות תוריד פתיחת הפתרון של הסעיף עכשיו */
-  const solutionCost = (index: number) => pointsOf(progress) - pointsOf(opened(progress, index))
-
-  /** פתחו פתרון של סעיף. נשמר מיד, כדי שיציאה באמצע השאלה לא תבטל את זה */
-  function charge(index: number) {
-    const cost = solutionCost(index)
-    // אחרי הסעיף האחרון השאלה כבר נספרה
-    if (result) setOutcomes(outcomes.map((o, i) => (i === outcomes.length - 1 ? { ...o, points: o.points - cost } : o)))
-    else setSpent(spent + cost)
-    saveProgress(session.user.uid, subtopic.id, opened(progress, index)).catch((e) =>
-      setSaveError(`הנקודות לא נשמרו. ${errorText(e) ?? ''}`),
-    )
-  }
-
-  function finish({ question: section, value, shown, hintUsed, share, solved, parts: sectionAnswers }: SectionsResult) {
+  function finish({ question: section, value, hintUsed, share, solved, parts: sectionAnswers }: SectionsResult) {
     const before = session.profile.progress
     const won = isWin(share)
     const answered = addResult(progress, { correct: won, difficulty, half: share < 1, share })
-    const lastIndex = parts.length - 1
-    const next = shown ? opened(answered, lastIndex) : answered
-    const answeredState = gameState({ ...before, [subtopic.id]: answered })
-    const change = { before: gameState(before), after: gameState({ ...before, [subtopic.id]: next }) }
+    const change = { before: gameState(before), after: gameState({ ...before, [subtopic.id]: answered }) }
     const gained = rewardBetween(change.before, change.after)
     // על כל שאלה יש הודעה קטנה. חגיגה שמורה לעליית רמה ולסקין
     if (gained.level !== null || gained.items.length > 0 || gained.upgrades.length > 0) setParty(change)
     setSaveError(null)
-    setResult({ won, solved, reward: { ...gained, points: answeredState.points - change.before.points } })
-    setOutcomes([...outcomes, { won, points: gained.points - spent }])
+    setResult({ won, solved, reward: { ...gained, points: change.after.points - change.before.points } })
+    setOutcomes([...outcomes, { won, points: gained.points }])
     saveAnswer({
       uid: session.user.uid,
-      progress: next,
+      progress: answered,
       subtopicId: subtopic.id,
       question: section,
       value,
@@ -257,7 +237,6 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
     setConcepts(conceptsFor(at))
     setQuestion(nextQuestion(subtopic, difficulty, question)!)
     setPlace({ sections: [], attempt: NEW_ATTEMPT })
-    setSpent(0)
     setResult(null)
     window.scrollTo(0, 0)
   }
@@ -300,9 +279,8 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
           skins={skins}
           start={place}
           onPlace={setPlace}
-          onSection={(index, { shown }) => shown && charge(index)}
-          onReveal={charge}
           onFinish={finish}
+          stakes={(practiceHalves(progress)[difficulty] ?? 0) < PAID_PRACTICE * 2 ? pointsStakes('הסעיף', 'בפעם הבאה תקבלו שאלה באותו סגנון, ואז אפשר לקבל את הנקודות.') : undefined}
           leaving={() => ({
             title: 'לצאת באמצע השאלה?',
             text: ['הנקודות על השאלה ניתנות רק בסופה. אם תצאו עכשיו לא תקבלו אותן.', 'השאלה מחכה לכם כל עוד האתר פתוח. אם תסגרו אותו, תתחילו שאלה חדשה.'],
