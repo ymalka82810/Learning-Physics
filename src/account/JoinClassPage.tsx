@@ -14,7 +14,7 @@ export function JoinClassPage({ invite }: { invite?: string }) {
       <h1>שלום, {profile.name.split(' ')[0]}</h1>
       <JoinStatus key={invite} invite={invite} />
       <ul className="list">
-        <MenuRow href="#/messages" icon="messages" name="הודעות" />
+        <MenuRow href="#/messages/site" icon="weak" name="פנייה לצוות האתר" />
         <MenuRow href={`#/try${invite ? `/${invite}` : ''}`} icon="apple" name="לנסות את השלב הראשון" />
         <MenuRow href="#/me/settings" icon="person" name="הגדרות וחשבון" />
       </ul>

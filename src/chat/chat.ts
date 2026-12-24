@@ -183,6 +183,15 @@ export async function deleteMyVotes(classId: string, uid: string) {
   await Promise.all(polls.docs.map((p) => deleteDoc(doc(p.ref, 'votes', uid))))
 }
 
+/** כל הצ'אט של כיתה: של כולם, וכל השיחות הפרטיות. למחיקת כיתה. */
+export async function deleteClassChat(classId: string) {
+  const threads = await getDocs(collection(db, `classes/${classId}/private`))
+  const rooms: ChatPlace[] = [{ classId }, ...threads.docs.map((t) => ({ classId, uid: t.id }))]
+  for (const place of rooms)
+    for (const m of (await getDocs(collection(db, roomPath(place)))).docs) await removeAt(m.ref, m.data().kind as Message['kind'])
+  for (const thread of threads.docs) await deleteDoc(thread.ref)
+}
+
 /** כל מה שהמשתמש כתב בכיתה, והשיחה הפרטית שלו בה. למחיקת חשבון. */
 export async function deleteMyChat(classId: string, uid: string) {
   const mine = await getDocs(query(collection(db, roomPath({ classId })), where('uid', '==', uid)))

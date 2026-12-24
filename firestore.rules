@@ -82,6 +82,8 @@ service cloud.firestore {
           && data.plan.get('daily', true) is bool
           && data.plan.get('opens', {}) is map && data.plan.get('opens', {}).size() <= 300);
       }
+      // מחיקת כיתה. את מה שבתוכה האתר מוחק לפני כן
+      allow delete: if isHead();
       allow create, update: if isHead()
         && request.resource.data.keys().hasOnly(['name', 'createdAt', 'plan'])
         && shortText(request.resource.data.name, 60)
@@ -206,7 +208,7 @@ service cloud.firestore {
           && (opensOf(request.resource.data.last) == null || request.time >= opensOf(request.resource.data.last))
           && (dueOf(request.resource.data.last) == null || request.time < dueOf(request.resource.data.last) + duration.value(2, 'm'));
         // רק אחרי שיצאו מהכיתה, כדי שאי אפשר יהיה למחוק ציון ולענות שוב
-        allow delete: if isMe(uid) && myClass() != classId;
+        allow delete: if (isMe(uid) && myClass() != classId) || isHead();
       }
 
       // הצ'אט של כל הכיתה
@@ -251,7 +253,7 @@ service cloud.firestore {
           && request.resource.data.name == userOf(uid).name
           && request.resource.data.fromAdmin == isAdminOf(classId)
           && request.resource.data.at == request.time;
-        allow delete: if isMe(uid);
+        allow delete: if isMe(uid) || isHead();
 
         match /chat/{messageId} {
           allow read: if mine();
@@ -352,6 +354,10 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/joinRequests/$(uid))
         && request.resource.data.classId == joinRequest().classId
         && request.resource.data.joinCode == joinRequest().code;
+      // כשמוחקים כיתה, מנהל ראשי מוציא ממנה את התלמידים, ולא נוגע בשום דבר אחר
+      allow update: if isHead()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['classId', 'joinCode'])
+        && request.resource.data.classId == null && request.resource.data.joinCode == null;
       allow delete: if isMe(uid);
 
       // הפעילות בכל יום, לפי שעות. מסמך אחד ליום, למשל 2026-12-23
