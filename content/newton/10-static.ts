@@ -15,7 +15,7 @@ const scene = (mass: number, force: string, move?: Motion) =>
   forcesScene({
     label: 'דוחפים ארגז ימינה, והחיכוך פועל שמאלה',
     move,
-    bodies: [{ text: `${mass} kg`, forces: [{ to: 'right', size: 1, text: force }, { to: 'left', size: 1, text: 'f', color: '#0a5cbd' }] }],
+    bodies: [{ text: `${mass} kg`, forces: [{ to: 'right', size: 1, text: force }, { to: 'left', size: 1, text: move ? 'fₖ' : 'fₛ', color: '#0a5cbd' }] }],
   })
 const box = (rng: Parameters<typeof int>[0]): Box => ({ mass: int(rng, 20, 60, 10), mus: int(rng, 3, 7) / 10 })
 

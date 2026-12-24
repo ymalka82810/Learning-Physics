@@ -1,8 +1,9 @@
 import type { Timestamp } from 'firebase/firestore'
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, showAnswer } from '../questions/engine'
+import { withG } from '../physics/dynamics'
 import { newSeed } from '../questions/random'
-import { DIFFICULTIES, type Choice, type Difficulty, type Question, type Subtopic } from '../questions/types'
+import { DIFFICULTIES, type Choice, type Difficulty, type Question, type Subtopic, type Template } from '../questions/types'
 import type { Time } from '../shared/types'
 import { calculate } from './calc'
 import { mixed, wrongAnswers } from './choices'
@@ -17,6 +18,8 @@ export interface SiteItem {
   seed: number
   /** אמריקאית: האתר מוסיף שלוש תשובות שגויות */
   american: boolean
+  /** במבחן: ה־g שהמורה קבע. בלעדיו מחשבים לפי ההגדרה של מי שפותר */
+  g?: number
 }
 
 /** הפתיח של שאלה בסעיפים, כמו בספר: סיפור, ותמונה או גרף שכל הסעיפים מתייחסים אליהם */
@@ -120,12 +123,19 @@ export interface Work {
 /** כמה שאלות יכולות להיות במטלה. אותו מספר מופיע ב־firestore.rules */
 export const MAX_ITEMS = 30
 
+/** במבחן ה־g קבוע, ולכן תוצאה לפי g אחר לא מתקבלת. גם האנימציה רצה לפיו */
+function examQuestion(source: Template, seed: number, g: number): Question {
+  const question = withG(g, () => buildQuestion(source, seed))
+  const { scene } = question
+  return { ...question, otherG: [], ...(scene && { scene: { ...scene, draw: (c, view) => withG(g, () => scene.draw(c, view)) } }) }
+}
+
 /** השאלה עצמה. null כשהיא כבר לא קיימת באתר */
 export function questionOf(item: Item): Question | null {
   if (item.kind === 'site') {
     const source = findSubtopic(item.subtopicId)?.subtopic.templates.find((t) => t.id === item.templateId)
     if (!source) return null
-    const question = buildQuestion(source, item.seed)
+    const question = item.g === undefined ? buildQuestion(source, item.seed) : examQuestion(source, item.seed, item.g)
     if (!item.american) return question
     const wrong = wrongAnswers(question.answer, Object.values(question.numbers), item.seed, question.mistakes.map((m) => m.value))
     return { ...question, choices: numberChoices(question.answer, wrong, item.seed) }

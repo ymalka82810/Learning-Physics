@@ -8,6 +8,7 @@ import { NumberField } from '../play/NumberField'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, parseAnswer, roundAnswer, showAnswer } from '../questions/engine'
 import { Formula } from '../questions/Formula'
+import { said } from '../shared/notation'
 import type { Question, Subtopic } from '../questions/types'
 import { Formulas } from './LessonPage'
 import { useInExercise } from '../study/activity'
@@ -101,7 +102,7 @@ export function QuestionCard(props: {
       return
     }
     setMissed(value)
-    const explain = verdict.explain ?? (endOnLoss && attempt.wrong.length > 0 ? 'לא מדויק.' : `לא מדויק. בדקו את החישוב${question.hint ? ', או פתחו רמז' : ''}.`)
+    const explain = (verdict.explain && said(verdict.explain)) ?? (endOnLoss && attempt.wrong.length > 0 ? 'לא מדויק.' : `לא מדויק. בדקו את החישוב${question.hint ? ', או פתחו רמז' : ''}.`)
     setFeedback(miss ? `${value < question.answer ? miss.low : miss.high} ${explain}` : explain)
     // לחיצה כפולה על אותה טעות לא מבזבזת ניסיון
     if (lost || attempt.wrong.includes(value)) return
@@ -194,7 +195,7 @@ export function QuestionCard(props: {
         {phase === 'solved' && given !== null && Math.abs(given - roundAnswer(question.answer)) > 1e-9 && (
           <p className="feedback hint">{deviation(question, given)}</p>
         )}
-        {attempt.hint && !done && <p className="feedback hint">רמז: {question.hint}</p>}
+        {attempt.hint && !done && <p className="feedback hint">רמז: {said(question.hint)}</p>}
         {!done && worth && <p className="muted">{worthText(worth, attempt)}</p>}
         {!done && note && <p className="muted">{note}</p>}
         {!done && isHalf(attempt) && solutionNote && <p className="muted">{solutionNote}</p>}
@@ -256,7 +257,7 @@ export function Solution({ question }: { question: Question }) {
       <ol className="steps">
         {question.solution.map((step, i) => (
           <li key={i}>
-            <span>{step.text}</span>
+            <span>{question.templateId === 'own' ? step.text : said(step.text)}</span>
             {step.math && (
               <p className="math" dir="ltr">
                 <Formula math={step.math} />

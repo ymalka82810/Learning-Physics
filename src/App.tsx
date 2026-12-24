@@ -42,6 +42,7 @@ import { NavBar, type NavTab } from './shared/NavBar'
 import { go, useRoute } from './shared/router'
 import { usePracticeTime, useSolving } from './study/activity'
 import { dailyShown, storyShown } from './study/plan'
+import { useClassNotation } from './study/useClassNotation'
 import { PlanContext, useClassPlan } from './study/useStudyPlan'
 import { MissesContext, TasksContext, useAllMisses, useMyTasks, waitingExams, waitingTasks } from './tasks/data'
 import { Reminder } from './tasks/Reminder'
@@ -120,6 +121,8 @@ function SignedIn() {
   // כיתה שכתובה בכתובת נעשית הכיתה של המורה
   const teacher = useTeacherClasses(session.role, area === 'admin' ? first : first === 'class' || (area === 'messages' && (first === 'chat' || first === 'private')) ? second : undefined)
   const classId = teacher.info?.id
+  // הסימונים לפי הכיתה שבראש המסך, ואצל תלמיד לפי הכיתה שלו
+  useClassNotation(session.role ? (classId ?? null) : session.profile.classId)
   // כמה דברים מחכים למורה בכל כיתה: בקשות הצטרפות, הודעות ותשובות לא נכונות
   const waitingIn = (id: string) => requests.filter((r) => r.classId === id && r.status === 'waiting').length
   const chatIn = (id: string) => (chats.room[id] ?? 0) + (chats.waiting[id]?.length ?? 0)

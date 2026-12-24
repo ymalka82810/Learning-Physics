@@ -21,6 +21,8 @@ export interface Exam {
   opens: Timestamp | null
   /** מתי המבחן ננעל לכולם, או null */
   due: Timestamp | null
+  /** ה־g שמחשבים איתו במבחן. חסר כשהוא לא משפיע על אף תשובה, ובמבחנים מלפני שהמורה קבע אותו */
+  g?: number
   noHints?: boolean
   noFormulas?: boolean
   createdAt: Time

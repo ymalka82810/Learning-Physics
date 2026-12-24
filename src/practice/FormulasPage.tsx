@@ -1,5 +1,5 @@
 import { Formula, TextWithUnits } from '../questions/Formula'
-import { written } from '../shared/notation'
+import { said, written } from '../shared/notation'
 import { PageHead } from '../shared/PageHead'
 import { Loading } from '../nerdy/Loading'
 import { dayOf, isStudied } from '../study/plan'
@@ -7,7 +7,7 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import { formulaSheet } from './formula-sheet'
 import './practice.css'
 
-/** דף נוסחאות אחד לכל החומר, בסימונים שבחרו בהגדרות */
+/** דף נוסחאות אחד לכל החומר, בסימונים של הכיתה */
 export function FormulasPage() {
   const plan = useStudyPlan()
   if (plan === undefined) return <Loading />
@@ -30,7 +30,7 @@ export function FormulasPage() {
                   <p className="sheet-math">
                     <Formula math={f.math} />
                   </p>
-                  <p className="muted">{f.text}</p>
+                  <p className="muted">{said(f.text)}</p>
                 </div>
               ))}
             </div>
@@ -40,7 +40,7 @@ export function FormulasPage() {
             <ul>
               {topic.symbols.map((s) => (
                 <li key={s.sign}>
-                  <b dir="ltr">{written(s.sign)}</b>: {s.meaning}
+                  <b dir="ltr">{written(s.sign)}</b>: {said(s.meaning)}
                   {s.unit && <TextWithUnits text={`, ב${s.unit}`} />}
                 </li>
               ))}

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { formatNumber as f } from '../questions/engine'
 import { Formula, TextWithUnits } from '../questions/Formula'
 import type { Explorer, Subtopic } from '../questions/types'
-import { written } from '../shared/notation'
+import { said, written } from '../shared/notation'
 
 /** ההסבר של תת נושא: הרעיון, הנוסחה, משחק עם המספרים ומה קורה כשמשנים. */
 export function Lesson({ subtopic, footer }: { subtopic: Subtopic; footer?: ReactNode }) {
@@ -10,23 +10,18 @@ export function Lesson({ subtopic, footer }: { subtopic: Subtopic; footer?: Reac
   return (
     <article>
       {lesson.idea.map((text) => (
-        <p key={text}>{text}</p>
+        <p key={text}>{said(text)}</p>
       ))}
       <Formulas subtopic={subtopic} />
-      <p>
-        <a className="button small" href="#/me/notation">
-          אצלכם מסמנים אחרת? אפשר לשנות
-        </a>
-      </p>
       <h2>נסו בעצמכם</h2>
       <Explore explore={lesson.explore} />
       <h2>מה קורה כשמשנים?</h2>
       <ul className="list">
         {lesson.changes.map((c) => (
           <li key={c.change} className="topic">
-            <strong>{c.change}</strong>
+            <strong>{said(c.change)}</strong>
             <br />
-            {c.result}
+            {said(c.result)}
           </li>
         ))}
       </ul>
@@ -44,13 +39,13 @@ export function Formulas({ subtopic }: { subtopic: Subtopic }) {
           <p className="formula-big">
             <Formula math={formula.math} />
           </p>
-          <p style={{ textAlign: 'center' }}>{formula.text}</p>
+          <p style={{ textAlign: 'center' }}>{said(formula.text)}</p>
         </div>
       ))}
       <p className="muted">
         {symbols.map((s) => (
           <span key={s.sign} style={{ display: 'block' }}>
-            <b dir="ltr">{written(s.sign)}</b>: {s.meaning}
+            <b dir="ltr">{written(s.sign)}</b>: {said(s.meaning)}
             {s.unit && <TextWithUnits text={`, ב${s.unit}`} />}
           </span>
         ))}

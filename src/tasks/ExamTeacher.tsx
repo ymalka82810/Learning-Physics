@@ -88,7 +88,7 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
   )
 
   function copy() {
-    saveDraft(true, { ...emptyDraft(true), title: exam!.title, items, minutes: exam!.minutes, noHints: exam!.noHints, noFormulas: exam!.noFormulas })
+    saveDraft(true, { ...emptyDraft(true), title: exam!.title, items, minutes: exam!.minutes, ...(exam!.g !== undefined && { g: exam!.g }), noHints: exam!.noHints, noFormulas: exam!.noFormulas })
     go(`tasks/class/${info.id}/exam-new`)
   }
 
@@ -98,6 +98,11 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
       <p className="muted">
         ניתן: {lastSeen(exam.createdAt)}. {when(exam)}
         {helpOff(exam) && `. ${helpOff(exam)}`}
+        {exam.g !== undefined && (
+          <>
+            . <bdi>g = {exam.g}</bdi>
+          </>
+        )}
       </p>
       <div className="actions">
         <button className="button small" onClick={copy}>

@@ -15,10 +15,10 @@ export interface Unit {
 /** מפריד בין טקסט ליחידות שיש בהן חלוקה: "5 m/s" הוא "5 " ואחריו שבר של m ו־s. */
 export function splitUnits(text: string): (string | Unit)[] {
   return text
-    .split(/(\bk?m\/(?:s²?|h))/)
+    .split(/(\bk?m\/(?:s(?:ec)?²?|h))/)
     .filter(Boolean)
     .map((piece) => {
-      const [, top, bottom] = /^(k?m)\/(s²?|h)$/.exec(piece) ?? []
+      const [, top, bottom] = /^(k?m)\/(s(?:ec)?²?|h)$/.exec(piece) ?? []
       return top && bottom ? { kind: 'unit', top, bottom } : piece
     })
 }

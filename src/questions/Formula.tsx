@@ -1,9 +1,9 @@
 import './formula.css'
-import { written } from '../shared/notation'
+import { said, written } from '../shared/notation'
 import { groupDigits } from './engine'
 import { parseFormula, splitUnits, type Part, type Unit } from './formulaParts'
 
-/** מציג נוסחה בסימונים שהמשתמש בחר בהגדרות. */
+/** מציג נוסחה בסימונים שהמורה קבע לכיתה. */
 export function Formula({ math }: { math: string }) {
   const own = groupDigits(written(math))
   return (
@@ -22,9 +22,9 @@ function UnitFraction({ unit }: { unit: Unit }) {
   )
 }
 
-/** משפט רגיל שיש בו יחידות, כמו "מטר לשנייה (m/s)". */
+/** משפט של האתר שיש בו יחידות או סימונים, כמו "מטר לשנייה (m/s)". */
 export function TextWithUnits({ text }: { text: string }) {
-  return splitUnits(text).map((piece, i) =>
+  return splitUnits(said(text)).map((piece, i) =>
     typeof piece === 'string' ? (
       piece
     ) : (
