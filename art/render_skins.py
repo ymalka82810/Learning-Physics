@@ -385,6 +385,89 @@ def cart(_):
         wheel(x, -0.68, 0.42, WOOD)
 
 
+def city_bike(_):
+    frame, bag = (BLUE, 0.1, 0.35), (RED, 0, 0.55)
+    for x in (-1.3, 1.3):
+        for radius, look in ((0.85, DARK), (0.72, STEEL)):
+            bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=0.08 if look == DARK else 0.035, location=(x, 0, 0.93), rotation=(math.pi / 2, 0, 0))
+            finish(look, smooth=True)
+        for a in range(4):
+            rod((x - 0.72 * math.cos(a * 0.785), 0, 0.93 - 0.72 * math.sin(a * 0.785)), (x + 0.72 * math.cos(a * 0.785), 0, 0.93 + 0.72 * math.sin(a * 0.785)), 0.015, STEEL)
+    seat, crank, head = (-0.55, 0, 1.95), (-0.1, 0, 0.93), (0.95, 0, 1.9)
+    for a, b in ((crank, seat), (crank, head), (seat, head), ((-1.3, 0, 0.93), crank), ((-1.3, 0, 0.93), seat), (head, (1.3, 0, 0.93)), (head, (0.85, 0, 2.35))):
+        rod(a, b, 0.07, frame)
+    box((-0.6, 0, 2.08), (0.55, 0.3, 0.14), DARK_WOOD, 0.06)
+    rod((0.85, -0.3, 2.35), (0.85, 0.3, 2.35), 0.06, DARK)
+    cylinder((-0.1, -0.15, 0.93), 0.24, 0.06, GOLD, "y")
+    box((-1.35, 0, 2.0), (0.8, 0.55, 0.55), bag, 0.1)
+    box((-1.35, -0.29, 2.05), (0.5, 0.04, 0.3), ("#f4f6f7", 0, 0.4), 0.02)
+
+
+def kick_scooter(_):
+    deck = (BLUE, 0.1, 0.35)
+    box((0, 0, 0.55), (2.5, 0.65, 0.18), deck, 0.08)
+    box((-0.1, 0, 0.67), (1.9, 0.5, 0.06), DARK, 0.02)
+    rod((1.25, 0, 0.6), (1.55, 0, 0.45), 0.09, deck)
+    rod((1.55, 0, 0.45), (1.15, 0, 2.95), 0.08, STEEL)
+    rod((1.15, -0.45, 2.95), (1.15, 0.45, 2.95), 0.07, DARK)
+    box((1.34, 0, 1.9), (0.22, 0.3, 0.5), deck, 0.07)
+    cylinder((1.42, -0.18, 1.98), 0.08, 0.06, ("#fff3c0", 0, 0.2), "y")
+    box((-1.45, 0, 0.86), (0.5, 0.45, 0.1), (RED, 0.1, 0.4), 0.04)
+    for x in (-1.45, 1.55):
+        wheel(x, -0.1, 0.4, DARK)
+
+
+def vintage_motorcycle(_):
+    body = (RED, 0.2, 0.3)
+    for x in (-1.45, 1.45):
+        wheel(x, -0.15, 0.68, DARK)
+        for a, b in zip(range(20, 161, 20), range(40, 181, 20)):
+            rod((x + 0.82 * math.cos(math.radians(a)), 0, 0.68 + 0.82 * math.sin(math.radians(a))), (x + 0.82 * math.cos(math.radians(b)), 0, 0.68 + 0.82 * math.sin(math.radians(b))), 0.07, body)
+    box((-0.1, 0, 0.85), (1.2, 0.6, 0.75), STEEL, 0.18)
+    for z in (0.65, 0.85, 1.05):
+        box((-0.1, -0.33, z), (0.8, 0.08, 0.08), DARK, 0.01)
+    sphere((0.35, 0, 1.6), 0.48, body)
+    box((-0.75, 0, 1.55), (1.15, 0.45, 0.22), DARK_WOOD, 0.1)
+    rod((1.45, -0.25, 0.68), (0.95, -0.25, 2.1), 0.09, STEEL)
+    rod((0.95, -0.4, 2.1), (0.75, -0.4, 2.35), 0.07, DARK)
+    sphere((1.3, 0, 1.85), 0.25, GOLD)
+    rod((0.2, -0.38, 0.55), (-2.0, -0.38, 0.55), 0.11, GOLD)
+
+
+def tugboat(_):
+    hull, white = (RED, 0.1, 0.35), ("#f4f6f7", 0, 0.4)
+    glass = ("#bfe3f3", 0, 0.1)
+    box((-0.2, 0, 0.55), (3.7, 1.3, 0.85), hull, 0.3)
+    cylinder((1.65, 0, 0.55), 0.6, 0.85, hull, "z")
+    box((-0.1, 0, 1.0), (4.1, 1.36, 0.14), DARK, 0.04)
+    box((0.1, 0, 1.65), (1.7, 1.0, 1.15), white, 0.12)
+    for x in (-0.4, 0.15, 0.7):
+        box((x, -0.52, 1.85), (0.4, 0.05, 0.45), glass, 0.03)
+    box((0.1, 0, 2.3), (1.95, 1.15, 0.16), (BLUE, 0.1, 0.4), 0.05)
+    cylinder((-1.15, 0, 1.75), 0.33, 1.4, (BLUE, 0.1, 0.4), "z")
+    cylinder((-1.15, 0, 2.5), 0.36, 0.2, DARK, "z")
+    for x in (-1.5, -0.3, 0.9):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.22, minor_radius=0.09, location=(x, -0.72, 0.62), rotation=(math.pi / 2, 0, 0))
+        finish(DARK, smooth=True)
+    rod((1.55, 0, 1.0), (1.55, 0, 2.3), 0.05, DARK_WOOD)
+    box((1.82, 0, 2.15), (0.5, 0.04, 0.3), GOLD, 0.01)
+
+
+def space_rocket(_):
+    white, trim = ("#f4f6f7", 0.1, 0.35), (RED, 0.1, 0.35)
+    cylinder((0, 0, 1.5), 0.5, 1.9, white, "z")
+    cylinder((0, 0, 2.78), 0.5, 0.66, trim, "z", top=0.0)
+    cylinder((0, 0, 0.45), 0.42, 0.22, STEEL, "z", top=0.3)
+    cylinder((0, 0, 2.4), 0.52, 0.1, GOLD, "z")
+    sphere((0, -0.45, 1.85), 0.22, ("#bfe3f3", 0, 0.1))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.23, minor_radius=0.055, location=(0, -0.52, 1.85), rotation=(math.pi / 2, 0, 0))
+    finish(GOLD, smooth=True)
+    for side in (-1, 1):
+        box((side * 0.6, 0, 0.75), (0.45, 0.12, 0.8), trim, 0.1)
+    box((0, -0.55, 0.75), (0.1, 0.25, 0.75), trim, 0.04)
+    cylinder((0, 0, 0.17), 0.04, 0.34, (GOLD), "z", top=0.3)
+
+
 def rod(start, end, radius, look):
     a, b = Vector(start), Vector(end)
     bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=radius, depth=(b - a).length, location=(a + b) / 2)
@@ -406,6 +489,11 @@ SKINS = {
     "elevator": (elevator, None),
     "crate": (crate, None),
     "cart": (cart, None),
+    "city-bike": (city_bike, None),
+    "kick-scooter": (kick_scooter, None),
+    "vintage-motorcycle": (vintage_motorcycle, None),
+    "tugboat": (tugboat, None),
+    "space-rocket": (space_rocket, None),
 }
 
 

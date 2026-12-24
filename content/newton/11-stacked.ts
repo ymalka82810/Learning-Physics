@@ -52,7 +52,7 @@ export const stacked: Subtopic = {
       hint: () => 'את הארגז מאיץ רק החיכוך. המסה מצטמצמת.',
       solution: (n) => [{ text: 'החיכוך המקסימלי חלקי המסה.', math: `a = ${n.mu} · ${G} = ${f(limit(n))} m/s²` }],
       mistakes: (n) => [{ value: n.mu, explain: 'המקדם לבדו הוא לא תאוצה. כפלו ב־g.' }],
-      scene: () => stackScene({ label: 'ארגז על משטח של משאית', top: 'm', bottom: '', pull: 'a = ?' }),
+      scene: () => stackScene({ label: 'ארגז על משטח של משאית', top: 'm', bottom: '', pull: 'a = ?', carrier: 'truck' }),
     }),
     template<Ride>({
       id: 'newton-11-ride',
@@ -64,7 +64,7 @@ export const stacked: Subtopic = {
       hint: () => 'איזה כוח אופקי פועל על הארגז, ואיזו תאוצה יש לו?',
       solution: (n) => [{ text: 'החיכוך הוא הכוח האופקי היחיד.', math: `fₛ = ${n.mass} · ${n.a} = ${n.mass * n.a} N` }],
       mistakes: (n) => [{ value: clean(n.mu * n.mass * G), explain: 'זה הגבול של החיכוך. בפועל הוא רק כמה שצריך כדי להאיץ.' }],
-      scene: (n) => stackScene({ label: 'ארגז על משאית מאיצה', top: `${n.mass} kg`, bottom: '', pull: `${n.a} m/s²` }),
+      scene: (n) => stackScene({ label: 'ארגז על משאית מאיצה', top: `${n.mass} kg`, bottom: '', pull: `${n.a} m/s²`, carrier: 'truck' }),
     }),
     template<Stack>({
       id: 'newton-11-pull',
@@ -79,7 +79,7 @@ export const stacked: Subtopic = {
         { text: 'החוק השני על שניהם יחד.', math: `F = ${n.top + n.bottom} · ${f(n.mu * G)} = ${f(together(n))} N` },
       ],
       mistakes: (n) => [{ value: clean(n.top * n.mu * G), explain: 'זה החיכוך על הארגז. הכוח המושך צריך להאיץ גם את הלוח.' }],
-      scene: (n) => stackScene({ label: 'ארגז על לוח שנמשך', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F = ?' }),
+      scene: (n) => stackScene({ label: 'ארגז על לוח שנמשך', top: `${n.top} kg`, bottom: `${n.bottom} kg`, pull: 'F = ?', ice: true }),
     }),
   ],
 }

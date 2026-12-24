@@ -120,7 +120,7 @@ export function GuessPlace({ item, skins, values, done, onChange, onCheck }: Pro
   )
 }
 
-function Still({ scene, skins }: { scene: Scene; skins: Skins }) {
+export function Still({ scene, skins }: { scene: Scene; skins: Skins }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const paint = () => {

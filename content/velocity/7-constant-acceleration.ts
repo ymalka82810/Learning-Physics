@@ -1,3 +1,4 @@
+import { along } from '../decor'
 import { moveScene } from '../../src/engine/scenes'
 import { brakingDistance, distanceWithAcceleration, speedAfterDistance } from '../../src/physics/kinematics'
 import { formatNumber as f, seconds } from '../../src/questions/engine'
@@ -13,10 +14,11 @@ const reactDistance = (n: React) => n.v * n.reaction + brakingDistance(n.v, n.a)
 const rampDistance = (n: Ramp) => (n.v ** 2 - n.v0 ** 2) / (2 * n.a)
 
 /** נסיעה רגילה בזמן התגובה, ואז בלימה עד עצירה */
-const brakeScene = ({ v, a, reaction = 0 }: Brake & { reaction?: number }) =>
+const brakeScene = ({ v, a, reaction = 0 }: Brake & { reaction?: number }, decor?: Parameters<typeof moveScene>[0]['decor']) =>
   moveScene({
     who: 'truck',
     label: 'משאית בולמת עד עצירה, וחץ המהירות שלה קטן',
+    decor,
     duration: reaction + v / a,
     meters: v * reaction + brakingDistance(v, a),
     position: (t) => {
@@ -119,7 +121,7 @@ export const constantAcceleration: Subtopic = {
         { value: n.v / n.a, explain: 'זה הזמן עד העצירה, בשניות. השאלה היא על הדרך.' },
         { value: n.v / (2 * n.a), explain: 'שכחת להעלות את המהירות בריבוע.' },
       ],
-      scene: brakeScene,
+      scene: (n) => brakeScene(n, along(['barrier', brakingDistance(n.v, n.a), 20])),
     }),
     template<React>({
       id: 'velocity-7-reaction',
@@ -142,7 +144,10 @@ export const constantAcceleration: Subtopic = {
         { value: brakingDistance(n.v, n.a), explain: 'זה רק מרחק הבלימה. עוד לפני שלחצה על הבלם המשאית כבר התקדמה.' },
         { value: n.v * n.reaction, explain: 'זו רק הדרך בזמן התגובה. עכשיו צריך להוסיף את הבלימה.' },
       ],
-      scene: brakeScene,
+      scene: (n) => {
+        const stop = n.v * n.reaction + brakingDistance(n.v, n.a)
+        return brakeScene(n, along(['child', stop, 14], ['ball', stop, 30]))
+      },
     }),
     template<Ramp>({
       id: 'velocity-7-ramp',

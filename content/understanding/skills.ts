@@ -24,7 +24,7 @@ export const skills: Skill[] = [
         why: 'בלי כוח שקול אין שינוי במהירות. תנועה לא צריכה כוח. שינוי תנועה צריך.',
         math: 'ΣF = 0',
         scene: () =>
-          moveScene({ who: 'sled', label: 'מזחלת שמחליקה במהירות קבועה', duration: 6, meters: 30, position: (t) => 5 * t, speed: () => 5, reveal: 1 }),
+          moveScene({ who: 'puck', label: 'דיסקית שמחליקה על קרח במהירות קבועה', duration: 6, meters: 30, position: (t) => 5 * t, speed: () => 5, reveal: 1 }),
       },
       {
         kind: 'choice',
@@ -52,7 +52,7 @@ export const skills: Skill[] = [
           ['קטנה מ־g, כי הוא כמעט לא זז', 'התאוצה לא תלויה במהירות. כוח הכובד זהה לאורך כל הדרך.'],
         ],
         why: 'בשיא המהירות היא אפס, אבל כוח הכובד פועל כל הזמן, ולכן התאוצה לא משתנה.',
-        scene: () => flightScene({ label: 'כדור שנזרק ישר למעלה וחוזר', duration: 3, up: 15, reveal: 1 }),
+        scene: () => flightScene({ label: 'כדור שנזרק ישר למעלה וחוזר', look: 'ball', duration: 3, up: 15, reveal: 1 }),
       },
       {
         kind: 'choice',
@@ -81,7 +81,7 @@ export const skills: Skill[] = [
         ],
         why: 'שני הכדורים מתחילים בלי מהירות כלפי מטה ומאיצים ב־g. התנועה הצידה לא משפיעה על הנפילה.',
         math: 'h = (g · t²) / 2',
-        scene: () => flightScene({ label: 'שני כדורים מאותו מצוק: אחד מופל ואחד נזרק אופקית', duration: 3, from: 45, across: 10, reveal: 1, dropped: true }),
+        scene: () => flightScene({ label: 'שני כדורים מאותו מצוק: אחד מופל ואחד נזרק אופקית', look: 'ball', duration: 3, from: 45, across: 10, reveal: 1, dropped: true }),
       },
       {
         kind: 'choice',

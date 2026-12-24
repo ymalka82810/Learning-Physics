@@ -73,6 +73,7 @@ export const friction: Subtopic = {
           bodies: [
             {
               text: 'ארון',
+              look: 'cupboard',
               forces: [
                 { to: 'right', size: 1.3, text: 'F', color: BLUE },
                 { to: 'left', size: 1, text: 'f' },
@@ -102,6 +103,7 @@ export const friction: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'ארגז נגרר ימינה, והחיכוך פועל שמאלה',
+          helper: 'pull',
           move: { kind: 'along', a: n.a },
           bodies: [
             {

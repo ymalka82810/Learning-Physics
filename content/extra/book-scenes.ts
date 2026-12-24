@@ -1,5 +1,6 @@
 import { drawLandscape, INK, type Scene } from '../../src/engine/scene'
-import { drawPlane, drawTruck, TRUCK_LENGTH } from '../../src/engine/vehicles'
+import { drawThing, type ThingName } from '../../src/engine/things'
+import { drawPlane, drawTruck, TRUCK_LENGTH, type Skins } from '../../src/engine/vehicles'
 
 type Point = readonly [number, number]
 
@@ -15,12 +16,18 @@ export function pathScene(o: {
   bodies: ((t: number) => Point)[]
   lines?: Point[][]
   reveal?: number
+  /** מה הוא כל גוף, לפי הסדר. null או חסר: עיגול */
+  looks?: (ThingName | null)[]
+  /** הגופים מונחים על המדרון (הקו הראשון), ולכן מוטים כמוהו */
+  slope?: boolean
+  /** נוף וחפצים שהשאלה מזכירה. px ו־py הופכים מטרים למקום בציור */
+  decor?: (c: CanvasRenderingContext2D, at: { w: number; h: number; t: number; skins: Skins; ground: number; px: (x: number) => number; py: (y: number) => number }) => void
 }): Scene {
   return {
     duration: o.duration,
     revealUntil: o.duration * (o.reveal ?? 0.35),
     label: o.label,
-    draw(c, { w, h, t }) {
+    draw(c, { w, h, t, skins }) {
       const ground = h - 28
       drawLandscape(c, w, h, ground)
       const px = (x: number) => 24 + (x / Math.max(1e-9, o.width)) * (w - 48)
@@ -32,7 +39,9 @@ export function pathScene(o: {
         line.forEach(([x, y], i) => (i ? c.lineTo(px(x), py(y)) : c.moveTo(px(x), py(y))))
         c.stroke()
       }
+      o.decor?.(c, { w, h, t, skins, ground, px, py })
       o.bodies.forEach((body, i) => {
+        const look = o.looks?.[i]
         const dot = (time: number, size: number, alpha: number) => {
           const [x, y] = body(time)
           c.globalAlpha = alpha
@@ -44,7 +53,11 @@ export function pathScene(o: {
         }
         // סימנים כל פרק זמן שווה
         for (let k = 0; (k * o.duration) / 10 < t; k++) dot((k * o.duration) / 10, 4, 0.35)
-        dot(t, 9, 1)
+        if (!look) return dot(t, 9, 1)
+        const [x, y] = body(t)
+        if (!o.slope) return drawThing(c, look, px(x), py(y) + 8, skins)
+        const [[x0, y0], [x1, y1]] = o.lines![0]! as [Point, Point, ...Point[]]
+        drawThing(c, look, px(x), py(y), skins, 0.7, Math.atan2(py(y1) - py(y0), px(x1) - px(x0)))
       })
     },
   }

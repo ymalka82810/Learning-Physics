@@ -1,3 +1,4 @@
+import { along } from '../decor'
 import { moveScene } from '../../src/engine/scenes'
 import { distanceWithAcceleration } from '../../src/physics/kinematics'
 import { formatNumber as f, seconds } from '../../src/questions/engine'
@@ -8,10 +9,11 @@ type Speeding = { v0: number; a: number; t: number }
 type TwoStage = { a1: number; t1: number; a2: number; t2: number }
 
 const final = (n: Speeding) => n.v0 + n.a * n.t
-const scene = (n: Speeding) =>
+const scene = (n: Speeding, decor?: Parameters<typeof moveScene>[0]['decor'], label = 'מכונית מאיצה, וחץ המהירות שלה גדל') =>
   moveScene({
+    decor,
     who: 'car',
-    label: 'מכונית מאיצה, וחץ המהירות שלה גדל',
+    label,
     duration: n.t,
     meters: distanceWithAcceleration({ speed: n.v0, acceleration: n.a, time: n.t }),
     position: (t) => distanceWithAcceleration({ speed: n.v0, acceleration: n.a, time: t }),
@@ -66,7 +68,7 @@ export const acceleration: Subtopic = {
       hint: () => 'בכמה גדלה המהירות בכל שנייה?',
       solution: (n) => [{ text: 'מחלקים את שינוי המהירות בזמן.', math: `a = ${final(n)} / ${n.t} = ${n.a} m/s²` }],
       mistakes: (n) => [{ value: final(n) * n.t, explain: 'כפלת במקום לחלק. תאוצה היא השינוי במהירות בשנייה אחת.' }],
-      scene,
+      scene: (n) => scene(n, along(['light', 0, 10]), 'מכונית יוצאת מרמזור ירוק ומאיצה'),
     }),
     template<Speeding>({
       id: 'velocity-5-overtake',
@@ -88,7 +90,7 @@ export const acceleration: Subtopic = {
         { value: final(n) / n.t, explain: 'חילקת את המהירות הסופית. צריך לחלק רק את השינוי במהירות.' },
         { value: (final(n) + n.v0) / n.t, explain: 'חיברת את המהירויות. שינוי הוא הסוף פחות ההתחלה.' },
       ],
-      scene,
+      scene: (n) => scene(n),
     }),
     template<TwoStage>({
       id: 'velocity-5-two-stages',
@@ -114,6 +116,7 @@ export const acceleration: Subtopic = {
         const braking = (t: number) => first + top * t - (n.a2 * t ** 2) / 2
         return moveScene({
           who: 'train',
+          decor: along(['station', 0, 20], ['bend', braking(n.t2), 22]),
           label: 'רכבת קלה מאיצה מהתחנה ואז בולמת',
           duration: n.t1 + n.t2,
           meters: braking(n.t2),

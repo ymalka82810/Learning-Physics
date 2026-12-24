@@ -1,3 +1,5 @@
+import { drawThing } from '../../src/engine/things'
+import { along } from '../decor'
 import { graphScene, moveScene } from '../../src/engine/scenes'
 import {
   areaUnder,
@@ -56,7 +58,7 @@ const pace = extraQuestion<Pace>({
       mistakes: (n) => [{ value: (n.v * n.m * 60) / 1000, explain: 'זו הדרך שכבר עבר. שאלו כמה נשאר.' }] }),
   ],
   scene: (n) =>
-    moveScene({ who: 'person', label: 'רוכב מתקדם בקו ישר בקצב קבוע', duration: paceMinutes(n) * 60, meters: n.d * 1000, position: (t) => n.v * t }),
+    moveScene({ who: 'bike', label: 'רוכב אופניים מתקדם בקו ישר בקצב קבוע', duration: paceMinutes(n) * 60, meters: n.d * 1000, position: (t) => n.v * t }),
 })
 
 type Equal = { v1: number; v2: number; d: number }
@@ -86,6 +88,7 @@ const equal = extraQuestion<Equal>({
     moveScene({
       who: 'person',
       label: 'אדם רץ קדימה וחוזר לאט',
+      decor: along(['bridge', n.d, 30]),
       duration: equalTime(n),
       meters: n.d,
       position: (t) => (t <= n.d / n.v1 ? n.v1 * t : n.d - n.v2 * (t - n.d / n.v1)),
@@ -121,7 +124,8 @@ const tree = extraQuestion<Tree>({
   scene: (n) =>
     moveScene({
       who: 'car',
-      label: 'מכונית בולמת לפני מכשול',
+      label: 'מכונית בולמת לפני עץ ששוכב על הכביש',
+      decor: along(['fallen', n.d, 34]),
       duration: treeSpeed(n) / n.a,
       meters: n.d,
       position: (t) => distanceWithAcceleration({ speed: treeSpeed(n), acceleration: -n.a, time: t }),
@@ -159,7 +163,7 @@ const ambulance = extraQuestion<Trip>({
       hint: 'כל הדרך חלקי כל הזמן.', how: 'כל הדרך חלקי כל הזמן.', math: (n) => `v̄ = ${areaUnder(tripPoints(n))} / ${tripTime(n)}`,
       mistakes: (n) => [{ value: n.v, explain: 'בהאצה ובבלימה הוא נסע לאט יותר מהמהירות הגבוהה.' }] }),
   ],
-  scene: (n) => graphScene({ label: 'גרף מהירות לפי זמן: עלייה, קו אופקי וירידה עד אפס', value: 'v [m/s]', area: true, points: tripPoints(n) }),
+  scene: (n) => graphScene({ label: 'אמבולנס, והגרף של המהירות שלו', value: 'v [m/s]', area: true, points: tripPoints(n), rider: 'ambulance' }),
 })
 
 type Cover = { a: number; t1: number; t2: number }
@@ -250,7 +254,8 @@ const must = extraQuestion<Must>({
   ],
   scene: (n) =>
     sideBySide({
-      label: 'מכונית יוצאת אחרי משאית',
+      label: 'משאית עוברת צומת, ומכונית יוצאת אחריה',
+      decor: (c, { x, ground, skins }) => drawThing(c, 'junction', x(0), ground, skins),
       duration: n.t,
       meters: mustX(n),
       first: (t) => fromRest(mustA(n), t),
@@ -290,6 +295,7 @@ const headstart = extraQuestion<Race>({
   scene: (n) =>
     sideBySide({
       label: 'שתי מכוניות במרוץ',
+      decor: (c, { x, ground, skins }) => drawThing(c, 'finish', x(1000), ground, skins),
       twoCars: true,
       duration: time2(n),
       meters: n.d,

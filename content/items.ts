@@ -1,5 +1,5 @@
 /** הכלים שמופיעים בשאלות. לכל סוג אפשר לבחור סקין אחד. */
-export type VehicleKind = 'train' | 'sled' | 'car' | 'truck' | 'bus' | 'plane' | 'launcher' | 'ball' | 'elevator' | 'box'
+export type VehicleKind = 'train' | 'sled' | 'car' | 'truck' | 'bus' | 'plane' | 'launcher' | 'ball' | 'elevator' | 'box' | 'bike' | 'motorcycle' | 'scooter' | 'boat' | 'rocket'
 
 export const KIND_NAMES: Record<VehicleKind, string> = {
   train: 'רכבת',
@@ -12,6 +12,11 @@ export const KIND_NAMES: Record<VehicleKind, string> = {
   ball: 'גוף נופל',
   elevator: 'מעלית',
   box: 'מטען',
+  bike: 'אופניים',
+  motorcycle: 'אופנוע',
+  scooter: 'קורקינט',
+  boat: 'סירה',
+  rocket: 'רקטה',
 }
 
 /** כשיש בשאלה שני כלים, הטקסט קורא להם לפי הצבע. לכן לכל סקין כזה יש תמונה אדומה ותמונה כחולה. */
@@ -75,4 +80,9 @@ export const items: Item[] = [
   { id: 'elevator', kind: 'elevator', name: 'מעלית ישנה', subtopicId: 'newton-5', images: { plain: 'skins/elevator.webp' } },
   { id: 'crate', kind: 'box', name: 'ארגז עץ', subtopicId: 'newton-8', images: { plain: 'skins/crate.webp' } },
   { id: 'cart', kind: 'box', name: 'עגלת משלוחים', subtopicId: 'newton-13', images: { plain: 'skins/cart.webp' } },
+  { id: 'city-bike', kind: 'bike', name: 'אופני דואר', subtopicId: 'velocity-1', images: { plain: 'skins/city-bike.webp' } },
+  { id: 'kick-scooter', kind: 'scooter', name: 'קורקינט חשמלי', subtopicId: 'velocity-3', images: { plain: 'skins/kick-scooter.webp' } },
+  { id: 'vintage-motorcycle', kind: 'motorcycle', name: 'אופנוע ישן', subtopicId: 'velocity-6', images: { plain: 'skins/vintage-motorcycle.webp' } },
+  { id: 'tugboat', kind: 'boat', name: 'ספינת גרר', subtopicId: 'newton-6', images: { plain: 'skins/tugboat.webp' } },
+  { id: 'space-rocket', kind: 'rocket', name: 'רקטת חלל', subtopicId: 'newton-3', images: { plain: 'skins/space-rocket.webp' } },
 ]

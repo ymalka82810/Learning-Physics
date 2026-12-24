@@ -161,7 +161,7 @@ export function practiceMission(templateId: string): Mission {
     const own = event.parts?.[part.id]
     return own ? { ...part, ask: own.ask, found: (n: Numbers) => ({ ...part.found(n), ...(own.got && { text: own.got }) }) } : part
   })
-  return { ...mission, sections: { ...mission.sections!, intro: event.intro, parts } }
+  return { ...mission, sections: { ...mission.sections!, intro: event.intro, scene: event.scene ?? mission.sections!.scene, parts } }
 }
 
 /** הפתיח של שאלה עם סעיפים: האירוע והנתונים */
@@ -172,7 +172,7 @@ export const sectionsIntro = (mission: Mission, seed = MAP_SEED) =>
 export function sectionQuestion(mission: Mission, index: number, seed = MAP_SEED): Question {
   const source = missionTemplate(mission, seed)
   const { parts } = mission.sections!
-  const { ask, scene = source.scene, weight: _, found: __, id: ___, uses: ____, ...part } = parts[index]!
+  const { ask, scene = mission.sections!.scene ?? source.scene, weight: _, found: __, id: ___, uses: ____, ...part } = parts[index]!
   return buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene }, seed)
 }
 

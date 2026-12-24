@@ -59,7 +59,7 @@ export const verticalThrow: Subtopic = {
         { value: (2 * n.v0) / G, explain: 'זה הזמן עד שהכדור חוזר ליד. עד השיא עובר רק חצי ממנו.' },
         { value: n.v0 * G, explain: 'כפלת במקום לחלק. שאלו כמה פעמים 10 נכנס במהירות.' },
       ],
-      scene: (n) => flightScene({ label: 'כדור נזרק למעלה, מאט ומגיע לשיא', up: n.v0, duration: n.v0 / G }),
+      scene: (n) => flightScene({ label: 'כדור נזרק למעלה, מאט ומגיע לשיא', look: 'ball', up: n.v0, duration: n.v0 / G }),
     }),
     template<Up>({
       id: 'fall-2-height',
@@ -79,7 +79,7 @@ export const verticalThrow: Subtopic = {
         { value: n.v0 / G, explain: 'זה הזמן עד השיא, בשניות. השאלה היא על הגובה.' },
         { value: n.v0 / (2 * G), explain: 'שכחת להעלות את המהירות בריבוע.' },
       ],
-      scene: (n) => flightScene({ label: 'כדור נזרק למעלה, והגובה של השיא לא ידוע', up: n.v0, duration: n.v0 / G, height: 'h = ?' }),
+      scene: (n) => flightScene({ label: 'כדור נזרק למעלה, והגובה של השיא לא ידוע', look: 'ball', up: n.v0, duration: n.v0 / G, height: 'h = ?' }),
     }),
     template<Later>({
       id: 'fall-2-later',
@@ -104,7 +104,7 @@ export const verticalThrow: Subtopic = {
         { value: n.v0 * n.t - G * n.t ** 2, explain: 'שכחת לחלק ב־2 את החלק של הנפילה.' },
         { value: throwHeight(n.v0), explain: 'זה הגובה של השיא. השאלה היא על רגע אחר.' },
       ],
-      scene: (n) => flightScene({ label: 'זיקוק נורה למעלה, עולה ואולי כבר יורד', up: n.v0, duration: n.t }),
+      scene: (n) => flightScene({ label: 'זיקוק נורה למעלה, עולה ואולי כבר יורד', look: 'firework', up: n.v0, duration: n.t }),
     }),
   ],
 }

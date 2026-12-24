@@ -1,3 +1,4 @@
+import { drawThing } from '../../src/engine/things'
 import { BLUE } from '../../src/engine/scene'
 import { forcesScene } from '../../src/engine/scenes'
 import { acceleration } from '../../src/physics/dynamics'
@@ -128,11 +129,18 @@ export const thirdLaw: Subtopic = {
       scene: (n) =>
         forcesScene({
           floor: 'water',
-          label: 'שתי סירות נהדפות זו מזו, והקלה מתרחקת מהר יותר',
+          label: 'שתי סירות עם נוסעים נהדפות זו מזו, והקלה מתרחקת מהר יותר',
+          // בכל סירה נוסע. הן מתרחקות, ולכן הנוסעים זזים איתן
+          front: (c, { cx, ground, t, skins }) => {
+            const opened = 52 * (Math.min(2.5, Math.max(0, t - 1)) / 2.5) ** 2
+            const light = n.m2 / (n.m1 + n.m2)
+            drawThing(c, 'person', cx - 34 - opened * light, ground - 14, skins)
+            drawThing(c, 'person', cx + 34 + opened * (1 - light), ground - 14, skins)
+          },
           move: { kind: 'apart', masses: [n.m1, n.m2] },
           bodies: [
-            { text: `${n.m1} kg`, forces: [{ to: 'left', size: 1, text: `a = ${n.a1}`, color: BLUE }] },
-            { text: `${n.m2} kg`, forces: [{ to: 'right', size: 1, text: 'a = ?' }] },
+            { text: `${n.m1} kg`, look: 'boat', forces: [{ to: 'left', size: 1, text: `a = ${n.a1}`, color: BLUE }] },
+            { text: `${n.m2} kg`, look: 'boat', forces: [{ to: 'right', size: 1, text: 'a = ?' }] },
           ],
         }),
     }),

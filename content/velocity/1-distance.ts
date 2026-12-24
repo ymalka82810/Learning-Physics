@@ -1,3 +1,4 @@
+import { along } from '../decor'
 import { moveScene, planScene } from '../../src/engine/scenes'
 import { displacementAtRightAngle } from '../../src/physics/kinematics'
 import { formatNumber as f } from '../../src/questions/engine'
@@ -13,9 +14,11 @@ const walk = (rng: Rng): Walk => {
 }
 
 /** הולכים קדימה וחוזרים חלק מהדרך, בקצב קבוע */
-const walkScene = ({ there, back }: Walk) =>
+const walkScene = ({ there, back }: Walk, decor?: Parameters<typeof moveScene>[0]['decor'], west?: number) =>
   moveScene({
     who: 'person',
+    decor,
+    west,
     label: 'אדם הולך קדימה, מסתובב וחוזר חלק מהדרך',
     duration: there + back,
     meters: there,
@@ -68,7 +71,10 @@ export const distance: Subtopic = {
         { text: 'הדרך סופרת כל קטע שהלכתם, ולכן מחברים.', math: `s = ${n.there} + ${n.back} = ${n.there + n.back} m` },
       ],
       mistakes: (n) => [{ value: n.there - n.back, explain: 'זה ההעתק, כלומר כמה אתם רחוקים מהבית. בדרך סופרים גם את החזרה.' }],
-      scene: walkScene,
+      scene: (n) => ({
+        ...walkScene(n, along(['house', 0], ['station', n.there, 14], ['person', n.there - n.back, -20], ['parcel', n.there - n.back, -32])),
+        label: 'הולכים מהבית לכיוון התחנה, חוזרים, ופוגשים שכן',
+      }),
     }),
     template<Walk>({
       id: 'velocity-1-displacement',
@@ -83,7 +89,10 @@ export const distance: Subtopic = {
         { text: 'המקום בהתחלה הוא 0. החזרה מקרבת אותו להתחלה, ולכן מחסרים אותה מהמקום שבסוף.', math: `Δx = (${n.there} − ${n.back}) − 0 = ${n.there - n.back} m` },
       ],
       mistakes: (n) => [{ value: n.there + n.back, explain: 'זו הדרך. ההעתק הוא רק המרחק בין ההתחלה לסוף, ולכן את החזרה מחסרים.' }],
-      scene: walkScene,
+      scene: (n) => ({
+        ...walkScene(n, along(['restaurant', 0], ['building', n.there - n.back, -24], ['building', -20]), 20),
+        label: 'שליח הולך מהמסעדה, עובר את הבניין וחוזר',
+      }),
     }),
     template<Turn>({
       id: 'velocity-1-corner',
@@ -110,7 +119,7 @@ export const distance: Subtopic = {
         { value: Math.abs(n.east - n.north), explain: 'מחסרים רק כשחוזרים באותו קו. כאן הוא פנה, ולכן משתמשים במשפט פיתגורס.' },
       ],
       scene: (n) =>
-        planScene({ label: 'מסלול מלמעלה: מזרחה ואז צפונה', kind: 'path', east: n.east, north: n.north, unit: 'm', result: displacementAtRightAngle(n.east, n.north) }),
+        planScene({ label: 'רוכב אופניים, מלמעלה: מזרחה, פנייה בצומת, וצפונה', kind: 'path', rider: 'bike', east: n.east, north: n.north, unit: 'm', result: displacementAtRightAngle(n.east, n.north) }),
     }),
   ],
 }

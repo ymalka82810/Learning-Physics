@@ -1,3 +1,6 @@
+import { along } from './decor'
+import { moveScene } from '../src/engine/scenes'
+import type { Scene } from '../src/engine/scene'
 import { formatNumber as f, seconds } from '../src/questions/engine'
 import type { Numbers } from '../src/questions/types'
 import { throwRange } from '../src/physics/flight'
@@ -8,6 +11,8 @@ export interface PracticeEvent {
   intro: (n: Numbers) => string
   /** רק הסעיפים שמזכירים את העלילה, לפי ה־id שלהם. got הוא המשפט ב״מה כבר מצאנו״ */
   parts?: Record<string, { ask: (n: Numbers) => string; got?: string }>
+  /** כשהניסוח של התרגול מזכיר דברים אחרים מאלה שבסיפור */
+  scene?: (n: Numbers) => Scene
 }
 
 /**
@@ -34,6 +39,10 @@ export const practiceEvents: Record<string, PracticeEvent> = {
       `רוכבת אופניים נוסעת במהירות קבועה. בגרף רואים שבהתחלה היא הייתה במקום ${n.x0} מטר, ואחרי ${n.time} שניות במקום ${n.x0! + n.speed! * n.time!} מטר. היא ממשיכה באותה מהירות.`,
   },
   'velocity-5-overtake': {
+    scene: (n) => {
+      const x = (t: number) => n.v0! * t + (n.a! * t * t) / 2
+      return moveScene({ who: 'car', label: 'מכונית מאיצה ועוקפת משאית', duration: n.t!, meters: x(n.t!), position: x, decor: along(['truck', x(n.t!) * 0.55]) })
+    },
     intro: (n) => `כדי לעקוף משאית, נהגת מאיצה מ־${n.v0} ל־${n.v0! + n.a! * n.t!} מטר לשנייה במשך ${n.t} שניות.`,
   },
   'velocity-6-rise': {

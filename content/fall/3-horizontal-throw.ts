@@ -1,3 +1,4 @@
+import { drawThing } from '../../src/engine/things'
 import { flightScene } from '../../src/engine/scenes'
 import { G } from '../../src/physics/dynamics'
 import { fallDistance, fallSpeed, fallTime, landingSpeed, throwRange } from '../../src/physics/flight'
@@ -8,7 +9,7 @@ import { explorer, template, type Subtopic } from '../../src/questions/types'
 type Throw = { v0: number; h: number }
 
 const launch = (rng: Rng): Throw => ({ v0: int(rng, 3, 12), h: fallDistance(int(rng, 1, 3)) })
-const scene = (n: Throw, shown: { height?: string; range?: string; drone?: boolean; label?: string }) =>
+const scene = (n: Throw, shown: Partial<Parameters<typeof flightScene>[0]>) =>
   flightScene({ label: 'חבילה נזרקת אופקית ממצוק ונופלת בחצי פרבולה', from: n.h, across: n.v0, duration: fallTime(n.h), ...shown })
 
 /** מהירויות אופקית ואנכית שנותנות יחד מספר שלם */
@@ -78,7 +79,7 @@ export const horizontalThrow: Subtopic = {
         { value: n.h / n.v0, explain: 'חילקת את הגובה במהירות האופקית. היא מקדמת את הכדור קדימה, ולא למטה.' },
         { value: n.h / G, explain: 'חילקת את הגובה בתאוצה. בנפילה הדרך גדלה בריבוע הזמן.' },
       ],
-      scene: (n) => scene(n, { height: `${n.h} m` }),
+      scene: (n) => scene(n, { height: `${n.h} m`, look: 'ball', start: 'roof', label: 'כדור מתגלגל מקצה גג שטוח של בית' }),
     }),
     template<Throw>({
       id: 'fall-3-range',
@@ -99,7 +100,8 @@ export const horizontalThrow: Subtopic = {
         { value: fallTime(n.h), explain: 'זה הזמן באוויר. נשאר למצוא כמה החבילה מתקדמת בו.' },
         { value: n.v0 * n.h, explain: 'כפלת את המהירות בגובה. כופלים אותה בזמן.' },
       ],
-      scene: (n) => scene(n, { height: `${n.h} m`, range: 'Δx = ?' }),
+      scene: (n) => scene(n, { height: `${n.h} m`, range: 'Δx = ?', look: 'parcel', label: 'חבילה נזרקת מהמצוק אל הצוות',
+        decor: (c, { land, ground, skins }) => drawThing(c, 'person', land - 6, ground, skins) }),
     }),
     template<Throw>({
       id: 'fall-3-aim',
@@ -122,7 +124,8 @@ export const horizontalThrow: Subtopic = {
         { value: n.v0 * fallTime(n.h) ** 2, explain: 'כפלת את המרחק בזמן. מהירות היא מרחק חלקי זמן.' },
         { value: n.v0 / fallTime(n.h), explain: 'שכחת להוציא שורש כשחישבת את הזמן.' },
       ],
-      scene: (n) => scene(n, { height: `${n.h} m`, range: `${f(n.v0 * fallTime(n.h))} m` }),
+      scene: (n) => scene(n, { height: `${n.h} m`, range: `${f(n.v0 * fallTime(n.h))} m`, look: 'bag', start: 'roof', label: 'תיק נזרק מגג אל מזרן',
+        decor: (c, { land, ground, skins }) => drawThing(c, 'mattress', land - 8, ground, skins) }),
     }),
     template<Throw>({
       id: 'fall-3-impact',
@@ -149,7 +152,7 @@ export const horizontalThrow: Subtopic = {
         { value: fallSpeed(n.h), explain: 'זו רק המהירות כלפי מטה. החבילה גם מתקדמת קדימה.' },
         { value: n.v0, explain: 'זו רק המהירות קדימה. בזמן הנפילה נוספה מהירות כלפי מטה.' },
       ],
-      scene: (n) => scene(n, { height: `${n.h} m`, drone: true, label: 'רחפן טס אופקית ומשחרר חבילה' }),
+      scene: (n) => scene(n, { height: `${n.h} m`, drone: true, look: 'parcel', label: 'רחפן טס אופקית ומשחרר חבילה' }),
     }),
   ],
 }

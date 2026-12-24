@@ -1,3 +1,4 @@
+import { beside } from '../decor'
 import { forcesScene } from '../../src/engine/scenes'
 import { connected } from '../../src/physics/dynamics'
 import { formatNumber as f } from '../../src/questions/engine'
@@ -16,8 +17,8 @@ const scene = (n: Pair, unknownPull = false) =>
     rope: true,
     move: { kind: 'along', a: n.a },
     bodies: [
-      { text: `${n.back} kg`, forces: [] },
-      { text: `${n.front} kg`, forces: [{ to: 'right', size: pull(n), text: unknownPull ? 'F = ?' : `${pull(n)} N` }] },
+      { look: 'wagon', text: `${n.back} kg`, forces: [] },
+      { look: 'wagon', text: `${n.front} kg`, forces: [{ to: 'right', size: pull(n), text: unknownPull ? 'F = ?' : `${pull(n)} N` }] },
     ],
   })
 
@@ -115,7 +116,17 @@ export const connectedBodies: Subtopic = {
         { value: n.back * n.a, explain: 'זו המתיחות המותרת בכבל. הכוח המושך צריך להאיץ גם את המכונית.' },
         { value: n.front * n.a, explain: 'זה הכוח שמאיץ רק את המכונית. צריך להוסיף את הנגרר.' },
       ],
-      scene: (n) => scene(n, true),
+      scene: (n) =>
+        forcesScene({
+          label: 'משאית גרר מושכת מכונית, ואליה קשור נגרר',
+          rope: true,
+          move: { kind: 'along', a: n.a },
+          decor: beside(['towtruck', 122]),
+          bodies: [
+            { look: 'trailer', text: `${n.back} kg`, forces: [] },
+            { look: 'car', text: `${n.front} kg`, forces: [{ to: 'right', size: 1, text: 'F = ?' }] },
+          ],
+        }),
     }),
   ],
 }

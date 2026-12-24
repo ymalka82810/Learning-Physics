@@ -1,3 +1,5 @@
+import type { ThingName } from '../../src/engine/things'
+import { beside, truckBed } from '../decor'
 import { forcesScene, type Force } from '../../src/engine/scenes'
 import { G, weight } from '../../src/physics/dynamics'
 import { int } from '../../src/questions/random'
@@ -10,7 +12,7 @@ type Push = Lift & { down: number }
 const BLUE = '#0a5cbd'
 
 /** בכל מקרה: מה קורה, והכוחות שפועלים */
-const cases: { text: (mass: number) => string; names: string[]; forces: Force['to'][]; hanging?: boolean; helper?: 'push' | 'pull' }[] = [
+const cases: { text: (mass: number) => string; names: string[]; forces: Force['to'][]; hanging?: boolean; helper?: 'push' | 'pull'; look?: ThingName }[] = [
   {
     text: (m) => `ארגז של ${m} ק״ג מונח על רצפת המחסן, ואף אחד לא נוגע בו.`,
     names: ['משקל', 'נורמל'],
@@ -21,6 +23,7 @@ const cases: { text: (mass: number) => string; names: string[]; forces: Force['t
     names: ['משקל', 'מתיחות הכבל'],
     forces: ['down', 'up'],
     hanging: true,
+    look: 'lamp',
   },
   {
     text: (m) => `דוחפים ארגז של ${m} ק״ג אופקית על רצפה חלקה לגמרי, בלי חיכוך.`,
@@ -104,6 +107,7 @@ export const forceDiagram: Subtopic = {
           bodies: [
             {
               text: `${n.mass} kg`,
+              look: one.look,
               forces: one.forces.map((to) => ({
                 to,
                 size: 1,
@@ -139,9 +143,11 @@ export const forceDiagram: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'מזוודה על הרצפה: משקל למטה, ומשיכה ונורמל למעלה',
+          decor: beside(['person', -62]),
           bodies: [
             {
               text: `${n.mass} kg`,
+              look: 'suitcase',
               forces: [
                 { to: 'down', size: weight(n.mass), text: 'W' },
                 { to: 'up', size: weight(n.mass) - n.up, text: `N = ${weight(n.mass) - n.up} N`, color: BLUE, shift: -14, late: true },
@@ -177,7 +183,8 @@ export const forceDiagram: Subtopic = {
       ],
       scene: (n) =>
         forcesScene({
-          label: 'ארגז שנלחץ למטה ונמשך למעלה',
+          label: 'ארגז על משאית, שעובד אחד לוחץ ועובדת מושכת',
+          decor: (c, at) => { truckBed(c, at); beside(['worker', -64], ['worker', 44])(c, at) },
           bodies: [
             {
               text: 'ארגז',

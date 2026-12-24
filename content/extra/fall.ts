@@ -1,3 +1,4 @@
+import { drawThing } from '../../src/engine/things'
 import { flightScene } from '../../src/engine/scenes'
 import { clean, G } from '../../src/physics/dynamics'
 import { fallDistance, fallSpeed, fallTime } from '../../src/physics/flight'
@@ -38,7 +39,7 @@ const tower = extraQuestion<Tower>({
       hint: 'הדרך נמדדת מלמעלה, והגובה מלמטה.', how: 'גובה המגדל פחות מה שנפלה.', math: (n) => `h = ${n.h} − ${f(fallDistance(n.t))}`,
       mistakes: (n) => [{ value: fallDistance(n.t), explain: 'זה המרחק מראש המגדל. שאלו על הגובה מלמטה.' }] }),
   ],
-  scene: (n) => flightScene({ label: 'אבן נופלת מראש מגדל', from: n.h, duration: fallTime(n.h), height: `${n.h} m` }),
+  scene: (n) => flightScene({ label: 'אבן נופלת מראש מגדל', look: 'stone', start: 'tower', from: n.h, duration: fallTime(n.h), height: `${n.h} m` }),
 })
 
 type Throw = { v0: number; v: number }
@@ -58,7 +59,7 @@ const up = extraQuestion<Throw>({
       hint: 'כלפי מטה המהירות שלילית.', how: 'כל שינוי המהירות, מ־v₀ כלפי מעלה עד v כלפי מטה, חלקי התאוצה.', math: (n) => `t₂ = (${n.v0} + ${n.v}) / ${G}`,
       mistakes: (n) => [{ value: clean((n.v0 - n.v) / G), explain: 'זה הרגע שבו המהירות הזאת כלפי מעלה.' }] }),
   ],
-  scene: (n) => flightScene({ label: 'כדור נזרק למעלה וחוזר', up: n.v0, duration: (2 * n.v0) / G }),
+  scene: (n) => flightScene({ label: 'כדור נזרק למעלה וחוזר', look: 'ball', up: n.v0, duration: (2 * n.v0) / G }),
 })
 
 type Last = { T: number }
@@ -101,7 +102,7 @@ const roof = extraQuestion<Roof>({
       hint: 'המהירות משתנה מ־v₀ למעלה עד u למטה.', how: 'כל שינוי המהירות חלקי התאוצה.', math: (n) => `T = (${n.v0} + ${f(roofEnd(n))}) / ${G}`,
       mistakes: (n) => [{ value: clean((roofEnd(n) - n.v0) / G), explain: 'זה הזמן מהגג בדרך למטה. חסרים העלייה והחזרה.' }] }),
   ],
-  scene: (n) => flightScene({ label: 'אבן נזרקת למעלה מגג ונופלת לרחוב', from: n.h, up: n.v0, duration: (n.v0 + roofEnd(n)) / G, height: `${n.h} m` }),
+  scene: (n) => flightScene({ label: 'אבן נזרקת למעלה מגג ונופלת לרחוב', look: 'stone', start: 'roof', from: n.h, up: n.v0, duration: (n.v0 + roofEnd(n)) / G, height: `${n.h} m` }),
 })
 
 type Ledge = { h: number; v0: number }
@@ -125,7 +126,7 @@ const ledge = extraQuestion<Ledge>({
       hint: 'שני רכיבים מאונכים.', how: 'פיתגורס של המהירות האופקית והאנכית.', math: (n) => `v = √(${n.v0}² + ${f(clean(G * ledgeTime(n)))}²)`,
       mistakes: (n) => [{ value: clean(n.v0 + G * ledgeTime(n)), explain: 'רכיבים מאונכים לא מחברים ישר. פיתגורס.' }] }),
   ],
-  scene: (n) => flightScene({ label: 'כדור נזרק אופקית מגג', from: n.h, across: n.v0, duration: fallTime(n.h), height: `${n.h} m` }),
+  scene: (n) => flightScene({ label: 'כדור נזרק אופקית מגג', look: 'ball', start: 'roof', from: n.h, across: n.v0, duration: fallTime(n.h), height: `${n.h} m` }),
 })
 
 type Pass = { t: number; v0: number }
@@ -148,7 +149,24 @@ const pass = extraQuestion<Pass>({
       hint: 'שני רכיבים מאונכים.', how: 'פיתגורס של המהירות האופקית והאנכית.', math: (n) => `v = √(${n.v0}² + ${f(clean(G * n.t))}²)`,
       mistakes: (n) => [{ value: clean(G * n.t), explain: 'זה רק הרכיב האנכי.' }] }),
   ],
-  scene: (n) => flightScene({ label: 'אבן נזרקת אופקית וחולפת ליד חלון', from: fallDistance(n.t) * 1.6, across: n.v0, duration: fallTime(fallDistance(n.t) * 1.6) }),
+  scene: (n) => {
+    const top = fallDistance(n.t) * 1.6
+    const total = fallTime(top)
+    return flightScene({
+      label: 'אבן נזרקת אופקית וחולפת ליד חלון', look: 'stone', from: top, across: n.v0, duration: total,
+      // החלון נמצא בדיוק בנקודה שהאבן חולפת בה
+      decor: (c, { edge, land, y }) => {
+        const [wx, wy] = [edge + ((land - edge) * n.t) / total, y(top - fallDistance(n.t))]
+        c.fillStyle = '#e3cfae'
+        c.fillRect(wx - 16, wy - 24, 32, 36)
+        c.fillStyle = '#8fd0f5'
+        c.fillRect(wx - 10, wy - 18, 20, 24)
+        c.fillStyle = '#e3cfae'
+        c.fillRect(wx - 1, wy - 18, 2, 24)
+        c.fillRect(wx - 10, wy - 7, 20, 2)
+      },
+    })
+  },
 })
 
 export const fallPractice = [tower, up, lastSecond, roof, ledge, pass]
@@ -185,6 +203,11 @@ const lake = extraQuestion<Lake>({
     return pathScene({
       label: 'משקולת נופלת לאגם ושוקעת', duration: t1 + n.t, width: 10, height: depth + n.h,
       lines: [[[0, depth], [10, depth]], [[0, 0], [10, 0]]],
+      looks: ['weight'],
+      decor: (c, { w, px, py }) => {
+        c.fillStyle = '#4a9bd4'
+        c.fillRect(px(0), py(depth), Math.min(w, px(10)) - px(0), py(0) - py(depth))
+      },
       bodies: [(t) => [5, t < t1 ? depth + n.h - fallDistance(t) : depth - v * (t - t1)]],
     })
   },
@@ -211,7 +234,12 @@ const down = extraQuestion<Down>({
       hint: 'כאן הזמן לא נתון.', how: 'הפרש ריבועי המהירויות חלקי פעמיים התאוצה.', math: (n) => `d = (${n.v}² − ${n.v0}²) / (2 · ${G})`,
       mistakes: (n) => [{ value: clean(n.v ** 2 / (2 * G)), explain: 'זה כמו נפילה ממנוחה. כאן כבר הייתה מהירות בהתחלה.' }] }),
   ],
-  scene: (n) => flightScene({ label: 'משקולת נזרקת ישר למטה', from: n.v0 * n.t + fallDistance(n.t), up: -n.v0, duration: n.t }),
+  scene: (n) => flightScene({ label: 'משקולת נזרקת ישר למטה אל הצוות', look: 'weight',
+    decor: (c, { edge, ground, skins }) => {
+      drawThing(c, 'person', edge + 70, ground, skins)
+      drawThing(c, 'person', edge + 92, ground, skins)
+    },
+    from: n.v0 * n.t + fallDistance(n.t), up: -n.v0, duration: n.t }),
 })
 
 type Sack = { u: number; h: number }
@@ -240,7 +268,7 @@ const balloon = extraQuestion<Sack>({
       hint: 'המהירות משתנה מ־u למעלה עד v למטה.', how: 'כל שינוי המהירות חלקי התאוצה.', math: (n) => `t = (${n.u} + ${f(sackEnd(n))}) / ${G}`,
       mistakes: (n) => [{ value: fallTime(n.h), explain: 'זה הזמן לו השק היה מתחיל ממנוחה.' }] }),
   ],
-  scene: (n) => flightScene({ label: 'שק משתחרר מכדור פורח, עולה קצת ונופל', balloon: true, from: n.h, up: n.u, duration: (n.u + sackEnd(n)) / G, height: `${n.h} m` }),
+  scene: (n) => flightScene({ label: 'שק משתחרר מכדור פורח, עולה קצת ונופל', balloon: true, look: 'sack', from: n.h, up: n.u, duration: (n.u + sackEnd(n)) / G, height: `${n.h} m` }),
 })
 
 type Meet = { h: number; a: number; b: number }
@@ -274,6 +302,14 @@ const meet = extraQuestion<Meet>({
     pathScene({
       label: 'כדור מהגג וכדור מהחצר זה לקראת זה', duration: meetTime(n), width: 10, height: n.h, reveal: 0.5,
       lines: [[[0, n.h], [4, n.h]]],
+      looks: ['ball', 'ball'],
+      decor: (c, { ground, px, py, skins }) => {
+        c.fillStyle = '#e3cfae'
+        c.fillRect(px(0), py(n.h), px(4) - px(0), ground - py(n.h))
+        c.fillStyle = '#8fd0f5'
+        for (let y = py(n.h) + 10; y < ground - 16; y += 22) for (let x = px(0) + 10; x < px(4) - 16; x += 24) c.fillRect(x, y, 11, 12)
+        drawThing(c, 'person', px(6.6), ground, skins)
+      },
       bodies: [(t) => [4.6, n.h - n.a * t - fallDistance(t)], (t) => [5.4, n.b * t - fallDistance(t)]],
     }),
 })
@@ -343,7 +379,8 @@ const table = extraQuestion<Table>({
     const T = fallTime(n.h)
     return pathScene({
       label: 'קופסה מחליקה על שולחן ונופלת מהקצה', duration: t1 + T, width: n.l + n.v0 * T, height: n.h,
-      lines: [[[0, n.h], [n.l, n.h], [n.l, 0]]],
+      lines: [[[0, n.h], [n.l, n.h], [n.l, 0]], [[0.3, n.h], [0.3, 0]]],
+      looks: ['parcel'],
       bodies: [(t) => (t <= t1 ? [n.v0 * t - (n.a * t * t) / 2, n.h] : [n.l + v * (t - t1), n.h - fallDistance(t - t1)])],
     })
   },
@@ -383,6 +420,7 @@ const together = extraQuestion<Both>({
   scene: (n) =>
     pathScene({
       label: 'שתי אבנים יוצאות בזו אחר זו ונוחתות יחד', duration: bothTime(n), width: 10, height: n.h,
+      looks: ['stone', 'stone'],
       bodies: [(t) => [4, n.h - fallDistance(t)], (t) => (t < n.d ? [6, n.h] : [6, n.h - bothSpeed(n) * (t - n.d) - fallDistance(t - n.d)])],
     }),
 })
@@ -417,8 +455,13 @@ const rocket = extraQuestion<Stage>({
     const t1 = v / n.a
     const T = t1 + (v + partEnd(n)) / G
     return pathScene({
-      label: 'רקטה עולה, וחלק ניתק ממנה ונופל', duration: T, width: 10, height: n.h + v ** 2 / (2 * G),
-      bodies: [(t) => (t <= t1 ? [5, (n.a * t * t) / 2] : [5, n.h + v * (t - t1) - fallDistance(t - t1)])],
+      label: 'רקטה עולה, וחלק ניתק ממנה ונופל', duration: T, width: 10, height: (n.h + v ** 2 / (2 * G)) * 1.25,
+      // הרקטה ממשיכה להאיץ עד שהיא יוצאת מהציור, והחלק שניתק ממשיך לבד
+      looks: ['rocket', null],
+      bodies: [
+        (t) => [t <= t1 ? 5 : 5.8, Math.min((n.a * t * t) / 2, (n.h + v ** 2 / (2 * G)) * 1.15)],
+        (t) => (t <= t1 ? [5, (n.a * t * t) / 2] : [5, n.h + v * (t - t1) - fallDistance(t - t1)]),
+      ],
     })
   },
 })
@@ -457,6 +500,7 @@ const stairs = extraQuestion<Stairs>({
     const land = fallTime(stairsStep(n) * n.d)
     return pathScene({
       label: 'כדור מתגלגל מראש מדרגות וקופץ החוצה', duration: land, width: k * n.d, height: depth, lines: [lines],
+      looks: ['ball'],
       bodies: [(t) => [n.v0 * t, depth - fallDistance(t)]],
     })
   },

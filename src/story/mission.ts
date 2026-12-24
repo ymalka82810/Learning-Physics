@@ -1,3 +1,4 @@
+import type { Scene } from '../engine/scene'
 import type { Numbers, Step, Template } from '../questions/types'
 
 /** ניחוש לפני החישוב. טעות בו לא עולה כלום. */
@@ -39,7 +40,7 @@ export interface Mission<N extends Numbers = Numbers> {
    * הציור מוצג בכל סעיף, ונעצר ב־revealUntil. whole: אחרי כמה סעיפים גמורים מותר לראות את כולו בלי לגלות תשובה.
    * 0 פירושו מההתחלה, ובלעדיו רק אחרי הסעיף האחרון
    */
-  sections?: { intro: (n: N) => string; parts: Part<N>[]; whole?: number }
+  sections?: { intro: (n: N) => string; parts: Part<N>[]; whole?: number; scene?: (n: N) => Scene }
   /** מה קורה בשטח כשהתשובה קטנה מדי או גדולה מדי */
   miss?: { low: string; high: string }
   win: string

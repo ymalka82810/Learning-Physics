@@ -1,3 +1,4 @@
+import { along } from '../decor'
 import { moveScene } from '../../src/engine/scenes'
 import { formatNumber as f, seconds } from '../../src/questions/engine'
 import { areaUnder, brakingDistance, distanceWithAcceleration, speedAfterDistance } from '../../src/physics/kinematics'
@@ -36,6 +37,10 @@ export const fromRest: Sections<Speeding> = {
 }
 
 export const overtake: Sections<Speeding> = {
+  scene: (n) => {
+    const x = (t: number) => n.v0 * t + (n.a * t * t) / 2
+    return moveScene({ who: 'car', label: 'מכונית מאיצה לעבור לפני שהעץ נופל', duration: n.t, meters: x(n.t), position: x, decor: along(['falling', x(n.t), 6]) })
+  },
   intro: (n) => `כדי לעבור לפני שהעץ נופל, הנהגת מאיצה מ־${n.v0} ל־${final(n)} מטר לשנייה במשך ${n.t} שניות.`,
   parts: [
     part<Speeding>({ weight: 1, ...SPEED, sym: 'Δv', got: 'שינוי המהירות:', ask: () => 'בכמה השתנתה המהירות?', answer: (n) => n.a * n.t,

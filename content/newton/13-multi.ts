@@ -104,9 +104,9 @@ export const multiBody: Subtopic = {
           move: { kind: 'along', a: n.a },
           rope: true,
           bodies: [
-            { text: `${n.third} kg`, forces: [] },
-            { text: `${n.second} kg`, forces: [] },
-            { text: `${n.first} kg`, forces: [{ to: 'right', size: 1, text: `${threePull(n)} N` }] },
+            { text: `${n.third} kg`, look: 'wagon', forces: [] },
+            { text: `${n.second} kg`, look: 'wagon', forces: [] },
+            { text: `${n.first} kg`, look: 'wagon', forces: [{ to: 'right', size: 1, text: `${threePull(n)} N` }] },
           ],
         }),
     }),
@@ -124,7 +124,7 @@ export const multiBody: Subtopic = {
       ],
       mistakes: (n) => [{ value: clean((n.hanging * G) / (n.table + n.hanging)), explain: 'שכחת את החיכוך של השולחן.' }],
       scene: (n) =>
-        pulleyScene({ label: 'ארגז על שולחן ודלי תלוי', table: `${n.table} kg`, hanging: `${n.hanging} kg`, duration: 2, acceleration: hang(n).acceleration }),
+        pulleyScene({ label: 'ארגז על שולחן ודלי תלוי', table: `${n.table} kg`, hanging: `${n.hanging} kg`, duration: 2, acceleration: hang(n).acceleration, load: 'bucket', well: true }),
     }),
   ],
 }

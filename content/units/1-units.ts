@@ -1,3 +1,4 @@
+import { along } from '../decor'
 import type { Scene } from '../../src/engine/scene'
 import { moveScene } from '../../src/engine/scenes'
 import { toMetersPerSecond } from '../../src/physics/kinematics'
@@ -94,7 +95,8 @@ export const unitConversion: Subtopic = {
       scene: (n) =>
         moveScene({
           who: 'truck',
-          label: 'משאית נוסעת לאורך סרגל בקילומטרים',
+          label: 'משאית נוסעת לאורך סרגל בקילומטרים, משלט בצד הדרך עד הכפר',
+          decor: along(['sign', 0, 30, 1.5], ['village', n.km, -8]),
           duration: n.km,
           meters: n.km,
           position: (t) => t,

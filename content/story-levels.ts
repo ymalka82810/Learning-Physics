@@ -1,3 +1,5 @@
+import { graphScene } from '../src/engine/scenes'
+import { onRoad } from './decor'
 import { toMetersPerSecond, brakingDistance } from '../src/physics/kinematics'
 import { G } from '../src/physics/dynamics'
 import type { Scene } from '../src/engine/scene'
@@ -51,7 +53,7 @@ const back = (n: Sides) => n.east + n.north + Math.hypot(n.east, n.north)
 type Two = { v1: number; t1: number; v2: number; t2: number }
 type Cab = { home: number; far: number }
 type Tram = { a1: number; t1: number; a2: number; t2: number }
-type Station = { v: number; t1: number; t3: number }
+type Station = { v: number; t1: number; t2: number; t3: number }
 type Reaction = { v: number; a: number; reaction: number }
 type Rocket = { v0: number; t: number }
 type Boats = { x: number; y: number }
@@ -134,6 +136,10 @@ export const stageLevels: Record<string, Split> = {
   'velocity-6-station': withExtra(
     extra<Station>({
       id: 'saved', unit: 'שניות', sign: 's', got: 'הזמן שנחסך:',
+      scene: (n) =>
+        graphScene({ label: 'שתי רכבות בין שתי תחנות, והגרף של הרכבת הראשונה', value: 'v [m/s]', area: true,
+          points: [[0, 0], [n.t1, n.v], [n.t1 + n.t2, n.v], [n.t1 + n.t2 + n.t3, 0]],
+          rider: 'train', decor: onRoad(['station', 0, -24], ['station', 1, 6], ['train', 0, -34]) }),
       ask: (n) => `רכבת אחרת עוברת את אותה דרך כשכל הזמן מהירותה ${n.v} מטר לשנייה, בלי להאיץ ובלי לבלום. כמה שניות פחות זה ייקח לה?`,
       answer: (n) => (n.t1 + n.t3) / 2,
       hint: 'מצאו כמה זמן לוקח לה לעבור את המרחק בין התחנות, והשוו לזמן של הרכבת הראשונה.',

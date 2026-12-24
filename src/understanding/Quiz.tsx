@@ -7,7 +7,9 @@ import { clearRound } from '../practice/round'
 import { ForcesBuilder, ForcesDrawing } from './ForcesBuilder'
 import { misplaced, problems, scrambled, shuffled, TRIES, type Chosen, type Credit } from './logic'
 import type { Choice, Diagram, Item, Mistake, Order } from './types'
-import { DrawGraph, GuessPlace, TypeAnswer } from './Interactive'
+import { DrawGraph, GuessPlace, Still, TypeAnswer } from './Interactive'
+import { PICTURES } from '../../content/understanding/pictures'
+import { pictureScene } from './picture'
 import './understanding.css'
 
 /** איפה עומדים בשאלה הנוכחית */
@@ -101,6 +103,9 @@ export function Quiz(props: {
   if (finished) return <>{end?.(credits)}</>
 
   const scene = item.kind === 'choice' ? item.scene?.() : undefined
+  // ציור של המצב, כל עוד אין על המסך ציור אחר
+  const picture = PICTURES[item.id]
+  const shown = scene && (scene.graph || done)
   return (
     <article>
       {!single && (
@@ -116,7 +121,8 @@ export function Quiz(props: {
       <p className="ask">
         <TextWithUnits text={item.ask} />
       </p>
-      {scene && (scene.graph || done) && <SceneView key={`scene-${item.id}`} scene={scene} revealed full={scene.graph} skins={skins} stopped="" />}
+      {picture && !shown && <Still key={`picture-${item.id}`} scene={pictureScene(picture, 'ציור של המצב בשאלה')} skins={skins} />}
+      {shown && <SceneView key={`scene-${item.id}`} scene={scene} revealed full={scene.graph} skins={skins} stopped="" />}
       {item.kind === 'choice' && <Options key={item.id} item={item} now={now} onPick={answer} />}
       {item.kind === 'diagram' && <Build key={item.id} item={item} now={now} onChange={(chosen) => keep({ credits, at, now: { ...now, chosen } })} onCheck={answer} />}
       {item.kind === 'mistake' && <Spot key={item.id} item={item} now={now} onPick={answer} />}

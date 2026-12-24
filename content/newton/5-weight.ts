@@ -22,6 +22,14 @@ const rideScene = (n: Ride) =>
     ],
   })
 
+/** מאזניים מתחת לרגליים */
+const scales = (c: CanvasRenderingContext2D, { cx, ground }: { cx: number; ground: number }) => {
+  c.fillStyle = '#8fa1ad'
+  c.fillRect(cx - 20, ground - 2, 40, 7)
+  c.fillStyle = '#f7fafb'
+  c.fillRect(cx - 7, ground, 14, 4)
+}
+
 export const weightAndNormal: Subtopic = {
   id: 'newton-5',
   title: 'משקל ונורמל',
@@ -77,6 +85,7 @@ export const weightAndNormal: Subtopic = {
           bodies: [
             {
               text: 'שק',
+              look: 'sack',
               forces: [
                 { to: 'down', size: 1, text: 'W' },
                 { to: 'up', size: 1, text: 'N', late: true },
@@ -133,6 +142,7 @@ export const weightAndNormal: Subtopic = {
       scene: (n) =>
         forcesScene({
           label: 'אדם על מאזניים במעלית שמאיצה למעלה',
+          front: scales,
           move: { kind: 'up', a: n.a },
           bodies: [
             {
