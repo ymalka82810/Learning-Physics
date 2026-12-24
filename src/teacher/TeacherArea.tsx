@@ -32,7 +32,7 @@ export function TeacherArea({ title, home, bare, children }: Props) {
             </a>
           </>
         ) : (
-          <p>אין כיתה שאתם מנהלים.</p>
+          <p>אין כיתה שאתם מלמדים.</p>
         )}
       </>
     )

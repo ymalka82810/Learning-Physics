@@ -43,7 +43,7 @@ export function JoinStatus({ invite }: { invite?: string }) {
 
   async function ask() {
     const result = await askToJoin(user.uid, profile, actualRole, invite!)
-    if (result === 'invalid') setError('הקישור הזה כבר לא פעיל. בקשו מהמנהל קישור חדש.')
+    if (result === 'invalid') setError('הקישור הזה כבר לא פעיל. בקשו מהמורה קישור חדש.')
     else if (result === 'joined') go('')
   }
 
@@ -61,21 +61,21 @@ export function JoinStatus({ invite }: { invite?: string }) {
       {request?.status === 'waiting' ? (
         <>
           <h2>הבקשה נשלחה</h2>
-          <p>מחכים שמנהל הכיתה ״{request.className}״ יאשר אתכם. אין צורך לעשות כלום: אחרי האישור האתר ייפתח.</p>
+          <p>מחכים שהמורה של הכיתה ״{request.className}״ יאשר אתכם. אין צורך לעשות כלום: אחרי האישור האתר ייפתח.</p>
           <button className="button quiet" onClick={() => run(() => cancelRequest(user.uid))}>
             ביטול הבקשה
           </button>
         </>
       ) : request?.status === 'rejected' ? (
-        <p>הבקשה להצטרף לכיתה ״{request.className}״ לא אושרה. אם זו טעות, דברו עם מנהל הכיתה.</p>
+        <p>הבקשה להצטרף לכיתה ״{request.className}״ לא אושרה. אם זו טעות, דברו עם המורה.</p>
       ) : invite ? (
         <button className="button primary" onClick={() => run(ask)}>
           בקשת הצטרפות לכיתה
         </button>
       ) : (
-        <p>כדי להצטרף לכיתה, פותחים את קישור ההזמנה שקיבלתם מהמנהל.</p>
+        <p>כדי להצטרף לכיתה, פותחים את קישור ההזמנה שקיבלתם מהמורה.</p>
       )}
-      <p className="muted">מנהל הכיתה יראה את ההתקדמות והתשובות שלכם, מתי תרגלתם וכמה זמן.</p>
+      <p className="muted">המורה של הכיתה יראה את ההתקדמות והתשובות שלכם, מתי תרגלתם וכמה זמן.</p>
       {error && (
         <p className="feedback wrong" role="alert">
           {error}

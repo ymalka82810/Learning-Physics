@@ -59,7 +59,7 @@ export function Grades({ info }: { info: ClassInfo }) {
           להוריד לאקסל
         </button>
       </p>
-      <p className="muted">ציון מ־0 עד 100. קו: עוד לא הוגש והזמן לא נגמר.{!view.split && both && view.exams !== null && ' למי שיש ציונים רק במטלות או רק במבחנים, הציון המשוקלל הוא הממוצע שלהם.'} את הטבלה הזאת רואים רק מנהלי הכיתה.</p>
+      <p className="muted">ציון מ־0 עד 100. קו: עוד לא הוגש והזמן לא נגמר.{!view.split && both && view.exams !== null && ' למי שיש ציונים רק במטלות או רק במבחנים, הציון המשוקלל הוא הממוצע שלהם.'} את הטבלה הזאת רואים רק מורי הכיתה.</p>
       <div className="grades" role="region" aria-label="טבלת ציונים" tabIndex={0}>
         <table>
           <thead>
