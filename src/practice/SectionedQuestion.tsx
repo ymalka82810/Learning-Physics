@@ -7,7 +7,7 @@ import { useLeaveWarning, type LeaveWarning } from '../shared/leaveGuard'
 import type { Question } from '../questions/types'
 import type { Mission } from '../story/mission'
 import { findings, sceneIsOpen, sectionQuestion, sectionShare, sectionsIntro } from '../story/story'
-import { QuestionCard, type Finish } from './QuestionCard'
+import { QuestionCard, type Stakes, type Finish } from './QuestionCard'
 import { NEW_ATTEMPT, type Attempt, type Outcome } from './round'
 import type { PartAnswer } from './save'
 
@@ -53,20 +53,20 @@ export function SectionedQuestion(props: {
   onPlace: (place: Place) => void
   /** סעיף נגמר, והוא לא האחרון */
   onSection?: (index: number, finish: Finish) => void
-  /** פתחו פתרון של סעיף שכבר נגמר בשתי טעויות */
-  onReveal?: (index: number) => void
   /** במפה: אחרי הטעות השנייה הסעיף נגמר והפתרון מוצג. בתרגול ממשיכים לנסות, או פותחים את הפתרון */
   endOnLoss?: boolean
   /** נקרא פעם אחת, אחרי הסעיף האחרון */
   onFinish: (result: SectionsResult) => void
   /** משהו שעוברים לפני הסעיף שמספרו index, במקום להתחיל אותו מיד */
   step?: { index: number; render: (onward: () => void) => ReactNode }
+  /** אזהרה לפני רמז או פתרון, כשיש נקודות שאפשר להפסיד */
+  stakes?: Stakes
   /** מוצג אחרי הסעיף האחרון, מעל הפתרון */
   after: ReactNode
   /** מה להגיד למי שיוצא באמצע. started: כבר נגמר לפחות סעיף אחד */
   leaving: (started: boolean) => LeaveWarning
 }) {
-  const { mission, from, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, step, after, leaving } = props
+  const { mission, from, seed, skins, onPlace, onSection, onFinish, endOnLoss, step, stakes, after, leaving } = props
   const { parts } = mission.sections!
   const { subtopic } = findSubtopic(mission.subtopicId)!
   // מקום שנשמר כשבשאלה היו יותר סעיפים כבר לא מתאים, ומתחילים אותה מההתחלה
@@ -164,7 +164,7 @@ export function SectionedQuestion(props: {
             if (sections.length === index) onPlace({ sections, attempt: next })
           }}
           onFinish={finish}
-          onReveal={() => onReveal?.(index)}
+          stakes={stakes}
           endOnLoss={endOnLoss}
           help={siteHelp(from, mission.subtopicId, question, index)}
           sceneOpen={{ asking: sceneIsOpen(mission, index), done: sceneIsOpen(mission, index + 1) }}

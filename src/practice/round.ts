@@ -41,8 +41,6 @@ export interface OpenQuestion extends Attempt {
   run?: number
   /** בתרגול: הסעיפים שכבר נגמרו בשאלה הזאת */
   sections?: Outcome[]
-  /** בתרגול: כמה נקודות ירדו בשאלה הזאת על פתיחת פתרונות */
-  spent?: number
 }
 
 export const roundKey = (uid: string, subtopicId: string, difficulty: Difficulty) => `round/${uid}/${subtopicId}/${difficulty}`
