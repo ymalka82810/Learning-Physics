@@ -25,13 +25,9 @@ export const TYPE_NAMES: Record<InquiryType, string> = {
 
 const all = collection(db, 'inquiries')
 
-/** צוות האתר: מי שקורא את הפניות ועונה. אין לזה קשר לכיתה או לתפקיד בה */
-export const isSiteStaff = ({ role }: Session) => role?.role === 'head'
-
-function useInquiries(source: Query | null, key: string) {
+function useInquiries(source: Query, key: string) {
   const [items, setItems] = useState<Inquiry[] | null>(null)
   useEffect(() => {
-    if (!source) return
     setItems(null)
     return onSnapshot(
       source,
@@ -51,11 +47,8 @@ function useInquiries(source: Query | null, key: string) {
 
 export const useMyInquiries = (uid: string) => useInquiries(query(all, where('uid', '==', uid)), uid)
 
-/** כל הפניות, רק אצל צוות האתר. מורה של כיתה לא רואה אותן, ופונה לאתר כמו כולם */
-export function useInbox(session: Session) {
-  const staff = isSiteStaff(session)
-  return useInquiries(staff ? all : null, staff ? 'head' : 'none')
-}
+/** כל הפניות, רק באזור של מנהל האתר (src/site). מורה לא רואה אותן, ופונה לאתר כמו כולם */
+export const useInbox = () => useInquiries(all, 'all')
 
 /** התשובות של כמה פניות, לפי פנייה */
 export function useReplies(ids: string[]) {

@@ -15,8 +15,7 @@ import { NOTATION, QUANTITIES, type Quantity } from '../questions/notation'
 import { Confirm } from '../shared/Confirm'
 import { auth } from '../shared/firebase'
 import { useGravity } from '../shared/gravity'
-import { OWNER_UID } from '../shared/owner'
-import { setStudentMode, useStudentMode } from '../shared/studentMode'
+import { chooseView, type View } from '../shared/view'
 import { teachesClass } from '../game/card'
 import { currentNotation } from '../shared/notation'
 import { chooseClass, useTeacher } from '../teacher/current'
@@ -31,25 +30,31 @@ const THEMES: { value: Theme; name: string }[] = [
   { value: 'auto', name: 'כמו במכשיר' },
 ]
 
+export function ThemeRow() {
+  const [theme, setTheme] = useTheme()
+  return (
+    <li className="menu-pick">
+      <Icon name="theme" />
+      <span className="menu-name">צבעי האתר</span>
+      <Picker bare label="צבעי האתר" value={theme} options={THEMES} onChange={setTheme} />
+    </li>
+  )
+}
+
 /** מסך ההגדרות: בחירה קצרה נעשית בשורה עצמה, וכל השאר נפתח בעמוד משלו */
 export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; needsClass?: boolean; siteWaiting: number }) {
-  const [theme, setTheme] = useTheme()
   const notation = currentNotation()
   const [gravity, setGravity] = useGravity()
-  const { user, profile, role } = useSession()
+  const { profile, role } = useSession()
   const className = useClassName(profile.classId)
   // למורה אין ציונים, נקודות או כרטיס בכיתה. רק מורה של כיתה שגם לומד אצל מורה אחר רואה כאן את הכיתה ההיא
   const studies = !role || (role.role === 'class' && profile.classId !== null && !teachesClass(role, profile.classId))
   return (
     <>
-      {user.uid === OWNER_UID && <ModeSwitch inClass={profile.classId !== null} />}
+      <ViewSwitch />
       <h2 className="menu-group">תצוגה</h2>
       <ul className="list">
-        <li className="menu-pick">
-          <Icon name="theme" />
-          <span className="menu-name">צבעי האתר</span>
-          <Picker bare label="צבעי האתר" value={theme} options={THEMES} onChange={setTheme} />
-        </li>
+        <ThemeRow />
       </ul>
 
       <h2 className="menu-group">פיזיקה</h2>
@@ -88,7 +93,7 @@ export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; 
       <ul className="list">
         <MenuRow href="#/me/about" icon="about" name={INFO.about} />
         <MenuRow href="#/me/privacy" icon="privacy" name={INFO.privacy} />
-        <MenuRow href="#/messages/site" icon="weak" name={role?.role === 'head' ? 'פניות על האתר' : 'פנייה לצוות האתר'} badge={siteWaiting} />
+        <MenuRow href="#/messages/site" icon="weak" name="פנייה לצוות האתר" badge={siteWaiting} />
         <MenuRow href="#/me/terms" icon="terms" name={INFO.terms} />
       </ul>
     </>
@@ -116,9 +121,16 @@ function TeacherClassRows({ head }: { head: boolean }) {
   )
 }
 
-/** רק למנהל האתר: מעבר בין האתר כמו שמורה רואה אותו לבין מה שתלמיד רואה */
-function ModeSwitch({ inClass }: { inClass: boolean }) {
-  const student = useStudentMode()
+const VIEWS: { value: View; name: string }[] = [
+  { value: 'site', name: 'מנהל אתר' },
+  { value: 'teacher', name: 'מורה' },
+  { value: 'student', name: 'תלמיד' },
+]
+
+/** רק למנהל האתר: לעבור בין הניהול שלו לבין מה שמורה או תלמיד רואים */
+export function ViewSwitch() {
+  const { view, profile, actualRole } = useSession()
+  if (actualRole?.role !== 'head') return null
   return (
     <>
       <h2 className="menu-group">מנהל האתר</h2>
@@ -126,12 +138,16 @@ function ModeSwitch({ inClass }: { inClass: boolean }) {
         <li className="menu-pick">
           <Icon name="eye" />
           <span className="menu-name">
-            {student ? 'מצב תלמיד' : 'מצב מורה'}
-            {student && !inClass && <small>מטלות וצ׳אט יופיעו אחרי שתצטרף לכיתה בקישור ההזמנה שלה</small>}
+            התפקיד שמוצג
+            <small>
+              {view === 'site'
+                ? 'מורה ותלמיד הם לבדיקה: כך רואים את האתר כמוהם'
+                : view === 'student' && !profile.classId
+                  ? 'מצב בדיקה. מטלות וצ׳אט יופיעו אחרי שתצטרף לכיתה בקישור ההזמנה שלה'
+                  : 'מצב בדיקה. הפניות והסטטיסטיקות של האתר נמצאות אצל מנהל אתר'}
+            </small>
           </span>
-          <button type="button" className="button small" onClick={() => setStudentMode(!student)}>
-            {student ? 'מעבר למצב מורה' : 'מעבר למצב תלמיד'}
-          </button>
+          <Picker bare label="התפקיד שמוצג" value={view} options={VIEWS} onChange={chooseView} />
         </li>
       </ul>
     </>

@@ -26,6 +26,13 @@ describe('כיוון ההחלקה בין מסכים', () => {
     expect(direction('#/', '#/messages', false)).toBe('forward')
     expect(direction('#/messages/chat/a', '#/messages', false)).toBe('back')
   })
+  it('אצל מנהל האתר: מהסטטיסטיקות לפניות ולהגדרות קדימה, וכיתה נפתחת קדימה', () => {
+    expect(direction('#/', '#/inbox', false)).toBe('forward')
+    expect(direction('#/inbox', '#/me/settings', false)).toBe('forward')
+    expect(direction('#/inbox/dana', '#/inbox', false)).toBe('back')
+    expect(direction('#/', '#/classes/a', false)).toBe('forward')
+    expect(direction('#/classes/a', '#/', false)).toBe('back')
+  })
   it('כניסה לשלב היא קדימה, וקישור חזרה לסיפור הוא אחורה', () => {
     expect(direction('#/story', '#/story/velocity-1', false)).toBe('forward')
     expect(direction('#/story/velocity-1', '#/story', false)).toBe('back')

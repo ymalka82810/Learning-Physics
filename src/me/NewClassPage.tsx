@@ -3,8 +3,8 @@ import { createClass } from '../admin/data'
 import { errorText } from '../shared/errors'
 import { chooseClass } from '../teacher/current'
 
-/** פתיחת כיתה, למנהל הראשי. הכיתה החדשה נעשית הכיתה שעובדים איתה */
-export function NewClassPage() {
+/** פתיחת כיתה, למנהל הראשי. הכיתה החדשה נעשית הכיתה שעובדים איתה. settings: הכתובת של הגדרות הכיתה */
+export function NewClassPage({ settings = (id) => `admin/${id}/settings` }: { settings?: (id: string) => string }) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [opened, setOpened] = useState<{ id: string; name: string } | null>(null)
@@ -32,7 +32,7 @@ export function NewClassPage() {
       {opened && (
         <div className="card">
           <p>הכיתה ״{opened.name}״ נפתחה. עכשיו שולחים לתלמידים את קישור ההזמנה.</p>
-          <a className="button primary" href={`#/admin/${opened.id}/settings`}>
+          <a className="button primary" href={`#/${settings(opened.id)}`}>
             לקישור ההזמנה
           </a>
         </div>

@@ -1,7 +1,7 @@
 export type Way = 'forward' | 'back'
 
-/** סדר הכפתורים בסרגל התחתון, מימין לשמאל. עמודים שנפתחים מתוך אזור שייכים אליו */
-const AREAS = [['', 'story', 'bonus', 'practice', 'tasks'], ['class', 'messages', 'admin'], ['me', 'account']]
+/** סדר הכפתורים בסרגל התחתון, מימין לשמאל. עמודים שנפתחים מתוך אזור שייכים אליו. classes ו־inbox הם של מנהל האתר */
+const AREAS = [['', 'story', 'bonus', 'practice', 'tasks', 'classes'], ['class', 'messages', 'admin', 'inbox'], ['me', 'account']]
 
 /** ההודעות והניהול נמצאים בתוך אזור הכיתה, והפניות על האתר בתוך ההגדרות, מדרגה אחת פנימה */
 const parts = (hash: string) => {
