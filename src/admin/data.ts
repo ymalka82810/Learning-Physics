@@ -1,5 +1,6 @@
 import { collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch, type Timestamp } from 'firebase/firestore'
 import type { Difficulty } from '../questions/types'
+import { tell } from '../push/push'
 import { auth, db } from '../shared/firebase'
 import { OWNER_UID } from '../shared/owner'
 import { readRole } from '../account/session'
@@ -145,4 +146,5 @@ export async function setManager(uid: string, classId: string, on: boolean) {
   const classIds = on ? [...rest, classId] : rest
   if (classIds.length > 0) await setDoc(ref, { role: 'class', classIds })
   else await deleteDoc(ref)
+  tell({ action: 'manager', uid })
 }

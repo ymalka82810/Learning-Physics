@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import type { Session } from '../account/session'
+import { tell } from '../push/push'
 import { db } from '../shared/firebase'
 import { errorText } from '../shared/errors'
 import type { HelpQuestion } from '../help/help'
@@ -181,6 +182,7 @@ export async function send(session: Session, place: ChatPlace, draft: Draft, stu
   }
   if (place.uid) batch.set(doc(db, `classes/${place.classId}/private/${place.uid}`), { name: studentName, fromAdmin, at: serverTimestamp() })
   await batch.commit()
+  tell({ action: 'chat', ...place, id: ref.id })
 }
 
 /** מוחק מהמסד תמונות והקלטות שעברו שבועיים. אין שרת שעושה את זה, ולכן עושה את זה מי שנכנס לאתר. */

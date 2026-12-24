@@ -3,6 +3,7 @@ import './me.css'
 
 export const ICONS = {
   messages: 'M4 5h16v11H9l-5 4z',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M12 5V3',
   weak: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   apple: 'M12 8c-3-3-8-1-7 5 1 5 4 8 7 6 3 2 6-1 7-6 1-6-4-8-7-5zM12 8c0-2 1-4 3-5',
   skins: 'M3 16v-4l4-1 3-4h6l2 4 3 1v4zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
