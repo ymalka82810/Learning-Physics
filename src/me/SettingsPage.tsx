@@ -10,6 +10,8 @@ import type { MyCard } from '../game/card'
 import { INFO } from '../info/pages'
 import { G_OPTIONS } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
+import { signOutPush } from '../push/push'
+import { PushRow } from '../push/PushPage'
 import { Formula } from '../questions/Formula'
 import { NOTATION, QUANTITIES, type Quantity } from '../questions/notation'
 import { Confirm } from '../shared/Confirm'
@@ -52,9 +54,10 @@ export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; 
   return (
     <>
       <ViewSwitch />
-      <h2 className="menu-group">תצוגה</h2>
+      <h2 className="menu-group">תצוגה והתראות</h2>
       <ul className="list">
         <ThemeRow />
+        <PushRow />
       </ul>
 
       <h2 className="menu-group">פיזיקה</h2>
@@ -225,7 +228,7 @@ export function AccountPage() {
         נכנסתם עם <span dir="ltr">{profile.email}</span>
       </p>
       <div className="actions">
-        <Confirm label="יציאה מהחשבון" title="לצאת מהחשבון?" action="כן, לצאת" onConfirm={() => signOut(auth)}>
+        <Confirm label="יציאה מהחשבון" title="לצאת מהחשבון?" action="כן, לצאת" onConfirm={() => signOutPush().then(() => signOut(auth))}>
           <p>הכול נשמר. כדי להמשיך לשחק תצטרכו להיכנס שוב עם גוגל.</p>
         </Confirm>
         <Confirm

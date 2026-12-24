@@ -37,6 +37,7 @@ import { QuestionPage } from './practice/QuestionPage'
 import { TryPage } from './practice/TryPage'
 import { BonusPage } from './understanding/BonusPage'
 import { ExtraPage } from './understanding/ExtraPage'
+import { PushOffer, usePushRefresh } from './push/PushPage'
 import { NavBar, type NavTab } from './shared/NavBar'
 import { LeaveDialog } from './shared/LeaveDialog'
 import { go, useRoute } from './shared/router'
@@ -56,6 +57,7 @@ import { ClassBar } from './teacher/ClassBar'
 import { TeacherContext, useTeacherClasses } from './teacher/current'
 import { SiteApp } from './site/SiteApp'
 import { MissionPage } from './story/MissionPage'
+import { chooseView, type View } from './shared/view'
 import { StoryPage } from './story/StoryPage'
 import { PageHead } from './shared/PageHead'
 
@@ -67,6 +69,13 @@ export function App() {
   useEffect(() => {
     if (!loading) hideSplash()
   }, [loading])
+  const signedIn = state.status === 'in'
+  useEffect(() => {
+    // מהתראה: קודם המצב המתאים, למנהל האתר, ואז המסך עצמו. בלי להשאיר צעד מיותר ל״אחורה״
+    if (area !== 'open' || !signedIn) return
+    chooseView(invite as View)
+    window.location.replace(`#/${route.slice(2).map(encodeURIComponent).join('/')}`)
+  }, [area, signedIn])
   // מסך הפתיחה ב־index.html מכסה את הכול עד שיודעים מי נכנס
   if (loading) return null
   if (state.status === 'error')
@@ -133,6 +142,7 @@ function SignedIn() {
   const waiting = classId ? waitingIn(classId) : 0
   // זמן תרגול נמדד רק כשיש שאלה על המסך, ורק למי שבכיתה
   const solving = useSolving()
+  usePushRefresh()
   usePracticeTime(session.user.uid, session.profile.classId !== null && solving)
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
@@ -243,7 +253,10 @@ function SignedIn() {
           <TasksContext value={tasks}>
             <MissesContext value={misses}>
             <ChatNewsContext value={chats}>
-              <RequestsContext value={requests}>{page}</RequestsContext>
+              <RequestsContext value={requests}>
+                {area === '' && !needsClass && <PushOffer />}
+                {page}
+              </RequestsContext>
             </ChatNewsContext>
             </MissesContext>
           </TasksContext>

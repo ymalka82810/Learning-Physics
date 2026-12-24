@@ -8,6 +8,7 @@ import { useInbox } from '../messages/inquiries'
 import { SiteChat } from '../messages/SiteChat'
 import { SiteList } from '../messages/SiteList'
 import { people } from '../messages/timeline'
+import { PushOffer, usePushRefresh } from '../push/PushPage'
 import { NavBar, type NavTab } from '../shared/NavBar'
 import { PageHead } from '../shared/PageHead'
 import { chooseView } from '../shared/view'
@@ -24,6 +25,7 @@ export function SiteApp({ route }: { route: string[] }) {
   const inbox = useInbox()
   // גם מוחק כרטיסי דירוג ישנים של מורים, ורק מנהל האתר יכול
   useMyCard(session)
+  usePushRefresh()
   const { profile } = session
   const unread = people(inbox ?? [], {}, profile.chatSeen).filter((p) => p.unread).length
   // קישורים מלפני שלפניות היה אזור משלהן
@@ -65,7 +67,10 @@ export function SiteApp({ route }: { route: string[] }) {
   ]
   return (
     <div className="app">
-      <main>{page}</main>
+      <main>
+        {area === '' && <PushOffer />}
+        {page}
+      </main>
       <NavBar tabs={tabs} active={area === 'inbox' || area === 'me' ? area : ''} />
     </div>
   )

@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import type { Session } from '../account/session'
+import { tell } from '../push/push'
 import { db } from '../shared/firebase'
 import type { AttachedQuestion, Inquiry, InquiryStatus, InquiryType, Reply } from '../shared/types'
 
@@ -81,7 +82,7 @@ export async function sendInquiry(
   { user, profile }: Session,
   input: { type: InquiryType; text: string; question: AttachedQuestion | null },
 ) {
-  await addDoc(all, {
+  const added = await addDoc(all, {
     uid: user.uid,
     name: profile.name,
     classId: profile.classId,
@@ -94,12 +95,14 @@ export async function sendInquiry(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
+  tell({ action: 'inquiry', id: added.id })
 }
 
 export async function sendReply({ user, profile }: Session, inquiry: Inquiry, text: string, fromAdmin: boolean) {
   const ref = doc(db, 'inquiries', inquiry.id)
   const batch = writeBatch(db)
-  batch.set(doc(collection(ref, 'replies')), {
+  const reply = doc(collection(ref, 'replies'))
+  batch.set(reply, {
     uid: user.uid,
     name: profile.name,
     fromAdmin,
@@ -108,6 +111,7 @@ export async function sendReply({ user, profile }: Session, inquiry: Inquiry, te
   })
   batch.update(ref, { status: fromAdmin ? 'answered' : 'new', ownerSeen: !fromAdmin, updatedAt: serverTimestamp() })
   await batch.commit()
+  tell({ action: 'inquiry', id: inquiry.id, reply: reply.id })
 }
 
 export const setStatus = (id: string, status: InquiryStatus) => updateDoc(doc(db, 'inquiries', id), { status })

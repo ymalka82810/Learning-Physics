@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { loadClassStudents, type Student } from '../admin/data'
 import { seenAt, useClassIds } from '../chat/unread'
+import { tell } from '../push/push'
 import { auth, db } from '../shared/firebase'
 import { countAnswer } from '../study/activity'
 import { isClosed } from './deadline'
@@ -36,15 +37,22 @@ export interface NewTaskData {
 /** אותה מטלה לכל אחת מהכיתות, בפעולה אחת */
 export async function giveTask(classIds: string[], task: NewTaskData) {
   const batch = writeBatch(db)
-  for (const classId of classIds) batch.set(doc(collection(db, 'classes', classId, 'tasks')), { ...task, createdAt: serverTimestamp() })
+  const refs = classIds.map((classId) => doc(collection(db, 'classes', classId, 'tasks')))
+  for (const ref of refs) batch.set(ref, { ...task, createdAt: serverTimestamp() })
   await batch.commit()
+  refs.forEach((ref, i) => tell({ action: 'tasks', classId: classIds[i]!, id: ref.id }))
 }
 
 /** תיקון או הארכה אחרי השליחה. מספר השאלות לא משתנה, כדי שהתשובות יישארו מול אותן שאלות */
-export const updateTask = (classId: string, taskId: string, change: { title?: string; items?: Item[]; due?: Date | null }) =>
-  updateDoc(doc(db, 'classes', classId, 'tasks', taskId), change)
+export async function updateTask(classId: string, taskId: string, change: { title?: string; items?: Item[]; due?: Date | null }) {
+  await updateDoc(doc(db, 'classes', classId, 'tasks', taskId), change)
+  tell({ action: 'tasks', classId, id: taskId })
+}
 
-export const deleteTask = (classId: string, taskId: string) => deleteDoc(doc(db, 'classes', classId, 'tasks', taskId))
+export async function deleteTask(classId: string, taskId: string) {
+  await deleteDoc(doc(db, 'classes', classId, 'tasks', taskId))
+  tell({ action: 'tasks', classId, id: taskId })
+}
 
 /** המטלות והתלמידים של כיתה. את התשובות מקבלים מ־useMisses, בזמן אמת */
 export async function loadClassTasks(classId: string): Promise<{ tasks: Task[]; students: Student[] }> {
@@ -65,6 +73,7 @@ function toWork(data: DocumentData | undefined): Record<string, Work> {
 export async function saveWork(classId: string, uid: string, taskId: string, { marks: _, reply: __, ...work }: Work, answered?: { right: boolean }) {
   // last אומר לכללי האבטחה איזו מטלה השתנתה, כדי שיבדקו שהזמן שלה לא נגמר
   await setDoc(doc(resultsOf(classId), uid), { tasks: { [taskId]: work }, last: taskId }, { merge: true })
+  tell({ action: 'work', classId, id: taskId })
   if (answered) countAnswer(uid, answered.right)
 }
 
@@ -73,8 +82,10 @@ export const markWork = (classId: string, uid: string, taskId: string, slotId: s
   updateDoc(doc(resultsOf(classId), uid), new FieldPath('marks', taskId, slotId), points)
 
 /** המורה עונה לבקשה לתקן */
-export const replyToAsk = (classId: string, uid: string, taskId: string, work: Work, ok: boolean) =>
-  updateDoc(doc(resultsOf(classId), uid), new FieldPath('replies', taskId), { asked: work.asked ?? 0, turn: turnOf(work) + (ok ? 1 : 0), ok } satisfies Reply)
+export async function replyToAsk(classId: string, uid: string, taskId: string, work: Work, ok: boolean) {
+  await updateDoc(doc(resultsOf(classId), uid), new FieldPath('replies', taskId), { asked: work.asked ?? 0, turn: turnOf(work) + (ok ? 1 : 0), ok } satisfies Reply)
+  tell({ action: 'answered', classId, id: taskId, uid })
+}
 
 /** המבחנים של כיתה. נקרא לפני היציאה ממנה, כי אחריה אין הרשאה לראות אותם */
 export async function myExamIds(classId: string) {

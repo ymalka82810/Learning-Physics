@@ -12,6 +12,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { createContext, useContext, useEffect, useState } from 'react'
+import { tell } from '../push/push'
 import { db } from '../shared/firebase'
 import type { JoinRequest, Profile, Role } from '../shared/types'
 import { normalizeCode } from './classes'
@@ -45,6 +46,7 @@ export async function askToJoin(uid: string, profile: Profile, role: Role | null
     status: 'waiting',
     at: serverTimestamp(),
   })
+  tell({ action: 'join' })
   return 'asked'
 }
 
@@ -100,6 +102,7 @@ export async function approveRequest(request: JoinRequest) {
   batch.update(doc(db, 'users', request.uid!), { classId: request.classId, joinCode: request.code })
   batch.delete(requestRef(request.uid!))
   await batch.commit()
+  tell({ action: 'approved', uid: request.uid! })
 }
 
 export const rejectRequest = (request: JoinRequest) => updateDoc(requestRef(request.uid!), { status: 'rejected' })

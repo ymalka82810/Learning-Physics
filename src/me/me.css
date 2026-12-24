@@ -20,6 +20,7 @@ li.menu-pick { display: flex; align-items: center; gap: 12px; min-height: 56px; 
 .menu-go { color: var(--soft); font-size: 1.2rem; }
 .menu-new { border-radius: 10px; padding: 0 8px; background: #c4321a; color: #fff; font-size: 0.8rem; white-space: nowrap; }
 .menu-pick .picker { margin: 0; }
+label.push-kind { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0; padding: 6px 16px; }
 .menu-group { margin: 16px 4px 6px; font-size: 0.9rem; color: var(--soft); }
 .menu-name small { display: block; font-weight: 400; }
 /* על המריחה של הסרגל העיגול צריך להיבדל ממנה */

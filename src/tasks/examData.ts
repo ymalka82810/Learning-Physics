@@ -1,6 +1,7 @@
 import { collection, deleteDoc, doc, FieldPath, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import { loadClassStudents } from '../admin/data'
 import { auth, db } from '../shared/firebase'
+import { tell } from '../push/push'
 import type { Exam, Paper, Sheet } from './exams'
 import { groupsOf } from './parts'
 import type { Item } from './tasks'
@@ -38,16 +39,19 @@ export interface NewExam {
 /** אותו מבחן לכל אחת מהכיתות, בפעולה אחת */
 export async function giveExam(classIds: string[], { items, extra, ...exam }: NewExam) {
   const batch = writeBatch(db)
-  for (const classId of classIds) {
-    const ref = doc(examsOf(classId))
+  const refs = classIds.map((classId) => doc(examsOf(classId)))
+  for (const ref of refs) {
     batch.set(ref, { ...exam, count: items.length, questions: groupsOf(items).length, ...(extra.length > 0 && { versions: extra.length + 1 }), createdAt: serverTimestamp() })
     batch.set(doc(ref, 'paper', 'items'), { items, ...(extra.length > 0 && { versions: extra.map((list) => ({ items: list })) }) })
   }
   await batch.commit()
+  refs.forEach((ref, i) => tell({ action: 'exams', classId: classIds[i]!, id: ref.id }))
 }
 
-export const updateExam = (classId: string, examId: string, change: { title: string; due: Date | null; minutes: number }) =>
-  updateDoc(examRef(classId, examId), change)
+export async function updateExam(classId: string, examId: string, change: { title: string; due: Date | null; minutes: number }) {
+  await updateDoc(examRef(classId, examId), change)
+  tell({ action: 'exams', classId, id: examId })
+}
 
 export async function deleteExam(classId: string, examId: string) {
   const sheets = await getDocs(sheetsOf(classId, examId))
@@ -58,6 +62,7 @@ export async function deleteExam(classId: string, examId: string) {
   }
   await deleteDoc(paperRef(classId, examId))
   await deleteDoc(examRef(classId, examId))
+  tell({ action: 'exams', classId, id: examId })
 }
 
 export const loadPaper = async (classId: string, examId: string) => ({ items: [], ...(await getDoc(paperRef(classId, examId))).data() }) as Paper
@@ -83,6 +88,7 @@ export async function startExam(classId: string, exam: Pick<Exam, 'id' | 'versio
   const batch = writeBatch(db)
   batch.set(sheetRef(classId, exam.id, uid), { startedAt: serverTimestamp(), answers: {}, ...(exam.versions && { version: Math.floor(Math.random() * exam.versions) }) })
   await batch.commit()
+  tell({ action: 'started', classId, id: exam.id })
 }
 
 export type Written = Pick<Sheet, 'answers' | 'frozen'>

@@ -19,6 +19,7 @@ import { NewClassPage } from './NewClassPage'
 import { AccountPage, MyClassPage, NotationPage, SettingsPage } from './SettingsPage'
 import { sourceOf, SkinsPage } from './SkinsPage'
 import { StatsPage } from './StatsPage'
+import { PushPage } from '../push/PushPage'
 import { BackButton, PageHead } from '../shared/PageHead'
 
 /** העמודים שנפתחים מתוך שני המסכים, ולאן חוזרים מכל אחד */
@@ -28,6 +29,7 @@ const SUB = {
   skins: ['הסקינים שלי', 'me'],
   stats: ['סטטיסטיקות', 'me'],
   awards: ['הגביעים והקלפים', 'me'],
+  notifications: ['התראות', 'me/settings'],
   notation: ['סימונים בנוסחאות', 'me/settings'],
   class: ['הכיתה שלי', 'me/settings'],
   account: ['החשבון', 'me/settings'],
@@ -68,6 +70,7 @@ export function MePage(props: {
   else if (page === 'skins') content = <SkinsPage />
   else if (page === 'awards') content = <AwardsPage />
   else if (page === 'notation') content = <NotationPage />
+  else if (page === 'notifications') content = <PushPage />
   else if (page === 'class') content = <MyClassPage />
   // רק מנהל ראשי פותח כיתות
   else if (page === 'new-class') content = role?.role === 'head' ? <NewClassPage /> : <AccountPage />
