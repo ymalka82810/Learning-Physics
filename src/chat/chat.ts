@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { db } from '../shared/firebase'
 import { errorText } from '../shared/errors'
+import type { HelpQuestion } from '../help/help'
 import type { Profile, Time } from '../shared/types'
 import { isExpired } from './expiry'
 import { keepFile, type ChatFile } from './files'
@@ -48,6 +49,8 @@ export type Message = Common &
     | { kind: 'voice'; seconds: number }
     /** text הוא השאלה */
     | { kind: 'poll'; options: string[]; closed: boolean }
+    /** קישור עזרה. text הוא מה שהתלמיד הוסיף, ויכול להיות ריק */
+    | { kind: 'question'; question: HelpQuestion }
   )
 
 export interface Vote {
@@ -61,10 +64,13 @@ export type Draft =
   | { kind: 'image'; text: string; file: ChatFile; size: [number, number] }
   | { kind: 'voice'; file: ChatFile; seconds: number }
   | { kind: 'poll'; text: string; options: string[] }
+  | { kind: 'question'; text: string; question: HelpQuestion }
 
 const PAGE = 40
 
 const roomPath = ({ classId, uid }: ChatPlace) => (uid ? `classes/${classId}/private/${uid}/chat` : `classes/${classId}/chat`)
+/** הכתובת של השיחה באתר, אחרי #/ */
+export const chatRoute = ({ classId, uid }: ChatPlace) => (uid ? `messages/private/${classId}/${uid}` : `messages/chat/${classId}`)
 export const messagePath = (place: ChatPlace, id: string) => `${roomPath(place)}/${id}`
 /** הקובץ נשמר בנפרד מההודעה, כדי שרשימת ההודעות תישאר קלה */
 export const filePath = (place: ChatPlace, id: string) => `${messagePath(place, id)}/files/file`
@@ -125,6 +131,7 @@ export async function send(session: Session, place: ChatPlace, draft: Draft, stu
   }
   if (draft.kind === 'text') batch.set(ref, message)
   else if (draft.kind === 'image') batch.set(ref, { ...message, size: draft.size })
+  else if (draft.kind === 'question') batch.set(ref, { ...message, question: draft.question })
   else if (draft.kind === 'voice') batch.set(ref, { ...message, seconds: draft.seconds })
   else batch.set(ref, { ...message, options: draft.options.map((o) => o.trim()), closed: false })
   if ('file' in draft) {

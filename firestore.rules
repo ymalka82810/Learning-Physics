@@ -26,12 +26,13 @@ service cloud.firestore {
 
     // הצ'אט: אותם כללים לצ'אט הכיתתי ולשיחה פרטית. polls: האם מותר כאן סקר
     function validMessage(data, classId, polls) {
-      return data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'kind', 'text', 'size', 'seconds', 'options', 'closed', 'at'])
+      return data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'kind', 'text', 'size', 'seconds', 'options', 'closed', 'question', 'at'])
         && isMe(data.uid)
         && data.name == userOf(data.uid).name
         && data.fromAdmin == isAdminOf(classId)
         && data.at == request.time
         && data.text is string && data.text.size() <= 2000
+        && ('question' in data) == (data.kind == 'question')
         && ((data.kind == 'text' && data.text.size() > 0 && !data.keys().hasAny(['size', 'seconds', 'options', 'closed']))
           || (data.kind == 'image' && !data.keys().hasAny(['seconds', 'options', 'closed'])
             && data.size is list && data.size.size() == 2 && data.size[0] is int && data.size[1] is int
@@ -42,7 +43,24 @@ service cloud.firestore {
           || (data.kind == 'poll' && polls && data.fromAdmin && !data.keys().hasAny(['size', 'seconds'])
             && shortText(data.text, 300) && data.closed == false
             && data.options is list && data.options.size() >= 2 && data.options.size() <= 10
-            && data.options.join('').size() <= 1000));
+            && data.options.join('').size() <= 1000)
+          // קישור עזרה. מה שהתלמיד הוסיף יכול להיות ריק
+          || (data.kind == 'question' && !data.keys().hasAny(['size', 'seconds', 'options', 'closed'])
+            && validHelp(data.question)));
+    }
+    // על איזו שאלה מצביע קישור עזרה. אותם שדות מופיעים ב־src/help/help.ts
+    function validHelp(q) {
+      return q is map
+        && ((q.from in ['story', 'practice', 'single']
+            && q.keys().hasOnly(['from', 'subtopicId', 'templateId', 'seed', 'numbers', 'g', 'part'])
+            && shortText(q.subtopicId, 80) && shortText(q.templateId, 80)
+            && q.seed is int && q.numbers is map && q.numbers.size() <= 40
+            && q.g in [10, 9.8, 9.81]
+            && q.get('part', 0) is int && q.get('part', 0) >= 0 && q.get('part', 0) < 10)
+          || (q.from in ['task', 'exam'] && q.keys().hasOnly(['from', 'id', 'at', 'g'])
+            && shortText(q.id, 80) && q.at is int && q.at >= 0 && q.at < 30
+            && q.g in [10, 9.8, 9.81])
+          || (q.from == 'concept' && q.keys().hasOnly(['from', 'id']) && shortText(q.id, 80)));
     }
     // תמונות והקלטות נשמרות שבועיים. אותו מספר מופיע ב־src/chat/expiry.ts
     function expired(message) {

@@ -10,6 +10,8 @@ import { Formulas } from '../practice/LessonPage'
 import { parseAnswer } from '../questions/engine'
 import { Formula } from '../questions/Formula'
 import { Confirm } from '../shared/Confirm'
+import { itemHelp } from '../help/help'
+import { HelpButton } from '../help/HelpButton'
 import { said } from '../shared/notation'
 import { errorText } from '../shared/errors'
 import { useLeaveWarning } from '../shared/leaveGuard'
@@ -299,6 +301,7 @@ function Done({ exam, sheet, items, now }: { exam: Exam; sheet: Sheet; items: It
                 {numberOf(items, i)}. {question?.text ?? 'שאלה שהוסרה'}
                 <small>{value === undefined ? 'בלי תשובה' : `עניתם: ${givenLabel(item, value, sheet.startedAt?.toMillis() ?? 0)}`}</small>
                 {open && question && <small>התשובה: {labelOf(question, question.answer)}</small>}
+                {open && question && <HelpButton question={itemHelp('exam', exam.id, i)} />}
               </span>
               {open && <small>{isExamRight(items, sheet, i) ? '✓ נכון' : '✗ לא נכון'}</small>}
             </li>

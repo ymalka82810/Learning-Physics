@@ -8,6 +8,8 @@ import { NumberField } from '../play/NumberField'
 import { Picker } from '../play/Picker'
 import { checkAnswer, showAnswer } from '../questions/engine'
 import type { Question } from '../questions/types'
+import { siteHelp } from '../help/help'
+import { HelpButton } from '../help/HelpButton'
 import { said } from '../shared/notation'
 import { newSeed } from '../questions/random'
 import type { SubtopicProgress } from '../shared/types'
@@ -301,6 +303,7 @@ function Answered({ index, result, skins }: { index: number; result: ReturnType<
           </p>
           {!correct && value !== null && <p className="feedback hint">{explain(question, value)}</p>}
           <Solution question={question} />
+          <HelpButton question={siteHelp('single', result.drawn.subtopicId, question)} />
         </div>
       )}
     </>

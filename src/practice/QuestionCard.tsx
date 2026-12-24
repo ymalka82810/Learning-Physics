@@ -5,6 +5,8 @@ import { consequence } from '../engine/tried'
 import type { Skins } from '../engine/vehicles'
 import { formatPoints } from '../game/rules'
 import { NumberField } from '../play/NumberField'
+import type { HelpQuestion } from '../help/help'
+import { HelpButton } from '../help/HelpButton'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, parseAnswer, roundAnswer, showAnswer } from '../questions/engine'
 import { Formula } from '../questions/Formula'
@@ -56,8 +58,12 @@ export function QuestionCard(props: {
   sceneOpen?: { asking: boolean; done: boolean }
   /** בלי נקודות ובלי דיווח, כשאין חשבון */
   guest?: boolean
+  /** מה נשלח בקישור עזרה על השאלה הזאת. בלעדיו אין כפתור */
+  help?: HelpQuestion
+  /** הפתרון פתוח לכולם מההתחלה, בלי רמז או טעות לפניו */
+  openSolution?: boolean
 }) {
-  const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen, onReveal, solutionNote } = props
+  const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, worth, note, guest, endOnLoss, miss, sceneOpen, onReveal, solutionNote, help, openSolution } = props
   const session = useSessionState()
   useInExercise()
   // צוות האתר לא פונה לעצמו
@@ -177,11 +183,12 @@ export function QuestionCard(props: {
               </button>
             )}
             {/* הפתרון מסיים את השאלה, ולכן הוא מוצע רק אחרי רמז או טעות */}
-            {isHalf(attempt) && (
+            {(openSolution || isHalf(attempt)) && (
               <button className="button small" onClick={show}>
                 פתרון מלא
               </button>
             )}
+            {help && <HelpButton question={help} bar />}
           </div>
         </div>
       )}
@@ -208,6 +215,7 @@ export function QuestionCard(props: {
         </div>
       )}
       {done && <Solution question={question} />}
+      {done && help && <HelpButton question={help} />}
       {canReport && (
         <button className="button quiet small" onClick={() => setReporting(!reporting)} aria-expanded={reporting}>
           יש טעות בשאלה?

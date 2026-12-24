@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { findSubtopic } from '../../content/topics'
 import type { Skins } from '../engine/vehicles'
 import { Formula } from '../questions/Formula'
+import { siteHelp } from '../help/help'
 import { useLeaveWarning, type LeaveWarning } from '../shared/leaveGuard'
 import type { Question } from '../questions/types'
 import type { Mission } from '../story/mission'
@@ -42,6 +43,8 @@ export interface SectionsResult {
  */
 export function SectionedQuestion(props: {
   mission: Mission
+  /** במפה או בתרגול, לקישור העזרה */
+  from: 'story' | 'practice'
   /** מאיפה באים המספרים. בלעדיו אלה המספרים הקבועים של המפה */
   seed?: number
   skins: Skins
@@ -69,7 +72,7 @@ export function SectionedQuestion(props: {
   /** מה להגיד למי שיוצא באמצע. started: כבר נגמר לפחות סעיף אחד */
   leaving: (started: boolean) => LeaveWarning
 }) {
-  const { mission, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, note, solutionNote, aside, step, after, leaving } = props
+  const { mission, from, seed, skins, onPlace, onSection, onReveal, onFinish, endOnLoss, note, solutionNote, aside, step, after, leaving } = props
   const { parts } = mission.sections!
   const { subtopic } = findSubtopic(mission.subtopicId)!
   // מקום שנשמר כשבשאלה היו יותר סעיפים כבר לא מתאים, ומתחילים אותה מההתחלה
@@ -171,6 +174,7 @@ export function SectionedQuestion(props: {
           onReveal={() => onReveal?.(index)}
           endOnLoss={endOnLoss}
           solutionNote={solutionNote?.(index)}
+          help={siteHelp(from, mission.subtopicId, question, index)}
           sceneOpen={{ asking: sceneIsOpen(mission, index), done: sceneIsOpen(mission, index + 1) }}
           note={note?.({
             index,

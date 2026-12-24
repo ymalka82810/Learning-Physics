@@ -304,6 +304,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
         <SectionedQuestion
           key={`${question.templateId}/${question.seed}`}
           mission={mission}
+          from="practice"
           seed={question.seed}
           skins={skins}
           start={place}

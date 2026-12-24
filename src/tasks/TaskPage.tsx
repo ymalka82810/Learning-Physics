@@ -5,6 +5,7 @@ import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, loadRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
+import { itemHelp } from '../help/help'
 import { errorText } from '../shared/errors'
 import { useLeaveWarning } from '../shared/leaveGuard'
 import { PageHead } from '../shared/PageHead'
@@ -180,6 +181,7 @@ function OneQuestion(props: {
       onAttempt={change}
       onFinish={finish}
       endOnLoss
+      help={itemHelp('task', task.id, at)}
       note={`${helpOff(task) ? `במטלה הזאת עונים ${helpOff(task)}. ` : ''}יש שני ניסיונות. המורה רואה גם תשובות לא נכונות, כדי שיוכל לעזור.`}
       after={next}
     />

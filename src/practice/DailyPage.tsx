@@ -7,6 +7,7 @@ import { streakOf } from '../game/awards'
 import { activeSkins, dailyPoints, formatPoints, gameState, rewardBetween, type GameState, type Reward } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { buildQuestion } from '../questions/engine'
+import { siteHelp } from '../help/help'
 import { errorText } from '../shared/errors'
 import { useLeaveWarning } from '../shared/leaveGuard'
 import type { Daily } from '../shared/types'
@@ -145,6 +146,7 @@ function DailyQuestionView(props: {
         attempt={attempt}
         onAttempt={setAttempt}
         onFinish={finish}
+        help={siteHelp('single', subtopicId, question)}
         solutionNote="פתיחת הפתרון: בלי נקודות על השאלה הזאת."
         worth={(a) => dailyPoints(isHalf(a) ? 1 : 2)}
         after={
