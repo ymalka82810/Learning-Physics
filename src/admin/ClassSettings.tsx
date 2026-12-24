@@ -7,18 +7,18 @@ import { deleteClass } from './deleteClass'
 import { loadManagers, replaceCode, setManager, type ClassInfo } from './data'
 import { useLoaded } from './useLoaded'
 
-/** למנהל הראשי בלבד: קישור ההזמנה, ומי מנהל את הכיתה. */
-export function ClassSettings({ info, onReplace }: { info: ClassInfo; onReplace: (action: () => Promise<void>) => Promise<void> }) {
+/** למנהל הראשי בלבד: קישור ההזמנה, ומי מנהל את הכיתה. after: לאן עוברים אחרי מחיקת הכיתה */
+export function ClassSettings({ info, onReplace, after = 'class' }: { info: ClassInfo; onReplace: (action: () => Promise<void>) => Promise<void>; after?: string }) {
   return (
     <>
       <Invite info={info} onReplace={() => onReplace(() => replaceCode(info))} />
       <Managers info={info} />
-      <Delete info={info} />
+      <Delete info={info} after={after} />
     </>
   )
 }
 
-function Delete({ info }: { info: ClassInfo }) {
+function Delete({ info, after }: { info: ClassInfo; after: string }) {
   return (
     <>
       <h2 className="delete-title">מחיקת הכיתה</h2>
@@ -31,7 +31,7 @@ function Delete({ info }: { info: ClassInfo }) {
           typed={info.name}
           onConfirm={async () => {
             await deleteClass(info.id)
-            go('class')
+            go(after)
           }}
         >
           <p>המטלות, המבחנים, התשובות והציונים בהם, הצ'אט, השיחות הפרטיות ולוח המובילים של הכיתה יימחקו, ואי אפשר לשחזר אותם.</p>

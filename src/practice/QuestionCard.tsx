@@ -1,4 +1,3 @@
-import { useSessionState } from '../account/session'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, useMemo } from 'react'
 import { Warning } from '../shared/Confirm'
 import { SceneView } from '../engine/SceneView'
@@ -71,10 +70,8 @@ export function QuestionCard(props: {
   openSolution?: boolean
 }) {
   const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, note, guest, endOnLoss, miss, sceneOpen, stakes, help, openSolution } = props
-  const session = useSessionState()
   useInExercise()
-  // צוות האתר לא פונה לעצמו
-  const canReport = !guest && subtopic !== undefined && !(session.status === 'in' && session.role?.role === 'head')
+  const canReport = !guest && subtopic !== undefined
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
   const [feedback, setFeedback] = useState<string | null>(null)

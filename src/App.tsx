@@ -22,9 +22,7 @@ import { NewAward } from './me/NewAward'
 import { isUnread, useNews } from './messages/news'
 import { OldNewsPage } from './messages/OldNewsPage'
 import { SiteChat } from './messages/SiteChat'
-import { SiteList } from './messages/SiteList'
-import { people } from './messages/timeline'
-import { isSiteStaff, useInbox, useMyInquiries } from './messages/inquiries'
+import { useMyInquiries } from './messages/inquiries'
 import { Avatar, GEAR, PERSON } from './me/Avatar'
 import { Loading } from './nerdy/Loading'
 import { NerdyNote } from './nerdy/NerdyNote'
@@ -56,6 +54,7 @@ import { StoryArea } from './teacher/StoryArea'
 import { TeacherHome } from './teacher/TeacherHome'
 import { ClassBar } from './teacher/ClassBar'
 import { TeacherContext, useTeacherClasses } from './teacher/current'
+import { SiteApp } from './site/SiteApp'
 import { MissionPage } from './story/MissionPage'
 import { StoryPage } from './story/StoryPage'
 import { PageHead } from './shared/PageHead'
@@ -84,7 +83,7 @@ export function App() {
   const info = infoRoute(route)
   return (
     <>
-      {area === 'try' ? <TryPage back={invite ? `join/${invite}` : ''} /> : !out ? <SignedIn /> : info ? <GuestInfoPage {...info} /> : <WelcomePage />}
+      {area === 'try' ? <TryPage back={invite ? `join/${invite}` : ''} /> : !out ? state.view === 'site' ? <SiteApp route={currentRoute(route)} /> : <SignedIn /> : info ? <GuestInfoPage {...info} /> : <WelcomePage />}
       {/* הכניסה עם גוגל נפתחת בחלון אחר וסוגרת את המסך המלא, ולכן מציעים שוב אחריה.
           מי שהגיע מקישור הזמנה נכנס קודם, בלי שום דבר בדרך */}
       {!(out && area === 'join') && <Focus key={out ? 'out' : 'in'} />}
@@ -108,12 +107,11 @@ function currentRoute(route: string[]) {
   return route
 }
 
+/** האתר של מורה ושל תלמיד. למנהל האתר יש אתר משלו, ב־SiteApp */
 function SignedIn() {
   const session = useSession()
   const route = currentRoute(useRoute())
   const mine = useMyInquiries(session.user.uid)
-  const inbox = useInbox(session)
-  const staff = isSiteStaff(session)
   const news = useNews(session)
   const card = useMyCard(session)
   const plan = useClassPlan(session.profile.classId)
@@ -139,18 +137,16 @@ function SignedIn() {
 
   // מנהל לא חייב להשתייך לכיתה. תלמיד מצטרף פעם אחת. ההגדרות נשארות נגישות, כדי שאפשר יהיה לצאת או למחוק.
   const needsClass = !session.profile.classId && !session.actualRole
-  // רק מה שעוד לא ראו: אצל צוות האתר פניות, ואצל כל השאר תשובות. ואצל שניהם הודעות לכיתה
-  const siteWaiting = staff
-    ? people(inbox ?? [], {}, session.profile.chatSeen).filter((p) => p.unread).length
-    : (mine?.filter((i) => !i.ownerSeen).length ?? 0)
+  // תשובות של צוות האתר שעוד לא נקראו
+  const siteWaiting = mine?.filter((i) => !i.ownerSeen).length ?? 0
   // אצל מורה רק מה ששייך לכיתה שבראש המסך, ולכיתה שבה הוא עצמו לומד
   const shownNews = session.role ? news.filter((n) => n.classId === classId || n.classId === session.profile.classId) : news
   const oldUnread = shownNews.filter((n) => n.uid !== session.user.uid && isUnread(n, session.profile.newsSeen)).length
   const chatUnread = session.role ? [...new Set([classId, session.profile.classId])].reduce((sum, id) => sum + (id ? chatIn(id) : 0), 0) : chats.total
   // פניות על האתר נמצאות בהגדרות, ולכן הן לא נספרות עם ההודעות של הכיתה
   const unread = chatUnread + oldUnread
-  // הפניות על האתר: כל אחד נכנס ישר לשיחה שלו, וצוות האתר בוחר אדם מרשימה
-  const siteOpen = area === 'messages' && first === 'site' && (!staff || !!second)
+  // פנייה לאתר: כל אחד נכנס ישר לשיחה שלו
+  const siteOpen = area === 'messages' && first === 'site'
   // קישור עזרה שנפתח מתוך שיחה
   const helpAt = area === 'messages' ? (first === 'chat' ? 3 : first === 'private' ? 4 : 0) : 0
   const helpId = helpAt && route[helpAt] === 'question' ? route[helpAt + 1] : undefined
@@ -160,18 +156,14 @@ function SignedIn() {
   let page: ReactNode
   // הודעות פתוחות גם למי שעוד לא בכיתה, כי מנהל ראשי יכול לכתוב גם לו
   let messages: ReactNode
-  if (siteOpen) {
-    // קישור ישן מכיל מזהה של פנייה, ולא של אדם
-    const person = staff ? (inbox?.find((i) => i.id === second)?.uid ?? second!) : session.user.uid
-    const theirs = staff ? (inbox?.filter((i) => i.uid === person) ?? null) : mine
-    messages = <SiteChat key={person} uid={person} inquiries={theirs} admin={staff} />
-  } else if (helpId) messages = <HelpPage key={route.join('/')} place={{ classId: second!, uid: first === 'private' ? third : undefined }} messageId={helpId} />
+  if (siteOpen) messages = <SiteChat uid={session.user.uid} inquiries={mine} admin={false} />
+  else if (helpId) messages = <HelpPage key={route.join('/')} place={{ classId: second!, uid: first === 'private' ? third : undefined }} messageId={helpId} />
   else if (chatOpen) messages = <ChatPage key={route.join('/')} classId={second!} uid={first === 'private' ? third : undefined} />
-  else if (first === 'site' || first === 'old')
+  else if (first === 'old')
     messages = (
       <>
-        <PageHead came to={first === 'old' ? 'messages' : 'me/settings'} place={first === 'old' ? 'כל ההודעות' : 'הגדרות'} title={first === 'old' ? 'הודעות ישנות לכיתה' : 'פניות על האתר'} />
-        {first === 'old' ? <OldNewsPage news={shownNews} /> : <SiteList inbox={inbox} />}
+        <PageHead came to="messages" place="כל ההודעות" title="הודעות ישנות לכיתה" />
+        <OldNewsPage news={shownNews} />
       </>
     )
   else messages = <HubPage oldNews={shownNews.length} oldUnread={oldUnread} />

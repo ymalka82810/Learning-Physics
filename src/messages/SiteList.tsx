@@ -24,7 +24,7 @@ export function SiteList({ inbox }: { inbox: Inquiry[] | null }) {
         ).at(-1)!
         return (
           <li key={t.uid}>
-            <a className="site-row" data-unread={t.unread || undefined} href={`#/messages/site/${t.uid}`}>
+            <a className="site-row" data-unread={t.unread || undefined} href={`#/inbox/${t.uid}`}>
               <span className="site-face" aria-hidden="true">
                 {t.name.trim()[0]}
               </span>
