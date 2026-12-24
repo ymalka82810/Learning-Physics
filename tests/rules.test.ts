@@ -533,6 +533,17 @@ describe('פעילות יומית', () => {
 })
 
 describe("צ'אט", () => {
+  it('מנהל האתר יכול לכתוב גם כתלמיד, ותלמיד לא יכול להתחזות למורה', async () => {
+    const say = (uid: string, path: string, fromAdmin: boolean) =>
+      addDoc(collection(as(uid), path), { uid, name: uid, fromAdmin, kind: 'text', text: 'שלום', at: serverTimestamp() })
+    await assertSucceeds(say('head', 'classes/a/chat', false))
+    await assertSucceeds(say('head', 'classes/a/chat', true))
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'users/head'), { classId: 'a' }))
+    await assertSucceeds(setDoc(doc(as('head'), 'classes/a/private/head'), { name: 'head', fromAdmin: false, at: serverTimestamp() }))
+    await assertSucceeds(say('head', 'classes/a/private/head/chat', false))
+    await assertFails(say('dana', 'classes/a/chat', true))
+    await assertFails(say('teacher', 'classes/a/chat', false))
+  })
   const text = (uid: string, fromAdmin = false) => ({ uid, name: uid, fromAdmin, kind: 'text', text: 'שלום', at: serverTimestamp() })
   const poll = (uid: string, fromAdmin = true) => ({ ...text(uid, fromAdmin), kind: 'poll', options: ['כן', 'לא'], closed: false })
   const ROOM = 'classes/a/chat'
