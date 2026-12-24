@@ -63,3 +63,9 @@
 .qty {
   white-space: nowrap;
 }
+
+/* ההסבר למה אי אפשר, אחרי לחיצה על הכפתור */
+[data-flash] { outline: 4px solid var(--wrong); outline-offset: 3px; animation: flash 0.45s ease-in-out 3; }
+@keyframes flash { 50% { transform: scale(1.04); outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { [data-flash] { animation: none; } }
+.button[aria-disabled] { opacity: 0.55; }
