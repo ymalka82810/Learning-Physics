@@ -76,6 +76,8 @@ export function useSlidingPill<T extends HTMLElement>({ current, shape, pick, la
   }
 
   const rest = (jump = false) => {
+    // כשהסרגל יורד מהמסך, ה־ResizeObserver עוד יכול לקרוא לכאן
+    if (!bar.current) return
     const all = boxes()
     // בזמן שאלה הסרגל התחתון מוסתר, ואין מה למדוד
     if (all[0]?.right === all[0]?.left) return void (at.current = null)
