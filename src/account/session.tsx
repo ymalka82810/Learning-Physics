@@ -12,6 +12,7 @@ import { errorText } from '../shared/errors'
 import { OWNER_UID } from '../shared/owner'
 import type { Profile, Role, SavedRole } from '../shared/types'
 import { useChosenView, viewOf, type View } from '../shared/view'
+import { claimInvite } from './teacherInvites'
 
 export interface Session {
   user: User
@@ -107,6 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     const stops: (() => void)[] = []
     ensureProfile(user)
+      .then(() => claimInvite(user))
       .then(() => {
         if (!active) return
         stops.push(

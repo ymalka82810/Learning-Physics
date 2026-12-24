@@ -91,7 +91,33 @@ service cloud.firestore {
         && (request.resource.data.role == 'head'
           || (request.resource.data.role == 'class' && request.resource.data.classIds is list
             && request.resource.data.classIds.size() > 0 && request.resource.data.classIds.size() <= 30));
+      // מי שמונה מראש לפי הדואר שלו מקבל את התפקיד בכניסה הראשונה. המינוי נמחק באותה פעולה, כדי שביטול יישאר ביטול
+      allow create: if isMe(uid) && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/teacherInvites/$(inviteId()))
+        && !existsAfter(/databases/$(database)/documents/teacherInvites/$(inviteId()))
+        && request.resource.data == {
+          'role': 'class',
+          'classIds': get(/databases/$(database)/documents/teacherInvites/$(inviteId())).data.classIds
+        };
       allow delete: if isMe(uid) || isHead();
+    }
+
+    // הדואר של מי שמחובר, כמו ב־src/account/inviteId.ts: אותיות קטנות, ובג'ימייל בלי נקודות
+    function inviteId() {
+      let email = request.auth.token.email.lower();
+      let parts = email.split('@');
+      return parts[1] == 'gmail.com' ? parts[0].replace('[.]', '') + '@gmail.com' : email;
+    }
+    // מינוי מורה שעוד לא נכנס לאתר. רק מנהל ראשי ממנה, ומי שמונה רואה רק את שלו
+    match /teacherInvites/{id} {
+      allow get: if isHead() || (signedIn() && request.auth.token.email_verified == true && id == inviteId());
+      allow list: if isHead();
+      allow create, update: if isHead()
+        && request.resource.data.keys().hasOnly(['email', 'classIds'])
+        && shortText(request.resource.data.email, 200)
+        && request.resource.data.classIds is list
+        && request.resource.data.classIds.size() > 0 && request.resource.data.classIds.size() <= 30;
+      allow delete: if isHead() || (signedIn() && request.auth.token.email_verified == true && id == inviteId());
     }
 
     match /classes/{classId} {
@@ -343,6 +369,13 @@ service cloud.firestore {
         && code.size() >= 6
         && request.resource.data.keys().hasOnly(['classId', 'className'])
         && existsAfter(/databases/$(database)/documents/classes/$(request.resource.data.classId));
+      // כניסה בלי אישור, עד מועד קרוב. אחריו הקישור חוזר לבד לשלוח בקשות
+      allow update: if isHead()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openUntil'])
+        && (!('openUntil' in request.resource.data)
+          || (request.resource.data.openUntil is timestamp
+            && request.resource.data.openUntil > request.time
+            && request.resource.data.openUntil < request.time + duration.value(8, 'd')));
       allow delete: if isHead();
     }
 
@@ -399,6 +432,9 @@ service cloud.firestore {
         return data.joinCode is string && data.classId is string
           && get(/databases/$(database)/documents/classCodes/$(data.joinCode)).data.classId == data.classId;
       }
+      function openNow(code) {
+        return get(/databases/$(database)/documents/classCodes/$(code)).data.get('openUntil', request.time) > request.time;
+      }
       allow read: if isMe(uid) || isAdminOf(resource.data.classId);
       allow create: if isMe(uid) && validProfile(request.resource.data)
         && request.resource.data.classId == null && request.resource.data.joinCode == null;
@@ -406,9 +442,9 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['classId', 'joinCode'])
           || (request.resource.data.classId == null && request.resource.data.joinCode == null)
-          // עם קוד נכנס לבד רק מנהל של הכיתה. תלמיד מבקש, והמנהל מאשר
+          // עם קוד נכנס לבד מנהל של הכיתה. תלמיד מבקש והמנהל מאשר, אלא אם הכניסה בקישור פתוחה כרגע
           || (resource.data.classId == null && codeMatches(request.resource.data)
-            && isAdminOf(request.resource.data.classId)));
+            && (isAdminOf(request.resource.data.classId) || openNow(request.resource.data.joinCode))));
       // אישור בקשת הצטרפות: המנהל מכניס את מי שביקש, ולא נוגע בשום דבר אחר
       function joinRequest() { return get(/databases/$(database)/documents/joinRequests/$(uid)).data; }
       allow update: if signedIn()

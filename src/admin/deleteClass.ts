@@ -3,7 +3,7 @@ import { deleteClassChat } from '../chat/chat'
 import { db } from '../shared/firebase'
 import { deleteTask } from '../tasks/data'
 import { deleteExam, examsQuery } from '../tasks/examData'
-import { loadClassMembers, setManager } from './data'
+import { cancelInvite, loadClassMembers, loadManagers, setManager } from './data'
 
 // אחת אחת, כי כללי האבטחה מגבילים כמה בדיקות אפשר בפעולה אחת
 async function deleteFound(source: Query) {
@@ -28,5 +28,6 @@ export async function deleteClass(classId: string) {
   await deleteFound(inClass('news'))
   // מי שלימד רק את הכיתה הזאת מפסיק להיות מורה
   for (const role of (await getDocs(collection(db, 'roles'))).docs) await setManager(role.id, classId, false)
+  for (const email of (await loadManagers(classId)).invited) await cancelInvite(email, classId)
   await deleteDoc(doc(db, 'classes', classId))
 }

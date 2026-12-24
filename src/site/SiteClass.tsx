@@ -28,7 +28,7 @@ export function SiteClass({ classId }: { classId: string }) {
               ['מחכים לאישור המורה', formatPoints(found.waiting)],
             ]}
           />
-          <ClassSettings info={found.info} onReplace={run} after="" />
+          <ClassSettings info={found.info} onChange={run} after="" />
         </>
       )}
     </>

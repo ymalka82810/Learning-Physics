@@ -58,7 +58,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
       ) : tab === 'overview' ? (
         <OverviewTab key={info.id} info={info} />
       ) : tab === 'settings' && head ? (
-        <ClassSettings key={info.id} info={info} onReplace={(action) => run(action)} />
+        <ClassSettings key={info.id} info={info} onChange={(action) => run(action)} />
       ) : (
         <>
           <JoinRequests key={info.id} classId={info.id} onApproved={() => setApproved((n) => n + 1)} />

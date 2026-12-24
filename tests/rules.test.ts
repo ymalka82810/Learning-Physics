@@ -5,6 +5,7 @@ import {
   Bytes,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   documentId,
   getDoc,
@@ -20,11 +21,12 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { inviteId } from '../src/account/inviteId'
 import { OWNER_UID } from '../src/shared/owner'
 
 let env: RulesTestEnvironment
 const email = (uid: string) => `${uid}@example.com`
-const as = (uid: string) => env.authenticatedContext(uid, { email: email(uid) }).firestore()
+const as = (uid: string) => env.authenticatedContext(uid, { email: email(uid), email_verified: true }).firestore()
 const anonymous = () => env.unauthenticatedContext().firestore()
 
 const profile = (uid: string, classId: string | null = null, joinCode: string | null = null) => ({
@@ -154,6 +156,32 @@ describe('הצטרפות לכיתה', () => {
     await assertFails(updateDoc(me, { classId: 'a', joinCode: 'CODEAAAA' }))
     await assertSucceeds(setDoc(mine(), ask()))
     await assertFails(updateDoc(me, { classId: 'a', joinCode: 'CODEAAAA' }))
+  })
+  it('כשהכניסה פתוחה תלמיד נכנס לבד, עד שהזמן נגמר, ורק לכיתה של הקוד', async () => {
+    const me = doc(as('new'), 'users/new')
+    const until = (hours: number) => env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'classCodes/CODEAAAA'), { openUntil: new Date(Date.now() + hours * 3_600_000) }))
+    await until(-1)
+    await assertFails(updateDoc(me, { classId: 'a', joinCode: 'CODEAAAA' }))
+    await until(1)
+    await assertFails(updateDoc(me, { classId: 'b', joinCode: 'CODEAAAA' }))
+    await assertFails(updateDoc(me, { classId: 'b', joinCode: 'CODEBBBB' }))
+    await assertFails(updateDoc(doc(as('noa'), 'users/noa'), { classId: 'a', joinCode: 'CODEAAAA' }))
+    // מי שכבר מחכה נכנס, והבקשה נמחקת באותה פעולה
+    await assertSucceeds(setDoc(mine(), ask()))
+    const db = as('new')
+    const batch = writeBatch(db)
+    batch.update(doc(db, 'users/new'), { classId: 'a', joinCode: 'CODEAAAA' })
+    batch.delete(doc(db, 'joinRequests/new'))
+    await assertSucceeds(batch.commit())
+  })
+  it('רק מנהל ראשי פותח את הכניסה, ולשבוע לכל היותר', async () => {
+    const code = (uid: string) => doc(as(uid), 'classCodes/CODEAAAA')
+    const day = (n: number) => ({ openUntil: new Date(Date.now() + n * 86_400_000) })
+    for (const uid of ['new', 'dana', 'teacher']) await assertFails(updateDoc(code(uid), day(1)))
+    await assertFails(updateDoc(code('head'), day(30)))
+    await assertFails(updateDoc(code('head'), { ...day(1), classId: 'b' }))
+    await assertSucceeds(updateDoc(code('head'), day(7)))
+    await assertSucceeds(updateDoc(code('head'), { openUntil: deleteField() }))
   })
   it('מנהל נכנס לבד לכיתה שלו, עם קוד נכון', async () => {
     const me = doc(as('head'), 'users/head')
@@ -304,6 +332,45 @@ describe('תפקידים וכיתות', () => {
   it('אחרים לא פותחים כיתה', async () => {
     for (const uid of ['dana', 'teacher'])
       await assertFails(setDoc(doc(as(uid), 'classes/c'), { name: 'כיתה ג', createdAt: serverTimestamp() }))
+  })
+})
+
+describe('מינוי מורה מראש', () => {
+  const invite = { email: 'New@example.com', classIds: ['a'] }
+  const save = (id = 'new@example.com', data: object = invite) => setDoc(doc(as('head'), 'teacherInvites', id), data)
+  const claim = (uid: string, classIds = ['a'], id = 'new@example.com', db = as(uid)) => {
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'roles', uid), { role: 'class', classIds })
+    batch.delete(doc(db, 'teacherInvites', id))
+    return batch.commit()
+  }
+  it('רק מנהל ראשי ממנה ורואה את הרשימה', async () => {
+    for (const uid of ['new', 'teacher']) await assertFails(setDoc(doc(as(uid), 'teacherInvites/new@example.com'), invite))
+    await assertFails(save('new@example.com', { ...invite, role: 'head' }))
+    await assertSucceeds(save())
+    await assertSucceeds(getDocs(collection(as('head'), 'teacherInvites')))
+    await assertFails(getDocs(collection(as('new'), 'teacherInvites')))
+    await assertFails(getDoc(doc(as('dana'), 'teacherInvites/new@example.com')))
+    await assertSucceeds(getDoc(doc(as('new'), 'teacherInvites/new@example.com')))
+  })
+  it('רק בעל הדואר מקבל, רק את מה שנקבע, ופעם אחת', async () => {
+    await assertFails(claim('new'))
+    await save()
+    await assertFails(claim('dana'))
+    await assertFails(claim('new', ['a', 'b']))
+    await assertFails(setDoc(doc(as('new'), 'roles/new'), { role: 'class', classIds: ['a'] }))
+    const unverified = env.authenticatedContext('new', { email: email('new'), email_verified: false }).firestore()
+    await assertFails(claim('new', ['a'], 'new@example.com', unverified))
+    await assertSucceeds(claim('new'))
+    await assertSucceeds(getDocs(query(collection(as('new'), 'users'), where('classId', '==', 'a'))))
+    await assertSucceeds(deleteDoc(doc(as('head'), 'roles/new')))
+    await assertFails(claim('new'))
+  })
+  it("בג'ימייל נקודות ואותיות גדולות לא משנות", async () => {
+    const typed = 'Dana.Levi@gmail.com'
+    await save(inviteId(typed), { email: typed, classIds: ['a'] })
+    const db = env.authenticatedContext('new', { email: 'da.naLevi@gmail.com', email_verified: true }).firestore()
+    await assertSucceeds(claim('new', ['a'], inviteId('da.naLevi@gmail.com'), db))
   })
 })
 

@@ -41,19 +41,23 @@ export function JoinStatus({ invite }: { invite?: string }) {
     setBusy(false)
   }
 
+  // מי שכבר מחכה ונכנס בלי הקישור, נבדק לפי הקישור שדרכו ביקש
+  const code = invite ?? (request?.status === 'waiting' ? request.code : undefined)
+
   async function ask() {
-    const result = await askToJoin(user.uid, profile, actualRole, invite!)
-    if (result === 'invalid') setError('הקישור הזה כבר לא פעיל. בקשו מהמורה קישור חדש.')
+    const result = await askToJoin(user.uid, profile, actualRole, code!)
+    // קישור שבוטל מוצג כשגיאה רק למי שפתח אותו עכשיו, ולא למי שכבר מחכה
+    if (result === 'invalid' && invite) setError('הקישור הזה כבר לא פעיל. בקשו מהמורה קישור חדש.')
     else if (result === 'joined') go('')
   }
 
   const loaded = request !== undefined
-  // פעם אחת, כשמגיעים מקישור הזמנה. אחרי ביטול או אישור לא שולחים שוב לבד
+  // פעם אחת, כשמגיעים מקישור הזמנה או כשכבר מחכים, כי אולי הכניסה נפתחה בינתיים. אחרי ביטול או אישור לא שולחים שוב לבד
   useEffect(() => {
-    if (!invite || !loaded || sent.current) return
+    if (!code || !loaded || sent.current) return
     sent.current = true
     void run(ask)
-  }, [invite, loaded])
+  }, [code, loaded])
 
   if (!loaded || busy) return <Loading />
   return (
@@ -70,7 +74,7 @@ export function JoinStatus({ invite }: { invite?: string }) {
         <p>הבקשה להצטרף לכיתה ״{request.className}״ לא אושרה. אם זו טעות, דברו עם המורה.</p>
       ) : invite ? (
         <button className="button primary" onClick={() => run(ask)}>
-          בקשת הצטרפות לכיתה
+          הצטרפות לכיתה
         </button>
       ) : (
         <p>כדי להצטרף לכיתה, פותחים את קישור ההזמנה שקיבלתם מהמורה.</p>
