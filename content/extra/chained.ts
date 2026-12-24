@@ -10,7 +10,7 @@ import { mission, type Chained, type Mission, type Part } from '../../src/story/
 import { diagnose, wrongOptions } from '../../src/tasks/chain/diagnose'
 import { givensOf, leadText, solve } from '../../src/tasks/chain/engine'
 import { q } from '../../src/tasks/chain/say'
-import { liveScene } from '../../src/tasks/chain/scene'
+import { liveScene, type Extra as Extras } from '../../src/tasks/chain/scene'
 import type { Answer, Name, Solved, Start, Step } from '../../src/tasks/chain/types'
 import type { Extra } from './question'
 
@@ -108,6 +108,8 @@ export function chained<N extends Numbers>(o: {
   sections: (n: N) => Section[]
   /** רק כשהמנוע לא מצייר את המצב הזה. at: המקום של הסעיף */
   scene?: (n: N, at: number, solved: Solved) => Scene | undefined
+  /** מה עוד מצויר בהדגמה של המנוע: דברים שהשאלה מזכירה, וממה נופלים */
+  place?: (n: N, at: number, solved: Solved) => Extras
 }): Extra {
   /** מגרילים עד שכל התשובות עגולות. במפה גם אין תשובות שליליות, ובתרגול רק האחרונה חיובית */
   const numbers = (rng: Rng): N => {
@@ -163,7 +165,7 @@ export function chained<N extends Numbers>(o: {
     if (begin.points) return graphScene({ label: `גרף המהירות של ה${begin.names[0]!.text}`, value: 'v [m/s]', points: begin.points.map((p) => [p.t, p.v] as [number, number]) })
     // ״מה אם״ מתייחס לסעיף שלפניו, ולכן רואים את אותה הדגמה
     for (let at = i; at >= 0; at--) {
-      const live = liveScene(begin, steps[at]!, solved[at]!, g)
+      const live = liveScene(begin, steps[at]!, solved[at]!, g, o.place?.(n, at, solved[at]!))
       if (live) return live
     }
     throw new Error(`${o.id}, סעיף ${i + 1}: אין ציור`)

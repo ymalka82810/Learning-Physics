@@ -35,8 +35,19 @@ export function TextWithUnits({ text }: { text: string }) {
   )
 }
 
-function Parts({ parts }: { parts: Part[] }) {
+/** מספר והיחידה שאחריו. נשארים יחד גם כשהנוסחה נשברת לשתי שורות */
+const isQuantity = (part: Part, next: Part | undefined) =>
+  part.kind === 'text' && /^[−-]?[\d.,]+$/.test(part.text) && (next?.kind === 'unit' || (next?.kind === 'text' && /^(m|km|cm|mm|s|ms|min|h|kg|g|N)$/.test(next.text)))
+
+function Parts({ parts, whole }: { parts: Part[]; whole?: boolean }) {
   return parts.map((part, i) => {
+    if (!whole && isQuantity(part, parts[i + 1]))
+      return (
+        <span key={i} className="formula amount">
+          <Parts whole parts={[part, parts[i + 1]!]} />
+        </span>
+      )
+    if (!whole && i > 0 && isQuantity(parts[i - 1]!, part)) return null
     if (part.kind === 'text') return <span key={i}>{part.text}</span>
     if (part.kind === 'unit') return <UnitFraction key={i} unit={part} />
     if (part.kind === 'root')

@@ -737,8 +737,16 @@ export function pulleyScene(input: {
   /** מה תלוי, ומעל מה */
   load?: ThingName
   well?: boolean
+  /** הגוף התלוי כבר על הרצפה, והגוף שעל השולחן ממשיך לבד במהירות הזאת. loose: החוט רפוי, cut: החוט נקרע */
+  alone?: { speed: number; string: 'loose' | 'cut' }
 }): Scene {
-  const { duration, acceleration, reveal = 0.4 } = input
+  const { duration, acceleration, reveal = 0.4, alone } = input
+  /** איזה חלק מהדרך כבר עבר הגוף שעל השולחן */
+  const part = (t: number) => {
+    const way = (time: number) => (alone?.speed ?? 0) * time + 0.5 * acceleration * time * time
+    const done = way(t) / Math.max(1e-9, way(duration))
+    return alone ? 0.5 + done / 2 : done
+  }
   return {
     duration,
     revealUntil: duration * reveal,
@@ -748,9 +756,8 @@ export function pulleyScene(input: {
       drawLandscape(c, w, h, ground)
       const edge = w * 0.68
       const top = h * 0.45
-      const moved = (0.5 * acceleration * t * t) / Math.max(1e-9, 0.5 * acceleration * duration ** 2)
-      const x = 60 + (edge - 120) * moved
-      const y = top + 8 + (ground - top - 46) * moved
+      const x = 60 + (edge - 120) * part(t)
+      const y = alone ? ground - 36 : top + 8 + (ground - top - 46) * part(t)
       c.fillStyle = '#8a6a45'
       c.fillRect(0, top, edge, 8)
       c.fillRect(edge - 16, top, 10, ground - top)
@@ -758,10 +765,19 @@ export function pulleyScene(input: {
       c.strokeStyle = INK
       c.lineWidth = 2
       c.beginPath()
-      c.moveTo(x + 24, top - 18)
-      c.lineTo(edge + 6, top - 18)
-      c.arc(edge + 6, top - 6, 12, -Math.PI / 2, 0)
-      c.lineTo(edge + 18, y)
+      if (alone?.string === 'cut') {
+        // שני הקצוות של החוט אחרי שנקרע
+        c.moveTo(x + 24, top - 18)
+        c.quadraticCurveTo(x + 36, top - 18, x + 38, top - 2)
+        c.moveTo(edge + 18, y)
+        c.quadraticCurveTo(edge + 32, y - 14, edge + 40, ground - 2)
+      } else {
+        c.moveTo(x + 24, top - 18)
+        if (alone) c.quadraticCurveTo((x + edge) / 2 + 15, top + 2, edge + 6, top - 18)
+        else c.lineTo(edge + 6, top - 18)
+        c.arc(edge + 6, top - 6, 12, -Math.PI / 2, 0)
+        c.lineTo(edge + 18, y)
+      }
       c.stroke()
       c.beginPath()
       c.arc(edge + 6, top - 6, 12, 0, Math.PI * 2)

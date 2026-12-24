@@ -1,5 +1,6 @@
 import { moveScene } from '../../src/engine/scenes'
 import { pick } from '../../src/questions/random'
+import { along } from '../decor'
 import { BODY, chained, start, to } from './chained'
 
 /*
@@ -25,6 +26,9 @@ const refuel = chained({
     { level: 2, change: to('setv', { v: 0 }), end: { id: 'time', value: n.t2 }, asks: ['avgAll'], uses: ['0:dx'], hint: 'גם זמן ההמתנה נספר. מחלקים את כל ההעתק בכל הזמן.' },
     { level: 3, change: to('setv', { v: n.u }), end: { id: 'time', value: n.t3 }, asks: ['dxAll', 'avgAll'], uses: ['0:dx'], hint: 'מחברים את ההעתקים של שני קטעי הנסיעה, ומחלקים בזמן של שלושת הקטעים.' },
   ],
+  // התחנה בסוף הקטע הראשון, ומשם יוצאים
+  place: (_, at) => ({ decor: along(['pump', at === 0 ? 100000 : 0]) }),
+
 })
 
 const escort = chained({
@@ -58,6 +62,8 @@ const gust = chained({
     { level: 2, change: to('brake', { a: n.b }), end: { id: 'time', value: n.t2 }, asks: ['v'], uses: ['0:v'], hint: 'בתאוטה המהירות קטנה. מתחילים מהמהירות שבסוף הקטע הקודם.' },
     { level: 3, change: to('accel', { a: n.c }), end: { id: 'speed', value: n.v }, asks: ['dt', 't'], uses: ['1:v'], hint: 'הזמן הוא השינוי במהירות חלקי התאוצה. השינוי נמדד מהמהירות שבתחילת הקטע הזה.' },
   ],
+  place: (_, at) => (at === 1 ? { decor: along(['fallen', 1000]) } : {}),
+
 })
 
 const tachograph = chained({
@@ -98,25 +104,29 @@ const beforeBridge = chained({
     { level: 3, change: to('steady'), end: { id: 'time', value: n.t2 }, asks: ['x'], uses: ['0:v', '0:dx'], hint: 'במהירות קבועה מוסיפים למיקום את המהירות כפול הזמן.' },
     { level: 4, change: to('brake', { a: n.b }), end: { id: 'stop', value: 0 }, asks: ['dt', 'x', 'avgAll'], uses: ['0:v', '1:x'], hint: 'בעצירה המהירות היא 0. מוצאים את זמן הבלימה, ואז את ההעתק ואת כל הזמן מתחילת התנועה.' },
   ],
+  place: (_, at) => (at === 2 ? { decor: along(['bridge', 100000]) } : {}),
+
 })
 
-const ravine = chained({
+const watchtower = chained({
   subtopicId: 'fall-1',
-  id: 'fall-1-ravine',
+  id: 'fall-1-lookout',
   difficulty: 'medium',
-  title: 'אבן מהגשר',
-  event: 'הסערה שטפה את הנחל שמתחת לגשר. מפילים אבן אל הסלעים שלמטה כדי לדעת כמה מהר נופל מה שנשמט מכאן.',
-  win: 'עכשיו ברור לכולם למה קושרים כל ארגז לפני שעוברים את הגשר.',
-  fail: 'האבן פגעה מהר יותר ממה שחשבתם. קשרו שוב את הארגזים.',
+  title: 'אבן מהמגדל',
+  event: 'ממגדל התצפית רואים את הדרך להר. לפני שמורידים ממנו ציוד, מפילים אבן ובודקים כמה מהר נופל מה שנשמט מלמעלה.',
+  win: 'עכשיו ברור לכולם למה את הציוד מורידים בחבל, ולא זורקים.',
+  fail: 'האבן לא הגיעה כשחישבתם. הציוד נשאר בינתיים למעלה.',
   numbers: (rng) => {
     const [h, t1, t2] = pick(rng, [[45, 1, 2], [80, 1, 2], [80, 1, 3], [80, 2, 3], [125, 1, 2], [125, 1, 3], [125, 1, 4], [125, 2, 3], [125, 2, 4], [125, 3, 4]] as const)
     return { h, t1, t2 }
   },
-  start: (n) => start('vertical', [stone], 'אבן נשמטת מגשר. התנגדות האוויר זניחה.', { h0: n.h }),
+  start: (n) => start('vertical', [stone], 'אבן נשמטת מראש מגדל. התנגדות האוויר זניחה.', { h0: n.h }),
   sections: (n) => [
     { level: 2, end: { id: 'time', value: n.t2 }, asks: ['list:v'], times: [n.t1, n.t2], hint: 'בנפילה חופשית המהירות גדלה בכל שנייה באותו מספר.' },
     { level: 3, end: { id: 'ground', value: 0 }, asks: ['t', 'v'], hint: 'מהגובה מוצאים את כל זמן הנפילה, וממנו את המהירות בפגיעה.' },
   ],
+  place: () => ({ from: 'tower' }),
+
 })
 
 const cliffToss = chained({
@@ -136,9 +146,11 @@ const cliffToss = chained({
     { level: 3, end: { id: 'time', value: n.t }, asks: ['x', 'y'], hint: 'מפרידים בין הצירים: אופקית המהירות קבועה, ואנכית זו נפילה חופשית ממנוחה.' },
     { level: 4, end: { id: 'ground', value: 0 }, asks: ['t', 'x', 'v'], hint: 'זמן הנפילה נקבע רק מהגובה. את גודל המהירות מוצאים משני הרכיבים, לפי פיתגורס.' },
   ],
+  place: () => ({ from: 'cliff' }),
+
 })
 
-export const motionStages = [refuel, escort, gust, tachograph, beforeBridge, ravine, cliffToss]
+export const motionStages = [refuel, escort, gust, tachograph, beforeBridge, watchtower, cliffToss]
 
 /* ---------- לתרגול בלבד ---------- */
 
@@ -241,6 +253,8 @@ const start7 = chained({
     { level: 1, end: { id: 'time', value: n.t }, asks: ['v'], hint: 'האוטובוס יוצא ממנוחה, ולכן המהירות היא התאוצה כפול הזמן.' },
     { level: 2, change: to('steady'), end: { id: 'time', value: n.t2 }, asks: ['dx'], uses: ['0:v'], hint: 'המהירות כבר לא משתנה, ולכן כופלים אותה בזמן.' },
   ],
+  place: (_, at) => (at === 0 ? { decor: along(['station', 0]) } : {}),
+
 })
 
 const turnBack = chained({
@@ -253,6 +267,8 @@ const turnBack = chained({
     { level: 2, change: to('brake', { a: n.b }), end: { id: 'time', value: n.t }, asks: ['v', 'dx'], mode: 'choice', other: true, hint: 'התאוטה מקטינה את המהירות. בנוסחת ההעתק התאוצה שלילית.' },
     { level: 3, end: { id: 'stop', value: 0 }, asks: ['t', 'path'], uses: ['0:v', '0:dx'], hint: 'הרכבת נעצרת כשמהירותה 0. חשבו מהמהירות שבתחילת הקטע הזה.' },
   ],
+  place: (_, at) => (at === 1 ? { decor: along(['station', 100000]) } : {}),
+
 })
 
 const drop = chained({
@@ -266,6 +282,8 @@ const drop = chained({
     { level: 2, words: { text: 'משמיטים במקומו כדור כבד פי 2, מאותו גובה. מה נכון, כשהתנגדות האוויר זניחה?', options: ['הוא מגיע לקרקע באותו זמן.', 'הוא מגיע לקרקע במחצית הזמן.', 'הוא מגיע לקרקע מאוחר יותר.'], right: 0 }, hint: 'האם המסה מופיעה בנוסחאות של נפילה חופשית?' },
     { level: 2, end: { id: 'time', value: 1 }, asks: ['y'], hint: 'מחשבים כמה ירד בכל הזמן מתחילת הנפילה, ומחסירים מהגובה ההתחלתי.' },
   ],
+  place: () => ({ from: 'roof' }),
+
 })
 
 const upDown = chained({
@@ -281,6 +299,8 @@ const upDown = chained({
     { level: 2, end: { id: 'peak', value: 0 }, asks: ['dt', 'y'], hint: 'בשיא הגובה המהירות היא 0. את הגובה מוסיפים לגובה של הגג.' },
     { level: 3, end: { id: 'ground', value: 0 }, asks: ['dt', 'v'], uses: ['0:y'], hint: 'מהשיא זו נפילה חופשית ממנוחה.' },
   ],
+  place: () => ({ from: 'roof' }),
+
 })
 
 const heights = chained({
@@ -294,6 +314,8 @@ const heights = chained({
     { level: 4, words: { text: 'מהי תאוצת האבן ברגע שבו היא נמצאת בשיא הגובה?', options: ['אפס, כי היא לא זזה לרגע.', 'g, כלפי מטה.', 'g, כלפי מעלה.'], right: 1 }, hint: 'איזה כוח פועל על האבן בשיא הגובה? האם הוא נעלם שם?' },
     { level: 4, end: { id: 'ground', value: 0 }, asks: ['t', 'v'], hint: 'בפגיעה הגובה הוא 0. מתקבלת משוואה ריבועית בזמן, ולוקחים את הפתרון החיובי.' },
   ],
+  place: () => ({ from: 'tower' }),
+
 })
 
 const doubled = chained({
@@ -307,6 +329,8 @@ const doubled = chained({
     { level: 3, whatif: { how: 'times', key: 'speed', value: 2, ask: 'dt' }, hint: 'האם המהירות האופקית משפיעה על הנפילה?' },
     { level: 3, whatif: { how: 'times', key: 'speed', value: 2, ask: 'x' }, hint: 'זמן הנפילה לא משתנה. מה קורה למרחק כשהמהירות האופקית גדלה?' },
   ],
+  place: () => ({ from: 'cliff' }),
+
 })
 
 export const motionPractice = [convert, jog, twoSpeeds, table, meetHalf, pullAway, trainGraph, start7, turnBack, drop, upDown, heights, doubled]

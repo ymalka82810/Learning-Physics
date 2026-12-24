@@ -1,4 +1,4 @@
-import { moveScene } from '../../src/engine/scenes'
+import { pulleyScene } from '../../src/engine/scenes'
 import { G } from '../../src/physics/dynamics'
 import type { Solved } from '../../src/tasks/chain/types'
 import { pick } from '../../src/questions/random'
@@ -11,11 +11,17 @@ import { BODY, chained, start, to } from './chained'
 const { crate, sled, weight, sack, person, lift } = BODY
 const board = { text: 'קרש', gender: 'm' } as const
 
-/** גוף שמחליק לבד על שולחן או רצפה, אחרי שהחוט כבר לא מושך אותו */
-const sliding = (label: string) => ({ before: s, dt }: Solved) => {
-  const at = (t: number) => s.v! * t + (s.a! * t * t) / 2
-  return moveScene({ who: 'crate', label, duration: dt, meters: at(dt), position: at, marks: false })
-}
+/** הגוף שעל השולחן מחליק לבד, אחרי שהחוט רפוי או נקרע, והגוף השני כבר על הרצפה */
+const alone = (string: 'loose' | 'cut', load: 'sack' | 'weight') => ({ before: s, dt }: Solved) =>
+  pulleyScene({
+    label: string === 'cut' ? 'הדגמה: הארגז מחליק אחרי שהחוט נקרע' : 'הדגמה: הארגז ממשיך להחליק אחרי שהחוט רפוי',
+    table: `${s.m1} kg`,
+    hanging: `${s.m2} kg`,
+    duration: dt,
+    acceleration: s.a!,
+    load,
+    alone: { speed: s.v!, string },
+  })
 
 /* ---------- שלבים במפה ---------- */
 
@@ -100,7 +106,7 @@ const sackDown = chained({
     { level: 2, end: { id: 'floor', value: 0 }, asks: ['a', 'T'], hint: 'משקל השק מניע את שני הגופים, והחיכוך על הארגז מתנגד. את המתיחות מוצאים מהשק לבדו.' },
     { level: 3, note: 'השק כבר על הרצפה, והחוט רפוי.', end: { id: 'stop', value: 0 }, asks: ['dt', 'dx'], uses: ['0:a'], hint: 'קודם מצאו את מהירות הארגז ברגע שהשק הגיע לרצפה. אחר כך רק החיכוך פועל עליו ומאט אותו.' },
   ],
-  scene: (_, at, solved) => (at === 1 ? sliding('הדגמה: הארגז ממשיך להחליק אחרי שהחוט רפוי')(solved) : undefined),
+  scene: (_, at, solved) => (at === 1 ? alone('loose', 'sack')(solved) : undefined),
 })
 
 export const forceStages = [headwind, iceRoad, hillToYard, lostCart, sackDown]
@@ -256,7 +262,7 @@ const snapped = chained({
     { level: 3, end: { id: 'time', value: n.t }, asks: ['a', 'T', 'v'], hint: 'משקל המשקולת פחות החיכוך מניע את שתי המסות יחד.' },
     { level: 4, change: to('cut'), end: { id: 'stop', value: 0 }, asks: ['dt', 'dx'], uses: ['0:v'], hint: 'אחרי שהחוט נקרע, רק החיכוך פועל על הארגז לאורך השולחן.' },
   ],
-  scene: (_, at, solved) => (at === 1 ? sliding('הדגמה: הארגז מחליק אחרי שהחוט נקרע')(solved) : undefined),
+  scene: (_, at, solved) => (at === 1 ? alone('cut', 'weight')(solved) : undefined),
 })
 
 export const forceChains = [twoPulls, lifted, steadyPush, heavier, liftRide, pairOfForces, stubborn, limitAndSlip, letGo, machine, snapped]

@@ -247,7 +247,16 @@ export function ChainedQuestion(props: SectionedProps) {
           <div aria-live="polite">{notice && <p className="feedback wrong">{notice}</p>}</div>
           {!done && (
             <div className="actions">
-              <button type="button" className="button primary" onClick={check}>
+              {/* בלי זה המקלדת נסגרת לפני הלחיצה, הציור חוזר, והכפתור זז מתחת לאצבע */}
+              <button
+                type="button"
+                className="button primary"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+                  check()
+                }}
+              >
                 לבדוק
               </button>
             </div>

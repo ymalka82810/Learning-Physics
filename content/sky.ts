@@ -32,7 +32,7 @@ export const skies: Record<string, Sky> = {
   'velocity-5-gust': 'wind',
   'velocity-6-tachograph': 'storm',
   'velocity-7-bridge': 'rain',
-  'fall-1-ravine': 'clouds',
+  'fall-1-lookout': 'clouds',
   'fall-3-cliff-sack': 'storm',
   'newton-4-headwind': 'snow',
   'newton-8-ice-road': 'snow',

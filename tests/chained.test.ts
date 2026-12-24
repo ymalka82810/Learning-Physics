@@ -22,7 +22,7 @@ describe('שאלות מתגלגלות בסיפור', () => {
     ['velocity-5-gust', [18, 14, 8, 16]],
     ['velocity-6-tachograph', [2.4, 1, 250, 12.5]],
     ['velocity-7-bridge', [16, 64, 256, 4, 288, 12]],
-    ['fall-1-ravine', [10, 30, 4, 40]],
+    ['fall-1-lookout', [10, 30, 4, 40]],
     ['fall-3-cliff-sack', [80, 25, 3, 120, 50]],
     ['newton-4-headwind', [2, 8, 80, 16, 64]],
     ['newton-8-ice-road', [40, 4, 8, 6, 20, 2, 5, 50]],

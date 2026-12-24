@@ -130,7 +130,7 @@ export const mapNumbers: Record<string, Numbers> = {
   'velocity-5-gust': { a: 3, t1: 6, b: 2, t2: 2, c: 1, v: 22 },
   'velocity-6-tachograph': { v0: 4, v: 16, t1: 5, t2: 10, t3: 5 },
   'velocity-7-bridge': { a: 2, t1: 8, t2: 12, b: 4 },
-  'fall-1-ravine': { h: 80, t1: 1, t2: 3 },
+  'fall-1-lookout': { h: 80, t1: 1, t2: 3 },
   'fall-3-cliff-sack': { v: 40, h: 45, t: 2 },
   'newton-4-headwind': { m: 40, F: 80, t1: 4, t2: 10, B: 20 },
   'newton-8-ice-road': { m: 20, k: 0.2, F: 120, t1: 2, t2: 2, r: 0.4 },
