@@ -14,7 +14,8 @@ assert.equal(diagnose(q, 1, 'dt', 8, { '0:v': 8 }).points, 'carried')
 console.log('ok')
 import { questionText, givens } from './model.ts'
 const truck = { ...q.start, body: 'משאית', gender: 'f' }
-assert.match(questionText(truck, q.sections[0], a), /^המשאית ממשיכה במשך 5 שניות\./)
-assert.match(questionText(truck, q.sections[1], b), /^עכשיו המשאית מתחילה להאט .*עד שהיא עוצרת\./)
-assert.equal(givens(truck, 10)[1], 'יוצאת ממנוחה')
+const [ta, tb] = solve(truck, q.sections, 10)
+assert.match(questionText(truck, q.sections[0], ta), /^המשאית נעה במשך 5 s\. מהי מהירות המשאית בסוף הקטע\?/)
+assert.match(questionText(truck, q.sections[1], tb), /^לאחר מכן המשאית מתחילה להאט בתאוטה קבועה של 1 m\/s², עד לעצירה\./)
+assert.equal(givens(truck, 10)[1], 'המשאית מתחילה לנוע ממנוחה.')
 console.log('gender ok')

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { NumberField } from '../../src/play/NumberField'
 import { Warning } from '../../src/shared/Confirm'
-import { TextWithUnits } from '../../src/questions/Formula'
-import { by, f, questionText, solve, wrongOptions, isNear, type Answer, type Quiz } from './model'
-import { Head, Help, LETTERS, sectionName, StoryCard, toNumber, Unit } from './ui'
+import { by, f, leadText, q, solve, wrongOptions, isNear, type Answer, type Quiz } from './model'
+import { Head, Help, LETTERS, sectionName, Say, StoryCard, toNumber, Unit } from './ui'
 
 /** התשובות נשמרות לפי ״סעיף:גודל״ */
 type Given = Record<string, string>
@@ -79,7 +78,7 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
     let total = 0
     const rows = sections.map((s, i) => {
       const words = s.asks.includes('words')
-      const items = words ? [{ label: s.words.text, ok: given[`${i}:words`] === s.words.options[s.words.right], mine: given[`${i}:words`], right: s.words.options[s.words.right]! }] : solved[i]!.answers.map((a) => ({ label: a.label, ok: isNear(toNumber(given[`${i}:${a.key}`] ?? ''), a.value, settings.tolerance), mine: given[`${i}:${a.key}`], right: `${f(a.value)} ${a.unit}` }))
+      const items = words ? [{ label: s.words.text, ok: given[`${i}:words`] === s.words.options[s.words.right], mine: given[`${i}:words`], right: s.words.options[s.words.right]! }] : solved[i]!.answers.map((a) => ({ label: a.ask, ok: isNear(toNumber(given[`${i}:${a.key}`] ?? ''), a.value, settings.tolerance), mine: given[`${i}:${a.key}`], right: q(a.value, a.unit) }))
       right += items.filter((x) => x.ok).length / items.length
       total += 1
       return items
@@ -95,14 +94,14 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
             <h2>{sectionName(i)}</h2>
             {items.map((x, j) => (
               <p key={j}>
-                {x.ok ? '✓' : '✗'} {x.label}
+                {x.ok ? '✓' : '✗'} <Say text={x.label} />
                 <br />
                 <small>
                   עניתם: {x.mine || 'בלי תשובה'}
                   {!x.ok && (
                     <>
                       {' · התשובה: '}
-                      <TextWithUnits text={x.right} />
+                      <Say text={x.right} />
                     </>
                   )}
                 </small>
@@ -202,12 +201,16 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
     const other = value === 'אחר' || (value !== '' && !options.some((o) => f(o) === value))
     return (
       <fieldset key={a.key} className="part" disabled={isLocked}>
-        <legend>{a.label}</legend>
+        <legend>
+          <Say text={a.ask} />
+        </legend>
         {s.mode === 'choice' && (
           <div className="choices">
             {options.map((o) => (
               <button key={o} type="button" className="button" aria-pressed={value === f(o)} onClick={() => write(a.key, value === f(o) ? '' : f(o))}>
-                <bdi dir="ltr">{f(o)}</bdi> <Unit u={a.unit} />
+                <bdi dir="ltr">
+                  {f(o)} <Unit u={a.unit} />
+                </bdi>
               </button>
             ))}
             {s.other && (
@@ -263,10 +266,15 @@ export function Student({ quiz, sitting, set, leave }: { quiz: Quiz; sitting: Si
         </h2>
         {s.recap && (
           <p className="notice">
-            ידוע לכם: אחרי {f(before.t)} שניות ה{start.body} {by(start, 'נמצא', 'נמצאת', 'נמצאים')} במטר {f(before.x)}, במהירות {f(before.v)} מטר לשנייה.
+            <Say text={`ידוע כי לאחר ${q(before.t, 's')} מתחילת התנועה ה${start.body} ${by(start, 'נמצא', 'נמצאת', 'נמצאים')} במיקום x = ${q(before.x, 'm')}, ו${by(start, 'מהירותו', 'מהירותה', 'מהירותם')} ${q(before.v, 'm/s')}.`} />
           </p>
         )}
-        <p className="ask">{questionText(start, s, sol)}</p>
+        {s.type !== 'whatif' && (
+          <p className="ask">
+            <Say text={leadText(start, s, sol)} />
+          </p>
+        )}
+        {s.asks.includes('words') && <p className="ask">{s.words.text}</p>}
         {isLocked && <p className="feedback hint">הסעיף נעול. אפשר לקרוא אותו, אבל לא לשנות.</p>}
         {s.asks.includes('words') ? (
           <fieldset className="part" disabled={isLocked}>

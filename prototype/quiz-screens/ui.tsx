@@ -15,6 +15,24 @@ export const Unit = ({ u }: { u: string }) => (
   </bdi>
 )
 
+/** משפט שיש בו כמויות: כל מספר עם היחידה שלו נשאר משמאל לימין, כמו בספר */
+export function Say({ text }: { text: string }) {
+  const parts = text.split(/((?:(?:x₀|x|g) = )?-?\d[\d,.]*\d(?: (?:m\/s²|m\/s|kg|m|s|N)(?![\w/]))?|(?:(?:x₀|x|g) = )?-?\d(?: (?:m\/s²|m\/s|kg|m|s|N)(?![\w/]))?)/)
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 ? (
+          <bdi key={i} dir="ltr" className="qty">
+            <TextWithUnits text={p} />
+          </bdi>
+        ) : (
+          p
+        ),
+      )}
+    </>
+  )
+}
+
 export function Head({ back, note, title }: { back?: () => void; note?: string; title: string }) {
   return (
     <header className="page-head">
@@ -128,7 +146,9 @@ export function StoryCard({ start, g, solved }: { start: Start; g: number; solve
       {start.story && <p className="ask">{start.story}</p>}
       <ul className="givens">
         {givens(start, g).map((t) => (
-          <li key={t}>{t}</li>
+          <li key={t}>
+            <Say text={t} />
+          </li>
         ))}
       </ul>
       {graph && <Graph graph={graph} />}
@@ -146,7 +166,7 @@ export function Timeline({ solved, kinds }: { solved: Solved[]; kinds: string[] 
           <tr>
             <th>בסוף</th>
             <th>זמן</th>
-            <th>מקום</th>
+            <th>מיקום</th>
             <th>מהירות</th>
           </tr>
         </thead>
@@ -159,10 +179,16 @@ export function Timeline({ solved, kinds }: { solved: Solved[]; kinds: string[] 
                 <td colSpan={3}>לא אפשרי</td>
               ) : (
                 <>
-                  <td>{f(s.after.t)} s</td>
-                  <td>{f(s.after.x)} m</td>
                   <td>
-                    {f(s.after.v)} <Unit u="m/s" />
+                    <bdi dir="ltr">{f(s.after.t)} s</bdi>
+                  </td>
+                  <td>
+                    <bdi dir="ltr">{f(s.after.x)} m</bdi>
+                  </td>
+                  <td>
+                    <bdi dir="ltr">
+                      {f(s.after.v)} <Unit u="m/s" />
+                    </bdi>
                   </td>
                 </>
               )}

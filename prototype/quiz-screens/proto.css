@@ -58,3 +58,8 @@
 .num .answer { flex-wrap: nowrap; }
 .num .answer input { flex: 1; min-width: 0; width: auto; }
 .keylist .answers { display: block; margin-bottom: 6px; }
+
+/* מספר ויחידה נשארים באותה שורה */
+.qty {
+  white-space: nowrap;
+}

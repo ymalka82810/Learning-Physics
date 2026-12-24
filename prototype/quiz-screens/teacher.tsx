@@ -12,6 +12,7 @@ import {
   givens,
   newSection,
   newSettings,
+  q,
   questionText,
   solve,
   versionStart,
@@ -26,7 +27,7 @@ import {
   type Start,
   type TopicId,
 } from './model'
-import { Cards, Head, Help, Main, Num, sectionName, Steps, StoryCard, Timeline, Toggle, toNumber, Unit } from './ui'
+import { Cards, Head, Help, Main, Num, sectionName, Say, Steps, StoryCard, Timeline, Toggle, toNumber, Unit } from './ui'
 
 export type TeacherScreen =
   | { at: 'home' }
@@ -83,7 +84,7 @@ export function Teacher(props: Props) {
                 go({ at: 'question' })
               }}
             >
-              {t === 'motion' ? 'דוגמה: רכב שמאיץ, בולם ומאיץ שוב' : 'דוגמה: ארגז, כוח וחיכוך שמשתנה'}
+              {t === 'motion' ? 'דוגמה: רכב שמאיץ, בולם ומאיץ שוב' : 'דוגמה: ארגז, כוח אופקי וחיכוך'}
             </button>
           ))}
         </section>
@@ -170,15 +171,23 @@ export function Teacher(props: Props) {
         {sections.map((s, i) => (
           <section key={s.id} className="card" data-bad={solved[i]!.problem ? true : undefined}>
             <h2>{sectionName(i)}</h2>
-            <p>{questionText(start, s, solved[i]!)}</p>
-            {solved[i]!.problem && <p className="feedback wrong">{solved[i]!.problem}</p>}
+            <p>
+              <Say text={questionText(start, s, solved[i]!)} />
+            </p>
+            {solved[i]!.problem && (
+              <p className="feedback wrong">
+                <Say text={solved[i]!.problem!} />
+              </p>
+            )}
             <p className="answers">
               {s.asks.includes('words') ? (
                 <span>התשובה: {s.words.options[s.words.right]}</span>
               ) : (
                 solved[i]!.answers.map((a) => (
                   <span key={a.key}>
-                    {a.label}: <b>{f(a.value)}</b> <Unit u={a.unit} />
+                    {a.label}: <bdi dir="ltr">
+                      <b>{f(a.value)}</b> <Unit u={a.unit} />
+                    </bdi>
                   </span>
                 ))
               )}
@@ -246,7 +255,7 @@ export function Teacher(props: Props) {
         {sections.some((s) => s.recap) && (
           <section className="card task-form">
             <h2>אחרי שתלמיד רואה ערכים נכונים</h2>
-            <p className="muted">יש סעיף שמתחיל ב״ידוע לכם ש...״. מותר אז לחזור ולתקן את הסעיפים שלפניו?</p>
+            <p className="muted">יש סעיף שמתחיל ב״ידוע כי...״. מותר אז לחזור ולתקן את הסעיפים שלפניו?</p>
             <Cards
               value={settings.change}
               options={[
@@ -315,20 +324,26 @@ export function Teacher(props: Props) {
           return (
             <section key={n} className="card">
               <h2>{settings.versions > 1 ? (n === 0 ? 'גרסה 1: המספרים שלכם' : `גרסה ${n + 1}`) : 'התשובות'}</h2>
-              {settings.versions > 1 && <p className="muted">{givens(vs, settings.g).slice(1).join(' · ')}</p>}
+              {settings.versions > 1 && <p className="muted">
+                  <Say text={givens(vs, settings.g).slice(1).join(' ')} />
+                </p>}
               <ol className="keylist">
                 {sections.map((s, i) => (
                   <li key={s.id}>
                     <b>{sectionName(i)}</b>
                     <span className="answers">
                       {vSolved[i]!.problem ? (
-                        <span>{vSolved[i]!.problem}</span>
+                        <span>
+                          <Say text={vSolved[i]!.problem!} />
+                        </span>
                       ) : s.asks.includes('words') ? (
                         <span>{s.words.options[s.words.right]}</span>
                       ) : (
                         vSolved[i]!.answers.map((a) => (
                           <span key={a.key}>
-                            {a.label}: <b>{f(a.value)}</b> <Unit u={a.unit} />
+                            {a.label}: <bdi dir="ltr">
+                      <b>{f(a.value)}</b> <Unit u={a.unit} />
+                    </bdi>
                           </span>
                         ))
                       )}
@@ -365,12 +380,12 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
   const forces = start.topic === 'forces'
   const keys = forces ? (['x0', 'v0', 'm', 'F', 'mu'] as const) : (['x0', 'v0', 'a'] as const)
   const [text, setText] = useState(() => Object.fromEntries(keys.map((k) => [k, String(start[k])])))
-  const info = { x0: ['איפה מתחיל', 'm'], v0: ['מהירות בהתחלה (0 = ממנוחה)', 'm/s'], a: ['תאוצה', 'm/s²'], m: ['מסה', 'kg'], F: ['כוח אופקי', 'N'], mu: ['מקדם החיכוך (0 = בלי חיכוך)', ''] } as const
+  const info = { x0: ['מיקום התחלתי', 'm'], v0: ['מהירות התחלתית (0 = ממנוחה)', 'm/s'], a: ['תאוצה', 'm/s²'], m: ['מסה', 'kg'], F: ['כוח אופקי', 'N'], mu: ['מקדם החיכוך (0 = משטח חלק)', ''] } as const
   const [custom, setCustom] = useState(() => !BODIES.some(([n]) => n === start.body))
   /** שם מהרשימה שנשאר בסיפור אחרי שהחליפו את מי שזז */
   const stale = BODIES.map(([n]) => n).find((n) => n !== start.body && new RegExp(`(^|[^א-ת])[הולב]?${n}($|[^א-ת])`).test(start.story))
   const update = (next: Partial<Start>) => setQuiz({ ...quiz, start: { ...start, ...next } })
-  const bad = !start.body.trim() ? 'כתבו מי זז.' : keys.some((k) => Number.isNaN(toNumber(text[k]!))) ? 'צריך למלא את כל המספרים.' : forces && !(start.m > 0) ? 'המסה צריכה להיות גדולה מאפס.' : null
+  const bad = !start.body.trim() ? 'כתבו איזה גוף נע.' : keys.some((k) => Number.isNaN(toNumber(text[k]!))) ? 'צריך למלא את כל המספרים.' : forces && !(start.m > 0) ? 'המסה צריכה להיות גדולה מאפס.' : null
   return (
     <>
       <Head back={back} note="שאלה חדשה" title="ההתחלה" />
@@ -379,11 +394,11 @@ function StartForm({ quiz, setQuiz, back, next }: { quiz: Quiz; setQuiz: (q: Qui
       <section className="card task-form">
         <label>
           הסיפור
-          <textarea rows={3} value={start.story} placeholder={forces ? 'למשל: דוחפים ארגז על רצפה אופקית.' : 'למשל: רכב יוצא ממנוחה בכביש ישר.'} onChange={(e) => update({ story: e.target.value })} />
+          <textarea rows={3} value={start.story} placeholder={forces ? 'למשל: ארגז מונח על משטח אופקי.' : 'למשל: רכב נוסע בכביש ישר.'} onChange={(e) => update({ story: e.target.value })} />
         </label>
         {stale && <p className="feedback hint">בסיפור עוד כתוב ״{stale}״, ועכשיו בחרתם ״{start.body}״. כדאי לתקן את הסיפור.</p>}
         <Picker
-          label="מי זז?"
+          label="איזה גוף נע?"
           value={custom ? 'other' : start.body}
           options={[...BODIES.map(([name]) => ({ value: name, name })), { value: 'other', name: 'משהו אחר, אכתוב בעצמי' }]}
           onChange={(name) => {
@@ -478,14 +493,14 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
           [
             'זמן',
             [
-              { value: 'dt', name: 'כמה זמן לקח הסעיף' },
-              { value: 't', name: 'זמן מתחילת התנועה' },
+              { value: 'dt', name: 'משך הקטע' },
+              { value: 't', name: 'הזמן מתחילת התנועה' },
             ],
           ],
           [
-            'מקום והעתק',
+            'מיקום והעתק',
             [
-              { value: 'x', name: 'מקום בסוף' },
+              { value: 'x', name: 'מיקום בסוף' },
               { value: 'dx', name: 'העתק' },
               { value: 'xList', name: 'העתק בכמה זמנים' },
             ],
@@ -509,7 +524,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
 
   const why =
     (s.type === 'change' && s.change.kind !== 'steady' && Number.isNaN(toNumber(changeText)) ? 'כמה? צריך מספר.' : null) ??
-    (s.type !== 'whatif' && s.end.kind !== 'stop' && Number.isNaN(toNumber(endText)) ? 'עד מתי? צריך מספר.' : null) ??
+    (s.type !== 'whatif' && s.end.kind !== 'stop' && Number.isNaN(toNumber(endText)) ? 'מתי הקטע מסתיים? צריך מספר.' : null) ??
     (s.asks.length === 0 ? 'עוד לא בחרתם מה שואלים.' : null) ??
     (words && (!s.words.text.trim() || s.words.options.filter((o) => o.trim()).length < 2 || !s.words.options[s.words.right]?.trim()) ? 'כתבו שאלה, לפחות שתי תשובות, וסמנו את הנכונה.' : null) ??
     solved.problem
@@ -517,12 +532,12 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
   const changes: Change['kind'][] = forces ? ['force', 'mu', 'mass'] : ['accel', 'brake', 'steady']
   const changeUnit: Partial<Record<Change['kind'], string>> = { accel: 'm/s²', brake: 'm/s²', force: 'N', mass: 'kg', mu: '' }
   const ends: { value: End['kind']; name: string; group: string }[] = [
-    { value: 'time', name: 'אחרי כמה שניות', group: 'לפי זמן' },
-    { value: 'atTime', name: 'בשנייה מסוימת מתחילת התנועה', group: 'לפי זמן' },
-    { value: 'dist', name: 'אחרי כמה מטרים', group: 'לפי מקום' },
-    { value: 'atPos', name: 'כשמגיעים למקום מסוים', group: 'לפי מקום' },
-    { value: 'speed', name: 'כשמגיעים למהירות מסוימת', group: 'לפי מהירות' },
-    { value: 'stop', name: 'כשעוצרים', group: 'לפי מהירות' },
+    { value: 'time', name: 'לאחר משך זמן', group: 'לפי זמן' },
+    { value: 'atTime', name: 'בזמן מסוים מתחילת התנועה', group: 'לפי זמן' },
+    { value: 'dist', name: 'לאחר מרחק מסוים', group: 'לפי מיקום' },
+    { value: 'atPos', name: 'בהגעה למיקום מסוים', group: 'לפי מיקום' },
+    { value: 'speed', name: 'בהגעה למהירות מסוימת', group: 'לפי מהירות' },
+    { value: 'stop', name: 'בעצירה', group: 'לפי מהירות' },
   ]
   const endUnit = { time: 's', atTime: 's', dist: 'm', atPos: 'm', speed: 'm/s', stop: '' }[s.end.kind]
 
@@ -531,7 +546,7 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
       <Head back={back} note={sectionName(at)} title={s.type === 'ask' ? 'שואלים' : s.type === 'change' ? 'משהו משתנה' : 'מה אם'} />
       {state && (
         <p className="now-state">
-          עד עכשיו: {f(state.t)} שניות, מטר {f(state.x)}, מהירות {f(state.v)} מטר לשנייה.
+          בתחילת הסעיף: <Say text={`${q(state.t, 's')} מתחילת התנועה, מיקום x = ${q(state.x, 'm')}, מהירות ${q(state.v, 'm/s')}.`} />
         </p>
       )}
 
@@ -561,8 +576,8 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
 
       {s.type !== 'whatif' && (
         <section className="card task-form">
-          <h2>עד מתי?</h2>
-          <Picker label="הסעיף נגמר" value={s.end.kind} options={ends} onChange={(kind) => set({ end: kind === 'stop' ? { kind } : { kind, value: toNumber(endText) } })} />
+          <h2>מתי הקטע מסתיים?</h2>
+          <Picker label="הקטע מסתיים" value={s.end.kind} options={ends} onChange={(kind) => set({ end: kind === 'stop' ? { kind } : { kind, value: toNumber(endText) } })} />
           {s.end.kind !== 'stop' && (
             <Num
               id="end"
@@ -653,25 +668,33 @@ function SectionForm({ quiz, initial, edit, back, save }: { quiz: Quiz; initial:
 
       {s.type !== 'whatif' && at > 0 && (
         <section className="card task-form">
-          <Toggle label="להתחיל ב״ידוע לכם ש...״" on={s.recap} set={(recap) => set({ recap })} off="התלמיד ממשיך מהמספרים שהוא עצמו קיבל." onText="לפני הסעיף התלמיד יקבל את הזמן, המקום והמהירות הנכונים." />
+          <Toggle label="להתחיל ב״ידוע כי...״" on={s.recap} set={(recap) => set({ recap })} off="התלמיד ממשיך מהמספרים שהוא עצמו קיבל." onText="לפני הסעיף התלמיד יקבל את הזמן, המיקום והמהירות הנכונים." />
         </section>
       )}
 
       <section className="computed" aria-live="polite">
         <strong>{words ? 'כך זה ייראה' : 'התשובות, כפי שהאתר חישב'}</strong>
-        <p>{questionText(start, s, solved)}</p>
+        <p>
+          <Say text={questionText(start, s, solved)} />
+        </p>
         {solved.answers.map((a) => (
           <p key={a.key}>
-            {a.label}: <b>{f(a.value)}</b> <Unit u={a.unit} />
+            {a.label}: <bdi dir="ltr">
+                      <b>{f(a.value)}</b> <Unit u={a.unit} />
+                    </bdi>
           </p>
         ))}
       </section>
       {showWhy && why && (
         <p className="feedback wrong" role="alert">
-          {why}
+          <Say text={why} />
         </p>
       )}
-      {solved.problem && !showWhy && <p className="feedback wrong">{solved.problem}</p>}
+      {solved.problem && !showWhy && (
+        <p className="feedback wrong">
+          <Say text={solved.problem} />
+        </p>
+      )}
       <Main
         label={edit === undefined ? 'לשמור את הסעיף' : 'לשמור את השינוי'}
         onClick={() => (why ? setShowWhy(true) : save(s))}
@@ -706,7 +729,9 @@ function Results({ quiz, back }: { quiz: Quiz; back: () => void }) {
             {sectionName(i)}: {target.label}
           </h2>
           <p className="muted">
-            התשובה הנכונה: {f(target.value)} <Unit u={target.unit} />
+            התשובה הנכונה: <bdi dir="ltr">
+              {f(target.value)} <Unit u={target.unit} />
+            </bdi>
           </p>
           <ul className="report">
             {rows.map((r) => {
