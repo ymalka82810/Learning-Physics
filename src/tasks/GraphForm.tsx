@@ -86,7 +86,7 @@ export function GraphForm({ draft, onChange }: { draft: GraphDraft; onChange: (d
               ערך בנקודה {i + 1}
             </label>
             <NumberField done="סיום" id={`v-${i}`} value={p.v} onChange={(v) => point(i, { v })} />
-            <button type="button" className="button small" aria-label={`להסיר את נקודה ${i + 1}`} disabled={draft.points.length <= 2} onClick={() => set({ points: draft.points.filter((_, j) => j !== i) })}>
+            <button type="button" className="button small delete" aria-label={`להסיר את נקודה ${i + 1}`} disabled={draft.points.length <= 2} onClick={() => set({ points: draft.points.filter((_, j) => j !== i) })}>
               ✕
             </button>
           </div>
@@ -131,7 +131,7 @@ export function OptionalGraph({ draft, onChange }: { draft: GraphDraft | null; o
   return (
     <>
       <GraphForm draft={draft} onChange={onChange} />
-      <button type="button" className="button small" onClick={() => onChange(null)}>
+      <button type="button" className="button small delete" onClick={() => onChange(null)}>
         להסיר את הגרף
       </button>
     </>

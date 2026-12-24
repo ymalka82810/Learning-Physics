@@ -23,7 +23,7 @@ export function Confirm(props: {
         {label}
       </button>
       {open && (
-        <Warning title={title} action={action} typed={typed} onConfirm={onConfirm} onClose={() => setOpen(false)}>
+        <Warning title={title} action={action} deletion={/\bdelete\b/.test(className)} typed={typed} onConfirm={onConfirm} onClose={() => setOpen(false)}>
           {children}
         </Warning>
       )}
@@ -39,10 +39,12 @@ export function Warning(props: {
   /** מה שכתוב על כפתור הביטול */
   cancel?: string
   typed?: string
+  /** מחיקה: החלון כולו באדום */
+  deletion?: boolean
   onConfirm: () => Promise<unknown>
   onClose: () => void
 }) {
-  const { title, children, action, cancel = 'ביטול', typed, onConfirm, onClose } = props
+  const { title, children, action, cancel = 'ביטול', typed, deletion, onConfirm, onClose } = props
   const [written, setWritten] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
@@ -62,7 +64,7 @@ export function Warning(props: {
   }
 
   return (
-    <dialog ref={dialog} className="warning" aria-label={title} onClose={onClose}>
+    <dialog ref={dialog} className={deletion ? 'warning deletion' : 'warning'} aria-label={title} onClose={onClose}>
       <h2>{title}</h2>
       <div>{children}</div>
       {typed !== undefined && (
@@ -81,7 +83,7 @@ export function Warning(props: {
         <button type="button" className="button" disabled={busy} onClick={() => dialog.current?.close()}>
           {cancel}
         </button>
-        <button type="button" className="button danger" disabled={busy || (typed !== undefined && written.trim() !== typed.trim())} onClick={confirm}>
+        <button type="button" className={deletion ? 'button delete' : 'button danger'} disabled={busy || (typed !== undefined && written.trim() !== typed.trim())} onClick={confirm}>
           {busy ? 'רגע…' : action}
         </button>
       </div>

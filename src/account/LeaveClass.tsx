@@ -10,6 +10,7 @@ export function LeaveClass() {
   return (
     <Confirm
       label="יציאה מהכיתה"
+      className="button delete"
       title={`לצאת מהכיתה${name ? ` ${name}` : ''}?`}
       action="כן, לצאת"
       onConfirm={() => leaveClass(user.uid, classId)}

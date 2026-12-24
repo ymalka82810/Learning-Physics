@@ -317,7 +317,7 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
                 לערוך
               </a>
               {group.length > 1 && (
-                <button className="button small" onClick={() => remove(removeItem(items, i))}>
+                <button className="button small delete" onClick={() => remove(removeItem(items, i))}>
                   להסיר
                 </button>
               )}
@@ -401,7 +401,7 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
           </Footer>
           <Confirm
             label="להתחיל מחדש"
-            className="button quiet small"
+            className="button small delete"
             title="למחוק את כל מה שהכנתם?"
             action="כן, למחוק"
             onConfirm={async () => change(emptyDraft(exam))}
@@ -518,7 +518,7 @@ function StoryForm({ initial, saveLabel, onSave, onRemove }: { initial?: Stem; s
           {saveLabel}
         </button>
         {onRemove && (
-          <button className="button" onClick={onRemove}>
+          <button className="button delete" onClick={onRemove}>
             להסיר את הפתיח
           </button>
         )}
@@ -567,7 +567,7 @@ function QuestionList(props: { items: Item[]; base: string; onMove: (group: numb
                   לשכפל
                 </button>
               )}
-              <button className="button small" onClick={() => onRemove(group)}>
+              <button className="button small delete" onClick={() => onRemove(group)}>
                 להסיר
               </button>
             </div>

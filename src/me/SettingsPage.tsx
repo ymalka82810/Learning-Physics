@@ -214,7 +214,7 @@ export function AccountPage() {
         </Confirm>
         <Confirm
           label="מחיקת החשבון"
-          className="button quiet danger"
+          className="button delete"
           title="למחוק את החשבון לתמיד?"
           action="כן, למחוק הכול"
           onConfirm={() => deleteAccount(user, profile.classId, actualRole !== null, chatClassIds(profile))}

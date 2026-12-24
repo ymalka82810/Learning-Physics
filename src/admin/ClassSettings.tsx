@@ -21,11 +21,11 @@ export function ClassSettings({ info, onReplace }: { info: ClassInfo; onReplace:
 function Delete({ info }: { info: ClassInfo }) {
   return (
     <>
-      <h2>מחיקת הכיתה</h2>
+      <h2 className="delete-title">מחיקת הכיתה</h2>
       <div className="card">
         <Confirm
           label={`מחיקת הכיתה ${info.name}`}
-          className="button quiet danger"
+          className="button delete"
           title={`למחוק את הכיתה ״${info.name}״?`}
           action="כן, למחוק את הכיתה"
           typed={info.name}
