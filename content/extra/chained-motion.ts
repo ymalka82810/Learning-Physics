@@ -187,7 +187,7 @@ const twoSpeeds = chained({
   start: (n) => start('line', [motorcycle], 'אופנוע נוסע בכביש ישר.', { v0: n.v }),
   sections: (n) => [
     { level: 1, end: { id: 'time', value: n.t }, asks: ['dx'], hint: 'כופלים את המהירות בזמן.' },
-    { level: 2, change: to('setv', { v: n.u }), end: { id: 'dist', value: n.d }, asks: ['dt', 'dxAll'], uses: ['0:dx'], hint: 'הזמן הוא המרחק חלקי המהירות החדשה.' },
+    { level: 2, change: to('setv', { v: n.u }), end: { id: 'dist', value: n.d }, asks: ['dt', 'avgAll'], uses: ['0:dx'], hint: 'הזמן הוא המרחק חלקי המהירות החדשה. מהירות ממוצעת היא כל ההעתק חלקי כל הזמן.' },
   ],
 })
 

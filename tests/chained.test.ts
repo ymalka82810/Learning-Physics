@@ -56,7 +56,7 @@ describe('שאלות מתגלגלות בסיפור', () => {
 const formulas: Record<string, (n: Numbers) => number[]> = {
   'units-1-chain': (n) => [n.d! * 1000, n.T! * 60, (n.d! * 1000) / (n.T! * 60), (n.d! * 60) / n.T!],
   'velocity-1-chain': (n) => [n.v! * n.t1!, n.v! * n.t1! + n.u! * n.t2!, n.v! * n.t1! - n.u! * n.t2!],
-  'velocity-2-chain': (n) => [n.v! * n.t!, n.d! / n.u!, n.v! * n.t! + n.d!],
+  'velocity-2-chain': (n) => [n.v! * n.t!, n.d! / n.u!, (n.v! * n.t! + n.d!) / (n.t! + n.d! / n.u!)],
   'velocity-3-chain': (n) => [n.x0! + 2 * n.v!, n.x0! + 4 * n.v!, n.x0! + 6 * n.v!, 2, (n.x! - n.x0!) / n.v!],
   'velocity-4-chain': (n) => {
     const gap = n.d! - (n.v1! + n.v2!) * n.t!
