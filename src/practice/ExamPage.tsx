@@ -33,6 +33,12 @@ export function ExamPage() {
   const { user } = useSession()
   const [exam, setExam] = useState<Exam | null>(() => loadExam(user.uid))
   const [saveError, setSaveError] = useState<string | null>(null)
+  // אותו מבחן פתוח בשתי לשוניות: מה שנענה או הוגש באחת מופיע גם בשנייה
+  useEffect(() => {
+    const sync = () => setExam(loadExam(user.uid))
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [user.uid])
   function keep(next: Exam | null) {
     storeExam(user.uid, next)
     setExam(next)
@@ -145,6 +151,9 @@ function Running({ exam, onChange, onError }: { exam: Exam; onChange: (exam: Exa
   function submit() {
     if (submitted.current) return
     submitted.current = true
+    const saved = loadExam(user.uid)
+    // כבר הוגש בלשונית אחרת, והתשובות נשמרו משם
+    if (saved?.id === exam.id && saved.submittedAt !== undefined) return onChange(saved)
     onChange({ ...exam, submittedAt: Date.now() })
     const progress: Record<string, SubtopicProgress> = { ...profile.progress }
     for (const { drawn, question, value, correct } of grade(exam)) {
