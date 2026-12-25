@@ -5,8 +5,10 @@ import {
   Bytes,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   documentId,
+  FieldPath,
   getDoc,
   getDocs,
   increment,
@@ -953,6 +955,19 @@ describe('מבחנים וציונים', () => {
     await assertFails(updateDoc(sheet('dana'), { frozen: { '0:v': 8 } }))
     await assertSucceeds(updateDoc(sheet('dana'), { answers: { '0:v': 9, '1:v': 3 }, frozen: { '0:v': 8, '0:x': null, '1:v': 3 } }))
     await assertSucceeds(updateDoc(sheet('dana'), { answers: { '0:v': 9, '1:v': 4 } }))
+  })
+  it('כל תשובה נשמרת לבד, ולא דורסת את מה שנענה במכשיר אחר', async () => {
+    await make({ lock: true })
+    await assertSucceeds(setDoc(sheet('dana'), start()))
+    const at = (id: string) => new FieldPath('answers', id)
+    const lock = (id: string) => new FieldPath('frozen', id)
+    await assertSucceeds(updateDoc(sheet('dana'), at('0:v'), 8))
+    await assertSucceeds(updateDoc(sheet('dana'), at('1:v'), 3, at('2'), 4))
+    await assertSucceeds(updateDoc(sheet('dana'), at('2'), deleteField(), lock('0:v'), 8, lock('0:x'), null))
+    await assertFails(updateDoc(sheet('dana'), lock('0:v'), 9))
+    await assertSucceeds(updateDoc(sheet('dana'), at('3'), 1, 'submittedAt', serverTimestamp()))
+    expect((await getDoc(sheet('dana'))).data()).toMatchObject({ answers: { '0:v': 8, '1:v': 3, 3: 1 }, frozen: { '0:v': 8, '0:x': null } })
+    await assertFails(updateDoc(sheet('dana'), at('1:v'), 5))
   })
   it('רק המורה קובע ניקוד ביד, גם אחרי ההגשה, ולא משנה תשובות', async () => {
     await make()

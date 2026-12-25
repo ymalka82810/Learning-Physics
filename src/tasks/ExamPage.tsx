@@ -12,8 +12,8 @@ import { useInExercise } from '../study/activity'
 import { Help, Say, StoryView } from './chain/ui'
 import { useTasks } from './data'
 import { onDue, useNow } from './deadline'
-import { loadPaper, saveAnswers, startExam, submitExam, type Written } from './examData'
-import { answersOpen, endsAt, examGrade, examState, examVerdict, finalAnswers, itemsFor, slotPoints, type Exam, type Paper, type Sheet } from './exams'
+import { loadPaper, saveAnswers, startExam, submitExam } from './examData'
+import { answersOpen, endsAt, examGrade, examState, examVerdict, finalAnswers, itemsFor, slotPoints, withSheet, type Change, type Exam, type Paper, type Sheet } from './exams'
 import { countBoth, headOf, numberOf, placeName } from './parts'
 import { AnswerFields, Feedback, Given, SectionBody, TopBar, useTyped, type Dot } from './Section'
 import { chainOf, recapOf, sectionText, slotsOf, titleOf } from './slots'
@@ -105,7 +105,7 @@ function Stages({ classId, uid, exam, sheet, now }: { classId: string; uid: stri
   if (!paper) return <Loading />
   const items = itemsFor(paper, sheet)
   if (state === 'running')
-    return <Running exam={exam} sheet={sheet!} items={items} now={now} who={uid} warn save={(written) => saveAnswers(classId, exam.id, uid, written)} submit={(written) => submitExam(classId, exam.id, uid, written)} />
+    return <Running exam={exam} sheet={sheet!} items={items} now={now} who={uid} warn save={(change) => saveAnswers(classId, exam.id, uid, change)} submit={(change) => submitExam(classId, exam.id, uid, change)} />
   return <Done exam={exam} sheet={sheet!} items={items} now={now} />
 }
 
@@ -134,7 +134,7 @@ function GravityNote({ exam, short }: { exam: Exam; short?: boolean }) {
 const WAIT = 600
 
 /** המבחן עצמו. save ו־submit שומרים, ובתצוגה למורה לא שומרים כלום */
-export function Running({ exam, sheet, items, now, who, warn, save: store, submit }: { exam: Exam; sheet: Sheet; items: Item[]; now: number; /** לפיו מערבבים את התשובות */ who: string; /** אזהרה לפני יציאה */ warn?: boolean; save: (written: Written) => Promise<unknown>; submit: (written: Written) => Promise<unknown> }) {
+export function Running({ exam, sheet, items, now, who, warn, save: store, submit }: { exam: Exam; sheet: Sheet; items: Item[]; now: number; /** לפיו מערבבים את התשובות */ who: string; /** אזהרה לפני יציאה */ warn?: boolean; save: (change: Change) => Promise<unknown>; submit: (change: Change) => Promise<unknown> }) {
   useInExercise()
   useLeaveWarning(
     warn
@@ -144,37 +144,51 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
         }
       : null,
   )
-  const [typed, set] = useTyped(finalAnswers(sheet))
-  const [frozen, setFrozen] = useState(sheet.frozen ?? {})
+  const [own, type] = useTyped(finalAnswers(sheet))
+  const [locks, setLocks] = useState<Change['frozen']>({})
+  /** מה שנכתב כאן והשרת עוד לא אישר, ומה מתוכו כבר בדרך אליו */
+  const unsaved = useRef(new Map<string, number | null>())
+  const sent = useRef(new Map<string, number | null>())
+  const typed = withSheet(own, sheet, unsaved.current)
+  const frozen: Change['frozen'] = { ...locks, ...sheet.frozen }
   const { answers } = typed
   const total = items.length
   /** total: כל הסעיפים, לפני ההגשה */
   const [at, setAt] = useState(0)
   const [ask, setAsk] = useState<{ lock: number; to: number } | 'submit' | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const written: Written = { answers, ...(Object.keys(frozen).length > 0 && { frozen }) }
-  const saved = useRef(JSON.stringify({ answers: sheet.answers, ...(sheet.frozen && { frozen: sheet.frozen }) }))
+  const set: typeof type = (id, value, more) => {
+    unsaved.current.set(id, value)
+    type(id, value, more)
+  }
 
-  function save(next: Written) {
-    const text = JSON.stringify(next)
-    if (text === saved.current) return
-    saved.current = text
-    store(next).then(
-      () => setError(null),
-      (e) => {
-        saved.current = ''
-        setError(`התשובה לא נשמרה. ${errorText(e) ?? ''}`)
-      },
-    )
+  async function send(change: Change, store: (change: Change) => Promise<unknown>) {
+    const list = Object.entries(change.answers)
+    for (const [id, value] of list) sent.current.set(id, value)
+    const settle = (map: Map<string, number | null>) => list.forEach(([id, value]) => map.get(id) === value && map.delete(id))
+    try {
+      await store(change)
+      settle(unsaved.current)
+      setError(null)
+    } finally {
+      settle(sent.current)
+    }
+  }
+  /** הנעילות שעוד לא שמורות */
+  const newLocks = (all = locks) => Object.fromEntries(Object.entries(all).filter(([id]) => !(id in (sheet.frozen ?? {}))))
+  function save(all = locks) {
+    const change = { answers: Object.fromEntries([...unsaved.current].filter(([id, value]) => sent.current.get(id) !== value)), frozen: newLocks(all) }
+    if (Object.keys(change.answers).length + Object.keys(change.frozen).length === 0) return
+    send(change, store).catch((e) => setError(`התשובה לא נשמרה. ${errorText(e) ?? ''}`))
   }
   // נשמר זמן קצר אחרי ההקלדה, וגם ביציאה מהמסך
-  const latest = useRef(written)
-  latest.current = written
+  const latest = useRef(save)
+  latest.current = save
   useEffect(() => {
-    const timer = setTimeout(() => save(written), WAIT)
+    const timer = setTimeout(() => latest.current(), WAIT)
     return () => clearTimeout(timer)
-  }, [answers, frozen])
-  useEffect(() => () => save(latest.current), [])
+  }, [own, locks])
+  useEffect(() => () => latest.current(), [])
 
   const isLocked = (i: number) => slotsOf(items, i).some((slot) => slot.id in frozen)
   /** ״ידוע כי״ שעוד לא נפתח בדרך לסעיף הזה: מה שלפניו יינעל */
@@ -184,7 +198,7 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
     return -1
   }
   function show(i: number) {
-    save(written)
+    save()
     setAt(i)
     window.scrollTo(0, 0)
   }
@@ -195,10 +209,10 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
   }
   /** נועל את כל הסעיפים של אותה שאלה שלפני lock, עם מה שכתוב בהם עכשיו */
   function freeze({ lock, to }: { lock: number; to: number }) {
-    const next = { ...frozen }
-    for (let i = headOf(items, lock); i < lock; i++) for (const slot of slotsOf(items, i)) if (!(slot.id in next)) next[slot.id] = answers[slot.id] ?? null
-    setFrozen(next)
-    save({ answers, frozen: next })
+    const next = { ...locks }
+    for (let i = headOf(items, lock); i < lock; i++) for (const slot of slotsOf(items, i)) if (!(slot.id in frozen)) next[slot.id] = answers[slot.id] ?? null
+    setLocks(next)
+    save(next)
     setAt(to)
     window.scrollTo(0, 0)
   }
@@ -286,7 +300,7 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
         )}
       </div>
       {ask === 'submit' && (
-        <Warning title="להגיש את המבחן?" action="כן, להגיש" cancel="לחזור למבחן" onClose={() => setAsk(null)} onConfirm={() => submit(written)}>
+        <Warning title="להגיש את המבחן?" action="כן, להגיש" cancel="לחזור למבחן" onClose={() => setAsk(null)} onConfirm={() => send({ answers: Object.fromEntries(unsaved.current), frozen: newLocks() }, submit)}>
           <p>{missing.length ? `חסרה תשובה ב: ${names(missing)}.` : 'עניתם על הכול.'} אחרי ההגשה אי אפשר לשנות.</p>
         </Warning>
       )}
