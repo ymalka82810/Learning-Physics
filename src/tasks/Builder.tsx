@@ -36,7 +36,7 @@ import { sectionName } from './chain/say'
 import { chainProblem } from './slots'
 import { Try } from './Try'
 import { brokenVersion, versionName, Versions } from './Versions'
-import { makeVersions } from './versions'
+import { makeVersions } from './makeVersions'
 import './builder.css'
 import { problemClass } from './problemClass'
 

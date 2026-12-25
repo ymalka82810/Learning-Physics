@@ -7,7 +7,7 @@ import { answerSection, canAnswer, gradeOf, isAsking, isPerfect, isStale, MAX_MI
 import { examGrade, finalAnswers, itemsFor, type Sheet } from '../src/tasks/exams'
 import { slotsOf } from '../src/tasks/slots'
 import { copyGroup, groupsOf, numberOf, removeItem } from '../src/tasks/parts'
-import { makeVersions, numbersOf, setNumber, versionNote } from '../src/tasks/versions'
+import { makeVersions, numbersOf, setNumber, versionNote } from '../src/tasks/makeVersions'
 import { questionOf, type Item, type Task, type Work } from '../src/tasks/tasks'
 import { playable } from '../src/study/plan'
 

@@ -3,7 +3,7 @@ import { G } from '../physics/dynamics'
 import type { Start } from './chain/types'
 import { newSeed } from '../questions/random'
 import type { Item } from './tasks'
-import { makeVersions } from './versions'
+import { makeVersions } from './makeVersions'
 
 /** מטלה או מבחן בזמן ההכנה */
 export interface Draft {

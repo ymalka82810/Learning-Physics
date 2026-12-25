@@ -14,7 +14,7 @@ import { examGrade, examPoints, examState, examStatus, examVerdict, finalAnswers
 import { StudentAnswers } from './Report'
 import { slotLabel, slotsOf } from './slots'
 import { Versions, versionName } from './Versions'
-import { insights } from './insights'
+import { insights } from './makeInsights'
 import { Overview, QuestionStats } from './Insights'
 import { emptyDraft, saveDraft } from './draft'
 import { ItemText } from './ItemText'

@@ -1,7 +1,7 @@
 import { Picker } from '../play/Picker'
 import { Cards, Toggle } from './chain/ui'
 import { hasRecap, type Draft } from './draft'
-import { MOST } from './versions'
+import { MOST } from './makeVersions'
 
 type Change = (next: Partial<Draft>) => void
 
