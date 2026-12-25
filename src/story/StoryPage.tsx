@@ -2,7 +2,7 @@ import { useSession } from '../account/session'
 import { formatPoints, gameState } from '../game/rules'
 import { Apple } from './Apples'
 import { StoryMap } from './StoryMap'
-import { currentMission, MAX_STARS, missions, starsOf } from './story'
+import { currentMission, MAX_STARS, missions, starsOf, stageNumber, mainMissions } from './story'
 
 /** הסיפור הוא מפת העולם. למעלה איפה עומדים, ולמטה כפתור אחד לשלב הבא. */
 export function StoryPage() {
@@ -25,7 +25,7 @@ export function StoryPage() {
       <StoryMap />
       {mission && (
         <a className="button primary big map-play" href={`#/story/${mission.templateId}`}>
-          {mission === missions[0] ? 'מתחילים!' : `לשלב ${missions.indexOf(mission) + 1}`}
+          {mission === mainMissions[0] ? 'מתחילים!' : `לשלב ${stageNumber(mission)}`}
         </a>
       )}
     </>

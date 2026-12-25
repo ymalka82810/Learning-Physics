@@ -5,7 +5,7 @@ import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import { auth } from '../shared/firebase'
 import { Warning } from '../shared/Confirm'
-import { currentMission, missions } from '../story/story'
+import { currentMission, stageNumber, mainMissions } from '../story/story'
 import { storyShown } from '../study/plan'
 import { useClassPlan } from '../study/useStudyPlan'
 import { TeacherArea } from './TeacherArea'
@@ -71,7 +71,7 @@ function Reached({ info }: { info: ClassInfo }) {
                 </span>
                 {mission && (
                   <small className="count">
-                    שלב {missions.indexOf(mission) + 1} מתוך {missions.length}
+                    שלב {stageNumber(mission)} מתוך {mainMissions.length}
                   </small>
                 )}
               </a>

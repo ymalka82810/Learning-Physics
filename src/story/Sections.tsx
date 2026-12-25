@@ -13,7 +13,8 @@ import { errorText } from '../shared/errors'
 import { Apples } from './Apples'
 import { useConceptStep } from './ConceptStep'
 import type { Mission } from './mission'
-import { finishedChapter, MAX_STARS, missions, missionTemplate, savedShare, sectionStars, starsOf } from './story'
+import { finishedChapter, mainMissions, MAX_STARS, missionTemplate, savedShare, sectionStars, starsOf } from './story'
+import { worldOf } from './world'
 
 interface Ending {
   passed: boolean
@@ -91,11 +92,12 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
     }).catch((e) => setSaveError(`ההתקדמות לא נשמרה. ${errorText(e) ?? ''}`))
   }
 
-  const nextMission = missions[missions.indexOf(mission) + 1]
+  const world = worldOf(templateId)
+  const nextMission = mainMissions[mainMissions.indexOf(mission) + 1]
   const actions = ending?.passed && (
     <>
-      <a className="button primary" href="#/story">
-        {nextMission ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
+      <a className="button primary" href={`#/${world?.path ?? 'story'}`}>
+        {world ? `חזרה ל${world.name}` : nextMission ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
       </a>
       {ending.stars < MAX_STARS && (
         <button className="button" onClick={onAgain}>

@@ -18,6 +18,12 @@ export const MAX_STARS = 3
 /** כל השלבים לפי סדר המפה */
 export const missions: Mission[] = chapters.flatMap((c) => c.missions)
 
+/** השלבים שעל הדרך הראשית. שלבי הבונוס נמצאים בעולם הבונוס של הפרק */
+export const mainMissions = missions.filter((m) => !m.bonus)
+
+/** המספר שכתוב על שלב בדרך הראשית */
+export const stageNumber = (mission: Mission) => mainMissions.indexOf(mission) + 1
+
 type Progress = Record<string, SubtopicProgress>
 
 /** מי ששיחק כשהיה שלב אחד לתת נושא שמר stars. התפוחים האלה נחשבים בכל השלבים של תת הנושא, כדי שאף אחד לא יחזור אחורה. */
