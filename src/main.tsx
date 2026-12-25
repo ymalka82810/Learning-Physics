@@ -1,3 +1,4 @@
+import './shared/storage'
 import '@fontsource-variable/playpen-sans-hebrew'
 import '@fontsource-variable/rubik'
 import '@fontsource/comic-relief/greek-400.css'

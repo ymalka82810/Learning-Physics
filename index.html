@@ -10,7 +10,9 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <script>
       // לפני הציור הראשון, כדי שלא יהבהב מסך לבן. שאר ההיגיון ב־src/shared/theme.ts
-      const saved = localStorage.getItem('theme')
+      let saved = null
+      // בדפדפן שחוסם אחסון הגישה אליו זורקת שגיאה
+      try { saved = localStorage.getItem('theme') } catch {}
       const dark = saved === 'dark' || (saved === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
       document.documentElement.dataset.theme = dark ? 'dark' : saved === 'light' ? 'light' : 'yellow'
     </script>
