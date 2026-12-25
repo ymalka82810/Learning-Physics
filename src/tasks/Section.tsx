@@ -3,9 +3,8 @@ import { findSubtopic } from '../../content/topics'
 import { SceneView } from '../engine/SceneView'
 import { NumberField } from '../play/NumberField'
 import { Formulas } from '../practice/LessonPage'
-import { parseAnswer } from '../questions/engine'
 import { Formula, TextWithUnits } from '../questions/Formula'
-import { unitText } from '../questions/unitText'
+import { readAnswer, unitText } from '../questions/unitText'
 import { said } from '../shared/notation'
 import { AnswerValue, Live, Say, StoryView, useMySkins } from './chain/ui'
 import { LETTERS } from './chain/say'
@@ -193,7 +192,7 @@ export function AnswerFields(props: {
                 <Say text={slot.graphAt === undefined ? slot.ask : slot.label} />
               </legend>
             )}
-            <Field slot={slot} typed={typed} set={set} who={who} />
+            <Field slot={slot} typed={typed} set={set} who={who} locked={locked(slot)} />
             {after?.(slot)}
           </fieldset>
         </Fragment>
@@ -208,7 +207,7 @@ export function AnswerFields(props: {
   )
 }
 
-function Field({ slot, typed, set, who }: { slot: Slot; typed: Typed; set: SetAnswer; who?: string }) {
+function Field({ slot, typed, set, who, locked }: { slot: Slot; typed: Typed; set: SetAnswer; who?: string; locked: boolean }) {
   const value = typed.answers[slot.id]
   const id = `answer-${slot.id}`
   if (slot.marks)
@@ -228,6 +227,8 @@ function Field({ slot, typed, set, who }: { slot: Slot; typed: Typed; set: SetAn
       </div>
     )
   const choices = slot.choices && (who === undefined ? slot.choices : shuffled(slot.choices, slot.id, who))
+  // לא מעירים על מינוס או נקודה שרק התחילו להקליד
+  const unread = !locked && value === undefined && !/^\s*[−–־-]?[.,]?\s*$/.test(typed.texts[slot.id] ?? '')
   const other = !!slot.other && (typed.other[slot.id] || (value !== undefined && !choices!.some((c) => c.value === value)))
   return (
     <>
@@ -250,13 +251,18 @@ function Field({ slot, typed, set, who }: { slot: Slot; typed: Typed; set: SetAn
           <label className="sr" htmlFor={id}>
             {slot.label || 'התשובה שלכם'}
           </label>
-          <NumberField done="סיום" id={id} value={typed.texts[slot.id] ?? ''} onChange={(text) => set(slot.id, parseAnswer(text), { text, other })} />
+          <NumberField done="סיום" id={id} value={typed.texts[slot.id] ?? ''} onChange={(text) => set(slot.id, readAnswer(text, slot.unit), { text, other })} />
           {slot.unit && (
             <span>
               <TextWithUnits text={unitText(slot.unit)} />
             </span>
           )}
         </div>
+      )}
+      {unread && (
+        <p className="feedback hint" role="status">
+          כתבו מספר בלבד, למשל 12 או 2.5. מה שכתוב עכשיו לא נחשב תשובה.
+        </p>
       )}
     </>
   )

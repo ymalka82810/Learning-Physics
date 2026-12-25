@@ -1,8 +1,9 @@
 import { findSubtopic, topics } from '../../content/topics'
 import { withG } from '../physics/dynamics'
-import { buildQuestion, checkAnswer, parseAnswer, underG } from '../questions/engine'
+import { buildQuestion, checkAnswer, underG } from '../questions/engine'
 import { createRng, pick } from '../questions/random'
 import { DIFFICULTIES, type Question } from '../questions/types'
+import { readAnswer } from '../questions/unitText'
 import type { DailyQuestion } from '../shared/types'
 import type { AnswerDoc } from './history'
 
@@ -77,7 +78,7 @@ export function grade(exam: Exam): Graded[] {
   return exam.questions.flatMap((drawn, i) => {
     const question = examQuestion(drawn, exam.g)
     if (!question) return []
-    const value = parseAnswer(exam.answers[i] ?? '')
+    const value = readAnswer(exam.answers[i] ?? '', question.unit)
     return [{ drawn, question, value, correct: value !== null && checkAnswer(question, value).correct }]
   })
 }
