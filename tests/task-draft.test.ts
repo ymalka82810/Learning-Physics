@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/shared/firebase', () => ({ auth: { currentUser: null } }))
-const { dueOf, emptyDraft, opensOf, timesProblem } = await import('../src/tasks/draft')
+const { dueOf, emptyDraft, opensOf, orderProblem, timesProblem } = await import('../src/tasks/draft')
 
 describe('זמנים של מטלה או מבחן', () => {
   const now = new Date('2026-05-10T12:00').getTime()
@@ -22,4 +22,11 @@ describe('זמנים של מטלה או מבחן', () => {
     expect(emptyDraft(true)).toMatchObject({ noHints: true, noFormulas: true })
     expect(emptyDraft(false).noHints).toBeUndefined()
   })
+})
+
+it('גם אחרי השליחה מועד הסיום לא יכול להיות לפני הפתיחה', () => {
+  const [early, late] = [new Date('2026-05-11T20:00'), new Date('2026-05-12T20:00')]
+  expect(orderProblem(late, early)).toContain('לפני מועד הסיום')
+  expect(orderProblem(null, new Date('20266-05-12T20:00'))).toContain('לא תקין')
+  expect([orderProblem(early, late), orderProblem(null, late), orderProblem(early, null)]).toEqual([null, null, null])
 })

@@ -26,7 +26,7 @@ import { Grades } from './Grades'
 import { insights } from './makeInsights'
 import { Overview, QuestionStats } from './Insights'
 import { Builder, StartBuilding } from './Builder'
-import { emptyDraft, saveDraft } from './draft'
+import { emptyDraft, orderProblem, saveDraft } from './draft'
 import { ItemText } from './ItemText'
 import { OwnForm } from './OwnForm'
 import { describe, groupsOf, isPart, numberOf, placeName, relink, sourcesBefore, stemOf } from './parts'
@@ -315,6 +315,8 @@ function Fix({ info, task, onSaved }: { info: ClassInfo; task: Task; onSaved: ()
     const due = day ? new Date(`${day}T${time || '23:59'}`) : null
     const moved = due?.getTime() !== old?.getTime()
     if (moved && due && due.getTime() <= Date.now()) return setMessage('מועד חדש צריך להיות בעתיד.')
+    const problem = moved && orderProblem(task.opens?.toDate() ?? null, due)
+    if (problem) return setMessage(problem)
     void save({ title: title.trim() || task.title, ...(moved && { due }) })
   }
 

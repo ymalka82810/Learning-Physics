@@ -16,7 +16,7 @@ import { slotLabel, slotsOf } from './slots'
 import { Versions, versionName } from './Versions'
 import { insights } from './makeInsights'
 import { Overview, QuestionStats } from './Insights'
-import { emptyDraft, saveDraft } from './draft'
+import { emptyDraft, orderProblem, saveDraft } from './draft'
 import { ItemText } from './ItemText'
 import { Picker } from '../play/Picker'
 import { StartBuilding } from './Builder'
@@ -201,6 +201,8 @@ function Extend({ info, exam, onSaved }: { info: ClassInfo; exam: Exam; onSaved:
 
   async function save() {
     const due = day ? new Date(`${day}T${time || '23:59'}`) : null
+    const problem = orderProblem(exam.opens?.toDate() ?? null, due)
+    if (problem) return setMessage(problem)
     setMessage(null)
     try {
       await updateExam(info.id, exam.id, { title: exam.title, due, minutes: Number(minutes) })

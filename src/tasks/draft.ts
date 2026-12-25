@@ -76,14 +76,19 @@ const moment = (day: string, time: string, or: string) => (day ? new Date(`${day
 export const opensOf = (d: Draft) => moment(d.opensDay, d.opensTime, '00:00')
 export const dueOf = (d: Draft) => moment(d.day, d.time, '23:59')
 
+/** מה לא בסדר במועדים עצמם, או null. גם כשמשנים אותם אחרי השליחה */
+export function orderProblem(opens: Date | null, due: Date | null): string | null {
+  // שדה התאריך מאפשר להקליד שנה בת חמש ספרות
+  if ([opens, due].some((time) => time && Number.isNaN(time.getTime()))) return 'התאריך לא תקין. בדקו את השנה.'
+  if (due && opens && opens >= due) return 'מועד הפתיחה צריך להיות לפני מועד הסיום.'
+  return null
+}
+
 /** מה לא בסדר בזמנים, או null */
 export function timesProblem(d: Draft, now: number): string | null {
   const [opens, due] = [opensOf(d), dueOf(d)]
-  // שדה התאריך מאפשר להקליד שנה בת חמש ספרות
-  if ([opens, due].some((time) => time && Number.isNaN(time.getTime()))) return 'התאריך לא תקין. בדקו את השנה.'
   if (due && due.getTime() <= now) return 'מועד הסיום כבר עבר. צריך לבחור מועד מאוחר יותר.'
-  if (due && opens && opens >= due) return 'מועד הפתיחה צריך להיות לפני מועד הסיום.'
-  return null
+  return orderProblem(opens, due)
 }
 
 const printOf = (items: Item[], versions: number) => JSON.stringify([versions, items])
