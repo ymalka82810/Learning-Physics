@@ -3,6 +3,7 @@ import { chapters } from '../../content/story'
 import type { Daily, SubtopicProgress } from '../shared/types'
 import { MAX_STARS, starsOf, coreMissions } from '../story/story'
 import { EXTRA_KEY } from '../understanding/logic'
+import { gameState } from './rules'
 
 /*
  * תארים, מסגרות, גביעים, קלפים ורצף. הכול מחושב ממה שכבר שמור, בלי נקודות נוספות,
@@ -34,19 +35,53 @@ export const trophies = (progress: Progress): Trophy[] =>
     return lowest === MAX_STARS ? 'gold' : lowest > 0 ? 'done' : null
   })
 
-/** מפתח לכל גביע וקלף שיש לשחקן. לפיהם יודעים מה חדש ומגיע לו טקס קבלה */
+/*
+ * פרס שהתקבל נשמר בחשבון (profile.awards) ונשאר לתמיד, גם אם אחר כך נוספו שלבים או שאלות.
+ * false הוא מתנה שעוד לא נפתחה, true פרס שכבר נפתח. המפתחות נשמרים במסד, ולכן לא משנים את צורתם.
+ */
+export type SavedAwards = Record<string, boolean>
+
+export const trophyKey = (chapter: number, level: 'done' | 'gold') => `trophy:${chapters[chapter]!.land}:${level}`
+export const cardKey = (card: ScientistCard) => `card:${card.skillId}`
+export const skinKey = (itemId: string) => `skin:${itemId}`
+
+/** מפתח לכל פרס שמגיע לשחקן לפי ההתקדמות שלו עכשיו */
 export function earnedAwards(progress: Progress) {
   return [
-    ...trophies(progress).flatMap((trophy, i) => (trophy ? [`trophy:${i}:done`, ...(trophy === 'gold' ? [`trophy:${i}:gold`] : [])] : [])),
-    ...CARDS.filter((card) => hasCard(progress, card)).map((card) => `card:${card.skillId}`),
+    ...trophies(progress).flatMap((trophy, i) => (trophy ? [trophyKey(i, 'done'), ...(trophy === 'gold' ? [trophyKey(i, 'gold')] : [])] : [])),
+    ...CARDS.filter((card) => hasCard(progress, card)).map(cardKey),
+    ...gameState(progress).items.map((item) => skinKey(item.id)),
   ]
 }
 
-/** מה שעוד לא נראה. מי שקיבל גביע ישר בזהב לא מקבל טקס נפרד על הגביע הרגיל */
-export function newAwards(seen: readonly string[], earned: readonly string[]) {
-  const fresh = earned.filter((key) => !seen.includes(key))
-  return fresh.filter((key) => !(key.endsWith(':done') && fresh.includes(key.replace(':done', ':gold'))))
+/**
+ * מה צריך לשמור עכשיו, או null כשאין. בפעם הראשונה כל מה שכבר הושג נשמר כפתוח, בלי מתנות.
+ * מי שקיבל גביע ישר בזהב לא מקבל מתנה נפרדת על הגביע הרגיל.
+ */
+export function awardUpdates(saved: SavedAwards | undefined, earned: readonly string[]): SavedAwards | null {
+  if (!saved) return Object.fromEntries(earned.map((key) => [key, true]))
+  const updates: SavedAwards = {}
+  for (const key of earned) if (!(key in saved)) updates[key] = false
+  for (const key of Object.keys(updates))
+    if (key.startsWith('trophy:') && key.endsWith(':gold')) {
+      const done = key.replace(/:gold$/, ':done')
+      if (!saved[done]) updates[done] = true
+    }
+  return Object.keys(updates).length ? updates : null
 }
+
+/** המתנות שעוד לא נפתחו */
+export const waitingAwards = (saved: SavedAwards | undefined) => Object.keys(saved ?? {}).filter((key) => !saved![key])
+
+/** הגביע שמוצג באוסף: לפי ההתקדמות, או לפי מה שכבר נשמר */
+export function ownedTrophy(progress: Progress, saved: SavedAwards | undefined, chapter: number): Trophy {
+  const now = trophies(progress)[chapter]!
+  if (now === 'gold' || (saved && trophyKey(chapter, 'gold') in saved)) return 'gold'
+  return now ?? (saved && trophyKey(chapter, 'done') in saved ? 'done' : null)
+}
+
+export const ownsCard = (progress: Progress, saved: SavedAwards | undefined, card: ScientistCard) =>
+  hasCard(progress, card) || (!!saved && cardKey(card) in saved)
 
 export interface ScientistCard {
   skillId: string

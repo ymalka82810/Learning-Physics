@@ -6,7 +6,7 @@ import { APPLE_THRESHOLDS } from '../story/story'
 import './celebration.css'
 import { confetti } from './confetti'
 import { titleOf } from './awards'
-import { formatPoints, ITEM_POINTS, rewardBetween, sectionPoints, type GameState } from './rules'
+import { formatPoints, rewardBetween, sectionPoints, type GameState } from './rules'
 
 /** מתי התפוח הראשון נוחת, וכמה זמן בין תפוח לתפוח, במילישניות */
 const FIRST_APPLE = 450
@@ -15,7 +15,7 @@ const APPLE_GAP = 500
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * חגיגה על מסך מלא: תפוחים שנוחתים, נקודות שרצות וסקין חדש. אחרי שלב (stage) הפס הוא של השלב בלבד,
+ * חגיגה על מסך מלא: תפוחים שנוחתים, נקודות שרצות וסקין שעלה רמה. אחרי שלב (stage) הפס הוא של השלב בלבד,
  * ועליית רמה מקבלת מסך משלה אחרי ״להמשיך״.
  */
 export function Celebration(props: {
@@ -157,11 +157,8 @@ export function Celebration(props: {
           )}
           {stage ? <StageMeter stage={stage} style={delay(pointsAt)} /> : levelMeter(pointsAt)}
           {!stage && levelNews(bigAt)}
-          {reward.items.map((item) => (
-            <NewSkin key={item.id} item={item} tier={after.tiers[item.id]!} bonus={!!stage} style={delay(bigAt + 300)} />
-          ))}
           {reward.upgrades.map(({ item, tier }) => (
-            <NewSkin key={item.id} item={item} tier={tier} upgrade style={delay(bigAt + 300)} />
+            <Upgrade key={item.id} item={item} tier={tier} style={delay(bigAt + 300)} />
           ))}
           {levelWaits ? (
             <div className="actions">
@@ -203,16 +200,16 @@ function StageMeter({ stage, style }: { stage: { difficulty: Difficulty; before:
   )
 }
 
-function NewSkin({ item, tier, upgrade, bonus, style }: { item: Item; tier: Tier; upgrade?: boolean; bonus?: boolean; style: CSSProperties }) {
+/** סקין שעלה רמה: מסתובב ומחליף חומר. סקין חדש מקבל מתנה משלו (src/me/NewAward.tsx) */
+function Upgrade({ item, tier, style }: { item: Item; tier: Tier; style: CSSProperties }) {
   const first = Object.values(item.images ?? {})[0]
-  const image = first && tierImage(first, tier)
   return (
     <div className="party-skin" style={style}>
-      <div>{image && <img src={image} alt="" />}</div>
-      <strong>{upgrade ? `${item.name} עלה לרמת ${tierName(tier)}` : `סקין חדש: ${item.name}`}</strong>
-      <small>{upgrade ? 'כך הוא ייראה מעכשיו בשאלות.' : 'בוחרים אותו באזור שלי, והוא מופיע בשאלות.'}</small>
-      {/* אחרי שלב, הנקודות של הסקין לא נספרות בפס של השלב */}
-      {bonus && <small>ועוד {formatPoints(ITEM_POINTS)} נקודות על הסקין.</small>}
+      <div>{first && <img src={tierImage(first, tier)} alt="" />}</div>
+      <strong>
+        {item.name} עלה לרמת {tierName(tier)}
+      </strong>
+      <small>כך הוא ייראה מעכשיו בשאלות.</small>
     </div>
   )
 }

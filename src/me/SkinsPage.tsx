@@ -2,10 +2,14 @@ import { deleteField, doc, updateDoc } from 'firebase/firestore'
 import { useState } from 'react'
 import { items, KIND_NAMES, tierImage, tierName, TIER_NAMES, type Item } from '../../content/items'
 import { findSubtopic } from '../../content/topics'
+import { WORLDS } from '../../content/worlds'
 import { useSession } from '../account/session'
+import { skinKey } from '../game/awards'
 import { formatPoints, gameState, ITEM_POINTS, TIER_WINS } from '../game/rules'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
+import './awards.css'
+import { useGifts } from './Gift'
 
 /** תת הנושא שנותן את הסקין, או undefined כשעוד אין בו שאלות */
 export const sourceOf = (item: Item) => {
@@ -17,6 +21,7 @@ export function SkinsPage() {
   const { user, profile } = useSession()
   const [error, setError] = useState<string | null>(null)
   const { items: owned, tiers } = gameState(profile.progress)
+  const gifts = useGifts()
   const soon = items.filter((i) => !sourceOf(i))
 
   function choose(item: Item, on: boolean) {
@@ -32,12 +37,19 @@ export function SkinsPage() {
         סקין משנה איך הכלי נראה בשאלות, ומוסיף {formatPoints(ITEM_POINTS)} נקודות. את חלקם עוד תגלו תוך כדי משחק.
       </p>
       {error && <p className="feedback wrong">{error}</p>}
+      <h2>{WORLDS[0]}</h2>
       <ul className="collection">
         {items.map((item) => {
           const subtopic = sourceOf(item)
           if (!subtopic) return null
           const tier = owned.includes(item) ? tiers[item.id]! : null
           const image = Object.values(item.images ?? {})[0]
+          if (gifts.waiting(skinKey(item.id)))
+            return (
+              <li key={item.id} data-tier={tier ?? 0}>
+                {gifts.box(skinKey(item.id))}
+              </li>
+            )
           return (
             <li key={item.id} data-tier={tier ?? 0}>
               {image && <img src={tierImage(image, tier ?? 1)} alt="" loading="lazy" />}
@@ -68,6 +80,7 @@ export function SkinsPage() {
           )
         })}
       </ul>
+      {gifts.dialog}
       {soon.length > 0 && <p className="muted">בקרוב: {soon.map((i) => i.name).join(', ')}.</p>}
     </>
   )

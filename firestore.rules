@@ -403,13 +403,14 @@ service cloud.firestore {
 
     match /users/{uid} {
       function validProfile(data) {
-        return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'newsSeen', 'lastPractice', 'chatSeen', 'daily', 'createdAt', 'lastActive'])
+        return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'newsSeen', 'awards', 'lastPractice', 'chatSeen', 'daily', 'createdAt', 'lastActive'])
           && shortText(data.name, 120)
           && data.email == request.auth.token.email
           && (data.photo == null || (data.photo is string && data.photo.size() <= 1000))
           && data.progress is map
           && (!('skins' in data) || (data.skins is map && data.skins.size() <= 20))
           && (!('newsSeen' in data) || data.newsSeen is timestamp)
+          && (!('awards' in data) || (data.awards is map && data.awards.size() <= 2000))
           && (!('chatSeen' in data) || (data.chatSeen is map && data.chatSeen.size() <= 1000))
           && (!('daily' in data) || (data.daily is map && data.daily.keys().hasOnly(['day', 'questions', 'results', 'streak'])))
           && (data.lastPractice == null || data.lastPractice is map);

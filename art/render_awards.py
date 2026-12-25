@@ -1,8 +1,9 @@
-"""בונה בבלנדר את הגביעים של פרקי הסיפור ואת קלפי המדענים, ושומר אותם ב־public/awards.
+"""בונה בבלנדר את הגביעים של פרקי הסיפור קלפי המדענים והמתנה, ושומר אותם ב־public/awards.
 
 הרצה: blender -b -P art/render_awards.py
 או חלק: blender -b -P art/render_awards.py -- trophy-road card-newton
 גביע נשמר כרצועה של FRAMES תמונות זו לצד זו, סיבוב שלם אחד. התמונה הראשונה היא מלפנים.
+המתנה היא רצועה של GIFT_FRAMES תמונות: סגורה, ואחריה המכסה עף.
 קלף נשמר בלי כיתוב, והשם והעובדה נכתבים מעליו באתר (src/me/awards.css).
 """
 import math
@@ -599,7 +600,71 @@ def render_card(build, name):
         save(shoot(folder, name), name, 88)
 
 
+# ---------- מתנה ----------
+
+# כמו ב־src/me/awards.css. התמונה הראשונה סגורה, והאחרות פתיחה
+GIFT_FRAMES = 16
+GIFT = 384
+
+
+def gift():
+    """קופסה עם סרט ופפיון. מחזיר את חלקי המכסה ואת מה שמתפרץ מבפנים."""
+    red, lid_red, ribbon = ("#c4321a", 0.15, 0.3), ("#dd4a2e", 0.15, 0.28), ("#f5b833", 0.85, 0.22)
+    box((0, 0, 0.7), (1.9, 1.9, 1.4), red, 0.08)
+    for size in ((0.4, 1.94, 1.42), (1.94, 0.4, 1.42)):
+        box((0, 0, 0.71), size, ribbon, 0.02)
+    # מה שרואים כשהמכסה עף: שפה אדומה ופנים זוהר. כשהקופסה סגורה הוא בתוך המכסה
+    box((0, 0, 1.41), (1.66, 1.66, 0.025), ("#ffd86b", 0, 0.4, 1.3), 0.0)
+    before = set(bpy.context.scene.objects)
+    box((0, 0, 1.56), (2.14, 2.14, 0.4), lid_red, 0.08)
+    for size in ((0.42, 2.18, 0.42), (2.18, 0.42, 0.42)):
+        box((0, 0, 1.57), size, ribbon, 0.02)
+    for side in (-1, 1):  # שתי לולאות ושני זנבות
+        loop = [(side * 0.72 * math.sin(a / 2) ** 2, side * 0.12 * math.sin(a), 1.8 + 0.34 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+        tube(loop, 0.1, ribbon)
+        tube([(0, 0, 1.82), (side * 0.45, -0.55, 1.83), (side * 0.6, -1.05, 1.8), (side * 0.66, -1.12, 1.5)], 0.08, ribbon)
+    sphere((0, 0, 1.84), 0.2, ribbon, (1.1, 1.1, 0.8))
+    lid = [o for o in set(bpy.context.scene.objects) - before]
+    colors = ("#ffd766", "#7fc9ee", "#8fe08a", "#ff8fb0", "#ffffff")
+    sparks = []
+    for i in range(26):
+        a, spread, height = i * 2.4, 0.35 + (i * 7 % 10) / 10, 1.2 + (i * 3 % 11) / 6
+        star = sphere((0, 0, 1.0), 0.07 + (i % 3) * 0.03, (colors[i % len(colors)], 0.2, 0.3, 0.9))
+        sparks.append((star, Vector((math.cos(a) * spread, math.sin(a) * spread, height))))
+    return lid, sparks
+
+
+def render_gift(name):
+    scene = setup(GIFT, GIFT, 72)
+    studio(scene.world, 0.8)
+    sun(48, 32, 2.0)
+    sun(65, -55, 0.9)
+    lid, sparks = gift()
+    hinge = bpy.data.objects.new("hinge", None)
+    scene.collection.objects.link(hinge)
+    hinge.location = (0, 0, 1.6)
+    bpy.context.view_layer.update()
+    for obj in lid:
+        obj.parent = hinge
+        obj.matrix_parent_inverse = hinge.matrix_world.inverted()
+    aim(scene.camera, (0, 0, 1.75), (0.5, -1, 0.55), 4.9)
+    with tempfile.TemporaryDirectory() as folder:
+        frames = []
+        for i in range(GIFT_FRAMES):
+            t = i / (GIFT_FRAMES - 1)
+            up = 1 - (1 - t) ** 2
+            hinge.location = (-0.45 * up, 0.3 * up, 1.6 + 1.75 * up)
+            hinge.rotation_euler = (-0.5 * up, -0.65 * up, 0.5 * up)
+            for spark, target in sparks:
+                spark.hide_render = i == 0
+                spark.location = Vector((0, 0, 1.1)).lerp(target + Vector((0, 0, 1.3)), up)
+                spark.scale = [0.3 + up] * 3
+            frames.append(shoot(folder, f"{name}-{i}"))
+        save(np.concatenate(frames, axis=1), name, 80)
+
+
 JOBS = {
+    "gift": (render_gift,),
     **{f"trophy-{land}{suffix}": (render_trophy, land, metals) for land in LANDS for suffix, metals in (("", SILVER), ("-gold", GOLD))},
     **{f"card-{who}": (render_card, lambda who=who: card(who)) for who in PEOPLE},
     "card-back": (render_card, card_back),

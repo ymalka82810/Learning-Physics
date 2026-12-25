@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chapters } from '../content/story'
 import { skills } from '../content/understanding/skills'
-import { CARDS, dayBefore, earnedAwards, frameOf, hasCard, newAwards, streakOf, titleOf, trophies } from '../src/game/awards'
+import { awardUpdates, cardKey, CARDS, dayBefore, earnedAwards, frameOf, hasCard, ownedTrophy, ownsCard, streakOf, titleOf, trophies, trophyKey, waitingAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
 import type { Mission } from '../src/story/mission'
 import { EXTRA_KEY } from '../src/understanding/logic'
@@ -30,16 +30,31 @@ describe('גביעי פרקים', () => {
   })
 })
 
-describe('טקס קבלה', () => {
-  it('רק על מה שעוד לא נראה', () => {
-    const earned = earnedAwards(apples(chapters[0]!.missions, 1))
-    expect(earned).toEqual(['trophy:0:done'])
-    expect(newAwards([], earned)).toEqual(['trophy:0:done'])
-    expect(newAwards(earned, earned)).toEqual([])
-    expect(newAwards(earned, earnedAwards(apples(chapters[0]!.missions, 3)))).toEqual(['trophy:0:gold'])
+describe('שמירת פרסים', () => {
+  const [first] = chapters
+  const done = trophyKey(0, 'done')
+  const gold = trophyKey(0, 'gold')
+  it('בפעם הראשונה הכול נשמר כפתוח, בלי מתנות', () => {
+    expect(awardUpdates(undefined, earnedAwards(apples(first!.missions, 1)))).toEqual({ [done]: true })
+    expect(awardUpdates(undefined, [])).toEqual({})
   })
-  it('ישר לזהב נותן טקס אחד', () => {
-    expect(newAwards([], earnedAwards(apples(chapters[0]!.missions, 3)))).toEqual(['trophy:0:gold'])
+  it('פרס חדש הוא מתנה סגורה, ומה שכבר נשמר לא משתנה', () => {
+    expect(awardUpdates({}, [done])).toEqual({ [done]: false })
+    expect(awardUpdates({ [done]: true }, [done])).toBeNull()
+    expect(awardUpdates({ [done]: false }, [done])).toBeNull()
+    expect(awardUpdates({ [done]: true }, earnedAwards(apples(first!.missions, 3)))).toEqual({ [gold]: false })
+  })
+  it('ישר לזהב נותן מתנה אחת', () => {
+    expect(awardUpdates({}, earnedAwards(apples(first!.missions, 3)))).toEqual({ [gold]: false, [done]: true })
+  })
+  it('פרס שנשמר נשאר גם כשההתקדמות כבר לא מספיקה לו', () => {
+    expect(ownedTrophy({}, { [gold]: true }, 0)).toBe('gold')
+    expect(ownedTrophy({}, { [done]: false }, 0)).toBe('done')
+    expect(ownedTrophy({}, {}, 0)).toBeNull()
+    expect(ownsCard({}, { [cardKey(CARDS[0]!)]: true }, CARDS[0]!)).toBe(true)
+  })
+  it('מתנות שעוד לא נפתחו', () => {
+    expect(waitingAwards({ [done]: false, [gold]: true })).toEqual([done])
   })
 })
 

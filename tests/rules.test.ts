@@ -219,6 +219,9 @@ describe('סקינים', () => {
     await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { 'skins.train': 'steam-train' }))
     await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { 'skins.train': 'steam-train' }))
     await assertFails(updateDoc(doc(as('dana'), 'users/dana'), { skins: 'steam-train' }))
+    await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { 'awards.trophy:road:done': false }))
+    await assertFails(updateDoc(doc(as('omer'), 'users/dana'), { 'awards.trophy:road:done': true }))
+    await assertFails(updateDoc(doc(as('dana'), 'users/dana'), { awards: 'card:graphs' }))
   })
 })
 
