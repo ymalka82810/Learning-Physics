@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { items } from '../../content/items'
 import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
-import { CARDS, frameOf, ownedTrophy, ownsCard, streakOf, titleOf, waitingAwards } from '../game/awards'
+import { allCards } from '../../content/scientists'
+import { frameOf, ownedTrophy, ownsCard, streakOf, titleOf, waitingAwards, worldKey } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
@@ -132,14 +133,14 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
 function Home({ siteWaiting }: { siteWaiting: number }) {
   const { progress, awards } = useSession().profile
   const game = gameState(progress)
-  const gifts = waitingAwards(awards)
+  const gifts = waitingAwards(progress, awards)
   const giftSkins = gifts.filter((key) => key.startsWith('skin:')).length
   const plan = useStudyPlan()
   const day = dayOf()
   // עד שיודעים מה המורה פתח לא מציגים את מה שתלוי בזה
   const weak = plan === undefined ? undefined : weakSubtopics(progress, (id) => isStudied(plan, id, day))[0]
   const story = plan !== undefined && storyShown(plan)
-  const cups = story ? chapters.map((_, i) => ownedTrophy(progress, awards, i)) : []
+  const cups = story ? [...chapters.map((_, i) => !!ownedTrophy(progress, awards, i)), !!awards && worldKey in awards] : []
   const apples = missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
   const skins = items.filter(sourceOf)
   return (
@@ -157,7 +158,7 @@ function Home({ siteWaiting }: { siteWaiting: number }) {
           icon="stats"
           name={story ? 'הגביעים והקלפים' : 'קלפי המדענים'}
           badge={gifts.length - giftSkins}
-          value={`${cups.filter(Boolean).length + CARDS.filter((c) => ownsCard(progress, awards, c)).length} מתוך ${cups.length + CARDS.length}`}
+          value={`${cups.filter(Boolean).length + allCards.filter((c) => ownsCard(progress, awards, c)).length} מתוך ${cups.length + allCards.length}`}
         />
         <MenuRow href="#/me/stats" icon="stats" name="סטטיסטיקות" value={game.rate === null ? 'עוד אין' : `${game.rate}% הצלחה`} />
       </ul>
