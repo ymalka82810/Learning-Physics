@@ -1,16 +1,23 @@
-import { collection, doc, getDocs, setDoc } from 'firebase/firestore'
+import { collection, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore'
 import { loadClassStudents } from '../admin/data'
 import { db } from '../shared/firebase'
 import { buildCard } from './card'
 
 /**
- * הכרטיס בדירוג נשמר כשהתלמיד עצמו נכנס לאתר, ולכן מי שאושר ועוד לא נכנס מאז היה חסר בלוח.
- * כאן המורה (או מנהל האתר) מוסיף את מי שחסר, בלי סטטיסטיקות. כרטיס קיים לא נדרס.
+ * הכרטיס בדירוג נשמר כשהתלמיד עצמו נכנס לאתר. לכן מי שאושר ועוד לא נכנס מאז היה חסר בלוח,
+ * ומי שלא נכנס מאז שחוקי הניקוד השתנו הופיע עם הנקודות הישנות, בזמן שאצל המורה כבר חושבו החדשות.
+ * כאן המורה (או מנהל האתר) מוסיף את מי שחסר, בלי סטטיסטיקות, ומעדכן נקודות שהתיישנו.
+ * בכרטיס קיים משתנות רק הנקודות.
  */
-export async function addMissingCards(classId: string) {
+export async function syncCards(classId: string) {
   const [students, cards] = await Promise.all([loadClassStudents(classId), getDocs(collection(db, 'classes', classId, 'players'))])
-  const has = new Set(cards.docs.map((d) => d.id))
+  const saved = new Map(cards.docs.map((d) => [d.id, d.data().points as number]))
   await Promise.all(
-    students.filter((s) => !has.has(s.uid)).map((s) => setDoc(doc(db, 'classes', classId, 'players', s.uid), buildCard(s, []))),
+    students.map((s) => {
+      const ref = doc(db, 'classes', classId, 'players', s.uid)
+      const card = buildCard(s, [])
+      if (!saved.has(s.uid)) return setDoc(ref, card)
+      if (saved.get(s.uid) !== card.points) return updateDoc(ref, { points: card.points })
+    }),
   )
 }
