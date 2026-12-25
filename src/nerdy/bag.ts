@@ -1,4 +1,4 @@
-import { failNotes, loadingLines, loadingWhat, loadingWho, nerdyNotes, timedNotes } from '../../content/nerdy'
+import { failNotes, loadingLines, nerdyNotes, timedNotes } from '../../content/nerdy'
 
 export type Line = { text: string; theme: string }
 
@@ -28,10 +28,7 @@ const themed = (theme: string, texts: string[]): Line[] => texts.map((text) => (
 
 export const notes = Object.entries(nerdyNotes).flatMap(([theme, texts]) => themed(theme, texts))
 export const fails = themed('fail', failNotes)
-export const loading = [
-  ...themed('fixed', loadingLines),
-  ...loadingWho.flatMap((who) => themed('ask', loadingWhat.map((what) => `מבקשים מ${who} ${what}`))),
-]
+export const loading = themed('loading', loadingLines)
 /** המשפטים שמתאימים לרגע הזה. ביום מיוחד רק של אותו יום. */
 export function timed(now: Date) {
   const fit = timedNotes.filter((group) => group.when(now))

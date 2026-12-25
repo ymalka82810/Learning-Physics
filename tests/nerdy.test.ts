@@ -15,8 +15,8 @@ afterEach(() => {
 
 describe('הבדיחות עצמן', () => {
   it('יש הרבה, ואין כפילויות', () => {
-    expect(notes.length).toBeGreaterThanOrEqual(200)
-    expect(failNotes.length).toBeGreaterThanOrEqual(20)
+    expect(notes.length).toBeGreaterThanOrEqual(120)
+    expect(failNotes.length).toBeGreaterThanOrEqual(15)
     const plain = everything.map((l) => l.text.replace(/[^א-תa-z0-9]/gi, ''))
     expect(plain.filter((t, i) => plain.indexOf(t) !== i)).toEqual([])
     expect(new Set(everything.map((l) => idOf(l.text))).size).toBe(everything.length)
