@@ -1,3 +1,4 @@
+import { useFilming } from '../engine/film/filming'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tierImage, tierName, type Item, type Tier } from '../../content/items'
 import { useSession } from '../account/session'
@@ -19,7 +20,12 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
  * חגיגה על מסך מלא: תפוחים שנוחתים, נקודות שרצות וסקין שעלה רמה. אחרי שלב (stage) הפס הוא של השלב בלבד,
  * ועליית רמה מקבלת מסך משלה אחרי ״להמשיך״.
  */
-export function Celebration(props: {
+export function Celebration(props: Parameters<typeof Party>[0]) {
+  // סרטון התשובה קודם, והחגיגה אחריו
+  return useFilming() ? null : <Party {...props} />
+}
+
+function Party(props: {
   title: string
   before: GameState
   after: GameState

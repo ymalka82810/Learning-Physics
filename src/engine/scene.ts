@@ -1,8 +1,10 @@
 import { groupDigits } from '../questions/engine'
 import { splitUnits } from '../questions/formulaParts'
 import { said, written } from '../shared/notation'
-import { GROUNDS, groundNow } from './ground'
-import { SKIES, skyNow } from './sky'
+import { GROUNDS, groundNow, type Ground } from './ground'
+import { SKIES, skyNow, type Sky } from './sky'
+import type { Around } from './scenes'
+import type { ThingName } from './things'
 import type { Skins } from './vehicles'
 
 /** ציור של אירוע לפי זמן. draw מצייר את המצב ברגע t, ולא זוכר דבר בין ציור לציור. */
@@ -18,7 +20,21 @@ export interface Tried {
   mark?: (c: CanvasRenderingContext2D, view: View, value: number) => void
 }
 
+/** מי ומה מצוירים, כדי שהסרטון שאחרי התשובה יהיה באותו מקום ועם אותן דמויות */
+export interface World {
+  who?: ThingName
+  decor?: (c: CanvasRenderingContext2D, at: Around & { x: (meter: number) => number }) => void
+  /** באוויר: גובה היציאה, ממה יוצאים, ומה עוד רואים */
+  from?: number
+  start?: 'cliff' | 'roof' | 'tower' | 'scaffold' | 'well' | 'hand' | 'drone' | 'balloon'
+  sky?: (c: CanvasRenderingContext2D, at: Around & { edge: number; land: number; y: (meters: number) => number }) => void
+}
+
 export interface Scene {
+  world?: World
+  /** על מה עומדים ומה מזג האוויר, כדי שגם הסרטון יצויר כך */
+  ground?: Ground
+  sky?: Sky
   /** מה אפשר להראות לפי תשובה שגויה */
   tries?: Tried[]
   /** משך האירוע בשניות של הסיפור */

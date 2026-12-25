@@ -198,7 +198,8 @@ export function sectionQuestion(mission: Mission, index: number, seed = MAP_SEED
   const ground = Array.isArray(listed) ? listed[index] : listed
   const question = buildQuestion({ ...part, id: source.id, difficulty: source.difficulty, numbers: source.numbers, text: ask, scene, ground: ground ?? null }, seed)
   const sky = mission.sky === null ? undefined : skies[mission.templateId]
-  return sky && question.scene ? { ...question, scene: withSky(question.scene, sky) } : question
+  const own = { ...question, part: parts[index]!.id }
+  return sky && own.scene ? { ...own, scene: withSky(own.scene, sky) } : own
 }
 
 /** איזה חלק מהשאלה הוא הסעיף, לפי המשקלים */
