@@ -3,6 +3,7 @@ import { TextWithUnits } from '../questions/Formula'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneView } from '../engine/SceneView'
 import type { Scene } from '../engine/scene'
+import { setEffectClock } from '../engine/effects'
 import { loadSkins, type Skins } from '../engine/vehicles'
 import { NumberField } from '../play/NumberField'
 import { written } from '../shared/notation'
@@ -134,6 +135,7 @@ export function Still({ scene, skins }: { scene: Scene; skins: Skins }) {
       el.width = Math.round(el.clientWidth * ratio)
       el.height = Math.round(el.clientHeight * ratio)
       c.setTransform(ratio, 0, 0, ratio, 0, 0)
+      setEffectClock(0, Infinity)
       scene.draw(c, { w: el.clientWidth, h: el.clientHeight, t: 0, skins })
     }
     paint()

@@ -7,7 +7,8 @@ import type { Daily, Profile, SubtopicProgress } from '../shared/types'
 import { MAX_STARS, starsOf, coreMissions } from '../story/story'
 import { EXTRA_KEY, solvedItem } from '../understanding/logic'
 import { earnedFeats, featKey, givesRare } from './feats'
-import { gameState } from './rules'
+import { gameState, paintsAt, tiersOf, TOP_TIER } from './rules'
+import { items } from '../../content/items'
 import { achievements } from '../../content/achievements'
 import { GOLD_FRAME, pictureFrames, setFrame, WORLD_FRAME } from '../../content/frames'
 
@@ -61,6 +62,7 @@ export const trophyKey = (chapter: number, level: 'done' | 'gold') => `trophy:${
 export const cardKey = (card: ScientistCard) => `card:${card.id}`
 /** גביע העולם: על גביע בכל הפרקים שלו */
 export const worldKey = `world:${WORLD_KEY}`
+export const paintKey = (id: number) => `paint:${id}`
 export const skinKey = (itemId: string) => `skin:${itemId}`
 
 /** מפתח לכל פרס שמגיע לשחקן לפי ההתקדמות שלו עכשיו */
@@ -71,6 +73,7 @@ export function earnedAwards(progress: Progress, saved?: SavedAwards, streak = 0
     ...allCards.filter((card) => hasCard(progress, card)).map(cardKey),
     ...gameState(progress).items.map((item) => skinKey(item.id)),
     ...earnedFeats({ progress, awards: saved }, streak),
+    ...paintsAt(gameState(progress).level).map((p) => paintKey(p.id)),
   ]
 }
 
@@ -92,10 +95,11 @@ export function awardUpdates(saved: SavedAwards | undefined, earned: readonly st
   return Object.keys(updates).length ? updates : null
 }
 
-/** המתנות שעוד לא נפתחו. כרטיס שלא נשאר בשבילו קלף לא מוצג, ומחכה לקלפים הבאים */
-export function waitingAwards(progress: Progress, saved: SavedAwards | undefined) {
+/** המתנות שעוד לא נפתחו. כרטיס שלא נשאר בשבילו קלף, ושדרוג בלי סקין שאפשר לשדרג, לא מוצגים ומחכים */
+export function waitingAwards(progress: Progress, saved: SavedAwards | undefined, skins?: Profile['skins']) {
   const left = { rare: cardsLeft(progress, saved, true).length, plain: cardsLeft(progress, saved).length }
-  return Object.keys(saved ?? {}).filter((key) => !saved![key] && (!isTicket(key) || left[isRare(key) ? 'rare' : 'plain']-- > 0))
+  const upgrades = upgradable({ progress, skins }).length > 0
+  return Object.keys(saved ?? {}).filter((key) => !saved![key] && (isBoost(key) ? upgrades : !isTicket(key) || left[isRare(key) ? 'rare' : 'plain']-- > 0))
 }
 
 /** הגביע שמוצג באוסף: לפי ההתקדמות, או לפי מה שכבר נשמר */
@@ -131,6 +135,13 @@ export function hasCard(progress: Progress, card: ScientistCard) {
 export const isTicket = (key: string) => key.startsWith('pick:') || key.startsWith('rank:') || isRare(key)
 export const isRare = (key: string) => key.startsWith('rare:')
 
+/** שדרוג על גביע פרק: בוחרים סקין אחד שעולה רמה */
+export const isBoost = (key: string) => key.startsWith('boost:')
+export const upgradable = (profile: Pick<Profile, 'progress' | 'skins'>) => {
+  const tiers = tiersOf(profile)
+  return items.filter((i) => tiers[i.id] && tiers[i.id]! < TOP_TIER)
+}
+
 /** כל כמה דרגות מקבלים קלף */
 export const RANKS_PER_CARD = 2
 
@@ -150,7 +161,8 @@ export function ticketUpdates(progress: Progress, saved: SavedAwards | undefined
     const waiting = Object.keys(saved).filter((key) => isTicket(key) && isRare(key) === rare && !saved[key]).length
     return earned.filter((key) => !(key in saved)).slice(0, Math.max(0, cardsLeft(progress, saved, rare).length - waiting))
   }
-  const fresh = [...pick(false, earnedTickets(progress)), ...pick(true, Object.keys(saved).filter(givesRare).map((key) => key.replace('ach:', 'rare:')))]
+  const boosts = chapters.filter((_, i) => ownedTrophy(progress, saved, i)).map((c) => `boost:${c.land}`).filter((key) => !(key in saved))
+  const fresh = [...boosts, ...pick(false, earnedTickets(progress)), ...pick(true, Object.keys(saved).filter(givesRare).map((key) => key.replace('ach:', 'rare:')))]
   return fresh.length ? Object.fromEntries(fresh.map((key) => [key, false])) : null
 }
 

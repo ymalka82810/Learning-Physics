@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { items } from '../../content/items'
+import { items, specialItems } from '../../content/items'
 import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
 import { allCards } from '../../content/scientists'
-import { chosenFrame, ownedTrophy, ownsCard, streakOf, titleOf, waitingAwards, worldKey } from '../game/awards'
+import { chosenFrame, ownedTrophy, ownsCard, streakOf, titleOf, waitingAwards, ownsFrame, worldKey } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
@@ -138,10 +138,11 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
 
 /** המסך הראשון: מה חדש, מה כדאי לעשות, ומה כבר השגתם */
 function Home({ siteWaiting }: { siteWaiting: number }) {
-  const { progress, awards } = useSession().profile
+  const profile = useSession().profile
+  const { progress, awards } = profile
   const game = gameState(progress)
-  const gifts = waitingAwards(progress, awards)
-  const giftSkins = gifts.filter((key) => key.startsWith('skin:')).length
+  const gifts = waitingAwards(progress, awards, profile.skins)
+  const giftSkins = gifts.filter((key) => /^(skin|paint|boost):/.test(key)).length
   const giftMedals = gifts.filter((key) => key.startsWith('ach:')).length
   const medals = Object.keys(awards ?? {}).filter((key) => key.startsWith('ach:')).length
   const plan = useStudyPlan()
@@ -161,7 +162,7 @@ function Home({ siteWaiting }: { siteWaiting: number }) {
       <ul className="list">
         <MenuRow href="#/me/improvement" icon="stats" name="השיפור שלי" />
         {story && <MenuRow href="#/me/progress" icon="apple" name="התפוחים שלי" value={`${apples} מתוך ${missions.length * MAX_STARS}`} />}
-        <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" badge={giftSkins} value={`${skins.filter((i) => game.items.includes(i)).length} מתוך ${skins.length}`} />
+        <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" badge={giftSkins} value={`${skins.filter((i) => game.items.includes(i)).length + specialItems.filter((i) => ownsFrame(profile, i.special!)).length} מתוך ${skins.length + specialItems.length}`} />
         <MenuRow
           href="#/me/awards"
           icon="stats"

@@ -1,15 +1,13 @@
-import { deleteField, doc, updateDoc } from 'firebase/firestore'
 import { useState } from 'react'
-import { items, KIND_NAMES, tierImage, tierName, sourcesOf, TIER_NAMES, type Item } from '../../content/items'
+import { imageAt, items, KIND_NAMES, specialItems, tierName, type Item, type Tier } from '../../content/items'
 import { findSubtopic } from '../../content/topics'
 import { WORLDS } from '../../content/worlds'
 import { useSession } from '../account/session'
-import { skinKey } from '../game/awards'
-import { formatPoints, gameState, ITEM_POINTS, itemWins, TIER_WINS } from '../game/rules'
-import { errorText } from '../shared/errors'
-import { db } from '../shared/firebase'
+import { isBoost, ownsFrame, skinKey, waitingAwards } from '../game/awards'
+import { formatPoints, ITEM_POINTS, SPECIAL_TIER, tiersOf } from '../game/rules'
 import './awards.css'
-import { sourceNames, useGifts } from './Gift'
+import { useGifts } from './Gift'
+import { SkinDialog } from './SkinDialog'
 
 /** תת הנושא שנותן את הסקין, או undefined כשעוד אין בו שאלות */
 export const sourceOf = (item: Item) => {
@@ -18,69 +16,62 @@ export const sourceOf = (item: Item) => {
 }
 
 export function SkinsPage() {
-  const { user, profile } = useSession()
-  const [error, setError] = useState<string | null>(null)
-  const { items: owned, tiers } = gameState(profile.progress)
+  const { profile } = useSession()
+  const [open, setOpen] = useState<Item | null>(null)
+  const tiers = tiersOf(profile)
   const gifts = useGifts()
   const soon = items.filter((i) => !sourceOf(i))
+  // צבעים ושדרוגים שמחכים, שאין להם מקום משלהם באוסף
+  const loose = waitingAwards(profile.progress, profile.awards, profile.skins).filter((key) => key.startsWith('paint:') || isBoost(key))
 
-  function choose(item: Item, on: boolean) {
-    setError(null)
-    updateDoc(doc(db, 'users', user.uid), { [`skins.${item.kind}`]: on ? item.id : deleteField() }).catch((e) =>
-      setError(errorText(e)),
+  const show = (item: Item, tier: Tier | null) => {
+    if (gifts.waiting(skinKey(item.id)))
+      return (
+        <li key={item.id} data-tier={tier ?? 0}>
+          {gifts.box(skinKey(item.id))}
+        </li>
+      )
+    const path = Object.values(item.images ?? {})[0]
+    const picture = path && <img src={imageAt(item, path, tier ?? 1)} alt="" loading="lazy" />
+    if (!tier)
+      return (
+        <li key={item.id} data-tier={0}>
+          {picture}
+          <strong>{item.name}</strong>
+          <small>עוד לא שלכם</small>
+        </li>
+      )
+    return (
+      <li key={item.id} data-tier={tier}>
+        <button type="button" onClick={() => setOpen(item)}>
+          {picture}
+          <strong>{item.name}</strong>
+          <span className="tier">{item.special ? 'מיוחד' : `רמת ${tierName(tier)}`}</span>
+          <small>{profile.skins?.[item.kind] === item.id ? `מוצג בשאלות ✓` : KIND_NAMES[item.kind]}</small>
+        </button>
+      </li>
     )
   }
 
   return (
     <>
       <p className="muted">
-        סקין משנה איך הכלי נראה בשאלות, ומוסיף {formatPoints(ITEM_POINTS)} נקודות. את חלקם עוד תגלו תוך כדי משחק.
+        סקין משנה איך הכלי נראה בשאלות, ומוסיף {formatPoints(ITEM_POINTS)} נקודות. נגעו בסקין שלכם כדי לראות אותו בגדול, לצבוע אותו ולהציג אותו.
       </p>
-      {error && <p className="feedback wrong">{error}</p>}
+      {loose.length > 0 && (
+        <ul className="collection">
+          {loose.map((key) => (
+            <li key={key}>{gifts.box(key)}</li>
+          ))}
+        </ul>
+      )}
       <h2>{WORLDS[0]}</h2>
-      <ul className="collection">
-        {items.map((item) => {
-          const subtopic = sourceOf(item)
-          if (!subtopic) return null
-          const tier = owned.includes(item) ? tiers[item.id]! : null
-          const image = Object.values(item.images ?? {})[0]
-          if (gifts.waiting(skinKey(item.id)))
-            return (
-              <li key={item.id} data-tier={tier ?? 0}>
-                {gifts.box(skinKey(item.id))}
-              </li>
-            )
-          return (
-            <li key={item.id} data-tier={tier ?? 0}>
-              {image && <img src={tierImage(image, tier ?? 1)} alt="" loading="lazy" />}
-              <strong>{item.name}</strong>
-              {tier ? (
-                <>
-                  <span className="tier">רמת {tierName(tier)}</span>
-                  <small>{KIND_NAMES[item.kind]}</small>
-                  {tier < TIER_NAMES.length && (
-                    <small>
-                      לרמת {TIER_NAMES[tier as number]}: עוד {TIER_WINS[tier as number]! - itemWins(profile.progress, item)} תשובות נכונות
-                      {sourcesOf(item).length > 1 ? 'בנושאים' : 'בנושא'}: {sourceNames(item)}
-                    </small>
-                  )}
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={profile.skins?.[item.kind] === item.id}
-                      onChange={(e) => choose(item, e.target.checked)}
-                    />
-                    להציג<span className="sr"> בשאלות: {item.name}</span>
-                  </label>
-                </>
-              ) : (
-                <small>עוד לא שלכם</small>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      <ul className="collection">{items.filter(sourceOf).map((item) => show(item, tiers[item.id] ?? null))}</ul>
+      <h2>סקינים מיוחדים</h2>
+      <p className="muted">סקין על כל סט קלפים שלם, ואחד על גביע העולם.</p>
+      <ul className="collection">{specialItems.map((item) => show(item, ownsFrame(profile, item.special!) ? SPECIAL_TIER : null))}</ul>
       {gifts.dialog}
+      {open && <SkinDialog key={open.id} item={open} onClose={() => setOpen(null)} />}
       {soon.length > 0 && <p className="muted">בקרוב: {soon.map((i) => i.name).join(', ')}.</p>}
     </>
   )

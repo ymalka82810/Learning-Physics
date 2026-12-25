@@ -75,7 +75,7 @@ export interface Profile {
   joinCode: string | null
   progress: Record<string, SubtopicProgress>
   /** הסקין שנבחר לכל סוג כלי. חסר אצל מי שעוד לא בחר */
-  skins?: SkinChoice & { /** המסגרת שנבחרה לתמונה, ראו content/frames.ts */ frame?: string }
+  skins?: SkinChoice & { /** המסגרת שנבחרה לתמונה, ראו content/frames.ts */ frame?: string; /** הצבע המיוחד של כל סקין, ראו content/paints.ts */ paints?: Record<string, number>; /** רמות שנוספו לסקין על גביעי פרקים */ boosts?: Record<string, number> }
   /** מתי ההודעות לכיתה נקראו לאחרונה. חסר אצל מי שעוד לא קיבל */
   newsSeen?: Time
   /** פרסים שהתקבלו: false הוא מתנה שעוד לא נפתחה. ראו src/game/awards.ts */
