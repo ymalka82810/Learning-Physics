@@ -14,6 +14,10 @@ describe('זמנים של מטלה או מבחן', () => {
     expect(timesProblem(draft({ day: '2026-05-11', opensDay: '2026-05-12' }), now)).toContain('לפני מועד הסיום')
     expect(timesProblem(draft({ day: '2026-05-12', opensDay: '2026-05-11' }), now)).toBeNull()
   })
+  it('שנה שהוקלדה עם ספרה מיותרת', () => {
+    expect(timesProblem(draft({ day: '20266-05-12' }), now)).toContain('לא תקין')
+    expect(timesProblem(draft({ opensDay: '20266-05-12' }), now)).toContain('לא תקין')
+  })
   it('במבחן הרמזים והנוסחאות כבויים עד שמדליקים', () => {
     expect(emptyDraft(true)).toMatchObject({ noHints: true, noFormulas: true })
     expect(emptyDraft(false).noHints).toBeUndefined()

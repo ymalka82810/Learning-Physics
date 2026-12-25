@@ -79,6 +79,8 @@ export const dueOf = (d: Draft) => moment(d.day, d.time, '23:59')
 /** מה לא בסדר בזמנים, או null */
 export function timesProblem(d: Draft, now: number): string | null {
   const [opens, due] = [opensOf(d), dueOf(d)]
+  // שדה התאריך מאפשר להקליד שנה בת חמש ספרות
+  if ([opens, due].some((time) => time && Number.isNaN(time.getTime()))) return 'התאריך לא תקין. בדקו את השנה.'
   if (due && due.getTime() <= now) return 'מועד הסיום כבר עבר. צריך לבחור מועד מאוחר יותר.'
   if (due && opens && opens >= due) return 'מועד הפתיחה צריך להיות לפני מועד הסיום.'
   return null
