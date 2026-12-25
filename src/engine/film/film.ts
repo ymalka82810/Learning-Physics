@@ -2,6 +2,7 @@ import { withGround } from '../ground'
 import type { Scene, World } from '../scene'
 import { withSky } from '../sky'
 import { clock, drawAir, drawLine, drawPush, drawSpring, drawTriangle, drawVectors, type Look, type View } from './draw'
+import { LEVEL_TEXT, levelOf, miss, stamp, type Level } from './results'
 import { pushed, type Air, type Line, type Push, type Shot, type Spring } from './shots'
 
 /** סרטון מוכן: מצויר במסך מלא, מההתחלה עד הסוף */
@@ -90,7 +91,7 @@ export function saying(mine: Shot, real: Shot, correct: boolean): string {
   if (mine.kind === 'triangle') return own + 'עם האורך שכתבתם המשולש לא נסגר.'
   if (mine.kind === 'vectors') return own + 'עם הגודל שכתבתם החצים לא נפגשים בסוף.'
   const spring = mine as Spring
-  return own + `לפי התשובה שלכם הקפיץ נמתח ${more(spring.stretch > spring.given)} מהנדרש.`
+  return own + `לפי התשובה שלכם הקפיץ נמתח ${more(spring.stretch > spring.given)} מהנדרש${spring.stretch >= spring.given * 1.35 ? ', ונקרע' : ''}.`
 }
 
 const capped = <K extends Line | Air>(mine: K, real: K): K => {
@@ -107,6 +108,8 @@ export function makeFilm(input: {
   correct: boolean
   /** יש תשובות שהתלמיד עוד לא מצא, ולכן אין סרגל ואין זמן במספרים */
   bare: boolean
+  /** בחירה מתוך משפטים: המספר הוא רק המקום ברשימה, ואין ״כמה רחוק״ */
+  choice?: boolean
 }): Film {
   const { scene } = input
   const film = build(input)
@@ -124,7 +127,12 @@ function build(input: Parameters<typeof makeFilm>[0]): Film {
   // תשובה מעוגלת שהתקבלה מוצגת כמו התשובה המדויקת
   let mine = correct ? right : shotOf(input.given)
   const truth = right.real ?? right
-  const say = saying(mine, truth, correct)
+  // משפט שלם משלו (only) כבר אומר כמה זה חמור
+  const level: Level | null = !correct && mine.kind !== 'plain' && !mine.only && differs(mine, truth) && !input.choice
+    ? // לפי כמה התשובה עצמה רחוקה. כשהתשובה הנכונה היא אפס, לפי מה שרואים
+      levelOf(answer ? Math.abs((input.given - answer) / answer) : miss(mine, truth))
+    : null
+  const say = `${level ? `${LEVEL_TEXT[level]}${level === 1 ? '' : '.'} ` : ''}${saying(mine, truth, correct)}`
   if (mine.kind === 'plain')
     return {
       shot: mine, real: null, say, label: scene.label,
@@ -136,7 +144,9 @@ function build(input: Parameters<typeof makeFilm>[0]): Film {
   if (mine.kind === 'air') mine = capped(mine, truth.kind === 'air' ? truth : mine)
   const real = differs(mine, truth) ? truth : null
   const timed = mine.kind === 'line' || mine.kind === 'air'
-  const duration = timed ? Math.max((mine as Line).T, ((real ?? mine) as Line).T) : mine.kind === 'push' ? 4 : 3.6
+  const event = timed ? Math.max((mine as Line).T, ((real ?? mine) as Line).T) : mine.kind === 'push' ? 4 : 3.6
+  // אחרי נחיתה במקום הלא נכון נשאר זמן לראות אותה
+  const duration = mine.kind === 'air' && level ? event * 1.25 : event
   const look = { mine, real, world, bare }
   return {
     shot: mine,
@@ -153,7 +163,9 @@ function build(input: Parameters<typeof makeFilm>[0]): Film {
       if (mine.kind === 'triangle') drawTriangle(c, view, look as Look<typeof mine>)
       if (mine.kind === 'vectors') drawVectors(c, view, look as Look<typeof mine>)
       if (mine.kind === 'spring') drawSpring(c, view, look as Look<typeof mine>)
-      if (timed) clock(c, view.w, view.t, duration, null)
+      if (timed) clock(c, view.w, view.t, event, null)
+      // החותמת עולה כשמה שרואים כבר קרה
+      if (level) stamp(c, view.w, level, (view.t - 0.8 * duration) / (0.2 * duration))
       c.restore()
     },
   }
