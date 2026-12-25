@@ -16,6 +16,7 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from feats import FEATS, HIDDEN, PICTURE_FRAMES, medal  # noqa: E402
 from people import CARDS, FOIL, GLASS, RARE, apple  # noqa: E402
 from shapes import box, cone, lathe, plate, rod, sphere, torus, tube  # noqa: E402
 
@@ -314,6 +315,18 @@ def render_card(build, name):
         save(shoot(folder, name), name, 88)
 
 
+def render_flat(build, name, size, middle, view):
+    """תמונה אחת מלפנים, במתכת שמנצנצת כמו הגביעים."""
+    scene = setup(size, size, 64)
+    studio(scene.world, 0.9)
+    sun(50, 30, 2.0)
+    sun(65, -55, 1.0)
+    build()
+    aim(scene.camera, (0, 0, middle), (0, -1, 0.0), view)
+    with tempfile.TemporaryDirectory() as folder:
+        save(shoot(folder, name), name, 86)
+
+
 # ---------- מתנה ----------
 
 # כמו ב־src/me/awards.css. התמונה הראשונה סגורה, והאחרות פתיחה
@@ -381,6 +394,9 @@ JOBS = {
     "gift": (render_gift,),
     **{f"trophy-{land}{suffix}": (render_trophy, lambda land=land, metals=metals: trophy(land, metals)) for land in LANDS for suffix, metals in (("", SILVER), ("-gold", GOLD))},
     **{f"card-{who}": (render_card, lambda who=who: card(who)) for who in CARDS},
+    **{f"medal-{who}-{metal}": (lambda build, name: render_flat(build, name, 256, 0.27, 3.0), lambda who=who, metal=metal: medal(*FEATS[who], metal)) for who in FEATS for metal in ("bronze", "silver", "gold")},
+    **{f"medal-{who}": (lambda build, name: render_flat(build, name, 256, 0.27, 3.0), lambda who=who: medal(*HIDDEN[who], "hidden")) for who in HIDDEN},
+    **{f"frame-{who}": (lambda build, name: render_flat(build, name, 320, 0, 3.0), build) for who, build in PICTURE_FRAMES.items()},
     "world-motion": (lambda build, name: render_trophy(build, name, 320, 1.8, 4.3), world_motion),
     "card-back": (render_card, card_back),
 }

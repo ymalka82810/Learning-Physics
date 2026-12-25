@@ -13,6 +13,7 @@ import { unitText } from '../questions/unitText'
 import { MenuIcon, QuestionMenu } from './QuestionMenu'
 import { said } from '../shared/notation'
 import type { Question, Subtopic } from '../questions/types'
+import { unitSlip } from '../game/feats'
 import { Formulas } from './LessonPage'
 import { useInExercise } from '../study/activity'
 import { TaskImage } from '../tasks/TaskImage'
@@ -37,6 +38,8 @@ export interface Finish {
   value: number | null
   correct: boolean
   half: boolean
+  /** תיקנו טעות ביחידות */
+  units?: boolean
   /** פתחו את הפתרון במקום לענות */
   shown?: boolean
 }
@@ -109,7 +112,7 @@ export function QuestionCard(props: {
   function check(value: number) {
     const verdict = checkAnswer(question, value)
     if (verdict.correct) {
-      if (!lost) onFinish({ value, correct: true, half: isHalf(attempt) })
+      if (!lost) onFinish({ value, correct: true, half: isHalf(attempt), units: !question.choices && attempt.wrong.some((w) => unitSlip(w, question.answer)) })
       if (!question.choices) setGiven(value)
       setPhase('solved')
       setFeedback(null)

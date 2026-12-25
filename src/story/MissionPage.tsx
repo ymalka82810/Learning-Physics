@@ -3,6 +3,7 @@ import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
+import { withFeat } from '../game/feats'
 import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { splashShown } from '../nerdy/splash'
@@ -90,7 +91,7 @@ function Play({ mission }: { mission: Mission }) {
     saveRound(key, { outcomes: [], open: { templateId: source.id, seed, run, wrong: attempt.wrong, hint: attempt.hint } })
   }, [key, started, ending, source, seed, run, attempt])
 
-  function finish({ value, correct, half }: Finish) {
+  function finish({ value, correct, half, units }: Finish) {
     const before = session.profile.progress
     const starsBefore = starsOf(before, mission)
     const stars = starsAfter(starsBefore, { correct, hint: attempt.hint, missed: attempt.wrong.length > 0 })
@@ -118,6 +119,10 @@ function Play({ mission }: { mission: Mission }) {
       value,
       correct,
       hintUsed: attempt.hint,
+      feats: withFeat(before, {
+        outcomes: [{ won: correct, points: correct ? (half ? 0.5 : 1) : 0, hint: attempt.hint, units }],
+        stage: { mission, stars: starsAfter(0, { correct, hint: attempt.hint, missed: attempt.wrong.length > 0 }), run },
+      }),
     }).catch((e) => setSaveError(`ההתקדמות לא נשמרה. ${errorText(e) ?? ''}`))
   }
 

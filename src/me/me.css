@@ -4,6 +4,20 @@
 .avatar i svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .avatar[data-size='big'] { width: 72px; height: 72px; font-size: 32px; }
 .avatar[data-frame]:not([data-frame='0']) > img, .avatar[data-frame]:not([data-frame='0']) > span { box-shadow: var(--frame); }
+/* מסגרת מצוירת: ברדיוס התמונה בקובץ הוא 0.94 מתוך 1.5 (art/feats.py), ולכן היא יוצאת 30% לכל צד */
+.frame-art { position: absolute; inset: -30%; background-size: 100% 100%; pointer-events: none; }
+.frame-art[data-turns='true'] { animation: orbit 24s linear infinite; }
+@keyframes orbit { to { transform: rotate(1turn); } }
+.me .avatar:has(.frame-art) { margin: 14px 18px; }
+.orb .frame-art { inset: -8%; }
+.frame-pick { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
+.frame-pick button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 8px 12px; border: 1.5px solid var(--line); border-bottom-width: 4px; border-radius: 14px; background: var(--card); color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.frame-pick button[aria-pressed='true'] { border-color: var(--right); background: var(--right-bg); }
+.frame-pick button:disabled { cursor: default; }
+.frame-pick button:disabled .avatar { opacity: 0.55; }
+.frame-pick .avatar { margin-bottom: 22px; }
+.frame-pick .avatar > i { display: none; }
+@media (prefers-reduced-motion: reduce) { .frame-art { animation: none !important; } }
 .avatar[data-size='big'] > i { width: 32px; height: 32px; bottom: -4px; left: -8px; }
 .avatar[data-size='big'] i svg { width: 19px; height: 19px; }
 .avatar[data-size='small'] { width: 26px; height: 26px; font-size: 13px; }
@@ -74,4 +88,24 @@ nav .avatar > img, nav .avatar > span { background: var(--card); color: var(--in
   font-weight: 700;
 }
 :root[data-theme='dark'] .collection li[data-tier='0'] img { filter: brightness(0) invert(1); }
+/* סקין שהושג נפתח בגדול */
+.collection li > button:not(.gift) { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; width: 100%; height: 100%; cursor: pointer; border-radius: 8px; }
+.collection li > button:focus-visible { outline: 3px solid var(--accent, currentColor); outline-offset: 4px; }
+.skin-dialog { box-sizing: border-box; width: min(560px, calc(100vw - 24px)); max-height: 92dvh; padding: 16px; border: 2px solid var(--ink); border-radius: 16px; background: var(--bg); color: var(--ink); overflow-y: auto; text-align: center; }
+.skin-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+.skin-dialog .check { justify-content: center; }
+.skin-dialog h2, .skin-dialog h3 { margin: 0 0 8px; }
+.skin-view { height: 230px; overflow: hidden; border-radius: 16px; background: linear-gradient(#cfeaf6, #f4fbfd 78%, #dfe9d2 78%); }
+.skin-view[data-tier='7'] { background: linear-gradient(#0f1b46, #31408a 78%, #1b2656 78%); }
+.skin-view canvas { width: 100%; height: 100%; touch-action: pan-y; cursor: grab; transition: transform 0.35s ease-out; }
+.skin-view canvas:active { cursor: grabbing; transition: none; }
+.skin-tiers, .skin-paints { display: flex; gap: 6px; overflow-x: auto; padding: 4px; }
+.skin-tiers button, .skin-paints button { all: unset; box-sizing: border-box; flex: 1 0 64px; display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border: 2px solid transparent; border-radius: 10px; cursor: pointer; }
+.skin-tiers button[aria-pressed='true'], .skin-paints button[aria-pressed='true'] { border-color: currentColor; }
+.skin-tiers button:focus-visible, .skin-paints button:focus-visible { outline: 3px solid; }
+.skin-tiers img { width: 56px; height: 44px; object-fit: contain; }
+.skin-tiers [data-owned='false'] img { opacity: 0.45; }
+.skin-paints button:disabled { cursor: default; opacity: 0.4; }
+.skin-paints i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--edge); }
+.skin-paints .plain { background: conic-gradient(#c4321a, #ffc83a, #0a5cbd, #c4321a); }
 .push-details { font-size: 13px; opacity: 0.7; }

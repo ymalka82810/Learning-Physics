@@ -19,6 +19,18 @@
 .trophy-art.turning { animation: trophy-turn 0.65s steps(24) 2, award-grow 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
 .trophy-art.locked { filter: grayscale(1); opacity: 0.3; }
 
+/* מדליות (art/feats.py) */
+.medal-art { flex: none; display: block; width: 96px; height: 96px; background-size: 100% 100%; }
+.medal-art.locked { filter: grayscale(1); opacity: 0.35; }
+.medal-art.turning { width: 200px; height: 200px; margin: 0 auto; animation: skin-turn 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+.feats { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.feats > li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1.5px solid var(--line); border-bottom-width: 4px; border-radius: 14px; background: var(--card); }
+.feats > li > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.feats .feat-medal { font-weight: 700; }
+.feats .gift { flex: none; width: 96px; margin: 0; }
+.feats .gift .gift-box { width: 84px; height: 84px; }
+.feats .gift strong { font-size: 0.8rem; }
+
 /* קלף ביחס 2 ל־3, והכיתוב בלוח התחתון שלו */
 /* סט הוא שורה אחת שגוללים הצידה, כדי שהאוסף יישאר קצר גם עם הרבה מדענים */
 .card-strip { list-style: none; display: flex; gap: 10px; margin: 0 -1rem; padding: 4px 1rem 10px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 1rem; }
@@ -62,11 +74,19 @@
 @keyframes card-shine { 0%, 55% { background-position: 120% 0; } 90%, 100% { background-position: -20% 0; } }
 @keyframes gift-wiggle { 60%, 100% { transform: none; } 68% { transform: rotate(-8deg); } 76% { transform: rotate(7deg); } 84% { transform: rotate(-4deg); } 92% { transform: rotate(2deg); } }
 @keyframes gift-open { to { background-position: 100% 0; } }
+/* טיפת צבע, על כל חמש דרגות */
+.paint-drop { width: 130px; height: 130px; margin: 40px auto 20px; border-radius: 0 50% 50% 50%; rotate: 45deg; box-shadow: inset -14px -14px 28px rgb(0 0 0 / 0.25), inset 14px 14px 22px rgb(255 255 255 / 0.45); animation: party-pop 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+.set-prize { height: 90px; max-width: 70%; object-fit: contain; }
+/* בחירת סקין לשדרוג */
+.boosts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; max-height: 46vh; overflow-y: auto; padding: 4px; }
+.boosts button { all: unset; box-sizing: border-box; cursor: pointer; border: 2px solid var(--edge); border-radius: 12px; background: var(--card); display: grid; justify-items: center; gap: 2px; padding: 8px 4px; }
+.boosts button:focus-visible { outline: 3px solid; }
+.boosts img { width: 100%; height: 64px; object-fit: contain; }
 @keyframes skin-turn { from { opacity: 0; transform: perspective(900px) rotateY(1080deg) scale(0.2); } 20% { opacity: 1; } to { transform: perspective(900px) rotateY(0) scale(1); } }
 @keyframes trophy-turn { to { background-position: calc(100% * 24 / 23) 0; } }
 @keyframes award-grow { from { opacity: 0; transform: scale(0.2); } }
 @keyframes card-turn { from { opacity: 0; transform: rotateY(900deg) scale(0.2); } 20% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
     .scientist-card .card-face::after { animation: none !important; }
-  .trophy-art, .card-turn, .skin-turn, .gift-box { animation: none !important; }
+  .trophy-art, .card-turn, .skin-turn, .medal-art, .gift-box { animation: none !important; }
 }

@@ -1,8 +1,9 @@
 import { doc, updateDoc } from 'firebase/firestore'
 import { useEffect, useRef, useState } from 'react'
 import { useSession } from '../account/session'
-import { awardUpdates, earnedAwards, oldCards, ticketUpdates } from '../game/awards'
+import { awardUpdates, earnedAwards, oldCards, streakOf, ticketUpdates } from '../game/awards'
 import { db } from '../shared/firebase'
+import { dayOf } from '../study/plan'
 import { GiftDialog, GiftPile } from './Gift'
 
 /** יותר מתנות מזה בבת אחת לא קופצות אחת אחרי השנייה */
@@ -16,7 +17,7 @@ export function NewAward() {
   const session = useSession()
   const { uid } = session.user
   const saved = session.profile.awards
-  const earned = earnedAwards(session.profile.progress, saved).join(' ')
+  const earned = earnedAwards(session.profile.progress, saved, streakOf(session.profile.daily, dayOf())).join(' ')
   const tickets = Object.keys(ticketUpdates(session.profile.progress, saved) ?? {}).join(' ')
   const old = oldCards(session.profile.progress)
   const [queue, setQueue] = useState<string[]>([])

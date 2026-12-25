@@ -3,6 +3,7 @@ import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { LevelCard } from '../game/LevelCard'
 import { Celebration } from '../game/Celebration'
+import { withFeat } from '../game/feats'
 import { activeSkins, formatPoints, gameState, PAID_PRACTICE, practiceHalves, rewardBetween, type GameState, type Reward } from '../game/rules'
 import { buildQuestion, nextQuestion } from '../questions/engine'
 import { DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
@@ -221,7 +222,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
   )
 
   const progress = session.profile.progress[subtopic.id] ?? EMPTY
-  function finish({ question: section, value, hintUsed, share, solved, parts: sectionAnswers }: SectionsResult) {
+  function finish({ question: section, value, hintUsed, share, solved, outcomes: done, parts: sectionAnswers }: SectionsResult) {
     const before = session.profile.progress
     const won = isWin(share)
     const answered = addResult(progress, { correct: won, difficulty, half: share < 1, share })
@@ -241,6 +242,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
       correct: won,
       hintUsed,
       parts: sectionAnswers,
+      feats: withFeat(before, { outcomes: done }),
     }).catch((e) => setSaveError(`התשובה לא נשמרה. ${errorText(e) ?? ''}`))
   }
 

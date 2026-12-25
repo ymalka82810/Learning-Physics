@@ -1,18 +1,21 @@
-import { doc, FieldPath, updateDoc } from 'firebase/firestore'
+import { doc, FieldPath, increment, updateDoc } from 'firebase/firestore'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { items, sourcesOf, type Item } from '../../content/items'
+import { imageAt, items, sourcesOf, specialItems, tierName, type Item, type Tier } from '../../content/items'
 import { findSubtopic } from '../../content/topics'
 import { chapters } from '../../content/story'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
-import { allCards, type ScientistCard } from '../../content/scientists'
+import { achievements, hiddenAchievements, MEDALS, type Medal } from '../../content/achievements'
+import { setFrame } from '../../content/frames'
+import { paints, RANKS_PER_PAINT, swatch } from '../../content/paints'
+import { allCards, scientists, type ScientistCard } from '../../content/scientists'
 import { WORLDS } from '../../content/worlds'
-import { cardKey, cardsLeft, completesSet, drawCards, isTicket, waitingAwards } from '../game/awards'
+import { cardKey, cardsLeft, completesSet, drawCards, isBoost, isRare, isTicket, upgradable, waitingAwards } from '../game/awards'
 import '../game/celebration.css'
 import { confetti } from '../game/confetti'
-import { formatPoints, ITEM_POINTS, WINS_FOR_ITEM } from '../game/rules'
+import { formatPoints, ITEM_POINTS, tiersOf, WINS_FOR_ITEM } from '../game/rules'
 import { db } from '../shared/firebase'
-import { CardView, FaceDown, TrophyArt, WorldTrophyArt } from './Award'
+import { CardView, FaceDown, MedalArt, TrophyArt, WorldTrophyArt } from './Award'
 import './awards.css'
 
 /** המתנה מבלנדר (art/render_awards.py): עומדת סגורה, וב־opening המכסה עף */
@@ -72,7 +75,7 @@ function contentsOf(award: string) {
       title: 'גביע העולם!',
       art: <WorldTrophyArt owned intro />,
       name: WORLDS[0],
-      why: 'על גביע בכל הפרקים של העולם',
+      why: 'על גביע בכל הפרקים של העולם. קיבלתם גם מסגרת לתמונה, וסקין שאי אפשר להשיג בדרך אחרת: קטר המצפה',
       page: '#/me/awards',
     }
   if (kind === 'card') {
@@ -88,6 +91,29 @@ function contentsOf(award: string) {
       page: '#/me/awards',
     }
   }
+  if (kind === 'ach') {
+    const secret = hiddenAchievements.find((a) => a.id === id)
+    const known = achievements.find((a) => a.id === id)
+    if (!secret && !known) return null
+    const medal = Number(level) as Medal
+    const extra = secret || medal > 1 ? ` ועל זה מגיע לכם גם קלף נדיר${medal === 3 ? ', ומסגרת שמש הזהב לתמונה' : ''}.` : ''
+    return {
+      title: secret ? 'הישג נסתר!' : `מדליית ${MEDALS[medal - 1]}!`,
+      art: <MedalArt id={id!} medal={secret ? undefined : medal} intro />,
+      name: (secret ?? known)!.name,
+      why: `${secret ? secret.why : known!.targets[medal - 1] === 1 && known!.one ? known!.one : `${known!.targets[medal - 1]} ${known!.what}`}.${extra}`,
+      page: '#/me/achievements',
+    }
+  }
+  const paint = kind === 'paint' && paints.find((p) => p.id === Number(id))
+  if (paint)
+    return {
+      title: 'צבע חדש לסקינים!',
+      art: <span className="paint-drop" style={{ background: swatch(paint) }} />,
+      name: paint.name,
+      why: `הגעתם לדרגה ${paint.id * RANKS_PER_PAINT}. בחרו באוסף איזה סקין לצבוע`,
+      page: '#/me/skins',
+    }
   const item = items.find((i) => i.id === id)
   if (kind !== 'skin' || !item) return null
   const image = Object.values(item.images ?? {})[0]
@@ -102,7 +128,7 @@ function contentsOf(award: string) {
 
 /** הפתיחה המתאימה לפרס */
 export const GiftDialog = (props: { award: string; onClose: (opened: boolean) => void }) =>
-  isTicket(props.award) ? <TicketDialog {...props} /> : <AwardDialog {...props} />
+  isBoost(props.award) ? <BoostDialog {...props} /> : isTicket(props.award) ? <TicketDialog {...props} /> : <AwardDialog {...props} />
 
 /** החלון שבו נפתח פרס, ומעליו קונפטי כש־open */
 function GiftFrame({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
@@ -142,10 +168,10 @@ export const GiftPile = ({ count, onClose }: { count: number; onClose: () => voi
     <div className="gift">
       <GiftBox />
     </div>
-    <p>פותחים אותן באוסף שלכם, מתי שרוצים.</p>
+    <p>פותחים אותן באזור שלכם, מתי שרוצים.</p>
     <div className="actions">
-      <a className="button primary" href="#/me/awards" onClick={closeDialog}>
-        לאוסף שלי
+      <a className="button primary" href="#/me" onClick={closeDialog}>
+        לאזור שלי
       </a>
       <button className="button" onClick={closeDialog}>
         אחר כך
@@ -163,7 +189,8 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
   const { uid } = session.user
   const { progress, awards } = session.profile
   const pick = award.startsWith('pick:')
-  const [offered] = useState(() => drawCards(cardsLeft(progress, awards), pick ? OFFERED : 1))
+  const rare = isRare(award)
+  const [offered] = useState(() => drawCards(cardsLeft(progress, awards, rare), pick ? OFFERED : 1))
   const [card, setCard] = useState<ScientistCard | null>(null)
   const [full, setFull] = useState(false)
 
@@ -174,11 +201,12 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
     updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true, new FieldPath('awards', cardKey(chosen)), true).catch(console.error)
   }
 
+  const prize = card && specialItems.find((i) => i.special === setFrame(scientists.find((s) => s.cards.includes(card))!.id))
   useEffect(() => {
     if (!offered.length) onClose(true)
   }, [])
   if (!offered.length) return null
-  const title = card ? (full ? `הסט של ${card.name} שלם!` : 'קלף חדש!') : pick ? 'בחרו קלף' : 'חבילה על הדרגה!'
+  const title = card ? (full ? `הסט של ${card.name} שלם!` : rare ? 'קלף נדיר!' : 'קלף חדש!') : pick ? 'בחרו קלף' : rare ? 'קלף נדיר מחכה!' : 'חבילה על הדרגה!'
   return (
     <GiftFrame title={title} open={!!card} onClose={() => onClose(!!card)}>
       {card ? (
@@ -186,6 +214,14 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
           <div className="award-stage">
             <CardView card={card} intro />
           </div>
+          {full && (
+            <>
+              {prize && <img className="set-prize" src={Object.values(prize.images!)[0]} alt="" />}
+              <p>
+                קיבלתם גם סקין מיוחד{prize && `, ${prize.name}`}, וגם מסגרת חדשה לתמונה.
+              </p>
+            </>
+          )}
           <div className="actions">
             <a className="button" href="#/me/awards" onClick={closeDialog}>
               לאוסף שלי
@@ -199,10 +235,77 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
         <>
           <div className="offered">
             {offered.map((one, i) => (
-              <FaceDown key={one.id} label={pick ? `קלף ${i + 1}` : 'לפתוח את החבילה'} onClick={() => take(one)} />
+              <FaceDown key={one.id} rare={rare} label={pick ? `קלף ${i + 1}` : 'לפתוח את החבילה'} onClick={() => take(one)} />
             ))}
           </div>
-          <p>{pick ? 'סיימתם שלב בונוס. אחד מהקלפים האלה שלכם.' : `הגעתם לדרגה ${award.split(':')[1]}. נגעו בקלף כדי להפוך אותו.`}</p>
+          <p>{pick ? 'סיימתם שלב בונוס. אחד מהקלפים האלה שלכם.' : rare ? 'קיבלתם אותו על הישג. נגעו בקלף כדי להפוך אותו.' : `הגעתם לדרגה ${award.split(':')[1]}. נגעו בקלף כדי להפוך אותו.`}</p>
+          <div className="actions">
+            <button className="button" onClick={closeDialog}>
+              אחר כך
+            </button>
+          </div>
+        </>
+      )}
+    </GiftFrame>
+  )
+}
+
+/** שדרוג על גביע פרק: בוחרים סקין אחד, והוא עולה רמה מיד */
+function BoostDialog({ award, onClose }: { award: string; onClose: (opened: boolean) => void }) {
+  const session = useSession()
+  const { uid } = session.user
+  const [choices] = useState(() => {
+    const tiers = tiersOf(session.profile)
+    return upgradable(session.profile).map((item) => ({ item, tier: tiers[item.id]! }))
+  })
+  const [chosen, setChosen] = useState<(typeof choices)[number] | null>(null)
+  const chapter = chapters.find((c) => c.land === award.split(':')[1])
+
+  function take(choice: (typeof choices)[number]) {
+    setChosen(choice)
+    // השדרוג והכרטיס נשמרים יחד, ולכן אי אפשר להשתמש בו פעמיים
+    updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true, new FieldPath('skins', 'boosts', choice.item.id), increment(1)).catch(console.error)
+  }
+
+  // בלי סקין שאפשר לשדרג הוא נשאר ומחכה באוסף
+  useEffect(() => {
+    if (!choices.length) onClose(true)
+  }, [])
+  if (!choices.length) return null
+  const next = chosen && ((chosen.tier + 1) as Tier)
+  return (
+    <GiftFrame title={next ? `רמת ${tierName(next)}!` : 'שדרוג לסקין!'} open={!!chosen} onClose={() => onClose(!!chosen)}>
+      {chosen ? (
+        <>
+          <div className="award-stage">
+            <img className="skin-turn" src={imageAt(chosen.item, Object.values(chosen.item.images!)[0]!, next!)} alt="" />
+          </div>
+          <p>
+            <strong>{chosen.item.name}</strong> עלה רמה, וכך הוא ייראה מעכשיו.
+          </p>
+          <div className="actions">
+            <a className="button" href="#/me/skins" onClick={closeDialog}>
+              לאוסף שלי
+            </a>
+            <button className="button primary" onClick={closeDialog}>
+              להמשיך
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>על הגביע של {chapter ? chapter.title : 'הפרק'}: בחרו סקין אחד שיעלה רמה.</p>
+          <div className="boosts">
+            {choices.map((choice) => (
+              <button key={choice.item.id} type="button" onClick={() => take(choice)}>
+                <img src={imageAt(choice.item, Object.values(choice.item.images!)[0]!, (choice.tier + 1) as Tier)} alt="" />
+                <strong>{choice.item.name}</strong>
+                <small>
+                  מ{tierName(choice.tier)} ל{tierName((choice.tier + 1) as Tier)}
+                </small>
+              </button>
+            ))}
+          </div>
           <div className="actions">
             <button className="button" onClick={closeDialog}>
               אחר כך

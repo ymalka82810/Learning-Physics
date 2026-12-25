@@ -1,21 +1,49 @@
-import { items, tierImage, type Tier, type Variant, type VehicleKind } from '../../content/items'
+import { findItem, imageAt, items, type Item, type Tier, type Variant, type VehicleKind } from '../../content/items'
+import { paints } from '../../content/paints'
+import { painted } from './paint'
+import { drawBehind, drawFront } from './effects'
 import { BLUE, INK, RED } from './scene'
 
 /** הסקין שנבחר לכל סוג כלי, כמו ששמור בפרופיל */
 export type SkinChoice = Partial<Record<VehicleKind, string>>
 
 /** הסקינים שמצוירים, עם הרמה של כל אחד */
-export type Skins = Partial<Record<VehicleKind, { id: string; tier: Tier }>>
+export type Skins = Partial<Record<VehicleKind, { id: string; tier: Tier; paint?: number }>>
 
-const loaded = new Map<string, HTMLImageElement>()
+export type Picture = HTMLImageElement | HTMLCanvasElement
+const loaded = new Map<string, Picture>()
 
 /** מוריד ברקע את כל תמונות הסקינים, כדי שעמוד הסקינים והשאלות לא יחכו להן. */
 export function preloadSkins() {
   for (const path of items.flatMap((i) => Object.values(i.images ?? {}))) new Image().src = path
 }
 
+const itemOf = (kind: VehicleKind, skin: { id: string }) => {
+  const item = findItem(skin.id)
+  return item?.kind === kind ? item : undefined
+}
+
+/** הקובץ, ואחרי # הצבע המיוחד אם יש */
+const withPaint = (item: Item, path: string, tier: Tier, paint?: number) => `${imageAt(item, path, tier)}${paint ? `#${paint}` : ''}`
+const keyOf = (kind: VehicleKind, skin: NonNullable<Skins[VehicleKind]>, path: string) => withPaint(itemOf(kind, skin)!, path, skin.tier, skin.paint)
+export const pictureKey = (item: Item, tier: Tier, paint?: number) => withPaint(item, Object.values(item.images!)[0]!, tier, paint)
+
+/** טוען תמונה של סקין, וצובע אותה כשצריך */
+export async function loadPicture(key: string): Promise<Picture> {
+  const ready = loaded.get(key)
+  if (ready) return ready
+  const [path, paint] = key.split('#')
+  const image = new Image()
+  image.src = path!
+  await image.decode()
+  const found = paints.find((p) => p.id === Number(paint))
+  const picture = found ? painted(image, found) : image
+  loaded.set(key, picture)
+  return picture
+}
+
 const pathsOf = (kind: VehicleKind, skin: NonNullable<Skins[VehicleKind]>) =>
-  Object.values(items.find((i) => i.id === skin.id && i.kind === kind)?.images ?? {}).map((path) => tierImage(path, skin.tier))
+  Object.values(itemOf(kind, skin)?.images ?? {}).map((path) => keyOf(kind, skin, path))
 
 /** טוען מראש את התמונות של הסקינים שנבחרו. תמונה שלא נטענה מוחלפת בציור הרגיל. */
 export async function loadSkins(skins: Skins) {
@@ -23,46 +51,43 @@ export async function loadSkins(skins: Skins) {
   await Promise.all(
     paths
       .filter((path) => !loaded.has(path))
-      .map(async (path) => {
-        const image = new Image()
-        image.src = path
-        try {
-          await image.decode()
-          loaded.set(path, image)
-        } catch (e) {
-          console.error(e)
-        }
-      }),
+      .map((path) => loadPicture(path).catch((e) => console.error(e))),
   )
 }
 
 export function skinImage(skins: Skins, kind: VehicleKind, variant: Variant = 'plain') {
   const skin = skins[kind]
   if (!skin) return undefined
-  const path = items.find((i) => i.id === skin.id && i.kind === kind)?.images?.[variant]
-  return path ? loaded.get(tierImage(path, skin.tier)) : undefined
+  const path = itemOf(kind, skin)?.images?.[variant]
+  return path ? loaded.get(keyOf(kind, skin, path)) : undefined
 }
+
+export const widthOf = (p: Picture) => ('naturalWidth' in p ? p.naturalWidth : p.width)
+export const heightOf = (p: Picture) => ('naturalHeight' in p ? p.naturalHeight : p.height)
 
 /** מצייר סקין של גוף שעומד על bottom וממורכז ב־x, ברוחב width. מחזיר false כשאין סקין, ואז מציירים את הרגיל */
 export function drawSkin(c: CanvasRenderingContext2D, skins: Skins, kind: VehicleKind, at: { x: number; bottom: number; width: number; height?: number }) {
   const image = skinImage(skins, kind)
   if (!image) return false
-  const height = at.height ?? (at.width * image.naturalHeight) / image.naturalWidth
-  c.drawImage(image, at.x - at.width / 2, at.bottom - height, at.width, height)
+  drawImage(c, image, skins[kind]!, { left: at.x - at.width / 2, bottom: at.bottom, length: at.width, height: at.height })
   return true
 }
 
 /** התמונות פונות ימינה, והקצה התחתון שלהן הוא הקרקע. left הוא הקצה השמאלי של הכלי בציור. */
-function drawImage(
+export function drawImage(
   c: CanvasRenderingContext2D,
-  image: HTMLImageElement,
-  at: { left: number; bottom: number; length: number; flip: boolean },
+  image: Picture,
+  skin: { id: string; tier: Tier },
+  at: { left: number; bottom: number; length: number; height?: number; flip?: boolean },
 ) {
-  const height = (at.length * image.naturalHeight) / image.naturalWidth
+  const height = at.height ?? (at.length * heightOf(image)) / widthOf(image)
+  const dressed = { ...skin, w: at.length, h: height }
   c.save()
   c.translate(at.flip ? at.left + at.length : at.left, at.bottom - height)
   if (at.flip) c.scale(-1, 1)
+  drawBehind(c, dressed)
   c.drawImage(image, 0, 0, at.length, height)
+  drawFront(c, image, dressed)
   c.restore()
 }
 
@@ -76,7 +101,7 @@ export function drawTrain(
   const { x, rail, facing, variant, skins } = at
   const left = facing === 'left' ? x : x - TRAIN_LENGTH
   const image = skinImage(skins, 'train', variant)
-  if (image) return drawImage(c, image, { left, bottom: rail + 1, length: TRAIN_LENGTH, flip: facing === 'left' })
+  if (image) return drawImage(c, image, skins.train!, { left, bottom: rail + 1, length: TRAIN_LENGTH, flip: facing === 'left' })
   c.fillStyle = variant === 'red' ? RED : BLUE
   c.beginPath()
   c.roundRect(left, rail - 32, TRAIN_LENGTH, 27, facing === 'left' ? [14, 3, 3, 5] : [3, 14, 5, 3])
@@ -95,7 +120,7 @@ export function drawTrain(
 export function drawSled(c: CanvasRenderingContext2D, at: { x: number; ground: number; skins: Skins }) {
   const { x, ground, skins } = at
   const image = skinImage(skins, 'sled', 'plain')
-  if (image) return drawImage(c, image, { left: x - 25, bottom: ground - 2, length: 57, flip: false })
+  if (image) return drawImage(c, image, skins.sled!, { left: x - 25, bottom: ground - 2, length: 57, flip: false })
   c.strokeStyle = INK
   c.lineWidth = 3
   c.beginPath()
@@ -130,7 +155,7 @@ export function drawCar(c: CanvasRenderingContext2D, at: { x: number; ground: nu
   const { x, ground, skins } = at
   const left = x - CAR_LENGTH
   const image = skinImage(skins, 'car', 'plain')
-  if (image) return drawImage(c, image, { left, bottom: ground, length: CAR_LENGTH, flip: false })
+  if (image) return drawImage(c, image, skins.car!, { left, bottom: ground, length: CAR_LENGTH, flip: false })
   c.fillStyle = RED
   c.beginPath()
   c.roundRect(left, ground - 20, CAR_LENGTH, 14, [6, 8, 4, 4])
@@ -147,7 +172,7 @@ export function drawTruck(c: CanvasRenderingContext2D, at: { x: number; ground: 
   const { x, ground, skins } = at
   const left = x - TRUCK_LENGTH
   const image = skinImage(skins, 'truck', 'plain')
-  if (image) return drawImage(c, image, { left, bottom: ground, length: TRUCK_LENGTH, flip: false })
+  if (image) return drawImage(c, image, skins.truck!, { left, bottom: ground, length: TRUCK_LENGTH, flip: false })
   c.fillStyle = '#e9eef1'
   c.fillRect(left, ground - 42, 48, 33)
   c.strokeStyle = INK
@@ -167,7 +192,7 @@ export function drawBus(c: CanvasRenderingContext2D, at: { x: number; ground: nu
   const { x, ground, skins } = at
   const left = x - BUS_LENGTH
   const image = skinImage(skins, 'bus', 'plain')
-  if (image) return drawImage(c, image, { left, bottom: ground, length: BUS_LENGTH, flip: false })
+  if (image) return drawImage(c, image, skins.bus!, { left, bottom: ground, length: BUS_LENGTH, flip: false })
   c.fillStyle = '#e8a23a'
   c.beginPath()
   c.roundRect(left, ground - 37, BUS_LENGTH, 30, [6, 10, 3, 3])
@@ -183,7 +208,7 @@ export function drawPlane(c: CanvasRenderingContext2D, at: { x: number; y: numbe
   const { x, y, skins } = at
   const left = x - PLANE_LENGTH / 2
   const image = skinImage(skins, 'plane', 'plain')
-  if (image) return drawImage(c, image, { left, bottom: y, length: PLANE_LENGTH, flip: false })
+  if (image) return drawImage(c, image, skins.plane!, { left, bottom: y, length: PLANE_LENGTH, flip: false })
   c.fillStyle = '#e9eef1'
   c.strokeStyle = INK
   c.lineWidth = 1.5

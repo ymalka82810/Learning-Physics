@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Scene } from './scene'
+import { setEffectClock } from './effects'
 import { loadSkins, type Skins } from './vehicles'
 
 /** מציג אירוע עם הפעלה, עצירה, הילוך איטי וגרירה בזמן. לפני שעונים, האירוע נעצר ב־revealUntil. */
@@ -21,6 +22,8 @@ export function SceneView({ scene, revealed, skins, full }: {
   // עד עשר שניות השעון אמיתי. אירוע ארוך יותר מואץ לכשש שניות, וכתוב פי כמה
   const rate = (scene.timeUnit === undefined && scene.duration <= 10 ? 1 : scene.duration / 6) * (slow ? 0.25 : 1)
 
+  /** השעון של העשן וההברקות. הוא זז רק כשהאנימציה רצה */
+  const effects = useRef({ now: 0, start: -Infinity })
   const paint = useRef(() => {})
   paint.current = () => {
     const el = canvas.current
@@ -37,10 +40,12 @@ export function SceneView({ scene, revealed, skins, full }: {
     }
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
     c.clearRect(0, 0, w, h)
+    setEffectClock(effects.current.now, effects.current.now - effects.current.start)
     scene.draw(c, { w, h, t: time.current, skins })
   }
 
   useEffect(() => {
+    effects.current.start = whole ? -Infinity : effects.current.now
     time.current = whole ? scene.duration : 0
     setShown(time.current)
     paint.current()
@@ -68,6 +73,7 @@ export function SceneView({ scene, revealed, skins, full }: {
     const tick = (now: number) => {
       // הזמן של הפריים הראשון יכול להיות מוקדם מ־last
       time.current = Math.min(end, time.current + (Math.max(0, now - last) / 1000) * rate)
+      effects.current.now += Math.max(0, now - last) / 1000
       last = now
       setShown(time.current)
       paint.current()

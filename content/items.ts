@@ -44,6 +44,8 @@ export interface Item {
   comingWith?: string
   /** קבצים מ־public. איך מכינים אותם: docs/SKINS.md */
   images?: Partial<Record<Variant, string>>
+  /** סקין מיוחד: מזהה המסגרת שמגיעה איתו (content/frames.ts), על סט שלם או על גביע העולם. אין לו רמות */
+  special?: string
 }
 
 export const items: Item[] = [
@@ -89,6 +91,25 @@ export const items: Item[] = [
   { id: 'tugboat', kind: 'boat', name: 'ספינת גרר', subtopicId: 'newton-6', images: { plain: 'skins/tugboat.webp' } },
   { id: 'space-rocket', kind: 'rocket', name: 'רקטת חלל', subtopicId: 'newton-3', images: { plain: 'skins/space-rocket.webp' } },
 ]
+
+/** סקינים שאי אפשר לקבל בתרגול: אחד לכל סט שלם של מדען, ואחד לגביע העולם. בלי רמות ובלי נקודות */
+export const specialItems: Item[] = [
+  { id: 'archimedes-ship', kind: 'boat', name: 'הספינה של ארכימדס', subtopicId: null, special: 'set-archimedes', images: { plain: 'skins/archimedes-ship.webp' } },
+  { id: 'pythagoras-lyre', kind: 'launcher', name: 'הנבל של פיתגורס', subtopicId: null, special: 'set-pythagoras', images: { plain: 'skins/pythagoras-lyre.webp' } },
+  { id: 'descartes-box', kind: 'box', name: 'תיבת הצירים של דקארט', subtopicId: null, special: 'set-descartes', images: { plain: 'skins/descartes-box.webp' } },
+  { id: 'galileo-planet', kind: 'ball', name: 'כוכב הלכת של גלילאו', subtopicId: null, special: 'set-galileo', images: { plain: 'skins/galileo-planet.webp' } },
+  { id: 'newton-apple', kind: 'ball', name: 'התפוח של ניוטון', subtopicId: null, special: 'set-newton', images: { plain: 'skins/newton-apple.webp' } },
+  { id: 'amontons-sled', kind: 'sled', name: 'מזחלת הלבנים של אמונטון', subtopicId: null, special: 'set-amontons', images: { plain: 'skins/amontons-sled.webp' } },
+  { id: 'observatory-express', kind: 'train', name: 'קטר המצפה', subtopicId: null, special: 'world-motion', images: { red: 'skins/observatory-express-red.webp', blue: 'skins/observatory-express-blue.webp' } },
+]
+
+export const findItem = (id: string) => items.find((i) => i.id === id) ?? specialItems.find((i) => i.id === id)
+
+/** התמונה של הסקין ברמה הזאת. לסקין מיוחד יש רק אחת */
+export const imageAt = (item: Item, path: string, tier: Tier) => (item.special ? path : tierImage(path, tier))
+
+/** צבע מיוחד מותר רק בכלי בלי גרסה אדומה וכחולה, כי שם השאלה קוראת לכלי לפי הצבע */
+export const canPaint = (item: Item) => !item.special && !item.images?.red
 
 /** תתי הנושאים שמקדמים את הסקין. הראשון הוא זה שעל שמו */
 export const sourcesOf = (item: Item): string[] => (item.subtopicId ? [item.subtopicId, ...(item.also ?? [])] : [])
