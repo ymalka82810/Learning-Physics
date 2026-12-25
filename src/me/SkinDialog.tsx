@@ -2,8 +2,9 @@ import { deleteField, doc, updateDoc } from 'firebase/firestore'
 import { useEffect, useRef, useState } from 'react'
 import { canPaint, imageAt, KIND_NAMES, sourcesOf, TIER_NAMES, tierName, type Item, type Tier } from '../../content/items'
 import { paints, RANKS_PER_PAINT, swatch } from '../../content/paints'
+import { WORLD_FRAME } from '../../content/frames'
 import { useSession } from '../account/session'
-import { gameState, itemWins, ownsPaint, SPECIAL_TIER, TIER_WINS, tiersOf, TOP_TIER } from '../game/rules'
+import { gameState, itemWins, ownsPaint, SPECIAL_TIER, TIER_WINS, tiersOf, TOP_TIER, WINS_FOR_ITEM } from '../game/rules'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
 import { sourceNames } from './Gift'
@@ -35,6 +36,13 @@ export function SkinDialog({ item, onClose }: { item: Item; onClose: () => void 
     <dialog ref={dialog} className="skin-dialog" aria-label={item.name} onClose={onClose}>
       <h2>{item.name}</h2>
       <SkinView item={item} tier={shown} paint={own} />
+      <p>
+        {item.special
+          ? item.special === WORLD_FRAME
+            ? 'קיבלתם אותו על גביע העולם.'
+            : 'קיבלתם אותו על סט קלפים שלם.'
+          : `קיבלתם אותו על ${WINS_FOR_ITEM} תשובות נכונות ${sourcesOf(item).length > 1 ? 'בנושאים' : 'בנושא'}: ${sourceNames(item)}.`}
+      </p>
       <p className="muted">{item.special ? `סקין מיוחד · ${KIND_NAMES[item.kind]}` : shown === mine ? `רמת ${tierName(shown)}, הרמה שלכם` : `כך הוא נראה ברמת ${tierName(shown)}`}</p>
       {!item.special && (
         <>

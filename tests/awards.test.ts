@@ -107,6 +107,14 @@ describe('קלפי מדענים', () => {
   })
 })
 
+describe('ציורים וסיפורים', () => {
+  it('לכל קלף יש סיפור מורחב, ולכל גביע תמונה עומדת לאוסף', () => {
+    for (const card of allCards) expect(card.more.length, card.id).toBeGreaterThan(60)
+    for (const { land } of chapters)
+      for (const gold of ['', '-gold']) expect(existsSync(`public/awards/still/trophy-${land}${gold}.webp`)).toBe(true)
+  })
+})
+
 describe('סטים של מדענים', () => {
   const met = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, { ...EMPTY, answered: 1 }]))
   const withBonuses = (progress: Record<string, SubtopicProgress>, count: number) => ({

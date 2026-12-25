@@ -1,0 +1,94 @@
+/*
+ * המוזיקה של פתיחת מתנה. מנוגנת בדפדפן עצמו (WebAudio), בלי קבצים להורדה ובלי זכויות של אחרים.
+ * הדפדפן מרשה צליל רק אחרי נגיעה, ולכן wakeSound נקרא מתוך הלחיצה על המתנה.
+ */
+const KEY = 'gift-sound'
+let audio: AudioContext | null = null
+
+export const soundOn = () => localStorage.getItem(KEY) !== 'off'
+export function setSound(on: boolean) {
+  localStorage.setItem(KEY, on ? 'on' : 'off')
+  if (!on) stopSound()
+}
+
+export function wakeSound() {
+  if (!soundOn() || typeof AudioContext === 'undefined') return
+  audio ??= new AudioContext()
+  if (audio.state !== 'running') void audio.resume().catch(() => {})
+}
+
+export function stopSound() {
+  void audio?.close().catch(() => {})
+  audio = null
+}
+
+/** צליל אחד: עולה מהר, ודועך עד הסוף. to הוא גובה שאליו הוא מחליק */
+function note(out: AudioNode, at: number, pitch: number, length: number, volume: number, type: OscillatorType = 'triangle', to?: number) {
+  const c = audio!
+  const tone = c.createOscillator()
+  const gain = c.createGain()
+  tone.type = type
+  tone.frequency.setValueAtTime(pitch, at)
+  if (to) tone.frequency.exponentialRampToValueAtTime(to, at + length)
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.exponentialRampToValueAtTime(volume, at + 0.02)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length)
+  tone.connect(gain).connect(out)
+  tone.start(at)
+  tone.stop(at + length + 0.05)
+}
+
+/** רעש מסונן: תוף ומצילה */
+function noise(out: AudioNode, at: number, length: number, volume: number, from: number, to: number, swell = false) {
+  const c = audio!
+  const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * length), c.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  const source = c.createBufferSource()
+  source.buffer = buffer
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(from, at)
+  filter.frequency.exponentialRampToValueAtTime(to, at + length)
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(swell ? 0.0001 : volume, at)
+  gain.gain.exponentialRampToValueAtTime(swell ? volume : 0.0001, at + length)
+  source.connect(filter).connect(gain).connect(out)
+  source.start(at)
+}
+
+function mix() {
+  if (!soundOn() || !audio) return null
+  const out = audio.createDynamicsCompressor()
+  out.connect(audio.destination)
+  return { out, now: audio.currentTime + 0.03 }
+}
+
+/** המתח שלפני הפתיחה: תוף שמתגבר וצליל שעולה */
+export function playBuildUp(seconds: number) {
+  const m = mix()
+  if (!m) return
+  const { out, now } = m
+  for (let t = 0, gap = 0.16; t < seconds - 0.05; t += gap, gap = Math.max(0.045, gap * 0.86)) noise(out, now + t, 0.09, 0.12 + (0.35 * t) / seconds, 180, 120)
+  noise(out, now, seconds, 0.22, 300, 5000, true)
+  note(out, now, 130, seconds, 0.09, 'sawtooth', 520)
+}
+
+/** הפתיחה: מכה, תרועה של ארבעה צלילים, אקורד ארוך ונצנוצים */
+export function playFanfare() {
+  const m = mix()
+  if (!m) return
+  const { out, now } = m
+  note(out, now, 110, 0.6, 0.5, 'sine', 45)
+  noise(out, now, 1.8, 0.3, 6500, 3500)
+  const C = [523.25, 659.25, 783.99, 1046.5]
+  C.forEach((pitch, i) => {
+    note(out, now + i * 0.13, pitch, 0.3, 0.2)
+    note(out, now + i * 0.13, pitch / 2, 0.3, 0.07, 'sawtooth')
+  })
+  for (const pitch of [261.63, 523.25, 659.25, 783.99, 1046.5]) {
+    note(out, now + 0.6, pitch, 2.2, 0.11)
+    note(out, now + 0.6, pitch * 1.004, 2.2, 0.05, 'sawtooth')
+  }
+  for (let i = 0; i < 14; i++) note(out, now + 0.7 + i * 0.11, 1568 * 2 ** (((i * 5) % 12) / 12), 0.35, 0.05, 'sine')
+}

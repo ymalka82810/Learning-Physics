@@ -1,5 +1,5 @@
 import { doc, FieldPath, increment, updateDoc } from 'firebase/firestore'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { imageAt, items, sourcesOf, specialItems, tierName, type Item, type Tier } from '../../content/items'
 import { findSubtopic } from '../../content/topics'
 import { chapters } from '../../content/story'
@@ -11,40 +11,29 @@ import { paints, RANKS_PER_PAINT, swatch } from '../../content/paints'
 import { allCards, scientists, type ScientistCard } from '../../content/scientists'
 import { WORLDS } from '../../content/worlds'
 import { cardKey, cardsLeft, completesSet, drawCards, isBoost, isRare, isTicket, upgradable, waitingAwards } from '../game/awards'
-import '../game/celebration.css'
-import { confetti } from '../game/confetti'
 import { formatPoints, ITEM_POINTS, tiersOf, WINS_FOR_ITEM } from '../game/rules'
 import { db } from '../shared/firebase'
 import { CardView, FaceDown, MedalArt, TrophyArt, WorldTrophyArt } from './Award'
 import './awards.css'
-
-/** המתנה מבלנדר (art/render_awards.py): עומדת סגורה, וב־opening המכסה עף */
-export function GiftBox({ opening }: { opening?: boolean }) {
-  return <span className={opening ? 'gift-box opening' : 'gift-box'} style={{ backgroundImage: 'url(awards/gift.webp)' }} aria-hidden="true" />
-}
-
-/** כמה זמן המכסה עף לפני שהפרס מופיע, במילישניות */
-const UNWRAP_MS = 1000
+import { openGift } from './giftStore'
+import { GiftBox, GiftShow } from './GiftShow'
 
 /**
- * מתנות שמחכות באוסף: box מחזיר את הקופסה שבמקום הפרס, ו־dialog את חלון הפתיחה.
- * החלון שייך לעמוד ולא לקופסה, כי ברגע הפתיחה הקופסה מוחלפת בפרס
+ * מתנות שמחכות באוסף: box מחזיר את הקופסה שבמקום הפרס. את חלון הפתיחה מציג NewAward, מכל מקום באתר
  */
 export function useGifts() {
   const { awards: saved, progress } = useSession().profile
-  const [open, setOpen] = useState<string | null>(null)
   return {
     waiting: (award: string) => saved?.[award] === false,
     /** הכרטיסים שמחכים לבחירת קלף */
     tickets: waitingAwards(progress, saved).filter(isTicket),
-    open: setOpen,
+    open: openGift,
     box: (award: string) => (
-      <button type="button" className="gift" onClick={() => setOpen(award)}>
+      <button type="button" className="gift" onClick={() => openGift(award)}>
         <GiftBox />
         <strong>מתנה מחכה לכם</strong>
       </button>
     ),
-    dialog: open && <GiftDialog key={open} award={open} onClose={() => setOpen(null)} />,
   }
 }
 
@@ -64,7 +53,7 @@ function contentsOf(award: string) {
     const gold = level === 'gold'
     return {
       title: gold ? 'גביע זהב!' : 'גביע חדש!',
-      art: <TrophyArt chapter={chapter} trophy={gold ? 'gold' : 'done'} intro />,
+      art: <TrophyArt chapter={chapter} trophy={gold ? 'gold' : 'done'} turn />,
       name: chapters[chapter]!.title,
       why: gold ? 'על שלושה תפוחים בכל שלבי הפרק' : 'על תפוח בכל שלבי הפרק',
       page: '#/me/awards',
@@ -73,7 +62,7 @@ function contentsOf(award: string) {
   if (kind === 'world')
     return {
       title: 'גביע העולם!',
-      art: <WorldTrophyArt owned intro />,
+      art: <WorldTrophyArt owned turn />,
       name: WORLDS[0],
       why: 'על גביע בכל הפרקים של העולם. קיבלתם גם מסגרת לתמונה, וסקין שאי אפשר להשיג בדרך אחרת: קטר המצפה',
       page: '#/me/awards',
@@ -85,7 +74,7 @@ function contentsOf(award: string) {
     const met = card.kind === 'first'
     return {
       title: met ? `${card.name} מצטרף למסע!` : 'קלף חדש!',
-      art: <CardView card={card} intro />,
+      art: <CardView card={card} />,
       name: `קלף ${card.name}`,
       why: met ? 'הגעתם לנושא שלו. עוד ארבעה קלפים שלו מחכים לכם' : skill ? `על כל שאלות ההבנה בנושא ״${skill.title}״` : '',
       page: '#/me/awards',
@@ -99,7 +88,7 @@ function contentsOf(award: string) {
     const extra = secret || medal > 1 ? ` ועל זה מגיע לכם גם קלף נדיר${medal === 3 ? ', ומסגרת שמש הזהב לתמונה' : ''}.` : ''
     return {
       title: secret ? 'הישג נסתר!' : `מדליית ${MEDALS[medal - 1]}!`,
-      art: <MedalArt id={id!} medal={secret ? undefined : medal} intro />,
+      art: <MedalArt id={id!} medal={secret ? undefined : medal} />,
       name: (secret ?? known)!.name,
       why: `${secret ? secret.why : known!.targets[medal - 1] === 1 && known!.one ? known!.one : `${known!.targets[medal - 1]} ${known!.what}`}.${extra}`,
       page: '#/me/achievements',
@@ -126,65 +115,34 @@ function contentsOf(award: string) {
   }
 }
 
-/** הפתיחה המתאימה לפרס */
-export const GiftDialog = (props: { award: string; onClose: (opened: boolean) => void }) =>
-  isBoost(props.award) ? <BoostDialog {...props} /> : isTicket(props.award) ? <TicketDialog {...props} /> : <AwardDialog {...props} />
-
-/** החלון שבו נפתח פרס, ומעליו קונפטי כש־open */
-function GiftFrame({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  useEffect(() => dialog.current?.showModal(), [])
-  useEffect(() => {
-    if (!open || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const party = confetti(canvas.current!)
-    // כשהסיבוב נעצר
-    const timer = window.setTimeout(() => {
-      party.burst(innerWidth * 0.2, innerHeight / 2, 70)
-      party.burst(innerWidth * 0.8, innerHeight / 2, 70)
-      navigator.vibrate?.([40, 60, 90])
-    }, 1300)
-    return () => {
-      clearTimeout(timer)
-      party.stop()
-    }
-  }, [open])
-  return (
-    <dialog ref={dialog} className="party new-award" aria-label={title} onClose={onClose}>
-      <canvas ref={canvas} aria-hidden="true" />
-      <div className="party-card">
-        <h2 className="party-title">{title}</h2>
-        {children}
-      </div>
-    </dialog>
-  )
+interface Opening {
+  award: string
+  /** כמה מתנות נוספות מחכות */
+  more?: number
+  onClose: (opened: boolean) => void
 }
+
+/** הפתיחה המתאימה לפרס */
+export const GiftDialog = (props: Opening) => (isBoost(props.award) ? <BoostDialog {...props} /> : isTicket(props.award) ? <TicketDialog {...props} /> : <AwardDialog {...props} />)
 
 const closeDialog = (e: { currentTarget: Element }) => e.currentTarget.closest('dialog')?.close()
 
-/** כשיש הרבה מתנות יחד: הודעה אחת, והן מחכות באוסף */
-export const GiftPile = ({ count, onClose }: { count: number; onClose: () => void }) => (
-  <GiftFrame title={`${count} מתנות מחכות לכם!`} open={false} onClose={onClose}>
-    <div className="gift">
-      <GiftBox />
-    </div>
-    <p>פותחים אותן באזור שלכם, מתי שרוצים.</p>
-    <div className="actions">
-      <a className="button primary" href="#/me" onClick={closeDialog}>
-        לאזור שלי
-      </a>
-      <button className="button" onClick={closeDialog}>
-        אחר כך
-      </button>
-    </div>
-  </GiftFrame>
+const Done = ({ href }: { href: string }) => (
+  <div className="actions">
+    <button className="button primary" onClick={closeDialog}>
+      להמשיך
+    </button>
+    <a className="button" href={href} onClick={closeDialog}>
+      לאוסף שלי
+    </a>
+  </div>
 )
 
 /** כמה קלפים הפוכים מציעים אחרי שלב בונוס */
 const OFFERED = 3
 
 /** כרטיס: אחרי שלב בונוס בוחרים אחד משלושה קלפים הפוכים, ועל דרגה נפתחת חבילה עם קלף אחד */
-function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boolean) => void }) {
+function TicketDialog({ award, more, onClose }: Opening) {
   const session = useSession()
   const { uid } = session.user
   const { progress, awards } = session.profile
@@ -193,12 +151,14 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
   const [offered] = useState(() => drawCards(cardsLeft(progress, awards, rare), pick ? OFFERED : 1))
   const [card, setCard] = useState<ScientistCard | null>(null)
   const [full, setFull] = useState(false)
+  const chosen = useRef(false)
 
-  function take(chosen: ScientistCard) {
-    setFull(completesSet(progress, awards, chosen))
-    setCard(chosen)
+  function take(one: ScientistCard) {
+    chosen.current = true
+    setFull(completesSet(progress, awards, one))
+    setCard(one)
     // הקלף והכרטיס נשמרים יחד, ולכן אי אפשר לקבל קלף פעמיים על אותו כרטיס
-    updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true, new FieldPath('awards', cardKey(chosen)), true).catch(console.error)
+    updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true, new FieldPath('awards', cardKey(one)), true).catch(console.error)
   }
 
   const prize = card && specialItems.find((i) => i.special === setFrame(scientists.find((s) => s.cards.includes(card))!.id))
@@ -206,52 +166,50 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
     if (!offered.length) onClose(true)
   }, [])
   if (!offered.length) return null
-  const title = card ? (full ? `הסט של ${card.name} שלם!` : rare ? 'קלף נדיר!' : 'קלף חדש!') : pick ? 'בחרו קלף' : rare ? 'קלף נדיר מחכה!' : 'חבילה על הדרגה!'
+  const title = card ? (full ? `הסט של ${card.name} שלם!` : rare ? 'קלף נדיר!' : 'קלף חדש!') : pick ? 'בחרו קלף' : rare ? 'קלף נדיר!' : 'חבילה על הדרגה!'
   return (
-    <GiftFrame title={title} open={!!card} onClose={() => onClose(!!card)}>
+    <GiftShow
+      title={title}
+      closedTitle={pick ? 'סיימתם שלב בונוס!' : rare ? 'קלף נדיר מחכה!' : 'חבילה על הדרגה!'}
+      cheer={card?.id}
+      more={more}
+      onClose={() => onClose(chosen.current)}
+      footer={
+        card ? (
+          <>
+            <p>
+              <strong>{card.name}</strong>
+              <br />
+              {card.fact}
+            </p>
+            {full && (
+              <>
+                {prize && <img className="set-prize" src={Object.values(prize.images!)[0]} alt="" />}
+                <p>קיבלתם גם סקין מיוחד{prize && `, ${prize.name}`}, וגם מסגרת חדשה לתמונה.</p>
+              </>
+            )}
+            <Done href="#/me/awards" />
+          </>
+        ) : (
+          <p>{pick ? 'אחד מהקלפים האלה שלכם. בחרו.' : rare ? 'קיבלתם אותו על הישג. נגעו בקלף כדי להפוך אותו.' : `הגעתם לדרגה ${award.split(':')[1]}. נגעו בקלף כדי להפוך אותו.`}</p>
+        )
+      }
+    >
       {card ? (
-        <>
-          <div className="award-stage">
-            <CardView card={card} intro />
-          </div>
-          {full && (
-            <>
-              {prize && <img className="set-prize" src={Object.values(prize.images!)[0]} alt="" />}
-              <p>
-                קיבלתם גם סקין מיוחד{prize && `, ${prize.name}`}, וגם מסגרת חדשה לתמונה.
-              </p>
-            </>
-          )}
-          <div className="actions">
-            <a className="button" href="#/me/awards" onClick={closeDialog}>
-              לאוסף שלי
-            </a>
-            <button className="button primary" onClick={closeDialog}>
-              להמשיך
-            </button>
-          </div>
-        </>
+        <CardView key={card.id} card={card} />
       ) : (
-        <>
-          <div className="offered">
-            {offered.map((one, i) => (
-              <FaceDown key={one.id} rare={rare} label={pick ? `קלף ${i + 1}` : 'לפתוח את החבילה'} onClick={() => take(one)} />
-            ))}
-          </div>
-          <p>{pick ? 'סיימתם שלב בונוס. אחד מהקלפים האלה שלכם.' : rare ? 'קיבלתם אותו על הישג. נגעו בקלף כדי להפוך אותו.' : `הגעתם לדרגה ${award.split(':')[1]}. נגעו בקלף כדי להפוך אותו.`}</p>
-          <div className="actions">
-            <button className="button" onClick={closeDialog}>
-              אחר כך
-            </button>
-          </div>
-        </>
+        <div className="offered">
+          {offered.map((one, i) => (
+            <FaceDown key={one.id} rare={rare} label={pick ? `קלף ${i + 1}` : 'לפתוח את החבילה'} onClick={() => take(one)} />
+          ))}
+        </div>
       )}
-    </GiftFrame>
+    </GiftShow>
   )
 }
 
 /** שדרוג על גביע פרק: בוחרים סקין אחד, והוא עולה רמה מיד */
-function BoostDialog({ award, onClose }: { award: string; onClose: (opened: boolean) => void }) {
+function BoostDialog({ award, more, onClose }: Opening) {
   const session = useSession()
   const { uid } = session.user
   const [choices] = useState(() => {
@@ -259,9 +217,11 @@ function BoostDialog({ award, onClose }: { award: string; onClose: (opened: bool
     return upgradable(session.profile).map((item) => ({ item, tier: tiers[item.id]! }))
   })
   const [chosen, setChosen] = useState<(typeof choices)[number] | null>(null)
+  const taken = useRef(false)
   const chapter = chapters.find((c) => c.land === award.split(':')[1])
 
   function take(choice: (typeof choices)[number]) {
+    taken.current = true
     setChosen(choice)
     // השדרוג והכרטיס נשמרים יחד, ולכן אי אפשר להשתמש בו פעמיים
     updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true, new FieldPath('skins', 'boosts', choice.item.id), increment(1)).catch(console.error)
@@ -274,111 +234,77 @@ function BoostDialog({ award, onClose }: { award: string; onClose: (opened: bool
   if (!choices.length) return null
   const next = chosen && ((chosen.tier + 1) as Tier)
   return (
-    <GiftFrame title={next ? `רמת ${tierName(next)}!` : 'שדרוג לסקין!'} open={!!chosen} onClose={() => onClose(!!chosen)}>
-      {chosen ? (
-        <>
-          <div className="award-stage">
-            <img className="skin-turn" src={imageAt(chosen.item, Object.values(chosen.item.images!)[0]!, next!)} alt="" />
-          </div>
-          <p>
-            <strong>{chosen.item.name}</strong> עלה רמה, וכך הוא ייראה מעכשיו.
-          </p>
-          <div className="actions">
-            <a className="button" href="#/me/skins" onClick={closeDialog}>
-              לאוסף שלי
-            </a>
-            <button className="button primary" onClick={closeDialog}>
-              להמשיך
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
+    <GiftShow
+      title={next ? `רמת ${tierName(next)}!` : 'שדרוג לסקין!'}
+      closedTitle="שדרוג לסקין!"
+      cheer={chosen?.item.id}
+      more={more}
+      onClose={() => onClose(taken.current)}
+      footer={
+        chosen ? (
+          <>
+            <p>
+              <strong>{chosen.item.name}</strong> עלה רמה, וכך הוא ייראה מעכשיו.
+            </p>
+            <Done href="#/me/skins" />
+          </>
+        ) : (
           <p>על הגביע של {chapter ? chapter.title : 'הפרק'}: בחרו סקין אחד שיעלה רמה.</p>
-          <div className="boosts">
-            {choices.map((choice) => (
-              <button key={choice.item.id} type="button" onClick={() => take(choice)}>
-                <img src={imageAt(choice.item, Object.values(choice.item.images!)[0]!, (choice.tier + 1) as Tier)} alt="" />
-                <strong>{choice.item.name}</strong>
-                <small>
-                  מ{tierName(choice.tier)} ל{tierName((choice.tier + 1) as Tier)}
-                </small>
-              </button>
-            ))}
-          </div>
-          <div className="actions">
-            <button className="button" onClick={closeDialog}>
-              אחר כך
+        )
+      }
+    >
+      {chosen ? (
+        <img key={chosen.item.id} className="skin-turn" src={imageAt(chosen.item, Object.values(chosen.item.images!)[0]!, next!)} alt="" />
+      ) : (
+        <div className="boosts">
+          {choices.map((choice) => (
+            <button key={choice.item.id} type="button" onClick={() => take(choice)}>
+              <img src={imageAt(choice.item, Object.values(choice.item.images!)[0]!, (choice.tier + 1) as Tier)} alt="" />
+              <strong>{choice.item.name}</strong>
+              <small>
+                מ{tierName(choice.tier)} ל{tierName((choice.tier + 1) as Tier)}
+              </small>
             </button>
-          </div>
-        </>
+          ))}
+        </div>
       )}
-    </GiftFrame>
+    </GiftShow>
   )
 }
 
 /** קודם מתנה סגורה. לחיצה עליה פותחת, והפרס יוצא בסיבוב. מי שסוגר לפני כן ימצא אותה באוסף */
-function AwardDialog({ award, onClose }: { award: string; onClose: (opened: boolean) => void }) {
+function AwardDialog({ award, more, onClose }: Opening) {
   const { uid } = useSession().user
-  const [open, setOpen] = useState(false)
-  const [opening, setOpening] = useState(false)
   const contents = contentsOf(award)
 
   useEffect(() => {
     if (!contents) onClose(true)
   }, [])
 
-  useEffect(() => {
-    if (!opening) return
-    const timer = window.setTimeout(() => setOpen(true), UNWRAP_MS)
-    return () => clearTimeout(timer)
-  }, [opening])
-
   if (!contents) return null
 
-  function unwrap() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpen(true)
-    else {
-      setOpening(true)
-      navigator.vibrate?.(35)
-    }
-    // בלי רשת הכתיבה נשמרת במכשיר ונשלחת אחר כך. אם נדחתה, המתנה פשוט נשארת באוסף
-    updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true).catch(console.error)
-  }
+  // בלי רשת הכתיבה נשמרת במכשיר ונשלחת אחר כך. אם נדחתה, המתנה פשוט נשארת באוסף
+  const unwrap = () => void updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true).catch(console.error)
 
-  const title = open ? contents.title : 'יש לכם מתנה!'
   return (
-    <GiftFrame title={title} open={open} onClose={() => onClose(open || opening)}>
-        {open ? (
-          <>
-            <div className="award-stage">{contents.art}</div>
-            <p>
-              <strong>{contents.name}</strong>
-              <br />
-              {contents.why}
-            </p>
-            <div className="actions">
-              <a className="button" href={contents.page} onClick={closeDialog}>
-                לאוסף שלי
-              </a>
-              <button className="button primary" onClick={closeDialog}>
-                להמשיך
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <button type="button" className="gift" onClick={unwrap} disabled={opening} autoFocus>
-              <GiftBox opening={opening} />
-              <span>{opening ? 'נפתחת…' : 'לחצו לפתוח'}</span>
-            </button>
-            <div className="actions">
-              <button className="button" onClick={closeDialog} disabled={opening}>
-                אחר כך
-              </button>
-            </div>
-          </>
-        )}
-    </GiftFrame>
+    <GiftShow
+      title={contents.title}
+      closedTitle="יש לכם מתנה!"
+      more={more}
+      onUnwrap={unwrap}
+      onClose={onClose}
+      footer={
+        <>
+          <p>
+            <strong>{contents.name}</strong>
+            <br />
+            {contents.why}
+          </p>
+          <Done href={contents.page} />
+        </>
+      }
+    >
+      {contents.art}
+    </GiftShow>
   )
 }

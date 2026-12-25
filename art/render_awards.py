@@ -301,6 +301,9 @@ def render_trophy(build, name, size=CUP, middle=2.1, view=4.7):
             turn.rotation_euler.z = 2 * math.pi * i / FRAMES
             frames.append(shoot(folder, f"{name}-{i}"))
         save(np.concatenate(frames, axis=1), name, 82)
+        # התמונה הראשונה לבדה, לאוסף: נטענת מהר
+        (OUT / "still").mkdir(exist_ok=True)
+        save(frames[0], f"still/{name}", 86)
 
 
 def render_card(build, name):
