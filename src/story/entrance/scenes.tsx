@@ -93,6 +93,81 @@ export const scenes: Record<string, Scene> = {
       )
     },
   },
+  // סולם שנשען על קיר: הגובה הוא הניצב שמול הזווית
+  'math-1': {
+    formula: 'sinθ = y / r',
+    draw: (t) => {
+      const go = part(t, 0.2, 1.8)
+      const [x, y] = [70 + 150 * go, FLOOR - 112 * go]
+      return (
+        <>
+          <Floor />
+          <path d={`M220 ${FLOOR}V36`} />
+          <path d={`M70 ${FLOOR}L${x} ${y}M84 ${FLOOR}L${x + 14} ${y}`} />
+          <path className="dashed" d={`M70 ${FLOOR + 8}H220`} />
+          {go === 1 && <Arrow x={240} y={FLOOR} dy={-112} color="blue" label="y" />}
+          <Label x={104} y={FLOOR - 8}>θ</Label>
+          <Label x={140} y={90}>r</Label>
+          <Newton x={46} arm={-40 * go} />
+        </>
+      )
+    },
+  },
+  // חץ אחד באלכסון, ושני הרכיבים שלו
+  'math-2': {
+    formula: 'F = √(Fₓ² + Fᵧ²)',
+    draw: (t) => {
+      const grow = part(t, 0.2, 1.2)
+      const split = part(t, 1.4, 2.4)
+      return (
+        <>
+          <Floor />
+          <Newton x={50} arm={-30} />
+          <Arrow x={90} y={150} dx={150 * grow} dy={-105 * grow} label="F" />
+          <Arrow x={90} y={150} dx={150 * split} color="blue" label="Fₓ" />
+          <Arrow x={90} y={150} dy={-105 * split} color="green" label="Fᵧ" />
+          {split === 1 && <path className="dashed" d="M240 45V150M240 45H90" />}
+        </>
+      )
+    },
+  },
+  // תפוח נבעט באלכסון: קדימה בקצב קבוע, ולמעלה ולמטה בתאוצה
+  'fall-4': {
+    formula: 'Δx = vₓ · t₂',
+    draw: (t) => {
+      const at = (s: number): [number, number] => [56 + 100 * s, FLOOR - 8 - moved(196, -156.8, s)]
+      const s = Math.min(t, 2.5)
+      const [x, y] = at(s)
+      return (
+        <>
+          <Floor />
+          <Newton x={30} arm={-40} />
+          {s > 0 && <path className="dashed" d={line(Array.from({ length: 21 }, (_, i) => at((s * i) / 20)))} />}
+          <Apple x={x} y={y} />
+          <Arrow x={x} y={y - 14} dx={34} color="blue" label="vₓ" />
+        </>
+      )
+    },
+  },
+  // קפיץ שנמתח ומתנדנד עד שנרגע
+  'newton-14': {
+    formula: 'F = k · Δℓ',
+    draw: (t) => {
+      const stretch = 44 * (1 - Math.exp(-2 * t) * Math.cos(7 * t))
+      const end = 74 + stretch
+      const step = (end - 34) / 8
+      return (
+        <>
+          <path d="M100 20h120M112 20l8-9M142 20l8-9M172 20l8-9M202 20l8-9" />
+          <path d={`M160 20v8${Array.from({ length: 8 }, (_, i) => `L${160 + (i % 2 ? -14 : 14)} ${28 + step * (i + 0.5)}`).join('')}L160 ${end}`} />
+          <Apple x={160} y={end + 14} size={1.6} />
+          <path className="dashed" d="M96 74h50" />
+          <Arrow x={104} y={74} dy={stretch} color="blue" label="Δℓ" />
+          <Newton x={252} y={176} arm={-20} />
+        </>
+      )
+    },
+  },
   'newton-10': {
     formula: 'fₛ ≤ μₛ · N',
     draw: (t) => {

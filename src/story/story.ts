@@ -27,7 +27,7 @@ export function starsOf(progress: Progress, { subtopicId, templateId }: Mission)
 }
 
 /** תת נושאים שנוספו למפה אחרי שאנשים כבר התקדמו בה */
-const ADDED = new Set(['units-1', 'fall-1', 'fall-2', 'fall-3', 'newton-10', 'newton-11', 'newton-12', 'newton-13'])
+const ADDED = new Set(['units-1', 'fall-1', 'fall-2', 'fall-3', 'newton-10', 'newton-11', 'newton-12', 'newton-13', 'math-1', 'math-2', 'fall-4', 'newton-14'])
 
 /** שלבים בודדים שנוספו לתת נושאים קיימים */
 export const ADDED_STAGES = new Set(stageExtras.map((e) => e.template.id))
