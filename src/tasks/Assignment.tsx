@@ -9,6 +9,7 @@ import { isClosed, showDue, useNow } from './deadline'
 import { answerSection, approvedFix, canAnswer, gradeOf, isAsking, isPerfect, isStale, mergeWork, missesOf, scoreOf, slotScore, solutionOpen, submitWork, verdictNow } from './grade'
 import type { Answers } from './marking'
 import { numberOf, placeName } from './parts'
+import { SlotFilm } from './AnswerFilm'
 import { AnswerFields, Feedback, Given, SectionBody, TopBar, useTyped, type Dot, type Typed } from './Section'
 import { slotsOf, type Slot } from './slots'
 import { helpOff, type Task, type Work } from './tasks'
@@ -225,6 +226,7 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
             return (
               <>
                 <Feedback slot={slot} value={value ?? NaN} verdict={verdict} points={score} open={solutions} byHand={work.marks?.[slot.id] !== undefined} />
+                {solutions && (submitted || closed) && value !== undefined && <SlotFilm items={task.items} at={at} slot={slot} value={value} />}
                 {stale.includes(slot) && <p className="muted">אפשר לחשב שוב, לשנות וללחוץ ״לבדוק״.</p>}
               </>
             )

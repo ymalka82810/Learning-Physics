@@ -10,6 +10,7 @@ import { G, withG } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
 import { checkAnswer, showAnswer } from '../questions/engine'
 import type { Question } from '../questions/types'
+import { FilmButton, questionFilm } from '../tasks/AnswerFilm'
 import { siteHelp } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
 import { said } from '../shared/notation'
@@ -320,6 +321,7 @@ function Answered({ index, result, g, skins }: { index: number; result: ReturnTy
             התשובה: {showAnswer(question.answer)} {question.unit}
           </p>
           {!correct && value !== null && <p className="feedback hint">{withG(g, () => explain(question, value))}</p>}
+          {value !== null && <FilmButton make={() => questionFilm(question, value, correct, g)} title={`עניתם: ${showAnswer(value)} ${question.unit}`} correct={correct} />}
           <Solution question={question} />
           <HelpButton question={withG(g, () => siteHelp('single', result.drawn.subtopicId, question))} />
         </div>

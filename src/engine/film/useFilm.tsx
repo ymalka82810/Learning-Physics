@@ -33,5 +33,5 @@ export function useFilm(skins: Skins) {
   const showScene = (scene: Scene, correct: boolean, title: string) => reveal(trueFilm(scene, correct), title, correct)
 
   const screen: ReactNode = open && <FilmScreen key={open.id} film={open.film} from={open.from} title={open.title} correct={open.correct} skins={skins} onClose={() => setOpen(null)} />
-  return { figure, show, showScene, screen }
+  return { figure, show, showScene, play: reveal, screen }
 }
