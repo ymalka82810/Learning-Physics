@@ -15,7 +15,7 @@ interface Props<T> {
   values: (number | null)[] | undefined
   done: boolean
   onChange: (values: (number | null)[]) => void
-  onCheck: (right: boolean, next: { feedback: string[] }) => void
+  onCheck: (right: boolean, next: { feedback: string[]; tried: string }) => void
 }
 
 /** לוחצים על נקודה בכל עמודה של זמן, והקו נבנה מהן */
@@ -69,7 +69,7 @@ export function DrawGraph({ item, values, done, onChange, onCheck }: Props<Graph
             disabled={chosen.includes(null)}
             onClick={() => {
               const found = graphProblems(item, chosen)
-              onCheck(found.length === 0, { feedback: found })
+              onCheck(found.length === 0, { feedback: found, tried: chosen.join() })
             }}
           >
             בדיקה
@@ -111,7 +111,7 @@ export function GuessPlace({ item, skins, values, done, onChange, onCheck }: Pro
               className="button primary"
               onClick={() => {
                 const right = closeGuess(item.answer, item.max, value)
-                onCheck(right, { feedback: right ? [] : [value < item.answer ? 'רחוק יותר.' : 'קרוב יותר.'] })
+                onCheck(right, { feedback: right ? [] : [value < item.answer ? 'רחוק יותר.' : 'קרוב יותר.'], tried: String(value) })
               }}
             >
               לשם!
@@ -164,7 +164,7 @@ export function TypeAnswer({ item, done, onCheck }: { item: Calc; done: boolean;
         setProblem(value === null)
         if (value === null) return
         const right = isClose(value, item.answer)
-        onCheck(right, { feedback: right ? [] : [value < item.answer ? 'קטן מדי.' : 'גדול מדי.'] })
+        onCheck(right, { feedback: right ? [] : [value < item.answer ? 'קטן מדי.' : 'גדול מדי.'], tried: String(value) })
       }}
     >
       <label htmlFor={item.id} className="sr">
