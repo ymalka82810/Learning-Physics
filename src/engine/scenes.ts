@@ -983,7 +983,7 @@ export function flightScene(input: {
   const top = balloon ? 80 : 58
   const layout = (w: number, h: number) => {
     const ground = h - 46
-    const edge = from ? 92 : w / 2
+    const edge = from ? 92 : across ? 40 : w / 2
     return {
       ground,
       px: (time: number) => Math.min(w - 6, across ? edge + ((w - edge - 34) * reach * time) / duration : edge + (from ? 24 : 0)),
@@ -1089,7 +1089,7 @@ export function flightScene(input: {
     draw(c, { w, h, t, skins }) {
       const ground = h - 46
       drawLandscape(c, w, h, ground)
-      const edge = from ? 92 : w / 2
+      const edge = from ? 92 : across ? 40 : w / 2
       const px = (time: number) => (across ? edge + ((w - edge - 34) * reach * time) / duration : edge + (from ? 24 : 0))
       const py = (time: number) => ground - ((ground - top) * (from + up * time - (G * time * time) / 2)) / highest
       if (balloon) drawBalloon(c, edge + 24, py(0) - (ground - top) * ((up * t) / highest))

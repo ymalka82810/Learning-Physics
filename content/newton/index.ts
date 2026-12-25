@@ -13,6 +13,7 @@ import { staticFriction } from './10-static'
 import { stacked } from './11-stacked'
 import { slopeForces } from './12-slope-forces'
 import { multiBody } from './13-multi'
+import { spring } from './14-spring'
 
 /** תת נושא בלי תבניות מוצג באפליקציה כ״בקרוב״. */
 export const newton: Topic = {
@@ -25,6 +26,7 @@ export const newton: Topic = {
     secondLaw,
     weightAndNormal,
     thirdLaw,
+    spring,
     friction,
     staticFriction,
     stacked,
