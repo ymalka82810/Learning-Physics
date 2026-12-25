@@ -14,7 +14,7 @@
 .frame-pick button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 8px 12px; border: 1.5px solid var(--line); border-bottom-width: 4px; border-radius: 14px; background: var(--card); color: inherit; font: inherit; text-align: center; cursor: pointer; }
 .frame-pick button[aria-pressed='true'] { border-color: var(--right); background: var(--right-bg); }
 .frame-pick button:disabled { cursor: default; }
-.frame-pick button:disabled .avatar { filter: grayscale(1); opacity: 0.45; }
+.frame-pick button:disabled .avatar { opacity: 0.55; }
 .frame-pick .avatar { margin-bottom: 22px; }
 .frame-pick .avatar > i { display: none; }
 @media (prefers-reduced-motion: reduce) { .frame-art { animation: none !important; } }
