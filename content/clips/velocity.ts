@@ -1,4 +1,5 @@
 import { braking, phases, run, rush, steady, via, walk, type Line } from '../../src/engine/film/shots'
+import { HEAVY, LIGHT, strength } from '../../src/engine/film/impact'
 import type { Clip, Clips } from './types'
 
 /* מהירות ותאוצה. בכל סרטון: מה שנתון בשאלה נשאר כמו שהוא, ורק מה שהתלמיד ענה משתנה. */
@@ -228,7 +229,18 @@ export const velocity: Clips = {
       let hit = 0
       while (hit < T && red(hit) + other(hit) < gap - 0.01) hit += T / 2000
       const until = (t: number) => Math.min(t, hit)
-      return run((t) => red(until(t)), T, { who: 'train', name: 'רכבת א', others: [{ who: 'bluetrain', name: 'רכבת ב', x: (t) => gap - other(until(t)), back: true, same: true }] })
+      // המהירות שבה הן מתקרבות ברגע הנגיעה. כשהן רק נעצרות זו מול זו אין התנגשות
+      const speed = (way: (t: number) => number) => (way(hit) - way(hit - 0.01)) / 0.01
+      const impact = speed(red) + speed(other)
+      const crash = hit < T && impact > 1 ? hit : undefined
+      const how = strength(impact) < LIGHT ? 'התנגשות קלה' : strength(impact) < HEAVY ? 'התנגשות' : 'התנגשות חזקה מאוד'
+      // אחרי הפגיעה נשאר זמן לראות אותה
+      const end = crash === undefined ? T : crash + Math.max(2.5, 0.6 * crash)
+      const say =
+        crash !== undefined ? `${how}! עם הבלימה שכתבתם הרכבות לא מספיקות לעצור, ופוגעות זו בזו במהירות של כ־${Math.round(impact * 3.6)} קמ״ש.`
+        : a > n.a2 * 1.01 ? 'הן נעצרו עם רווח ביניהן. בלמתם חזק מהנדרש, ושואלים על התאוטה הקטנה ביותר.'
+        : undefined
+      return run((t) => red(until(t)), end, { who: 'train', name: 'רכבת א', others: [{ who: 'bluetrain', name: 'רכבת ב', x: (t) => gap - other(until(t)), back: true, same: true }], ...(crash !== undefined && { crash, impact }), ...(say && { say, only: true }) })
     },
   },
   'velocity-7-police': {

@@ -2,6 +2,8 @@ import { formatNumber as f } from '../../questions/engine'
 import { groundNow, GROUNDS } from '../ground'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler } from '../scene'
 import type { World } from '../scene'
+import { explosion, wreck } from './crash'
+import { strength } from './impact'
 import { drawElevator, drawStart, FLOORS, groundMarks } from '../scenes'
 import { drawThing, SIZE, type ThingName } from '../things'
 import type { Skins } from '../vehicles'
@@ -159,23 +161,28 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
     dashed(c, [[px(goal), floor], [px(goal), floor - 74]], INK)
     if (!angle) tag(c, 'היעד', px(goal), floor - 80, w)
   }
+  /** כמה עבר מאז ההתנגשות, בין 0 ל־1. שלילי: עוד לא קרתה */
+  const since = mine.crash !== undefined && t >= mine.crash ? inside((t - mine.crash) / Math.max(1e-9, mine.T - mine.crash), 0, 1) : -1
+  const power = strength(mine.impact ?? 0)
   let lane = 0
   for (const other of mine.others ?? []) {
     const road = other.same ? floor : floor - 92 * ++lane
     const at = px(other.x(Math.min(t, mine.T))) + nose
     c.save()
+    if (since >= 0 && other.same) wreck(c, at, road, 1, since, power)
     if (other.back) {
       c.translate(at, 0)
       c.scale(-1, 1)
       drawThing(c, other.who, 0, road, skins)
     } else drawThing(c, other.who, at, road, skins)
     c.restore()
-    if (other.name) tag(c, other.name, at, road - SIZE[other.who][1] - 10, w)
+    if (other.name && since < 0) tag(c, other.name, at, road - SIZE[other.who][1] - 10, w)
   }
   const body = (line: Line, faded: boolean) => {
     const at = px(line.x(Math.min(t, line.T))) - nose
     c.save()
     if (faded) c.globalAlpha = FADED
+    if (since >= 0 && !faded) wreck(c, at, floor, -1, since, power)
     const turned = line.back || line.x(Math.min(t, line.T)) < line.x(Math.min(Math.max(0, t - line.T / 100), line.T)) - 1e-6 * (high - low)
     if (turned) {
       c.translate(at, 0)
@@ -186,7 +193,8 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
     c.restore()
     return at
   }
-  if (real) {
+  // אחרי התנגשות אין מה להשוות: הצל של התנועה האמיתית רק היה מבלבל
+  if (real && mine.crash === undefined) {
     const at = body(real, true)
     const apart = Math.abs(at - (px(mine.x(Math.min(t, mine.T))) - nose)) > 6
     if (apart) tag(c, 'באמת', at, floor - SIZE[who][1] - 6, w)
@@ -194,11 +202,11 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   const at = body(mine, false)
   const height = SIZE[who][1]
   // כשיש עוד רכבת, כתוב גם איזו היא זו
-  if (mine.name && mine.others?.length) tag(c, mine.name, at, floor - height - 24, w)
+  if (mine.name && mine.others?.length && since < 0) tag(c, mine.name, at, floor - height - 24, w)
   // חץ המהירות, באורך יחסי למהירות הגדולה ביותר
   const pace = (line: Line, time: number) => (line.x(time + line.T / 400) - line.x(time - line.T / 400)) / (line.T / 200)
   const fastest = Math.max(...bodies.filter((b) => b.T > 0).flatMap((b) => [0.02, 0.25, 0.5, 0.75, 0.98].map((k) => Math.abs(finite(pace(b, k * b.T))))), 1e-9)
-  if (mine.T > 0 && t < mine.T) {
+  if (mine.T > 0 && t < mine.T && since < 0) {
     const v = finite(pace(mine, Math.max(mine.T / 400, t)))
     const size = (46 * v) / fastest
     if (Math.abs(size) > 4 && at < w - 10) arrow(c, at - size / 2, floor - height - 12, at + size / 2, floor - height - 12, BLUE)
@@ -213,6 +221,7 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   }
   if (at > w + 4 && !angle) label(c, 'שלכם: מחוץ לתמונה →', w - 8, ground - height - 28, MINE, 'right')
   if (at < -4 && !angle) label(c, '← שלכם: מחוץ לתמונה', 8, ground - height - 28, MINE, 'left')
+  if (since >= 0) explosion(c, px(mine.x(mine.crash!)), floor, w, h, since, power)
   c.restore()
 }
 
