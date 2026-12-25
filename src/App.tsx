@@ -208,7 +208,8 @@ function SignedIn() {
     : first === 'exams' ? <TasksPage item="exams" />
     : first ? <TaskPage key={first} taskId={first} /> : <TasksPage />
   else if (area === 'me') page = <MePage page={first} card={card} siteWaiting={siteWaiting} />
-  else if (area === 'admin' && session.role) page = <AdminPage role={session.role} path={route.slice(1)} />
+  // key: כשמשתנות הכיתות שמלמדים, הרשימה שכבר נטענה לא נשארת על המסך
+  else if (area === 'admin' && session.role) page = <AdminPage key={session.role.role === 'class' ? session.role.classIds.join() : 'head'} role={session.role} path={route.slice(1)} />
   else page = home
 
   // לכל המשבצות של אזור כפתור אחד בסרגל

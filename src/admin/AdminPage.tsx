@@ -54,7 +54,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
       />
       {/* key: מעבר בין כיתות מתחיל כל מסך מחדש, כדי שלא יישאר בו שום דבר מהכיתה הקודמת */}
       {tab === 'student' && item ? (
-        <StudentPage key={item} info={info} uid={item} />
+        <StudentPage key={`${info.id}-${item}`} info={info} uid={item} />
       ) : tab === 'overview' ? (
         <OverviewTab key={info.id} info={info} />
       ) : tab === 'settings' && head ? (
