@@ -1,7 +1,7 @@
 import { untouched } from '../src/practice/round'
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { items, tierImage } from '../content/items'
+import { items, sourcesOf, tierImage } from '../content/items'
 import { findSubtopic } from '../content/topics'
 import { activeSkins, gameState, levelOf, levelStart, rewardBetween, WIN_POINTS } from '../src/game/rules'
 import { addResult, type Result } from '../src/practice/mastery'
@@ -30,7 +30,7 @@ describe('נקודות על תרגול', () => {
 })
 
 describe('נקודות על שלב במפה', () => {
-  const stage = missions.find((m) => missionTemplate(m).difficulty === 'hard' && !items.some((i) => i.subtopicId === m.subtopicId))!
+  const stage = missions.find((m) => missionTemplate(m).difficulty === 'hard' && !items.some((i) => sourcesOf(i).includes(m.subtopicId)))!
   const id = stage.subtopicId
   const pass = (p: SubtopicProgress | undefined, stars: number) => ({
     ...addResult(p, { ...win('hard', stars < 3), story: true }),
@@ -118,7 +118,7 @@ describe('סקינים', () => {
   it('לכל סקין מזהה משלו, נושא, וקבצי תמונה שקיימים', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length)
     for (const i of items) {
-      if (i.subtopicId) expect(findSubtopic(i.subtopicId)).not.toBeNull()
+      if (i.subtopicId) for (const id of sourcesOf(i)) expect(findSubtopic(id), id).not.toBeNull()
       else expect(i.comingWith).toBeTruthy()
       // סקין שכבר אפשר להשיג חייב תמונה
       if (i.subtopicId) expect(Object.keys(i.images ?? {}).length, i.id).toBeGreaterThan(0)
@@ -144,6 +144,11 @@ describe('רמות סקין', () => {
     const reward = rewardBetween(gameState(withWins(9)), gameState(withWins(10)))
     expect(reward.items).toEqual([])
     expect(reward.upgrades).toMatchObject([{ item: { id: 'steam-train' }, tier: 2 }])
+  })
+  it('כמה תתי נושאים מקדמים סקין אחד יחד', () => {
+    const three = play(...Array(3).fill(win('easy')))
+    const two = play(...Array(2).fill(win('easy')))
+    expect(gameState({ 'newton-9': three, 'newton-10': two }).tiers).toEqual({ crate: 1 })
   })
   it('אין רמה לסקין שלא הושג', () => {
     expect(gameState({}).tiers).toEqual({})

@@ -45,7 +45,7 @@ export function AwardsPage() {
       )}
       <h3>קלפי מדענים</h3>
       <p className="muted">
-        מי שעונה על כל השאלות בנושא ב<a href="#/practice/types">שאלות ההבנה</a> מקבל קלף.
+        מי שעונה נכון על כל השאלות בנושא ב<a href="#/practice/types">שאלות ההבנה</a> מקבל קלף.
       </p>
       <ul className="awards cards">
         {CARDS.map((card) => (

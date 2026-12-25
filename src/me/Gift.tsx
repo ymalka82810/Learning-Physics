@@ -1,8 +1,8 @@
 import { doc, FieldPath, updateDoc } from 'firebase/firestore'
 import { useEffect, useRef, useState } from 'react'
-import { items } from '../../content/items'
-import { chapters } from '../../content/story'
+import { items, sourcesOf, type Item } from '../../content/items'
 import { findSubtopic } from '../../content/topics'
+import { chapters } from '../../content/story'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
 import { CARDS } from '../game/awards'
@@ -40,6 +40,13 @@ export function useGifts() {
   }
 }
 
+/** שמות תתי הנושאים שמקדמים את הסקין */
+export const sourceNames = (item: Item) =>
+  sourcesOf(item)
+    .map((id) => findSubtopic(id)?.subtopic.title)
+    .filter(Boolean)
+    .join(', ')
+
 /** מה יש במתנה: הכותרת, הציור, השם ועל מה היא ניתנה. null למפתח שכבר אין לו פרס */
 function contentsOf(award: string) {
   const [kind, id, level] = award.split(':')
@@ -70,12 +77,11 @@ function contentsOf(award: string) {
   const item = items.find((i) => i.id === id)
   if (kind !== 'skin' || !item) return null
   const image = Object.values(item.images ?? {})[0]
-  const subtopic = item.subtopicId ? findSubtopic(item.subtopicId)?.subtopic : undefined
   return {
     title: 'סקין חדש!',
     art: image ? <img className="skin-turn" src={image} alt="" /> : null,
     name: item.name,
-    why: `על ${WINS_FOR_ITEM} תשובות נכונות${subtopic ? ` ב${subtopic.title}` : ''}, ועוד ${formatPoints(ITEM_POINTS)} נקודות`,
+    why: `על ${WINS_FOR_ITEM} תשובות נכונות ${sourcesOf(item).length > 1 ? 'בנושאים' : 'בנושא'}: ${sourceNames(item)}. ועוד ${formatPoints(ITEM_POINTS)} נקודות`,
     page: '#/me/skins',
   }
 }

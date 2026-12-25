@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { chapters } from '../content/story'
 import { skills } from '../content/understanding/skills'
-import { awardUpdates, cardKey, CARDS, dayBefore, earnedAwards, frameOf, hasCard, ownedTrophy, ownsCard, streakOf, titleOf, trophies, trophyKey, waitingAwards } from '../src/game/awards'
+import { awardUpdates, cardKey, CARDS, dayBefore, earnedAwards, frameOf, hasCard, oldCards, ownedTrophy, ownsCard, streakOf, titleOf, trophies, trophyKey, waitingAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
+import { gameState } from '../src/game/rules'
+import { EMPTY } from '../src/practice/mastery'
 import type { Mission } from '../src/story/mission'
-import { EXTRA_KEY } from '../src/understanding/logic'
+import { EXTRA_KEY, withAnswer } from '../src/understanding/logic'
 
 const apples = (missions: Mission[], count: number) =>
   missions.reduce<Record<string, SubtopicProgress>>((progress, m) => {
@@ -69,7 +71,24 @@ describe('קלפי מדענים', () => {
       [EXTRA_KEY]: { answered: 0, correct: 0, recent: '', extra: Object.fromEntries(items.slice(0, count).map((i) => [i.id, 0])) },
     })
     expect(hasCard(answered(items.length - 1), card)).toBe(false)
-    expect(hasCard(answered(items.length), card)).toBe(true)
+    expect(hasCard(answered(items.length), card)).toBe(false)
+  })
+  it('רק על תשובות נכונות, וסבב חוזר משלים בלי נקודות נוספות', () => {
+    const card = CARDS[0]!
+    const items = skills.find((s) => s.id === card.skillId)!.items
+    const all = (credit: 0 | 1) => items.reduce((p, i) => withAnswer(p, i.id, credit), EMPTY)
+    const wrong = all(0)
+    expect(hasCard({ [EXTRA_KEY]: wrong }, card)).toBe(false)
+    const fixed = items.reduce((p, i) => withAnswer(p, i.id, 1), wrong)
+    expect(hasCard({ [EXTRA_KEY]: fixed }, card)).toBe(true)
+    expect(gameState({ [EXTRA_KEY]: fixed }).points).toBe(0)
+    expect(hasCard({ [EXTRA_KEY]: all(1) }, card)).toBe(true)
+  })
+  it('קלף שהושג לפי הכלל הקודם נשמר בשמירה הראשונה', () => {
+    const card = CARDS[0]!
+    const items = skills.find((s) => s.id === card.skillId)!.items
+    const progress = { [EXTRA_KEY]: items.reduce((p, i) => withAnswer(p, i.id, 0), EMPTY) }
+    expect(awardUpdates(undefined, earnedAwards(progress), oldCards(progress))).toEqual({ [cardKey(card)]: true })
   })
 })
 

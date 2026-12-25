@@ -92,9 +92,18 @@ export function graphProblems(item: { times: number[]; answer: number[] }, value
 
 export const extraOf = (progress: Record<string, SubtopicProgress>): SubtopicProgress => progress[EXTRA_KEY] ?? EMPTY
 
+/** מפתח לשאלה שנפתרה רק בסבב חוזר. הוא שווה 0 נקודות, ונספר לקלף */
+export const againKey = (itemId: string) => `again:${itemId}`
+
+/** האם ענו נכון על השאלה, בפעם הראשונה או אחר כך */
+export const solvedItem = (progress: SubtopicProgress | undefined, itemId: string) =>
+  (progress?.extra?.[itemId] ?? 0) > 0 || progress?.extra?.[againKey(itemId)] !== undefined
+
 /** הנקודות על שאלה בתרגול ההשלמות נקבעות בפעם הראשונה, כי אחר כך כבר ראו את ההסבר */
 export function withAnswer(progress: SubtopicProgress, itemId: string, credit: Credit): SubtopicProgress {
-  if (progress.extra?.[itemId] !== undefined) return progress
+  const first = progress.extra?.[itemId]
+  if (first !== undefined)
+    return first === 0 && credit > 0 && !solvedItem(progress, itemId) ? { ...progress, extra: { ...progress.extra, [againKey(itemId)]: 0 } } : progress
   return { ...progress, extra: { ...progress.extra, [itemId]: credit * 2 } }
 }
 
