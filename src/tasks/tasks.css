@@ -69,6 +69,7 @@ label.file { margin: 0; }
 .ranges input:not([type]) { width: 100%; min-width: 0; }
 /* תמונת מצב למורה */
 .insights h2 { margin-top: 0; }
+.insights p, .question-stats { overflow-wrap: anywhere; }
 .insights dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; text-align: center; }
 .insights dt { color: var(--soft); font-size: 0.85rem; }
 .insights dd { margin: 0; font-size: 1.6rem; font-weight: 700; }
