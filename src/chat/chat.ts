@@ -39,6 +39,9 @@ interface Common {
   fromAdmin: boolean
   text: string
   at: Time
+  /** המזהה של ההודעה שהגיבו עליה. הציטוט נטען ממנה, ולכן מה שנערך או נמחק לא נשאר בו */
+  reply?: string
+  edited?: true
   /** עוד לא הגיעה לשרת */
   pending: boolean
 }
@@ -156,7 +159,7 @@ export const isTeacher = ({ role }: Pick<Session, 'role'>, classId: string) =>
   role !== null && (role.role === 'head' || role.classIds.includes(classId))
 
 /** ההודעה מופיעה מיד אצל הכותב, וההבטחה מסתיימת כשהיא נשמרה בשרת. studentName: שם התלמיד בשיחה פרטית. */
-export async function send(session: Session, place: ChatPlace, draft: Draft, studentName: string) {
+export async function send(session: Session, place: ChatPlace, draft: Draft, studentName: string, reply?: string) {
   const { user, profile } = session
   // לפי מה שמוצג: מנהל האתר שבמצב תלמיד כותב כתלמיד, בלי תג ״מורה״
   const fromAdmin = isTeacher(session, place.classId)
@@ -169,6 +172,7 @@ export async function send(session: Session, place: ChatPlace, draft: Draft, stu
     kind: draft.kind,
     text: draft.kind === 'voice' ? '' : draft.text.trim(),
     at: serverTimestamp(),
+    ...(reply && { reply }),
   }
   if (draft.kind === 'text') batch.set(ref, message)
   else if (draft.kind === 'image') batch.set(ref, { ...message, size: draft.size })
@@ -204,6 +208,26 @@ async function removeAt(ref: DocumentReference, kind: Message['kind']) {
   await batch.commit()
 }
 export const removeMessage = (place: ChatPlace, message: Message) => removeAt(doc(db, messagePath(place, message.id)), message.kind)
+
+export const editMessage = (place: ChatPlace, id: string, text: string) => updateDoc(doc(db, messagePath(place, id)), { text: text.trim(), edited: true })
+
+/** ההודעה שציטטו, כשהיא לא בין אלה שכבר נטענו. undefined: עוד נטענת, null: נמחקה */
+export function useQuoted(path: string, known: Message | undefined) {
+  const [found, setFound] = useState<Message | null>()
+  const missing = !known
+  useEffect(() => {
+    if (!missing) return
+    return onSnapshot(
+      doc(db, path),
+      (s) => {
+        const m = s.exists() ? ({ ...s.data(), id: s.id, pending: false } as Message) : null
+        setFound(m && !isExpired(m.kind, m.at?.toMillis()) ? m : null)
+      },
+      (e) => (console.error(e), setFound(null)),
+    )
+  }, [path, missing])
+  return known ?? found
+}
 
 export function useVotes(path: string, on: boolean) {
   const [votes, setVotes] = useState<Vote[] | null>(null)
