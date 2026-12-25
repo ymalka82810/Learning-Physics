@@ -80,7 +80,13 @@ export function useSlidingPill<T extends HTMLElement>({ current, shape, pick, la
     if (!bar.current) return
     const all = boxes()
     // בזמן שאלה הסרגל התחתון מוסתר, ואין מה למדוד
-    if (all[0]?.right === all[0]?.left) return void (at.current = null)
+    if (all[0]?.right === all[0]?.left) {
+      // גם באמצע ריצה, אחרת הצעד הבא שלה נופל והסימון נתקע
+      cancelAnimationFrame(frame.current)
+      frame.current = 0
+      at.current = null
+      return
+    }
     run(all[current] ? shape(all[current]) : null, jump)
   }
 
