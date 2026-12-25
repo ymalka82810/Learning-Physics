@@ -4,6 +4,20 @@
 .avatar i svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .avatar[data-size='big'] { width: 72px; height: 72px; font-size: 32px; }
 .avatar[data-frame]:not([data-frame='0']) > img, .avatar[data-frame]:not([data-frame='0']) > span { box-shadow: var(--frame); }
+/* מסגרת מצוירת: ברדיוס התמונה בקובץ הוא 0.94 מתוך 1.5 (art/feats.py), ולכן היא יוצאת 30% לכל צד */
+.frame-art { position: absolute; inset: -30%; background-size: 100% 100%; pointer-events: none; }
+.frame-art[data-turns='true'] { animation: orbit 24s linear infinite; }
+@keyframes orbit { to { transform: rotate(1turn); } }
+.me .avatar:has(.frame-art) { margin: 14px 18px; }
+.orb .frame-art { inset: -8%; }
+.frame-pick { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
+.frame-pick button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 8px 12px; border: 1.5px solid var(--line); border-bottom-width: 4px; border-radius: 14px; background: var(--card); color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.frame-pick button[aria-pressed='true'] { border-color: var(--right); background: var(--right-bg); }
+.frame-pick button:disabled { cursor: default; }
+.frame-pick button:disabled .avatar { filter: grayscale(1); opacity: 0.45; }
+.frame-pick .avatar { margin-bottom: 22px; }
+.frame-pick .avatar > i { display: none; }
+@media (prefers-reduced-motion: reduce) { .frame-art { animation: none !important; } }
 .avatar[data-size='big'] > i { width: 32px; height: 32px; bottom: -4px; left: -8px; }
 .avatar[data-size='big'] i svg { width: 19px; height: 19px; }
 .avatar[data-size='small'] { width: 26px; height: 26px; font-size: 13px; }

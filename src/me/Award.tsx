@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { chapters } from '../../content/story'
 import type { ScientistCard } from '../../content/scientists'
+import { hiddenAchievements, MEDAL_ART, type Medal } from '../../content/achievements'
 import { WORLD_KEY } from '../../content/worlds'
 import type { Trophy } from '../game/awards'
 import './awards.css'
@@ -36,6 +37,14 @@ function Cup({ name, owned, intro }: { name: string; owned: boolean; intro?: boo
   )
 }
 
+/** מדליה של הישג. בלי medal היא עוד לא הושגה, ומוצגת חיוורת. להישג נסתר יש ציור אחד */
+export function MedalArt({ id, medal, hidden, intro }: { id: string; medal?: Medal; hidden?: boolean; intro?: boolean }) {
+  const secret = hidden || hiddenAchievements.some((a) => a.id === id)
+  const image = art(secret ? `medal-${id}` : `medal-${id}-${MEDAL_ART[(medal ?? 1) - 1]}`)
+  const owned = secret ? id !== 'secret' : !!medal
+  return <span className={`medal-art${intro ? ' turning' : ''}${owned ? '' : ' locked'}`} data-gold={medal === 3} style={{ backgroundImage: image }} aria-hidden="true" />
+}
+
 export function CardView({ card, intro }: { card: ScientistCard; intro?: boolean }) {
   const [turn, replay] = useReplay()
   return (
@@ -65,8 +74,8 @@ export function HiddenCard({ rare }: { rare?: boolean }) {
 }
 
 /** קלף הפוך שאפשר לבחור */
-export const FaceDown = ({ onClick, label }: { onClick: () => void; label: string }) => (
-  <button type="button" className="scientist-card face-down" onClick={onClick} aria-label={label}>
+export const FaceDown = ({ onClick, label, rare }: { onClick: () => void; label: string; rare?: boolean }) => (
+  <button type="button" className="scientist-card face-down" data-kind={rare ? 'rare' : undefined} onClick={onClick} aria-label={label}>
     <span className="card-face" style={{ backgroundImage: art('card-back') }} />
   </button>
 )

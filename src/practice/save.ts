@@ -1,6 +1,7 @@
 import { collection, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import type { Question } from '../questions/types'
 import { db } from '../shared/firebase'
+import { EXTRA_KEY } from '../understanding/logic'
 import { countAnswer } from '../study/activity'
 import type { Daily, SubtopicProgress } from '../shared/types'
 
@@ -32,10 +33,12 @@ export async function saveAnswer(input: {
   daily?: Daily
   /** בשאלה עם סעיפים: כל הסעיפים לפי הסדר */
   parts?: PartAnswer[]
+  /** הספירה של ההישגים אחרי התשובה (withFeat), כשהיא השתנתה */
+  feats?: SubtopicProgress | null
   /** מזהה המבחן לדוגמה שהשאלה שייכת לו */
   exam?: string
 }) {
-  const { uid, progress, subtopicId, question, value, correct, hintUsed, daily, parts, exam } = input
+  const { uid, progress, subtopicId, question, value, correct, hintUsed, daily, parts, exam, feats } = input
   const user = doc(db, 'users', uid)
   const batch = writeBatch(db)
   batch.set(doc(collection(user, 'answers')), {
@@ -55,6 +58,7 @@ export async function saveAnswer(input: {
   batch.update(user, {
     [`progress.${subtopicId}`]: progress,
     lastPractice: { subtopicId, difficulty: question.difficulty },
+    ...(feats && { [`progress.${EXTRA_KEY}`]: feats }),
     ...(daily && { daily }),
     lastActive: serverTimestamp(),
   })

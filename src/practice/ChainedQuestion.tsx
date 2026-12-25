@@ -126,6 +126,7 @@ export function ChainedQuestion(props: SectionedProps) {
       shown,
       hintUsed: tried.hint,
       share: sectionShare(mission, all.map((o) => o.points)),
+      outcomes: all,
       solved: all.filter((o) => o.won).length,
       parts: all.map((o, i) => ({ value: o.value ?? null, expected: questions[i]!.answer, correct: o.won, hint: o.hint ?? false })),
     })

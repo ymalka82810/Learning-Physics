@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { allCards, scientists } from '../content/scientists'
 import { findSubtopic } from '../content/topics'
 import { bonuses } from '../content/understanding/bonus'
-import { awardUpdates, cardKey, cardsLeft, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
+import { awardUpdates, cardKey, cardsLeft, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
 import { gameState, levelOf, levelStart } from '../src/game/rules'
 import { EMPTY } from '../src/practice/mastery'
@@ -148,14 +148,17 @@ describe('סטים של מדענים', () => {
       saved = { ...saved, ...ticketUpdates(progress, saved) }
       const ticket = waitingAwards(progress, saved).find(isTicket)
       if (!ticket) break
-      const [card] = drawCards(cardsLeft(progress, saved), 1)
+      const [card] = drawCards(cardsLeft(progress, saved, isRare(ticket)), 1)
       expect(cardKey(card!) in saved).toBe(false)
       saved = { ...saved, [ticket]: true, [cardKey(card!)]: true }
     }
     const missing = scientists.flatMap((s) => s.cards).filter((c) => !ownsCard(progress, saved, c))
     expect(missing.filter((c) => c.kind !== 'rare')).toEqual([])
-    const rare = scientists[0]!.cards.find((c) => c.kind === 'rare')!
-    expect(completesSet(progress, saved, rare)).toBe(true)
+    // קלף נדיר אחד לכל מדליה של כסף או זהב
+    const tickets = Object.keys(saved).filter(isRare).length
+    expect(tickets).toBeGreaterThan(0)
+    expect(missing).toHaveLength(scientists.length - tickets)
+    expect(completesSet(progress, saved, missing[0]!)).toBe(true)
   })
   it('כרטיס שהקלף שלו כבר הגיע בדרך אחרת לא מוצג', () => {
     const cards = Object.fromEntries(scientists[0]!.cards.map((c) => [cardKey(c), true]))

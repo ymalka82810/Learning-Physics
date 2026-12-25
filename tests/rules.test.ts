@@ -276,6 +276,12 @@ describe('כרטיס בכיתה', () => {
     await assertSucceeds(setDoc(at('dana', 'classes/a/players/dana'), { ...card('dana'), photo }))
     await assertFails(setDoc(at('dana', 'classes/a/players/dana'), { ...card('dana'), photo: 'https://example.com/other.png' }))
   })
+  it('בכרטיס מותרת מסגרת, כמזהה קצר', async () => {
+    const mine = at('dana', 'classes/a/players/dana')
+    await assertSucceeds(setDoc(mine, { ...card('dana'), frame: 'set-newton' }))
+    await assertFails(setDoc(mine, { ...card('dana'), frame: 'x'.repeat(41) }))
+    await assertFails(setDoc(mine, { ...card('dana'), frame: { url: 'x' } }))
+  })
   it('מקבלים רק סטטיסטיקות מוכרות ונקודות הגיוניות', async () => {
     const mine = at('dana', 'classes/a/players/dana')
     const stats = { record: { wins: 3, losses: 1 }, rate: 75, streak: 2, items: ['steam-train'] }

@@ -5,14 +5,15 @@ import { findSubtopic } from '../../content/topics'
 import { chapters } from '../../content/story'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
+import { achievements, hiddenAchievements, MEDALS, type Medal } from '../../content/achievements'
 import { allCards, type ScientistCard } from '../../content/scientists'
 import { WORLDS } from '../../content/worlds'
-import { cardKey, cardsLeft, completesSet, drawCards, isTicket, waitingAwards } from '../game/awards'
+import { cardKey, cardsLeft, completesSet, drawCards, isRare, isTicket, waitingAwards } from '../game/awards'
 import '../game/celebration.css'
 import { confetti } from '../game/confetti'
 import { formatPoints, ITEM_POINTS, WINS_FOR_ITEM } from '../game/rules'
 import { db } from '../shared/firebase'
-import { CardView, FaceDown, TrophyArt, WorldTrophyArt } from './Award'
+import { CardView, FaceDown, MedalArt, TrophyArt, WorldTrophyArt } from './Award'
 import './awards.css'
 
 /** המתנה מבלנדר (art/render_awards.py): עומדת סגורה, וב־opening המכסה עף */
@@ -72,7 +73,7 @@ function contentsOf(award: string) {
       title: 'גביע העולם!',
       art: <WorldTrophyArt owned intro />,
       name: WORLDS[0],
-      why: 'על גביע בכל הפרקים של העולם',
+      why: 'על גביע בכל הפרקים של העולם. קיבלתם גם מסגרת חדשה לתמונה',
       page: '#/me/awards',
     }
   if (kind === 'card') {
@@ -86,6 +87,20 @@ function contentsOf(award: string) {
       name: `קלף ${card.name}`,
       why: met ? 'הגעתם לנושא שלו. עוד ארבעה קלפים שלו מחכים לכם' : skill ? `על כל שאלות ההבנה בנושא ״${skill.title}״` : '',
       page: '#/me/awards',
+    }
+  }
+  if (kind === 'ach') {
+    const secret = hiddenAchievements.find((a) => a.id === id)
+    const known = achievements.find((a) => a.id === id)
+    if (!secret && !known) return null
+    const medal = Number(level) as Medal
+    const extra = secret || medal > 1 ? ` ועל זה מגיע לכם גם קלף נדיר${medal === 3 ? ', ומסגרת שמש הזהב לתמונה' : ''}.` : ''
+    return {
+      title: secret ? 'הישג נסתר!' : `מדליית ${MEDALS[medal - 1]}!`,
+      art: <MedalArt id={id!} medal={secret ? undefined : medal} intro />,
+      name: (secret ?? known)!.name,
+      why: `${secret ? secret.why : known!.targets[medal - 1] === 1 && known!.one ? known!.one : `${known!.targets[medal - 1]} ${known!.what}`}.${extra}`,
+      page: '#/me/achievements',
     }
   }
   const item = items.find((i) => i.id === id)
@@ -163,7 +178,8 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
   const { uid } = session.user
   const { progress, awards } = session.profile
   const pick = award.startsWith('pick:')
-  const [offered] = useState(() => drawCards(cardsLeft(progress, awards), pick ? OFFERED : 1))
+  const rare = isRare(award)
+  const [offered] = useState(() => drawCards(cardsLeft(progress, awards, rare), pick ? OFFERED : 1))
   const [card, setCard] = useState<ScientistCard | null>(null)
   const [full, setFull] = useState(false)
 
@@ -178,7 +194,7 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
     if (!offered.length) onClose(true)
   }, [])
   if (!offered.length) return null
-  const title = card ? (full ? `הסט של ${card.name} שלם!` : 'קלף חדש!') : pick ? 'בחרו קלף' : 'חבילה על הדרגה!'
+  const title = card ? (full ? `הסט של ${card.name} שלם!` : rare ? 'קלף נדיר!' : 'קלף חדש!') : pick ? 'בחרו קלף' : rare ? 'קלף נדיר מחכה!' : 'חבילה על הדרגה!'
   return (
     <GiftFrame title={title} open={!!card} onClose={() => onClose(!!card)}>
       {card ? (
@@ -186,6 +202,7 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
           <div className="award-stage">
             <CardView card={card} intro />
           </div>
+          {full && <p>קיבלתם גם מסגרת חדשה לתמונה, של {card.name}.</p>}
           <div className="actions">
             <a className="button" href="#/me/awards" onClick={closeDialog}>
               לאוסף שלי
@@ -199,10 +216,10 @@ function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boo
         <>
           <div className="offered">
             {offered.map((one, i) => (
-              <FaceDown key={one.id} label={pick ? `קלף ${i + 1}` : 'לפתוח את החבילה'} onClick={() => take(one)} />
+              <FaceDown key={one.id} rare={rare} label={pick ? `קלף ${i + 1}` : 'לפתוח את החבילה'} onClick={() => take(one)} />
             ))}
           </div>
-          <p>{pick ? 'סיימתם שלב בונוס. אחד מהקלפים האלה שלכם.' : `הגעתם לדרגה ${award.split(':')[1]}. נגעו בקלף כדי להפוך אותו.`}</p>
+          <p>{pick ? 'סיימתם שלב בונוס. אחד מהקלפים האלה שלכם.' : rare ? 'קיבלתם אותו על הישג. נגעו בקלף כדי להפוך אותו.' : `הגעתם לדרגה ${award.split(':')[1]}. נגעו בקלף כדי להפוך אותו.`}</p>
           <div className="actions">
             <button className="button" onClick={closeDialog}>
               אחר כך

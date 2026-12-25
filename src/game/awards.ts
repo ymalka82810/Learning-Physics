@@ -3,10 +3,13 @@ import { bonuses } from '../../content/understanding/bonus'
 import { skills } from '../../content/understanding/skills'
 import { chapters } from '../../content/story'
 import { WORLD_KEY } from '../../content/worlds'
-import type { Daily, SubtopicProgress } from '../shared/types'
+import type { Daily, Profile, SubtopicProgress } from '../shared/types'
 import { MAX_STARS, starsOf, coreMissions } from '../story/story'
 import { EXTRA_KEY, solvedItem } from '../understanding/logic'
+import { earnedFeats, featKey, givesRare } from './feats'
 import { gameState } from './rules'
+import { achievements } from '../../content/achievements'
+import { GOLD_FRAME, pictureFrames, setFrame, WORLD_FRAME } from '../../content/frames'
 
 /*
  * תארים, מסגרות, גביעים, קלפים ורצף. הכול מחושב ממה שכבר שמור, בלי נקודות נוספות,
@@ -61,18 +64,19 @@ export const worldKey = `world:${WORLD_KEY}`
 export const skinKey = (itemId: string) => `skin:${itemId}`
 
 /** מפתח לכל פרס שמגיע לשחקן לפי ההתקדמות שלו עכשיו */
-export function earnedAwards(progress: Progress, saved?: SavedAwards) {
+export function earnedAwards(progress: Progress, saved?: SavedAwards, streak = 0) {
   return [
     ...trophies(progress).flatMap((trophy, i) => (trophy ? [trophyKey(i, 'done'), ...(trophy === 'gold' ? [trophyKey(i, 'gold')] : [])] : [])),
     ...(chapters.every((_, i) => ownedTrophy(progress, saved, i)) ? [worldKey] : []),
     ...allCards.filter((card) => hasCard(progress, card)).map(cardKey),
     ...gameState(progress).items.map((item) => skinKey(item.id)),
+    ...earnedFeats({ progress, awards: saved }, streak),
   ]
 }
 
 /**
  * מה צריך לשמור עכשיו, או null כשאין. בפעם הראשונה כל מה שכבר הושג נשמר כפתוח, בלי מתנות.
- * מי שקיבל גביע ישר בזהב לא מקבל מתנה נפרדת על הגביע הרגיל.
+ * מי שקיבל גביע ישר בזהב לא מקבל מתנה נפרדת על הגביע הרגיל, ומי שהגיע לכמה מדליות יחד פותח רק את הגבוהה.
  */
 export function awardUpdates(saved: SavedAwards | undefined, earned: readonly string[], before: readonly string[] = []): SavedAwards | null {
   if (!saved) return Object.fromEntries([...earned, ...before].map((key) => [key, true]))
@@ -83,13 +87,15 @@ export function awardUpdates(saved: SavedAwards | undefined, earned: readonly st
       const done = key.replace(/:gold$/, ':done')
       if (!saved[done]) updates[done] = true
     }
+  for (const { id } of achievements)
+    for (const medal of [2, 1] as const) if (updates[featKey(id, medal)] === false && featKey(id, (medal + 1) as 2 | 3) in updates) updates[featKey(id, medal)] = true
   return Object.keys(updates).length ? updates : null
 }
 
 /** המתנות שעוד לא נפתחו. כרטיס שלא נשאר בשבילו קלף לא מוצג, ומחכה לקלפים הבאים */
 export function waitingAwards(progress: Progress, saved: SavedAwards | undefined) {
-  let left = cardsLeft(progress, saved).length
-  return Object.keys(saved ?? {}).filter((key) => !saved![key] && (!isTicket(key) || left-- > 0))
+  const left = { rare: cardsLeft(progress, saved, true).length, plain: cardsLeft(progress, saved).length }
+  return Object.keys(saved ?? {}).filter((key) => !saved![key] && (!isTicket(key) || left[isRare(key) ? 'rare' : 'plain']-- > 0))
 }
 
 /** הגביע שמוצג באוסף: לפי ההתקדמות, או לפי מה שכבר נשמר */
@@ -117,11 +123,13 @@ export function hasCard(progress: Progress, card: ScientistCard) {
 }
 
 /*
- * כרטיס הוא זכות לקלף שעוד לא נבחר: על שלב בונוס (בוחרים אחד משלושה) ועל כל דרגה שנייה (חבילה).
+ * כרטיס הוא זכות לקלף שעוד לא נבחר: על שלב בונוס (בוחרים אחד משלושה), על כל דרגה שנייה (חבילה),
+ * ועל מדליה של כסף או זהב והישג נסתר (קלף נדיר).
  * הוא נשמר כמו מתנה: false מחכה, true נוצל. כרטיס ניתן רק כשיש קלף בשבילו,
  * ומי שהקלפים שלו נגמרו יקבל אותו כשיפגוש מדען חדש. לכן אין קלף כפול, ושום כרטיס לא הולך לאיבוד.
  */
-export const isTicket = (key: string) => key.startsWith('pick:') || key.startsWith('rank:')
+export const isTicket = (key: string) => key.startsWith('pick:') || key.startsWith('rank:') || isRare(key)
+export const isRare = (key: string) => key.startsWith('rare:')
 
 /** כל כמה דרגות מקבלים קלף */
 export const RANKS_PER_CARD = 2
@@ -131,16 +139,18 @@ const earnedTickets = (progress: Progress) => [
   ...Array.from({ length: Math.floor(gameState(progress).level / RANKS_PER_CARD) }, (_, i) => `rank:${(i + 1) * RANKS_PER_CARD}`),
 ]
 
-/** הקלפים שכרטיס יכול לתת עכשיו: של מדענים שכבר פגשו, בלי הנדירים ובלי מה שכבר יש */
-export const cardsLeft = (progress: Progress, saved: SavedAwards | undefined) =>
-  scientists.filter((s) => hasMet(progress, s)).flatMap((s) => s.cards.filter((card) => !card.kind && !ownsCard(progress, saved, card)))
+/** הקלפים שכרטיס יכול לתת עכשיו: של מדענים שכבר פגשו, בלי מה שכבר יש. נדירים רק בכרטיס שלהם */
+export const cardsLeft = (progress: Progress, saved: SavedAwards | undefined, rare = false) =>
+  scientists.filter((s) => hasMet(progress, s)).flatMap((s) => s.cards.filter((card) => (rare ? card.kind === 'rare' : !card.kind) && !ownsCard(progress, saved, card)))
 
 /** הכרטיסים החדשים, או null כשאין. מי שעוד אין לו שמירה מקבל אותם מיד אחריה */
 export function ticketUpdates(progress: Progress, saved: SavedAwards | undefined): SavedAwards | null {
   if (!saved) return null
-  const waiting = Object.keys(saved).filter((key) => isTicket(key) && !saved[key]).length
-  const free = cardsLeft(progress, saved).length - waiting
-  const fresh = earnedTickets(progress).filter((key) => !(key in saved)).slice(0, Math.max(0, free))
+  const pick = (rare: boolean, earned: string[]) => {
+    const waiting = Object.keys(saved).filter((key) => isTicket(key) && isRare(key) === rare && !saved[key]).length
+    return earned.filter((key) => !(key in saved)).slice(0, Math.max(0, cardsLeft(progress, saved, rare).length - waiting))
+  }
+  const fresh = [...pick(false, earnedTickets(progress)), ...pick(true, Object.keys(saved).filter(givesRare).map((key) => key.replace('ach:', 'rare:')))]
   return fresh.length ? Object.fromEntries(fresh.map((key) => [key, false])) : null
 }
 
@@ -149,6 +159,19 @@ export function drawCards(from: readonly ScientistCard[], count: number, random:
   const left = [...from]
   return Array.from({ length: Math.min(count, left.length) }, () => left.splice(Math.floor(random() * left.length), 1)[0]!)
 }
+
+/** האם מותר להשתמש במסגרת. rank-3 היא המסגרת של השם השלישי, ומי שעבר אותו יכול לחזור אליה */
+export function ownsFrame({ progress, awards }: Pick<Profile, 'progress' | 'awards'>, id: string) {
+  if (id.startsWith('rank-')) return Number(id.slice(5)) <= frameOf(gameState(progress).level)
+  if (!awards || !pictureFrames.some((f) => f.id === id)) return false
+  if (id === WORLD_FRAME) return worldKey in awards
+  if (id === GOLD_FRAME) return achievements.some((a) => featKey(a.id, 3) in awards)
+  return !!scientists.find((s) => setFrame(s.id) === id)?.cards.every((card) => ownsCard(progress, awards, card))
+}
+
+/** המסגרת שנבחרה, אם היא באמת הושגה. בלעדיה מוצגת המסגרת של הדרגה */
+export const chosenFrame = (profile: Pick<Profile, 'progress' | 'awards' | 'skins'>) =>
+  profile.skins?.frame && ownsFrame(profile, profile.skins.frame) ? profile.skins.frame : undefined
 
 /** האם הקלף הזה משלים את הסט של המדען שלו */
 export const completesSet = (progress: Progress, saved: SavedAwards | undefined, card: ScientistCard) => {

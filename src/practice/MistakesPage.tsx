@@ -4,6 +4,7 @@ import { useSession } from '../account/session'
 import { useLoaded } from '../admin/useLoaded'
 import { SceneView } from '../engine/SceneView'
 import type { Skins } from '../engine/vehicles'
+import { withFeat } from '../game/feats'
 import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { checkAnswer } from '../questions/engine'
@@ -18,6 +19,8 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import { PageHead } from '../shared/PageHead'
 import { labelOf } from '../tasks/tasks'
 import { useTasks } from '../tasks/data'
+import { EXTRA_KEY } from '../understanding/logic'
+import { saveProgress } from './save'
 import { loadMyAnswers } from './history'
 import './practice.css'
 import { QuestionCard, Solution } from './QuestionCard'
@@ -109,6 +112,7 @@ function why(question: Question, given: number | null) {
 function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
   const { question, given, subtopicId, part, task } = mistake
   const [again, setAgain] = useState<number | null>(null)
+  const [solved, setSolved] = useState(false)
   const plan = useStudyPlan()
   const context = useMemo(() => (part === undefined ? null : sectionContext(question.templateId, question.seed, part)), [question, part])
   return (
@@ -137,7 +141,7 @@ function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
           לנסות שאלה דומה
         </button>
       )}
-      {subtopicId && again !== null && <Again key={again} mistake={mistake} seed={again} skins={skins} onNext={() => setAgain(newSeed())} />}
+      {subtopicId && again !== null && <Again key={again} mistake={mistake} seed={again} skins={skins} counts={!solved} onSolved={() => setSolved(true)} onNext={() => setAgain(newSeed())} />}
       {subtopicId && plan !== undefined && isStudied(plan, subtopicId, dayOf()) && (
         <p>
           <a className="button small" href={`#/practice/${subtopicId}/learn`}>
@@ -149,8 +153,9 @@ function One({ mistake, skins }: { mistake: Mistake; skins: Skins }) {
   )
 }
 
-/** תרגול בלי נקודות ובלי שמירה */
-function Again({ mistake, seed, skins, onNext }: { mistake: Mistake; seed: number; skins: Skins; onNext: () => void }) {
+/** תרגול בלי נקודות. מי שמצליח מתקדם בהישג ״פעולה ותגובה״, פעם אחת לכל טעות שנפתחה */
+function Again({ mistake, seed, skins, counts, onSolved, onNext }: { mistake: Mistake; seed: number; skins: Skins; counts: boolean; onSolved: () => void; onNext: () => void }) {
+  const { user, profile } = useSession()
   const { subtopicId, question, part } = mistake
   const { subtopic } = findSubtopic(subtopicId!)!
   const [attempt, setAttempt] = useState<Attempt>(NEW_ATTEMPT)
@@ -168,7 +173,13 @@ function Again({ mistake, seed, skins, onNext }: { mistake: Mistake; seed: numbe
         skins={skins}
         attempt={attempt}
         onAttempt={setAttempt}
-        onFinish={() => setDone(true)}
+        onFinish={({ correct, half, units }) => {
+          setDone(true)
+          if (!correct || !counts) return
+          const feats = withFeat(profile.progress, { outcomes: [{ won: true, points: half ? 0.5 : 1, hint: attempt.hint, units }], again: true })
+          if (feats) saveProgress(user.uid, EXTRA_KEY, feats).catch((e) => console.warn('feats', e))
+          onSolved()
+        }}
         sceneOpen={context?.sceneOpen}
         help={siteHelp(part === undefined ? 'single' : 'practice', subtopicId!, fresh, part)}
         guest
