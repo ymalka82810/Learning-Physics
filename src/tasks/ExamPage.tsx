@@ -212,7 +212,8 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
   })
   const missing = items.flatMap((_, i) => (status(i) === 'full' ? [] : [i]))
   const names = (list: number[]) => list.map((i) => placeName(items, i)).join('; ')
-  const left = Math.max(0, Math.ceil((endsAt(exam, sheet, now) - now) / 1000))
+  // השעה על המסך מתעדכנת פעם בשנייה, וברגע ההתחלה היא מעט מאחור
+  const left = Math.min(exam.minutes * 60, Math.max(0, Math.ceil((endsAt(exam, sheet, now) - now) / 1000)))
 
   return (
     <>
