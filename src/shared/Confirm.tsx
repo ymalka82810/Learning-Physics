@@ -31,6 +31,9 @@ export function Confirm(props: {
   )
 }
 
+/** על המסך כמה רווחים נראים כאחד, ולכן כך גם משווים */
+const oneSpaced = (text: string) => text.trim().replace(/\s+/g, ' ')
+
 /** חלון האזהרה עצמו, לפעולה שלא מתחילה בכפתור משלה */
 export function Warning(props: {
   title: string
@@ -88,7 +91,7 @@ export function Warning(props: {
         <button ref={back} type="button" className="button" disabled={busy} onClick={() => dialog.current?.close()}>
           {cancel}
         </button>
-        <button type="button" className={deletion ? 'button delete' : 'button danger'} disabled={busy || (typed !== undefined && written.trim() !== typed.trim())} onClick={confirm}>
+        <button type="button" className={deletion ? 'button delete' : 'button danger'} disabled={busy || (typed !== undefined && oneSpaced(written) !== oneSpaced(typed))} onClick={confirm}>
           {busy ? 'רגע…' : action}
         </button>
       </div>

@@ -23,6 +23,8 @@ interface Now {
   credit: Credit | null
   chosen: Chosen
   feedback: string[]
+  /** התשובה האחרונה שנבדקה, בשאלות עם כפתור בדיקה */
+  tried?: string
   /** בהרכבת פתרון: השורות שנבחרו עד עכשיו, לפי הסדר */
   picked?: number[]
   /** בציור גרף: הערך בכל רגע. בניחוש: המקום של הדגל */
@@ -87,6 +89,8 @@ export function Quiz(props: {
 
   /** right: האם התשובה הנוכחית נכונה. next הוא מה שמשתנה בשאלה */
   function answer(right: boolean, next: Partial<Now>) {
+    // אותה טעות שוב, למשל בלחיצה כפולה, מציגה שוב את ההסבר ולא מבזבזת ניסיון
+    if (next.tried !== undefined && next.tried === now.tried) return keep({ credits, at, now: { ...now, ...next } })
     const tries = now.tries + 1
     const credit: Credit | null = right ? (tries === 1 ? 1 : 0.5) : tries >= TRIES ? 0 : null
     keep({ credits, at, now: { ...now, ...next, tries, credit } })
@@ -262,7 +266,7 @@ function Arrange(props: { item: Order; now: Now; onChange: (picked: number[]) =>
               disabled={picked.length < item.lines.length}
               onClick={() => {
                 const found = misplaced(picked)
-                onCheck(found.length === 0, { feedback: found })
+                onCheck(found.length === 0, { feedback: found, tried: picked.join() })
               }}
             >
               בדיקה
@@ -290,7 +294,7 @@ function Build(props: { item: Diagram; now: Now; onChange: (chosen: Chosen) => v
               disabled={Object.keys(now.chosen).length === 0}
               onClick={() => {
                 const found = problems(item, now.chosen)
-                onCheck(found.length === 0, { feedback: found })
+                onCheck(found.length === 0, { feedback: found, tried: JSON.stringify(now.chosen) })
               }}
             >
               בדיקה

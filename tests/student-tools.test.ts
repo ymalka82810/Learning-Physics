@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore'
 import { describe, expect, it } from 'vitest'
 import { findSubtopic, topics } from '../content/topics'
+import { withG } from '../src/physics/dynamics'
 import { byTopic, clock, drawExam, examQuestion, grade, pastExams, timeLeftMs, type Exam } from '../src/practice/exam'
 import { formulaSheet } from '../src/practice/formula-sheet'
 import type { AnswerDoc } from '../src/practice/history'
@@ -76,6 +77,14 @@ describe('מבחן לדוגמה', () => {
     expect(timeLeftMs(exam, NOW + 90_000)).toBe(0)
     expect(clock(75_000)).toBe('1:15')
   })
+  it('מי שמשנה את g בהגדרות באמצע המבחן נשאר עם אותן שאלות ואותן תשובות', () => {
+    const falls = topics.flatMap((t) => t.subtopics).find((s) => s.id === 'fall-1')!
+    const questions = drawExam([falls.id], 5, 3)
+    const answers = questions.map((q) => String(withG(9.8, () => examQuestion(q)!.answer)))
+    const exam: Exam = { id: 'e', startedAt: NOW, minutes: 1, g: 9.8, questions, answers }
+    expect(withG(10, () => grade(exam)).every((r) => r.correct)).toBe(true)
+    expect(questions.map((q) => examQuestion(q, 9.8)!.text)).toEqual(questions.map((q) => withG(9.8, () => examQuestion(q)!.text)))
+  })
   it('הנושא החלש ראשון', () => {
     const scores = byTopic([
       { subtopicId: first.id, correct: true },
@@ -124,6 +133,14 @@ describe('הטעויות שלי', () => {
     // שאלה שמספר הסעיפים שלה השתנה מאז
     expect(mistakesIn(doc({ templateId, subtopicId, parts: [...parts, parts[0]!] }))).toEqual([])
     expect(count).toBe(parts.length)
+  })
+  it('גם טעויות בשאלות שיש רק בתרגול מופיעות', () => {
+    for (const s of subtopics)
+      for (const t of s.templates) {
+        const { parts } = practiceMission(t.id).sections!
+        const wrong = parts.map((_, i) => ({ value: null, expected: sectionQuestion(practiceMission(t.id), i, 5).answer, correct: false, hint: false }))
+        expect(mistakesIn(doc({ templateId: t.id, subtopicId: s.id, parts: wrong })), t.id).toHaveLength(parts.length)
+      }
   })
   it('שאלה שלמה משוחזרת עם המספרים שנשמרו, ותשובה נכונה לא מופיעה', () => {
     const base = { templateId, subtopicId, numbers: whole.numbers, expected: whole.answer }

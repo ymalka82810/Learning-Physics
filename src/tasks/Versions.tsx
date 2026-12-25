@@ -5,7 +5,7 @@ import { ItemText } from './ItemText'
 import { groupsOf, isPart, numberOf } from './parts'
 import { chainProblem } from './slots'
 import type { Item } from './tasks'
-import { numbersOf, setNumber, versionNote, type Num as Number_ } from './versions'
+import { numbersOf, setNumber, versionNote, type Num as Number_ } from './makeVersions'
 
 export const versionName = (n: number) => (n === 0 ? 'גרסה 1: המספרים שלכם' : `גרסה ${n + 1}`)
 export const brokenVersion = (list: Item[][]) => list.findIndex((items) => items.some((_, i) => chainProblem(items, i)))

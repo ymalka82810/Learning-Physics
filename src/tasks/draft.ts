@@ -3,7 +3,7 @@ import { G } from '../physics/dynamics'
 import type { Start } from './chain/types'
 import { newSeed } from '../questions/random'
 import type { Item } from './tasks'
-import { makeVersions } from './versions'
+import { makeVersions } from './makeVersions'
 
 /** מטלה או מבחן בזמן ההכנה */
 export interface Draft {
@@ -62,8 +62,8 @@ const keyOf = (exam: boolean) => `${exam ? 'exam' : 'task'}-draft-${auth.current
 
 export function loadDraft(exam: boolean): Draft {
   try {
-    const saved = localStorage.getItem(keyOf(exam))
-    return saved ? { ...emptyDraft(exam), ...(JSON.parse(saved) as Partial<Draft>) } : emptyDraft(exam)
+    const draft = { ...emptyDraft(exam), ...(JSON.parse(localStorage.getItem(keyOf(exam)) ?? 'null') as Partial<Draft> | null) }
+    return Array.isArray(draft.items) ? draft : emptyDraft(exam)
   } catch {
     return emptyDraft(exam)
   }
@@ -76,12 +76,19 @@ const moment = (day: string, time: string, or: string) => (day ? new Date(`${day
 export const opensOf = (d: Draft) => moment(d.opensDay, d.opensTime, '00:00')
 export const dueOf = (d: Draft) => moment(d.day, d.time, '23:59')
 
+/** מה לא בסדר במועדים עצמם, או null. גם כשמשנים אותם אחרי השליחה */
+export function orderProblem(opens: Date | null, due: Date | null): string | null {
+  // שדה התאריך מאפשר להקליד שנה בת חמש ספרות
+  if ([opens, due].some((time) => time && Number.isNaN(time.getTime()))) return 'התאריך לא תקין. בדקו את השנה.'
+  if (due && opens && opens >= due) return 'מועד הפתיחה צריך להיות לפני מועד הסיום.'
+  return null
+}
+
 /** מה לא בסדר בזמנים, או null */
 export function timesProblem(d: Draft, now: number): string | null {
   const [opens, due] = [opensOf(d), dueOf(d)]
   if (due && due.getTime() <= now) return 'מועד הסיום כבר עבר. צריך לבחור מועד מאוחר יותר.'
-  if (due && opens && opens >= due) return 'מועד הפתיחה צריך להיות לפני מועד הסיום.'
-  return null
+  return orderProblem(opens, due)
 }
 
 const printOf = (items: Item[], versions: number) => JSON.stringify([versions, items])

@@ -11,7 +11,7 @@ import { PageHead } from '../shared/PageHead'
 import { useInExercise } from '../study/activity'
 import { Help, Say, StoryView } from './chain/ui'
 import { useTasks } from './data'
-import { showDue, useNow } from './deadline'
+import { onDue, useNow } from './deadline'
 import { loadPaper, saveAnswers, startExam, submitExam, type Written } from './examData'
 import { answersOpen, endsAt, examGrade, examState, examVerdict, finalAnswers, itemsFor, slotPoints, type Exam, type Paper, type Sheet } from './exams'
 import { countBoth, headOf, numberOf, placeName } from './parts'
@@ -63,7 +63,7 @@ function Stages({ classId, uid, exam, sheet, now }: { classId: string; uid: stri
   }, [classId, exam.id, started])
 
   if (error) return <p className="feedback wrong">{error}</p>
-  if (state === 'waiting') return <p className="ask">המבחן ייפתח ב־{showDue(exam.opens!.toDate())}.</p>
+  if (state === 'waiting') return <p className="ask">המבחן ייפתח {onDue(exam.opens!.toDate())}.</p>
   if (state === 'missed') return <p className="ask">המבחן ננעל, ולא התחלתם אותו.</p>
   if (state === 'open')
     return (
@@ -84,7 +84,7 @@ function Stages({ classId, uid, exam, sheet, now }: { classId: string; uid: stri
           השעון מתחיל כשלוחצים, וממשיך גם אם יוצאים מהאתר. נכון או לא נכון רואים רק אחרי ההגשה.
           {exam.lock && ' יש במבחן סעיף שאחריו אי אפשר לתקן את הקודמים, ותקבלו אזהרה לפני כן.'}
           {helpOff(exam) && ` במבחן הזה עונים ${helpOff(exam)}.`}
-          {exam.due && ` המבחן ננעל לכולם ב־${showDue(exam.due.toDate())}.`}
+          {exam.due && ` המבחן ננעל לכולם ${onDue(exam.due.toDate())}.`}
         </p>
         <GravityNote exam={exam} />
         <button
@@ -212,7 +212,8 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
   })
   const missing = items.flatMap((_, i) => (status(i) === 'full' ? [] : [i]))
   const names = (list: number[]) => list.map((i) => placeName(items, i)).join('; ')
-  const left = Math.max(0, Math.ceil((endsAt(exam, sheet, now) - now) / 1000))
+  // השעה על המסך מתעדכנת פעם בשנייה, וברגע ההתחלה היא מעט מאחור
+  const left = Math.min(exam.minutes * 60, Math.max(0, Math.ceil((endsAt(exam, sheet, now) - now) / 1000)))
 
   return (
     <>
@@ -308,7 +309,7 @@ export function Done({ exam, sheet, items, now, back }: { exam: Exam; sheet: She
       <p className="ask">
         סיימתם את המבחן. הציון שלכם: <span className="grade">{examGrade(items, sheet, exam)}</span>
       </p>
-      {!open && <p className="feedback hint">התשובות וההסבר על כל טעות ייפתחו כאן אחרי שהמבחן יינעל לכולם, ב־{showDue(exam.due!.toDate())}.</p>}
+      {!open && <p className="feedback hint">התשובות וההסבר על כל טעות ייפתחו כאן אחרי שהמבחן יינעל לכולם, {onDue(exam.due!.toDate())}.</p>}
       {items.map((_, i) => {
         const chain = chainOf(items, i)
         const slots = slotsOf(items, i)

@@ -1,5 +1,6 @@
 import { findSubtopic, topics } from '../../content/topics'
-import { buildQuestion, checkAnswer, parseAnswer } from '../questions/engine'
+import { withG } from '../physics/dynamics'
+import { buildQuestion, checkAnswer, parseAnswer, underG } from '../questions/engine'
 import { createRng, pick } from '../questions/random'
 import { DIFFICULTIES, type Question } from '../questions/types'
 import type { DailyQuestion } from '../shared/types'
@@ -14,6 +15,8 @@ export interface Exam {
   /** במילישניות */
   startedAt: number
   minutes: number
+  /** ה־g שנבחר בהתחלה, כדי ששינוי בהגדרות לא יחליף את התשובות באמצע */
+  g?: number
   questions: DailyQuestion[]
   /** מה שכתוב כרגע בכל שדה תשובה */
   answers: string[]
@@ -46,9 +49,12 @@ export function drawExam(subtopicIds: string[], count: number, seed: number): Da
     .map((d) => ({ subtopicId: d.subtopicId, templateId: d.template.id, seed: d.seed }))
 }
 
-export function examQuestion({ subtopicId, templateId, seed }: DailyQuestion): Question | null {
+export function examQuestion({ subtopicId, templateId, seed }: DailyQuestion, g?: number): Question | null {
   const source = findSubtopic(subtopicId)?.subtopic.templates.find((t) => t.id === templateId)
-  return source ? buildQuestion(source, seed) : null
+  if (!source) return null
+  const question = withG(g, () => buildQuestion(source, seed))
+  // גם האנימציה רצה לפי ה־g של המבחן
+  return g === undefined ? question : { ...question, scene: underG(g, () => question).scene }
 }
 
 export const timeLeftMs = (exam: Exam, now: number) => Math.max(0, exam.startedAt + exam.minutes * 60_000 - now)
@@ -69,7 +75,7 @@ export interface Graded {
 
 export function grade(exam: Exam): Graded[] {
   return exam.questions.flatMap((drawn, i) => {
-    const question = examQuestion(drawn)
+    const question = examQuestion(drawn, exam.g)
     if (!question) return []
     const value = parseAnswer(exam.answers[i] ?? '')
     return [{ drawn, question, value, correct: value !== null && checkAnswer(question, value).correct }]
@@ -124,7 +130,9 @@ export const examTopics = (open: (subtopicId: string) => boolean) =>
 const keyOf = (uid: string) => `exam/${uid}`
 export function loadExam(uid: string): Exam | null {
   try {
-    return JSON.parse(localStorage.getItem(keyOf(uid)) ?? 'null') as Exam | null
+    const saved = JSON.parse(localStorage.getItem(keyOf(uid)) ?? 'null') as Exam | null
+    // משהו שנשמר פגום לא חוסם את המסך לתמיד
+    return Array.isArray(saved?.questions) && Array.isArray(saved.answers) ? saved : null
   } catch {
     return null
   }

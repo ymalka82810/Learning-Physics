@@ -8,15 +8,15 @@ import { Confirm } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
 import { PageHead } from '../shared/PageHead'
 import { go } from '../shared/router'
-import { showDue } from './deadline'
+import { onDue } from './deadline'
 import { deleteExam, loadClassExams, loadExamReport, markExam, updateExam } from './examData'
 import { examGrade, examPoints, examState, examStatus, examVerdict, finalAnswers, itemsFor, MINUTES, slotPoints, type Exam } from './exams'
 import { StudentAnswers } from './Report'
 import { slotLabel, slotsOf } from './slots'
 import { Versions, versionName } from './Versions'
-import { insights } from './insights'
+import { insights } from './makeInsights'
 import { Overview, QuestionStats } from './Insights'
-import { emptyDraft, saveDraft } from './draft'
+import { emptyDraft, orderProblem, saveDraft } from './draft'
 import { ItemText } from './ItemText'
 import { Picker } from '../play/Picker'
 import { StartBuilding } from './Builder'
@@ -28,8 +28,8 @@ const when = (exam: Exam) =>
   [
     `${exam.minutes} דקות`,
     countBoth(exam.questions ?? exam.count, exam.count),
-    exam.opens && exam.opens.toMillis() > Date.now() && `נפתח ${showDue(exam.opens.toDate())}`,
-    exam.due && `${exam.due.toMillis() > Date.now() ? 'ננעל' : 'ננעל ב־'} ${showDue(exam.due.toDate())}`,
+    exam.opens && exam.opens.toMillis() > Date.now() && `נפתח ${onDue(exam.opens.toDate())}`,
+    exam.due && `ננעל ${onDue(exam.due.toDate())}`,
   ]
     .filter(Boolean)
     .join(', ')
@@ -201,6 +201,8 @@ function Extend({ info, exam, onSaved }: { info: ClassInfo; exam: Exam; onSaved:
 
   async function save() {
     const due = day ? new Date(`${day}T${time || '23:59'}`) : null
+    const problem = orderProblem(exam.opens?.toDate() ?? null, due)
+    if (problem) return setMessage(problem)
     setMessage(null)
     try {
       await updateExam(info.id, exam.id, { title: exam.title, due, minutes: Number(minutes) })

@@ -87,13 +87,14 @@ export function parseAnswer(raw: string): number | null {
 
 export function checkAnswer(question: Question, value: number): Verdict {
   if (question.judge) return question.judge(value)
-  if (isClose(value, question.answer)) return { correct: true }
+  // במספר קטן העיגול שהאתר עצמו מציג יכול לסטות ביותר מ־1%: ‎0.306 מוצג כ־0.31
+  if (isClose(value, question.answer) || value === roundAnswer(question.answer)) return { correct: true }
   const known = question.mistakes.find((m) => isClose(value, m.value))
   if (known) return { correct: false, explain: known.explain }
   const other = question.otherG.find((o) => isClose(value, o.value))
   return {
     correct: false,
-    explain: other ? `זו התוצאה עם g = ${other.g}. בהגדרות בחרתם g = ${G}, ולכן מחשבים איתו.` : null,
+    explain: other ? `זו התוצאה עם g = ${other.g}. כאן מחשבים עם g = ${G}, כמו שנבחר בהגדרות.` : null,
   }
 }
 
@@ -103,9 +104,12 @@ export const seconds = (n: number) => (n === 1 ? 'שנייה אחת' : `${format
 /** שאריות של חישוב בינארי, כמו 29.049999999999997, מקוצרות */
 const trimNoise = (text: string) => text.replace(/\d+\.\d{7,}/g, (digits) => String(Number(Number(digits).toFixed(4))))
 
-/** פסיק אחרי כל שלוש ספרות, בכל מספר שבטקסט: 5400 הופך ל־5,400. ספרות שאחרי הנקודה לא משתנות. */
-export const groupDigits = (text: string) =>
-  trimNoise(text).replace(/(?<![\d.,])\d{4,}/g, (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ','))
+/** פסיק אחרי כל שלוש ספרות: 5400 הופך ל־5,400. ספרות שאחרי הנקודה לא משתנות. כך גם בשדה שכותבים בו, שבו כל ספרה נשארת */
+export const withCommas = (text: string) =>
+  text.replace(/(?<![\d.,])\d{4,}/g, (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ','))
+
+/** הפסיקים בטקסט של האתר, בלי זנב של חישוב במחשב */
+export const groupDigits = (text: string) => withCommas(trimNoise(text))
 
 /** תשובה מעוגלת לשתי ספרות אחרי הנקודה. במספר קטן מאוד נשמרות שלוש ספרות, כדי שלא יוצג 0 */
 export const roundAnswer = (value: number) => Number(Math.abs(value) < 0.1 ? value.toPrecision(3) : value.toFixed(2))

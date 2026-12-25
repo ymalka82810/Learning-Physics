@@ -17,6 +17,10 @@ export function dailyState(daily: Daily | undefined, plan: StudyPlan | null, day
   return { today, done, all, finished: today !== null && done >= all }
 }
 
+/** של איזה יום החזרה שעל המסך. מסך שנשאר פתוח מאתמול לא דורס חזרה חדשה יותר, שכבר התחילו במקום אחר */
+export const reviewDay = (opened: string, daily: Daily | undefined, today: string) =>
+  daily && daily.day > opened && daily.day <= today ? daily.day : opened
+
 /** מספר קבוע לכל טקסט, כדי שאותו תלמיד יקבל באותו יום את אותה הגרלה בכל מכשיר */
 function hash(text: string) {
   let h = 2166136261

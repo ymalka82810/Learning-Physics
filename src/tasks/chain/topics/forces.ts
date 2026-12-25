@@ -279,9 +279,9 @@ lift.changes.forEach((change) => {
 
 /* ---------- מישור משופע ---------- */
 const downhill = (s: State, g: number) => s.m! * g * sin(s) - s.F!
-const slopeNormal = (m: { before: State; g: number }) => (m.before.angle ? line('הכוח הנורמלי, בציר הניצב למישור:', 'N', 'm · g · cos α', `${n(m.before.m!)} · ${n(m.g)} · cos ${f(m.before.angle)}°`, m.before.N!, 'N') : line('הכוח הנורמלי:', 'N', 'm · g', `${n(m.before.m!)} · ${n(m.g)}`, m.before.N!, 'N'))
+const slopeNormal = (m: { before: State; g: number }) => (m.before.angle ? line('הכוח הנורמלי, בציר הניצב למישור:', 'N', 'm · g · cos θ', `${n(m.before.m!)} · ${n(m.g)} · cos ${f(m.before.angle)}°`, m.before.N!, 'N') : line('הכוח הנורמלי:', 'N', 'm · g', `${n(m.before.m!)} · ${n(m.g)}`, m.before.N!, 'N'))
 const slopeHow = (s: State, g: number): Line[] => [
-  ...(s.angle ? [line('רכיב כוח הכובד לאורך המישור:', 'Wₓ', 'm · g · sin α', `${n(s.m!)} · ${n(g)} · sin ${f(s.angle)}°`, s.m! * g * sin(s), 'N')] : []),
+  ...(s.angle ? [line('רכיב כוח הכובד לאורך המישור:', 'Wₓ', 'm · g · sin θ', `${n(s.m!)} · ${n(g)} · sin ${f(s.angle)}°`, s.m! * g * sin(s), 'N')] : []),
   ...(s.F ? [line('פחות הכוח שפועל במעלה המישור:', 'F', 'Wₓ − F', `${n(s.m! * g * sin(s))} − ${n(s.F)}`, downhill(s, g), 'N')] : []),
   ...(s.mus || s.mu ? [slopeNormal({ before: s, g })] : []),
   ...gripHow({ push: downhill(s, g), N: s.N!, v: s.v!, mus: s.mus!, mu: s.mu!, m: s.m!, f: s.f!, a: s.a!, rest: !!s.rest }),
@@ -289,7 +289,7 @@ const slopeHow = (s: State, g: number): Line[] => [
 const along = (m: Moment) => m.before.m! * m.g * sin(m.before)
 const needs = (id: string, name: string, ask: (m: Moment) => string, sign: 1 | -1, key: 'mus' | 'mu'): AskDef =>
   force(id, name, ask, (m) => Math.max(0, along(m) + sign * m.before[key]! * m.before.N!), (m) => [
-    line('רכיב כוח הכובד לאורך המישור:', 'Wₓ', 'm · g · sin α', `${n(m.before.m!)} · ${n(m.g)} · sin ${f(m.before.angle!)}°`, along(m), 'N'),
+    line('רכיב כוח הכובד לאורך המישור:', 'Wₓ', 'm · g · sin θ', `${n(m.before.m!)} · ${n(m.g)} · sin ${f(m.before.angle!)}°`, along(m), 'N'),
     slopeNormal(m),
     line(sign > 0 ? 'החיכוך פועל במורד המישור, ולכן:' : 'החיכוך עוזר להחזיק, ולכן:', 'F', `Wₓ ${sign > 0 ? '+' : '−'} ${key === 'mu' ? 'μₖ' : 'μₛ'} · N`, `${n(along(m))} ${sign > 0 ? '+' : '−'} ${f(m.before[key]!)} · ${n(m.before.N!)}`, Math.max(0, along(m) + sign * m.before[key]! * m.before.N!), 'N'),
   ])
@@ -339,8 +339,8 @@ const slope: Topic = {
     net,
     force('N', 'הכוח הנורמלי', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => m.before.N!, (m) => [slopeNormal(m)]),
     weight(),
-    force('Wx', 'רכיב הכובד לאורך המישור', () => 'מהו גודלו של רכיב כוח הכובד לאורך המישור בקטע זה?', along, (m) => [line('רכיב כוח הכובד לאורך המישור:', 'Wₓ', 'm · g · sin α', `${n(m.before.m!)} · ${n(m.g)} · sin ${f(m.before.angle!)}°`, along(m), 'N')]),
-    force('Wy', 'רכיב הכובד הניצב למישור', () => 'מהו גודלו של רכיב כוח הכובד הניצב למישור בקטע זה?', (m) => m.before.m! * m.g * cos(m.before), (m) => [line('רכיב כוח הכובד הניצב למישור:', 'Wy', 'm · g · cos α', `${n(m.before.m!)} · ${n(m.g)} · cos ${f(m.before.angle!)}°`, m.before.m! * m.g * cos(m.before), 'N')]),
+    force('Wx', 'רכיב הכובד לאורך המישור', () => 'מהו גודלו של רכיב כוח הכובד לאורך המישור בקטע זה?', along, (m) => [line('רכיב כוח הכובד לאורך המישור:', 'Wₓ', 'm · g · sin θ', `${n(m.before.m!)} · ${n(m.g)} · sin ${f(m.before.angle!)}°`, along(m), 'N')]),
+    force('Wy', 'רכיב הכובד הניצב למישור', () => 'מהו גודלו של רכיב כוח הכובד הניצב למישור בקטע זה?', (m) => m.before.m! * m.g * cos(m.before), (m) => [line('רכיב כוח הכובד הניצב למישור:', 'Wy', 'm · g · cos θ', `${n(m.before.m!)} · ${n(m.g)} · cos ${f(m.before.angle!)}°`, m.before.m! * m.g * cos(m.before), 'N')]),
     friction((m) => slopeHow(m.before, m.g).slice(0, -1)),
     needs('hold', 'הכוח המזערי שמחזיק את הגוף במנוחה', (m) => `מהו הכוח המזערי, במעלה המישור, שיחזיק את ${the(m.names[0]!)} במנוחה?`, -1, 'mus'),
     needs('pull', 'הכוח שמעלה את הגוף במהירות קבועה', (m) => `איזה כוח, במעלה המישור, דרוש כדי להעלות את ${the(m.names[0]!)} במהירות קבועה?`, 1, 'mu'),
@@ -479,9 +479,9 @@ const pullUp = (s: State, g: number) => (s.cut ? 0 : s.m2! * g) - s.m1! * g * si
 const pulleyHow = (s: State, g: number): Line[] => {
   const M = s.cut ? s.m1! : total(s)
   return [
-    ...(s.angle ? [line('רכיב הכובד של הגוף שעל המישור:', 'Wₓ', 'm₁ · g · sin α', `${n(s.m1!)} · ${n(g)} · sin ${f(s.angle)}°`, s.m1! * g * sin(s), 'N')] : []),
+    ...(s.angle ? [line('רכיב הכובד של הגוף שעל המישור:', 'Wₓ', 'm₁ · g · sin θ', `${n(s.m1!)} · ${n(g)} · sin ${f(s.angle)}°`, s.m1! * g * sin(s), 'N')] : []),
     ...(s.cut ? [] : [{ text: `החוט מתוח, ולשני הגופים אותה תאוצה. הכוח שמנסה להזיז את המערכת:`, math: `m₂ · g${s.angle ? ' − Wₓ' : ''} = ${q(pullUp(s, g), 'N')}` }]),
-    ...(s.mus || s.mu ? [line('הכוח הנורמלי על הגוף שעל המשטח:', 'N', s.angle ? 'm₁ · g · cos α' : 'm₁ · g', `${n(s.m1!)} · ${n(g)}${s.angle ? ` · cos ${f(s.angle)}°` : ''}`, s.N!, 'N')] : []),
+    ...(s.mus || s.mu ? [line('הכוח הנורמלי על הגוף שעל המשטח:', 'N', s.angle ? 'm₁ · g · cos θ' : 'm₁ · g', `${n(s.m1!)} · ${n(g)}${s.angle ? ` · cos ${f(s.angle)}°` : ''}`, s.N!, 'N')] : []),
     ...gripHow({ push: pullUp(s, g), N: s.N!, v: s.v!, mus: s.mus!, mu: s.mu!, m: M, f: s.f!, a: s.a!, rest: !!s.rest, M: s.cut ? 'm₁' : '(m₁ + m₂)' }),
   ]
 }
@@ -553,7 +553,7 @@ const pulley: Topic = {
   asks: [
     ...timeAsks,
     force('T', 'המתיחות בחוט', () => 'מהי המתיחות בחוט בקטע זה?', (m) => (m.before.cut ? NO_ROPE : m.before.T!), (m) => [line('מסתכלים רק על הגוף התלוי:', 'T', 'm₂ · (g − a)', `${n(m.before.m2!)} · (${n(m.g)} − ${n(m.before.a!)})`, m.before.T!, 'N')], { gender: 'f', bare: false }),
-    force('N', 'הכוח הנורמלי על הגוף שעל המשטח', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => m.before.N!, (m) => [line('הכוח הנורמלי:', 'N', m.before.angle ? 'm₁ · g · cos α' : 'm₁ · g', `${n(m.before.m1!)} · ${n(m.g)}${m.before.angle ? ` · cos ${f(m.before.angle)}°` : ''}`, m.before.N!, 'N')], { label: () => 'הכוח הנורמלי' }),
+    force('N', 'הכוח הנורמלי על הגוף שעל המשטח', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => m.before.N!, (m) => [line('הכוח הנורמלי:', 'N', m.before.angle ? 'm₁ · g · cos θ' : 'm₁ · g', `${n(m.before.m1!)} · ${n(m.g)}${m.before.angle ? ` · cos ${f(m.before.angle)}°` : ''}`, m.before.N!, 'N')], { label: () => 'הכוח הנורמלי' }),
     friction((m) => pulleyHow(m.before, m.g).slice(0, -1)),
     weight('m2', 1, '2'),
     ...two(lineAsks(X), 0),

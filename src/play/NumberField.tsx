@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { groupDigits, parseAnswer } from '../questions/engine'
+import { parseAnswer, withCommas } from '../questions/engine'
 import { Keypad } from './Keypad'
 
 const plain = (shown: string) => shown.replaceAll(',', '')
@@ -13,7 +13,7 @@ export function NumberField({ id, value, onChange, done }: { /** כשהשדה ה
   /** איפה הסמן צריך להיות אחרי השינוי, בספירה בלי פסיקים */
   const caret = useRef<number | null>(null)
   const [open, setOpen] = useState(false)
-  const shown = groupDigits(value)
+  const shown = withCommas(value)
 
   useLayoutEffect(() => {
     if (caret.current === null) return
@@ -60,7 +60,8 @@ export function NumberField({ id, value, onChange, done }: { /** כשהשדה ה
     let text = field.value
     if (event.inputType === 'insertFromPaste') {
       const pasted = parseAnswer(text)
-      if (pasted !== null) return update(String(pasted), String(pasted).length)
+      // ‎0.0000001 כטקסט הוא 1e-7, ומשאירים אותו כמו שהודבק
+      if (pasted !== null && !String(pasted).includes('e')) return update(String(pasted), String(pasted).length)
     }
     // פסיק שהוקלד ביד הוא נקודה עשרונית. שאר הפסיקים הם שלנו
     if (event.data === ',') text = `${text.slice(0, at - 1)}.${text.slice(at)}`

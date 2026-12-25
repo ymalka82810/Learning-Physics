@@ -31,6 +31,9 @@ export function showDue(due: Date, now = new Date()) {
   return `${dayOf(due) === dayOf(now) ? 'היום' : `${due.getDate()}.${due.getMonth() + 1}`}, ${time}`
 }
 
+/** בתוך משפט: ״נפתח היום, 20:00״ או ״נפתח ב־30.12, 20:00״ */
+export const onDue = (due: Date, now = new Date()) => (dayOf(due) === dayOf(now) ? '' : 'ב־') + showDue(due, now)
+
 /** השעה עכשיו. מתעדכנת לבד, כדי שמטלה תיסגר גם כשהמסך פתוח */
 export function useNow(every = 15_000) {
   const [now, setNow] = useState(Date.now)

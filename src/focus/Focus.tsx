@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { splashGone } from '../nerdy/splash'
 import { Chase } from './Chase'
-import { canFocus, enterFocus, isFocused, leaveFocus, useFocused } from './focus'
+import { canFocus, enterFocus, isFocused, leaveFocus, useFocused } from './fullscreen'
 
 /** מי שסירב לא נשאל שוב עד הפתיחה הבאה של האתר */
 let declined = false

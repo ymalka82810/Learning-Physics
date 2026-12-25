@@ -1,5 +1,5 @@
 import { Say } from './chain/ui'
-import type { Insights, QuestionInsight } from './insights'
+import type { Insights, QuestionInsight } from './makeInsights'
 
 /** בראש הדוח של המורה: ממוצע, פיזור הציונים, על מה לחזור ולמי לעזור */
 export function Overview({ found, total, numberOf }: { found: Insights; total: number; numberOf: (at: number) => string }) {

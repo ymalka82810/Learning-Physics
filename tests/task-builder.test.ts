@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { insights } from '../src/tasks/insights'
+import { insights } from '../src/tasks/makeInsights'
 import { areaUnder, graphProblem, readGraph, shownPoints, valueAt, type TaskGraph } from '../src/tasks/graph'
 import { examGrade, type Sheet } from '../src/tasks/exams'
 import { copyGroup, describe as describeItems, groupsOf, hideLinked, isCarried, moveGroup, numberOf, relink, removeItem, stemOf } from '../src/tasks/parts'

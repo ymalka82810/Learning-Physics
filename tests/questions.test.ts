@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { topics } from '../content/topics'
 import { parseFormula, splitUnits, type Part } from '../src/questions/formulaParts'
-import { buildQuestion, checkAnswer, formatNumber, groupDigits, nextQuestion, parseAnswer } from '../src/questions/engine'
+import { buildQuestion, checkAnswer, formatNumber, groupDigits, nextQuestion, parseAnswer, showAnswer, withCommas } from '../src/questions/engine'
+import { G_OPTIONS, withG } from '../src/physics/dynamics'
+import { practiceMission, sectionQuestion } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 const templates = topics.flatMap((t) => t.subtopics).flatMap((s) => s.templates)
@@ -52,6 +54,18 @@ describe('קריאת תשובות', () => {
   it.each(['', 'abc', '1.2.3', '5 מטר', '-'])('לא מספר: "%s"', (raw) => expect(parseAnswer(raw)).toBeNull())
 })
 
+it('התשובה כמו שהאתר מציג אותה תמיד מתקבלת, בכל ערך של g', () => {
+  for (const g of G_OPTIONS)
+    withG(g, () => {
+      for (const t of templates)
+        for (let seed = 0; seed < 40; seed++) {
+          const { parts } = practiceMission(t.id).sections!
+          for (const q of [buildQuestion(t, seed), ...parts.map((_, i) => sectionQuestion(practiceMission(t.id), i, seed))])
+            expect(checkAnswer(q, parseAnswer(showAnswer(q.answer))!).correct, `${t.id} ${seed} g=${g}: ${q.answer}`).toBe(true)
+        }
+    })
+}, 60_000)
+
 describe('פסיקים במספרים', () => {
   it.each([
     ['400', '400'],
@@ -61,6 +75,11 @@ describe('פסיקים במספרים', () => {
     ['F = 21000 N', 'F = 21,000 N'],
     ['5,400', '5,400'],
   ])('%s', (text, shown) => expect(groupDigits(text)).toBe(shown))
+
+  it('בשדה תשובה נשארת כל ספרה שהוקלדה', () => {
+    expect(withCommas('0.0000694444')).toBe('0.0000694444')
+    expect(withCommas('12345.33333333')).toBe('12,345.33333333')
+  })
   it('בתשובה ובכל טקסט של שאלה', () => {
     expect(formatNumber(-36000.5)).toBe('−36,000.5')
     for (const t of templates)

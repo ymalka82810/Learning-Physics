@@ -1,7 +1,7 @@
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, isClose } from '../questions/engine'
 import type { Question } from '../questions/types'
-import { findings, hasSections, missions, partLetter, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro } from '../story/story'
+import { findings, hasSections, partLetter, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro } from '../story/story'
 import { type Task, type Work } from '../tasks/tasks'
 import { missesOf, slotScore, solutionOpen } from '../tasks/grade'
 import { slotQuestion, slotsOf } from '../tasks/slots'
@@ -52,7 +52,8 @@ export function mistakesIn(doc: AnswerDoc): Mistake[] {
   if (!title) return []
   const at = doc.at?.toMillis() ?? 0
   const base = { at, title, subtopicId: doc.subtopicId }
-  const mission = missions.find((m) => m.templateId === doc.templateId)
+  // גם שאלות שיש רק בתרגול, ולא באף שלב בסיפור
+  const mission = hasSections(doc.templateId) ? practiceMission(doc.templateId) : undefined
   if (doc.parts) {
     // שאלה שהסעיפים שלה השתנו מאז לא משוחזרת
     if (doc.parts.length !== mission?.sections?.parts.length) return []

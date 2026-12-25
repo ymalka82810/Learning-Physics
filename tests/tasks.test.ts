@@ -133,6 +133,8 @@ describe('שאלות במטלה', () => {
           const q = questionOf({ kind: 'site', subtopicId: s.id, templateId: t.id, seed, american: true })!
           expect(new Set(q.choices!.map((c) => c.label)).size, `${t.id}/${seed}`).toBe(4)
           expect(q.choices!.filter((c) => checkAnswer(q, c.value).correct), `${t.id}/${seed}`).toHaveLength(1)
+          // וגם אצל מי שמחשב לפי g אחר, אף תשובה שגויה לא מתקבלת
+          expect(q.choices!.filter((c) => q.otherG.some((o) => isClose(c.value, o.value)) && !isClose(c.value, q.answer)), `${t.id}/${seed}`).toEqual([])
         }
   }, 30_000) // עוברת על כל השאלות באתר: במחשב של GitHub זה עובר את 5 השניות
   it('תשובות שגויות גם כשהתשובה היא אפס, שלילית או קטנה מאוד', () => {
