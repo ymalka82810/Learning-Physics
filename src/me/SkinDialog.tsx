@@ -4,7 +4,7 @@ import { canPaint, imageAt, KIND_NAMES, sourcesOf, TIER_NAMES, tierName, type It
 import { paints, RANKS_PER_PAINT, swatch } from '../../content/paints'
 import { WORLD_FRAME } from '../../content/frames'
 import { useSession } from '../account/session'
-import { gameState, itemWins, ownsPaint, SPECIAL_TIER, TIER_WINS, tiersOf, TOP_TIER, WINS_FOR_ITEM } from '../game/rules'
+import { activeSkins, gameState, itemWins, ownsPaint, PLAIN_LOOK, SPECIAL_TIER, TIER_WINS, tiersOf, TOP_TIER, WINS_FOR_ITEM } from '../game/rules'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
 import { sourceNames } from './Gift'
@@ -86,7 +86,7 @@ export function SkinDialog({ item, onClose }: { item: Item; onClose: () => void 
       )}
       {error && <p className="feedback wrong">{error}</p>}
       <label className="check">
-        <input type="checkbox" checked={profile.skins?.[item.kind] === item.id} onChange={(e) => save(item.kind, e.target.checked ? item.id : undefined)} />
+        <input type="checkbox" checked={activeSkins(profile)[item.kind]?.id === item.id} onChange={(e) => save(item.kind, e.target.checked ? item.id : PLAIN_LOOK)} />
         להציג בשאלות
       </label>
       <div className="actions">
