@@ -28,9 +28,12 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 
 /* במקום ראש הצ'אט, כשהודעה מסומנת */
 .chat header:has(.chat-actions) > :not(.chat-actions) { display: none; }
-.chat-actions { flex: 1; display: flex; align-items: center; gap: 4px; }
+/* הפעולות צמודות לצד, כדי שאמצע המסך, ליד המצלמה, יישאר פנוי. לכן כפתור המסך המלא שבפינה מפנה להן מקום */
+.chat header:has(.chat-actions) { padding-left: calc(4px + env(safe-area-inset-left)); }
+:root:has(.chat-actions) .focus-toggle { visibility: hidden; }
+.chat-actions { flex: 1; display: flex; align-items: center; }
 .chat-actions > i { flex: 1; }
-.chat-actions > button { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px; background: none; color: var(--ink); cursor: pointer; }
+.chat-actions > button { flex: none; display: grid; place-items: center; width: 42px; height: 46px; padding: 0; border: 0; border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px; background: none; color: var(--ink); cursor: pointer; }
 .chat-actions > .delete-icon { color: var(--wrong); }
 .chat-actions > button > svg { width: 25px; height: 25px; }
 @media (hover: hover) { .chat-actions > button:hover { background: var(--line); } }
