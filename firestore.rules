@@ -170,6 +170,12 @@ service cloud.firestore {
           && request.resource.data.points is int
           && request.resource.data.points >= 0 && request.resource.data.points <= 1000000000
           && request.resource.data.stats == {};
+        // הניקוד מחושב מההתקדמות, וחוקיו משתנים גם כשהתלמיד לא באתר: המורה מעדכן נקודות שהתיישנו, ורק אותן
+        allow update: if isAdminOf(classId)
+          && userOf(uid).classId == classId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points'])
+          && request.resource.data.points is int
+          && request.resource.data.points >= 0 && request.resource.data.points <= 1000000000;
         // מנהל האתר מוחק כרטיסים של מורים
         allow delete: if isMe(uid) || isHead();
       }
