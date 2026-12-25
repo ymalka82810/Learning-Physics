@@ -40,8 +40,17 @@ export const WINS_FOR_ITEM = TIER_WINS[0]
 /** נקודות שכל סקין מוסיף, בנוסף לנקודות על הניצחונות */
 export const ITEM_POINTS = 10000
 
-/** מכמה נקודות מתחילה רמה: 0, 5,000, 15,000, 30,000, 50,000 וכן הלאה. כל רמה דורשת 5,000 נקודות יותר מקודמתה. */
-export const levelStart = (level: number) => 2500 * level * (level - 1)
+/** כמה נקודות בין דרגת אגדה לדרגת אגדה */
+const LEGEND_STEP = 250_000
+/** אגדה 1: הדרגה שאחרי האחרונה שיש לה שם */
+const FIRST_LEGEND = 46
+
+/**
+ * מכמה נקודות מתחילה דרגה: 0, 5,000, 15,000, 30,000, 50,000 וכן הלאה. כל דרגה דורשת 5,000 נקודות יותר מקודמתה,
+ * עד אגדה 1. משם כל דרגת אגדה דורשת אותו דבר
+ */
+export const levelStart = (level: number): number =>
+  level > FIRST_LEGEND ? levelStart(FIRST_LEGEND) + (level - FIRST_LEGEND) * LEGEND_STEP : 2500 * level * (level - 1)
 
 export function levelOf(points: number) {
   let level = 1

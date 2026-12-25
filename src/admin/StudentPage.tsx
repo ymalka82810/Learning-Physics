@@ -48,7 +48,7 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
       </p>
       <Tiles
         items={[
-          ['רמה', String(game.level)],
+          ['דרגה', String(game.level)],
           ['נקודות', formatPoints(game.points)],
           ['הצלחות', `${game.wins} מתוך ${game.wins + game.losses}`],
           ['הצלחה', percent(game.wins, game.wins + game.losses)],

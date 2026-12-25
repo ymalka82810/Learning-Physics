@@ -4,9 +4,9 @@ export const GEAR = 'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM12 3v3M12
 export const PERSON = 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-6 8-6s8 1 8 6'
 
 /** התמונה של המשתמש, או האות הראשונה של שמו, עם סמל קטן שמראה לאן לחיצה תוביל */
-export function Avatar({ photo, name, icon, size }: { photo: string | null; name: string; icon: string; size: 'big' | 'small' }) {
+export function Avatar({ photo, name, icon, size, frame }: { photo: string | null; name: string; icon: string; size: 'big' | 'small'; frame?: number }) {
   return (
-    <span className="avatar" data-size={size}>
+    <span className="avatar" data-size={size} data-frame={frame}>
       {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" /> : <span aria-hidden="true">{name.trim()[0]}</span>}
       <i aria-hidden="true">
         <svg viewBox="0 0 24 24">

@@ -14,7 +14,7 @@ export function StoryPage() {
     <>
       <h1 className="sr">סיפור</h1>
       <a className="map-top" href="#/me">
-        <strong>רמה {game.level}</strong>
+        <strong>דרגה {game.level}</strong>
         <span>{formatPoints(game.points)} נקודות</span>
         <span>
           <Apple />{' '}

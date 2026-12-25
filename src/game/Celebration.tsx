@@ -5,7 +5,7 @@ import { Apple, AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
 import { APPLE_THRESHOLDS } from '../story/story'
 import './celebration.css'
 import { confetti } from './confetti'
-import { titleOf } from './awards'
+import { frameOf, titleOf } from './awards'
 import { formatPoints, rewardBetween, sectionPoints, type GameState } from './rules'
 
 /** מתי התפוח הראשון נוחת, וכמה זמן בין תפוח לתפוח, במילישניות */
@@ -88,13 +88,10 @@ export function Celebration(props: {
   const levelNews = (wait: number) =>
     reward.level !== null && (
       <p className="party-level" style={delay(wait)}>
-        עליתם לרמה <b>{reward.level}</b>
-        {titleOf(reward.level) !== titleOf(before.level) && (
-          <>
-            <br />
-            תואר חדש: <b>{titleOf(reward.level)}</b>
-          </>
-        )}
+        עליתם לדרגה <b>{reward.level}</b>
+        <br />
+        {frameOf(reward.level) !== frameOf(before.level) && 'שם חדש ומסגרת חדשה: '}
+        <b>{titleOf(reward.level)}</b>
       </p>
     )
   const buttons = (
@@ -121,7 +118,7 @@ export function Celebration(props: {
       <canvas ref={canvas} aria-hidden="true" />
       {levelScreen ? (
         <div className="party-card" key="level">
-          <h2 className="party-title">רמה חדשה!</h2>
+          <h2 className="party-title">דרגה חדשה!</h2>
           {levelNews(0)}
           {levelMeter(500)}
           {buttons}

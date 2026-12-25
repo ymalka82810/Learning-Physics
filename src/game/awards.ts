@@ -12,19 +12,29 @@ import { gameState } from './rules'
 
 type Progress = Record<string, SubtopicProgress>
 
-/** מאיזו רמה כל תואר. המקום ברשימה הוא גם המסגרת של התמונה */
-export const TITLES: readonly (readonly [level: number, title: string])[] = [
-  [1, 'שוליה'],
-  [3, 'עוזר מעבדה'],
-  [6, 'חוקר'],
-  [10, 'מדען'],
-  [15, 'פרופסור'],
-]
+/*
+ * סולם אחד של דרגות לכל תלמיד, לתמיד: תשעה שמות, ובכל אחד חמש דרגות (כוכב עד חמישה).
+ * אחרי 45 הדרגות באות דרגות אגדה, בלי תקרה. הדרגה היא levelOf של הנקודות (src/game/rules.ts)
+ */
+export const TITLES = ['שוליה', 'תלמיד מחקר', 'עוזר מעבדה', 'נסיין', 'חוקר', 'ממציא', 'מדען', 'פרופסור', 'גאון'] as const
 
-export const frameOf = (level: number) => TITLES.findLastIndex(([from]) => level >= from)
-export const titleOf = (level: number) => TITLES[frameOf(level)]![1]
-/** התואר הבא והרמה שבה מקבלים אותו, או null אצל מי שכבר בתואר האחרון */
-export const nextTitle = (level: number) => TITLES[frameOf(level) + 1] ?? null
+/** כמה דרגות יש לכל שם */
+const STARS = 5
+/** הדרגה האחרונה שיש לה שם וכוכבים */
+export const LAST_NAMED = TITLES.length * STARS
+
+/** המסגרת של התמונה: אחת לכל שם, ועוד אחת לאגדה */
+export const frameOf = (level: number) => (level > LAST_NAMED ? TITLES.length : Math.floor((level - 1) / STARS))
+
+export const titleOf = (level: number) =>
+  level > LAST_NAMED ? `אגדה ${level - LAST_NAMED}` : `${TITLES[frameOf(level)]!} ${'★'.repeat(((level - 1) % STARS) + 1)}`
+
+/** השם הבא והדרגה שבה מקבלים אותו, או null אצל מי שכבר אגדה */
+export function nextTitle(level: number): [level: number, title: string] | null {
+  if (level > LAST_NAMED) return null
+  const next = frameOf(level) + 1
+  return [next * STARS + 1, TITLES[next] ?? 'אגדה']
+}
 
 /** גביע לפרק: done כשיש תפוח בכל שלב שלו, gold כשיש שלושה בכולם */
 export type Trophy = 'done' | 'gold' | null
