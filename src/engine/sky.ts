@@ -72,6 +72,7 @@ function weather(c: CanvasRenderingContext2D, sky: Sky, w: number, h: number, ti
 export function withSky(scene: Scene, sky: Sky): Scene {
   return {
     ...scene,
+    sky,
     draw(c, view) {
       current = sky
       try {

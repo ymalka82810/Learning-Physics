@@ -1,0 +1,55 @@
+/* הסרטון שאחרי תשובה: על כל המסך */
+dialog.film {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--strip, 0px) 0 0;
+  border: 0;
+  background: var(--paper), var(--bg);
+  color: inherit;
+}
+
+dialog.film[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.film-title {
+  margin: 0;
+  padding: 10px 12px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  border-bottom: 2px solid currentColor;
+}
+
+dialog.film canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.film-foot {
+  padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 2px solid currentColor;
+  text-align: center;
+}
+
+.film-say {
+  margin: 0 auto 8px;
+  max-width: 40rem;
+  /* שלוש שורות שמורות, כדי שהציור לא יקפוץ כשהמשפט מופיע */
+  min-height: 4.5em;
+  line-height: 1.5;
+}
+
+.film-foot .actions {
+  justify-content: center;
+  margin: 0;
+}

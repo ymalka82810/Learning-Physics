@@ -32,6 +32,7 @@ export function withGround(scene: Scene, ground: Ground): Scene {
   }
   return {
     ...scene,
+    ground,
     draw: under(scene.draw),
     ...(scene.tries && { tries: scene.tries.map((t) => ({ ...t, draw: under(t.draw), ...(t.mark && { mark: under(t.mark) }) })) }),
   }

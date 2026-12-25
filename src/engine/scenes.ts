@@ -129,6 +129,7 @@ export function moveScene(input: {
   ]
   return {
     tries,
+    world: { who, decor },
     duration,
     revealUntil: duration * reveal,
     label: input.label,
@@ -221,6 +222,7 @@ export function graphScene(input: {
   const duration = points.at(-1)![0]
   const top = Math.max(...points.map((p) => p[1]))
   return {
+    world: { who: rider },
     duration,
     // כל הנתונים כתובים בשאלה, ולכן מותר לראות את כל הגרף
     revealUntil: duration,
@@ -330,7 +332,7 @@ function travelled({ a = 0, v = 0 }: { a?: number; v?: number }, s: number) {
 }
 
 /** סימנים ושיחים על הרצפה, שזזים אחורה כשהגוף מתקדם. מצויר במערכת שבה הרצפה היא y=0 */
-function groundMarks(c: CanvasRenderingContext2D, from: number, to: number, moved: number) {
+export function groundMarks(c: CanvasRenderingContext2D, from: number, to: number, moved: number) {
   const near = (step: number) => {
     const list = []
     for (let k = Math.ceil((from + moved) / step); k * step - moved <= to; k++) list.push(k * step - moved)
@@ -372,7 +374,7 @@ export interface Body {
 }
 
 const halfWidth = (look?: ThingName) => (look === 'person' || look === 'worker' ? 12 : look ? SIZE[look][0] / 2 : 24)
-const FLOORS = { ice: '#dff1f8', water: '#4a9bd4' }
+export const FLOORS = { ice: '#dff1f8', water: '#4a9bd4' }
 
 /** גוף אחד, שניים או שלושה והכוחות שפועלים עליהם. angle מטה את הרצפה, במעלות. */
 export function forcesScene(input: {
@@ -430,6 +432,7 @@ export function forcesScene(input: {
     : []
   return {
     tries,
+    world: { who: bodies[0]!.look ?? 'crate' },
     duration: lateFrom + (hidden ? 1 : 0),
     revealUntil: lateFrom,
     label: input.label,
@@ -559,7 +562,7 @@ export function forcesScene(input: {
 }
 
 /** פיר ותא של מעלית. הקומות יורדות כשהתא עולה */
-function drawElevator(c: CanvasRenderingContext2D, cx: number, ground: number, moved: number) {
+export function drawElevator(c: CanvasRenderingContext2D, cx: number, ground: number, moved: number) {
   c.fillStyle = '#c9d3da'
   c.fillRect(cx - 104, 0, 208, ground)
   c.fillStyle = '#8fa1ad'
@@ -906,7 +909,7 @@ function drawBalloon(c: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 /** מה שעומדים עליו לפני שיוצאים: מצוק, בניין, מגדל, פיגום או באר */
-function drawStart(c: CanvasRenderingContext2D, start: 'roof' | 'tower' | 'scaffold' | 'well' | undefined, edge: number, top: number, ground: number) {
+export function drawStart(c: CanvasRenderingContext2D, start: 'roof' | 'tower' | 'scaffold' | 'well' | undefined, edge: number, top: number, ground: number) {
   const box = (x: number, y: number, w: number, h: number, color: string) => {
     c.fillStyle = color
     c.fillRect(x, y, w, h)
@@ -1083,6 +1086,7 @@ export function flightScene(input: {
   ]
   return {
     tries,
+    world: { who: look ?? 'parcel', from, start: balloon ? 'balloon' : drone ? 'drone' : (start ?? (from ? 'cliff' : 'hand')), sky: decor },
     duration,
     revealUntil: duration * reveal,
     label: input.label,
