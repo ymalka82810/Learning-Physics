@@ -107,8 +107,10 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   const [low, high] = range(fixed, [...places(mine), ...flags, ...(mine.others ?? []).flatMap((o) => samples(mine.T, o.x))])
   const length = SIZE[who][0]
   const angle = ((mine.angle ?? 0) * Math.PI) / 180
-  const left = length / 2 + 14
-  const wide = w - left - length / 2 - 18
+  // זה מול זה על אותה מסילה: המקום הוא החזית, כדי שבמפגש הם ייגעו ולא יעלו זה על זה
+  const nose = mine.others?.some((o) => o.same && o.back) ? length / 2 : 0
+  const left = length / 2 + nose + 14
+  const wide = w - left - length / 2 - nose - 18
   // במדרון תלול הגובה מגביל את האורך
   const long = angle ? Math.min(wide / Math.cos(angle), (h - 170) / Math.abs(Math.sin(angle))) : wide
   const scale = long / (high - low)
@@ -160,7 +162,7 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   let lane = 0
   for (const other of mine.others ?? []) {
     const road = other.same ? floor : floor - 92 * ++lane
-    const at = px(other.x(Math.min(t, mine.T)))
+    const at = px(other.x(Math.min(t, mine.T))) + nose
     c.save()
     if (other.back) {
       c.translate(at, 0)
@@ -171,7 +173,7 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
     if (other.name) tag(c, other.name, at, road - SIZE[other.who][1] - 10, w)
   }
   const body = (line: Line, faded: boolean) => {
-    const at = px(line.x(Math.min(t, line.T)))
+    const at = px(line.x(Math.min(t, line.T))) - nose
     c.save()
     if (faded) c.globalAlpha = FADED
     const turned = line.back || line.x(Math.min(t, line.T)) < line.x(Math.min(Math.max(0, t - line.T / 100), line.T)) - 1e-6 * (high - low)
@@ -186,11 +188,13 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   }
   if (real) {
     const at = body(real, true)
-    const apart = Math.abs(at - px(mine.x(Math.min(t, mine.T)))) > 6
+    const apart = Math.abs(at - (px(mine.x(Math.min(t, mine.T))) - nose)) > 6
     if (apart) tag(c, 'באמת', at, floor - SIZE[who][1] - 6, w)
   }
   const at = body(mine, false)
   const height = SIZE[who][1]
+  // כשיש עוד רכבת, כתוב גם איזו היא זו
+  if (mine.name && mine.others?.length) tag(c, mine.name, at, floor - height - 24, w)
   // חץ המהירות, באורך יחסי למהירות הגדולה ביותר
   const pace = (line: Line, time: number) => (line.x(time + line.T / 400) - line.x(time - line.T / 400)) / (line.T / 200)
   const fastest = Math.max(...bodies.filter((b) => b.T > 0).flatMap((b) => [0.02, 0.25, 0.5, 0.75, 0.98].map((k) => Math.abs(finite(pace(b, k * b.T))))), 1e-9)
