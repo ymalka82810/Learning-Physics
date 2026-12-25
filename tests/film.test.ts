@@ -101,6 +101,9 @@ describe('הסרטון לפי המספרים של השאלה', () => {
       const hit = shot(q.answer * 0.8)
       expect(hit.crash, `seed ${seed}`).toBeGreaterThan(0)
       expect(hit.T, `seed ${seed}`).toBeGreaterThan(hit.crash!)
+      const impact = (answer: number) => (shot(answer) as { impact?: number }).impact!
+      expect(impact(q.answer * 0.95), `seed ${seed}`).toBeLessThan(impact(q.answer * 0.7))
+      expect(impact(q.answer * 0.7), `seed ${seed}`).toBeLessThan(impact(q.answer * 0.2))
       const weak = gapAt(q.answer * 0.5)
       expect(Math.abs(weak.end), `seed ${seed}`).toBeLessThan(1)
       expect(Math.abs(weak.moving), `seed ${seed}`).toBeLessThan(1)

@@ -52,6 +52,8 @@ export interface Line extends Shared {
   back?: boolean
   /** הרגע שבו שני הגופים מתנגשים */
   crash?: number
+  /** המהירות שבה הם מתקרבים ברגע הפגיעה, במטר לשנייה. ממנה נקבעת העוצמה */
+  impact?: number
   /** בחלל הריק */
   space?: boolean
 }

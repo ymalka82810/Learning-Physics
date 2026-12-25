@@ -3,6 +3,7 @@ import { groundNow, GROUNDS } from '../ground'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler } from '../scene'
 import type { World } from '../scene'
 import { explosion, wreck } from './crash'
+import { strength } from './impact'
 import { drawElevator, drawStart, FLOORS, groundMarks } from '../scenes'
 import { drawThing, SIZE, type ThingName } from '../things'
 import type { Skins } from '../vehicles'
@@ -162,12 +163,13 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   }
   /** כמה עבר מאז ההתנגשות, בין 0 ל־1. שלילי: עוד לא קרתה */
   const since = mine.crash !== undefined && t >= mine.crash ? inside((t - mine.crash) / Math.max(1e-9, mine.T - mine.crash), 0, 1) : -1
+  const power = strength(mine.impact ?? 0)
   let lane = 0
   for (const other of mine.others ?? []) {
     const road = other.same ? floor : floor - 92 * ++lane
     const at = px(other.x(Math.min(t, mine.T))) + nose
     c.save()
-    if (since >= 0 && other.same) wreck(c, at, road, 1, since)
+    if (since >= 0 && other.same) wreck(c, at, road, 1, since, power)
     if (other.back) {
       c.translate(at, 0)
       c.scale(-1, 1)
@@ -180,7 +182,7 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
     const at = px(line.x(Math.min(t, line.T))) - nose
     c.save()
     if (faded) c.globalAlpha = FADED
-    if (since >= 0 && !faded) wreck(c, at, floor, -1, since)
+    if (since >= 0 && !faded) wreck(c, at, floor, -1, since, power)
     const turned = line.back || line.x(Math.min(t, line.T)) < line.x(Math.min(Math.max(0, t - line.T / 100), line.T)) - 1e-6 * (high - low)
     if (turned) {
       c.translate(at, 0)
@@ -219,7 +221,7 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   }
   if (at > w + 4 && !angle) label(c, 'שלכם: מחוץ לתמונה →', w - 8, ground - height - 28, MINE, 'right')
   if (at < -4 && !angle) label(c, '← שלכם: מחוץ לתמונה', 8, ground - height - 28, MINE, 'left')
-  if (since >= 0) explosion(c, px(mine.x(mine.crash!)), floor, w, h, since)
+  if (since >= 0) explosion(c, px(mine.x(mine.crash!)), floor, w, h, since, power)
   c.restore()
 }
 
