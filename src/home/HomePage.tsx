@@ -5,6 +5,7 @@ import { nextStep } from '../practice/next-step'
 import { Tile, Tiles } from '../shared/Tiles'
 import { currentMission, missions } from '../story/story'
 import { dayOf, storyShown } from '../study/plan'
+import { useNow } from '../tasks/deadline'
 import { useTasks, waitingExams, waitingTasks } from '../tasks/data'
 import { useStudyPlan } from '../study/useStudyPlan'
 
@@ -12,6 +13,8 @@ import { useStudyPlan } from '../study/useStudyPlan'
 export function HomePage() {
   const session = useSession()
   const { progress, daily } = session.profile
+  // מסך שנשאר פתוח מתעדכן כשעובר יום או כשעובר מועד
+  const now = useNow()
   const mine = useTasks()
   const waiting = waitingTasks(mine)
   const exams = waitingExams(mine)
@@ -20,9 +23,9 @@ export function HomePage() {
   const story = plan !== undefined && storyShown(plan)
   const mission = currentMission(progress)
   // עד שציר הלימוד נטען לא יודעים אם יש חזרה יומית
-  const review = plan === undefined ? null : dailyState(daily, plan, dayOf())
+  const review = plan === undefined ? null : dailyState(daily, plan, dayOf(new Date(now)))
   // ממתינים למטלות ולציר, כדי שההמלצה לא תתחלף מול העיניים
-  const next = mine === undefined || plan === undefined ? null : nextStep({ tasks: mine, daily, progress, plan, now: Date.now() })
+  const next = mine === undefined || plan === undefined ? null : nextStep({ tasks: mine, daily, progress, plan, now })
   return (
     <>
       {next && (

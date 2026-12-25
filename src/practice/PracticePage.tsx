@@ -7,6 +7,7 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import type { Subtopic } from '../questions/types'
 import { currentMission, missions } from '../story/story'
 import './practice.css'
+import { useNow } from '../tasks/deadline'
 import { weakSubtopics } from './weak'
 import { dailyState } from './daily'
 import { mastery } from './mastery'
@@ -18,8 +19,9 @@ const unfolded = new Set<string>()
 export function PracticePage() {
   const { profile } = useSession()
   const plan = useStudyPlan()
+  // מסך שנשאר פתוח מתעדכן כשעובר יום
+  const day = dayOf(new Date(useNow()))
   if (plan === undefined) return <Loading />
-  const day = dayOf()
   const { progress } = profile
   const open = (s: Subtopic) => s.templates.length > 0 && isStudied(plan, s.id, day)
   const all = topics.flatMap((t) => t.subtopics)
