@@ -5,6 +5,7 @@ import type { Skins } from '../engine/vehicles'
 import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { NumberField } from '../play/NumberField'
+import { G } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
 import { checkAnswer, showAnswer } from '../questions/engine'
 import type { Question } from '../questions/types'
@@ -99,6 +100,7 @@ function Setup({ onStart }: { onStart: (exam: Exam) => void }) {
               id: `${Date.now().toString(36)}-${newSeed().toString(36)}`,
               startedAt: Date.now(),
               minutes: Number(minutes),
+              g: G,
               questions,
               answers: questions.map(() => ''),
             })
@@ -136,7 +138,7 @@ function Running({ exam, onChange, onError }: { exam: Exam; onChange: (exam: Exa
   const left = timeLeftMs(exam, now)
   const total = exam.questions.length
   const answered = exam.answers.filter((a) => a.trim() !== '').length
-  const question = useMemo(() => examQuestion(exam.questions[at]!), [exam.questions, at])
+  const question = useMemo(() => examQuestion(exam.questions[at]!, exam.g), [exam.questions, at])
 
   const submitted = useRef(false)
   /** מסמן שהוגש, ושומר את כל התשובות בסטטיסטיקה */
