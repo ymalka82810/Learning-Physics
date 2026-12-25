@@ -13,7 +13,7 @@ import { useLeaveWarning } from '../shared/leaveGuard'
 import type { Daily } from '../shared/types'
 import { dayOf } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
-import { drawDaily } from './daily'
+import { drawDaily, reviewDay } from './daily'
 import { addResult } from './mastery'
 import { pointsStakes, QuestionCard, type Finish } from './QuestionCard'
 import { RewardNote } from './RewardNote'
@@ -26,7 +26,8 @@ export function DailyPage() {
   const plan = useStudyPlan()
   const { user, profile } = useSession()
   // נקבע בכניסה, כדי שחצות או שינוי בציר לא יחליפו שאלה באמצע
-  const [day] = useState(() => dayOf())
+  const [opened] = useState(() => dayOf())
+  const day = reviewDay(opened, profile.daily, dayOf())
   const [daily, setDaily] = useState<Daily | null>(null)
   const fresh = useMemo<Daily | null>(() => {
     if (plan === undefined) return null
@@ -35,10 +36,11 @@ export function DailyPage() {
     return { day, questions: drawDaily(user.uid, day, plan), results: [], ...(streak > 0 && { streak }) }
   }, [plan, profile.daily, day, user.uid])
   // מה שנענה בינתיים בלשונית או במכשיר אחר כבר שמור, ולא עונים עליו שוב
-  const now = daily && fresh && fresh.results.length > daily.results.length ? fresh : (daily ?? fresh)
+  const own = daily?.day === day ? daily : null
+  const now = own && fresh && fresh.results.length > own.results.length ? fresh : (own ?? fresh)
   useEffect(() => {
-    if (!daily && fresh) setDaily(fresh)
-  }, [daily, fresh])
+    if (!own && fresh) setDaily(fresh)
+  }, [own, fresh])
 
   return (
     <>
@@ -49,7 +51,7 @@ export function DailyPage() {
       ) : now.questions.length === 0 ? (
         <p>עוד לא נפתחו נושאים בכיתה. אחרי שייפתחו, תחכה כאן חזרה חדשה בכל יום.</p>
       ) : (
-        <Questions daily={now} onChange={setDaily} />
+        <Questions key={day} daily={now} onChange={setDaily} />
       )}
     </>
   )

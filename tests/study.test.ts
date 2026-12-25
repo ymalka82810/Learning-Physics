@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { findSubtopic, topics } from '../content/topics'
 import { DAILY_POINTS, gameState } from '../src/game/rules'
-import { DAILY_LENGTH, dailyState, drawDaily } from '../src/practice/daily'
+import { DAILY_LENGTH, dailyState, drawDaily, reviewDay } from '../src/practice/daily'
 import { addResult } from '../src/practice/mastery'
 import { addDays, canPractice, dayOf, firstOpens, isStudied, playable, showDay, type StudyPlan } from '../src/study/plan'
 
@@ -89,4 +89,14 @@ describe('חזרה יומית', () => {
     const missed = addResult(daily('easy', false), { correct: false, difficulty: 'easy', half: false, daily: true })
     expect(gameState({ a: missed }).points).toBe(DAILY_POINTS)
   })
+})
+
+it('חזרה יומית שנשארה פתוחה מאתמול לא דורסת את של היום', () => {
+  const saved = (day: string) => ({ day, questions: [], results: [] })
+  expect(reviewDay('2026-12-25', saved('2026-12-26'), '2026-12-26')).toBe('2026-12-26')
+  // חצות עברה, ועוד לא התחילו חזרה חדשה: מסיימים את מה שעל המסך
+  expect(reviewDay('2026-12-25', saved('2026-12-25'), '2026-12-26')).toBe('2026-12-25')
+  expect(reviewDay('2026-12-25', undefined, '2026-12-25')).toBe('2026-12-25')
+  // שעון שהיה מכוון קדימה לא נועל את החזרה עד התאריך ההוא
+  expect(reviewDay('2026-12-25', saved('2030-01-01'), '2026-12-25')).toBe('2026-12-25')
 })
