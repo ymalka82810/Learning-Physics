@@ -79,7 +79,11 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
     setUndo(null)
     saveDraft(exam, all)
   }
-  const setItems = (next: Item[]) => change({ items: relink(next) })
+  /** כבר שמרו ויוצאים מהמסך. לחיצה כפולה לא מוסיפה את אותה שאלה פעמיים ולא חוזרת שני צעדים */
+  const leaving = useRef(false)
+  const setItems = (next: Item[]) => {
+    if (!leaving.current) change({ items: relink(next) })
+  }
   function remove(next: Item[]) {
     change({ items: next })
     setUndo(items)
@@ -88,8 +92,13 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
   // אחרי שמירה חוזרים למסך שממנו באו, בלי להשאיר את הטופס ב״אחורה״ של הטלפון
   const here = path.join('/')
   const visited = useRef({ now: here, before: null as string | null })
-  if (visited.current.now !== here) visited.current = { now: here, before: visited.current.now }
+  if (visited.current.now !== here) {
+    visited.current = { now: here, before: visited.current.now }
+    leaving.current = false
+  }
   function leave(to: string) {
+    if (leaving.current) return
+    leaving.current = true
     if (visited.current.before === to) window.history.back()
     else window.location.replace(`#/${base}${to && `/${to}`}`)
   }
