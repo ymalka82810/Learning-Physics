@@ -165,7 +165,7 @@ export function questionOf(item: Item): Question | null {
     const { g } = item
     const question = g === undefined ? buildQuestion(source, item.seed) : underG(g, () => buildQuestion(source, item.seed))
     if (!item.american) return question
-    const wrong = wrongAnswers(question.answer, Object.values(question.numbers), item.seed, question.mistakes.map((m) => m.value))
+    const wrong = wrongAnswers(question.answer, Object.values(question.numbers), item.seed, question.mistakes.map((m) => m.value), question.otherG.map((o) => o.value))
     return { ...question, choices: numberChoices(question.answer, wrong, item.seed) }
   }
   const { text, seed, image, graph } = item

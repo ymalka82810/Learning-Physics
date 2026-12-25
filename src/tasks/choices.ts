@@ -17,15 +17,16 @@ const near = (p: number, q: number) => Math.abs(p - q) <= Math.max(Math.abs(p), 
 /**
  * תשובות שגויות שנראות הגיוניות: קודם טעויות מוכרות, אחר כך מה שיוצא מפעולה לא נכונה על אותם מספרים,
  * ובסוף מספרים קרובים. אף אחת לא קרובה מדי לתשובה הנכונה או לאחרת.
+ * accepted: תשובות נוספות שמתקבלות, למשל לפי g אחר.
  */
-export function wrongAnswers(answer: number, numbers: number[], seed: number, known: number[] = []): number[] {
+export function wrongAnswers(answer: number, numbers: number[], seed: number, known: number[] = [], accepted: number[] = []): number[] {
   const pairs = numbers.flatMap((p, i) => numbers.slice(i + 1).flatMap((q) => [p * q, p / q, q / p]))
   const sensible = pairs.filter((n) => n * answer > 0 && Math.abs(n / answer) >= 0.1 && Math.abs(n / answer) <= 10)
   const around = answer === 0 ? [1, 2, 5, 10, -1] : [2, 0.5, 1.5, 0.75, 1.25, 3].map((k) => answer * k)
   const found: number[] = []
   for (const n of [...known, ...shuffle(sensible, seed), ...shuffle(around, seed + 1)].map(roundAnswer)) {
     if (found.length === WRONG) break
-    if (Number.isFinite(n) && !near(n, answer) && found.every((f) => !near(f, n))) found.push(n)
+    if (Number.isFinite(n) && ![answer, ...accepted].some((right) => near(n, right)) && found.every((f) => !near(f, n))) found.push(n)
   }
   return found
 }
