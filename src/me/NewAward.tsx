@@ -1,29 +1,35 @@
 import { doc, updateDoc } from 'firebase/firestore'
 import { useEffect, useRef, useState } from 'react'
 import { useSession } from '../account/session'
-import { awardUpdates, earnedAwards, oldCards, streakOf, ticketUpdates } from '../game/awards'
+import { useFilming } from '../engine/film/filming'
+import { awardUpdates, earnedAwards, oldCards, streakOf, ticketUpdates, waitingAwards } from '../game/awards'
+import { splashGone } from '../nerdy/splash'
 import { db } from '../shared/firebase'
+import { useRoute } from '../shared/router'
 import { dayOf } from '../study/plan'
-import { GiftDialog, GiftPile } from './Gift'
+import { GiftDialog } from './Gift'
+import { onOpenGift } from './giftStore'
+import { usePreloadAwards } from './preload'
 
-/** יותר מתנות מזה בבת אחת לא קופצות אחת אחרי השנייה */
-const MANY = 3
+/** סדר הפתיחה כשמחכות כמה: קודם הפרסים, ואחריהם הבחירות */
+const ORDER = ['skin', 'card', 'ach', 'trophy', 'world', 'paint', 'boost', 'rank', 'pick', 'rare']
+const order = (key: string) => ORDER.indexOf(key.split(':')[0]!)
 
 /**
- * שומר בחשבון כל פרס חדש, מכל מקום שבו הושג, ומציג עליו מתנה אחרי שחלון החגיגה נסגר.
- * בפעם הראשונה רק שומרים את מה שכבר יש, בלי מתנות.
+ * שומר בחשבון כל פרס חדש, מכל מקום שבו הושג, ומקפיץ עליו מתנה בכל מקום באתר, אחת אחרי השנייה,
+ * אחרי שחלון החגיגה נסגר. בפעם הראשונה רק שומרים את מה שכבר יש, בלי מתנות.
  */
 export function NewAward() {
   const session = useSession()
   const { uid } = session.user
+  const { progress, skins } = session.profile
   const saved = session.profile.awards
-  const earned = earnedAwards(session.profile.progress, saved, streakOf(session.profile.daily, dayOf())).join(' ')
-  const tickets = Object.keys(ticketUpdates(session.profile.progress, saved) ?? {}).join(' ')
-  const old = oldCards(session.profile.progress)
-  const [queue, setQueue] = useState<string[]>([])
-  const [free, setFree] = useState(false)
+  const earned = earnedAwards(progress, saved, streakOf(session.profile.daily, dayOf())).join(' ')
+  const tickets = Object.keys(ticketUpdates(progress, saved) ?? {}).join(' ')
+  const old = oldCards(progress)
   // מה שכבר ניסינו לשמור. כתיבה שנדחתה לא חוזרת בלולאה
   const tried = useRef(new Set<string>())
+  usePreloadAwards()
 
   useEffect(() => {
     const prizes = awardUpdates(saved, earned ? earned.split(' ') : [], old)
@@ -35,54 +41,58 @@ export function NewAward() {
     for (const key of saved ? keys : ['']) tried.current.add(key)
     const change = saved ? Object.fromEntries(keys.map((key) => [`awards.${key}`, updates[key]])) : { awards: updates }
     updateDoc(doc(db, 'users', uid), change).catch((e) => console.warn('awards', e))
-    const gifts = keys.filter((key) => saved && !updates[key])
-    if (gifts.length) setQueue((old) => [...old, ...gifts])
   }, [uid, earned, tickets, saved])
 
-  const waiting = queue.length > 0 && !free
+  /** המתנה שעל המסך */
+  const [current, setCurrent] = useState<string | null>(null)
+  /** מתנות שכבר הוצגו, או שנדחו ל״אחר כך״. הן מחכות באוסף עד הכניסה הבאה */
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set())
+  const waiting = waitingAwards(progress, saved, skins)
+    .filter((key) => !skipped.has(key))
+    .sort((a, b) => order(a) - order(b))
+
+  // קופסה שלחצו עליה באוסף
+  useEffect(() => onOpenGift(setCurrent), [])
+
+  // באמצע מבחן לא קופצים
+  const [area, page] = useRoute()
+  const exam = (area === 'tasks' && !!page?.startsWith('exam-')) || (area === 'practice' && page === 'exam')
+  const filming = useFilming()
+  const next = !current && !exam && !filming ? waiting[0] : undefined
+
   useEffect(() => {
-    if (!waiting) return
+    if (!next) return
     let timer = 0
+    let watch: MutationObserver | undefined
+    let stopped = false
     // קצת אחרי שאין שום חלון פתוח, כדי לא לקפוץ לפני החגיגה של השלב
     const check = () => {
       clearTimeout(timer)
-      if (!document.querySelector('dialog[open]')) timer = window.setTimeout(() => setFree(true), 700)
+      if (!document.querySelector('dialog[open]')) timer = window.setTimeout(() => setCurrent(next), 700)
     }
-    const watch = new MutationObserver(check)
-    watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] })
-    check()
+    void splashGone.then(() => {
+      if (stopped) return
+      watch = new MutationObserver(check)
+      watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] })
+      check()
+    })
     return () => {
-      watch.disconnect()
+      stopped = true
+      watch?.disconnect()
       clearTimeout(timer)
     }
-  }, [waiting])
+  }, [next])
 
-  const [key] = queue
-  // מתנה שכבר נפתחה (באוסף או במכשיר אחר) לא מוצגת שוב
-  const opened = !!key && saved?.[key] === true
-  useEffect(() => {
-    if (opened && !free) setQueue((old) => old.slice(1))
-  }, [opened, free])
-
-  if (!free || !key) return null
-  if (queue.length > MANY)
-    return (
-      <GiftPile
-        count={queue.length}
-        onClose={() => {
-          setQueue([])
-          setFree(false)
-        }}
-      />
-    )
+  if (!current) return null
   return (
     <GiftDialog
-      key={key}
-      award={key}
+      key={current}
+      award={current}
+      more={waiting.filter((key) => key !== current).length}
       onClose={(opened) => {
-        // ״אחר כך״ דוחה את כולן. הן מחכות באוסף
-        setQueue((old) => (opened ? old.slice(1) : []))
-        setFree(false)
+        // ״אחר כך״ דוחה את כולן
+        setSkipped((old) => new Set([...old, current, ...(opened ? [] : waiting)]))
+        setCurrent(null)
       }}
     />
   )

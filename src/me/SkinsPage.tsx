@@ -70,7 +70,6 @@ export function SkinsPage() {
       <h2>סקינים מיוחדים</h2>
       <p className="muted">סקין על כל סט קלפים שלם, ואחד על גביע העולם.</p>
       <ul className="collection">{specialItems.map((item) => show(item, ownsFrame(profile, item.special!) ? SPECIAL_TIER : null))}</ul>
-      {gifts.dialog}
       {open && <SkinDialog key={open.id} item={open} onClose={() => setOpen(null)} />}
       {soon.length > 0 && <p className="muted">בקרוב: {soon.map((i) => i.name).join(', ')}.</p>}
     </>
