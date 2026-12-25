@@ -56,7 +56,7 @@ export function filmFor(question: Question, given: number, correct: boolean, bar
   const { scene } = question
   if (!scene) return null
   const shot = shotFor(question) ?? (() => ({ kind: 'plain' }) as const)
-  return makeFilm({ scene, shotOf: shot, given, answer: question.answer, correct, bare })
+  return makeFilm({ scene, shotOf: shot, given, answer: question.answer, correct, bare, choice: Boolean(partOf(question)?.part.choices?.(question.numbers)) })
 }
 
 /** אירוע כפי שקרה באמת, למסכים שבהם אין מה לשנות לפי התשובה */
