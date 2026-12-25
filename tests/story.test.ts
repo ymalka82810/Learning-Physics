@@ -132,6 +132,28 @@ describe('שלבים עם סעיפים', () => {
     expect(at('velocity-7-reaction').sections!.parts.map((p) => p.answer(fixed))).toEqual([70, 100])
   })
 
+  // נפתר ביד, במספרים הקבועים של המפה
+  it.each([
+    ['math-1-ladder', [4, 3]],
+    ['math-1-ramp', [10, 8]],
+    ['math-1-tree', [12, 20]],
+    ['math-2-rope', [40, 30]],
+    ['math-2-wind', [13, 130]],
+    ['math-2-two', [75, 40, 85]],
+    ['fall-4-components', [16, 12]],
+    ['fall-4-peak', [1.6, 12.8]],
+    ['fall-4-range', [3.6, 86.4]],
+    ['fall-4-wall', [2, 12]],
+    ['newton-14-force', [60, 120]],
+    ['newton-14-constant', [30, 150]],
+    ['newton-14-second', [250, 28]],
+    ['newton-14-lift', [48, 24]],
+  ])('%s: תשובות ידועות', (id, expected) => {
+    const mission = missions.find((m) => m.templateId === id)!
+    expected.forEach((answer, i) => expect(sectionQuestion(mission, i).answer).toBeCloseTo(answer, 6))
+    expect(mission.sections!.parts).toHaveLength(expected.length)
+  })
+
   it('צהוב, ירוק ואדום לפי החלק מהנקודות, והאדום רק על הכול', () => {
     expect([0, 0.2, 0.25, 0.5, 0.99, 1].map((share) => sectionStars('hard', share))).toEqual([0, 0, 1, 2, 2, 3])
     expect([0.25, 0.3, 0.6].map((share) => sectionStars('easy', share))).toEqual([0, 1, 2])
@@ -198,7 +220,8 @@ describe('התקדמות במפה', () => {
   it('שלבי בונוס לא חוסמים, ולא נדרשים לפרק הבא', () => {
     const bonus = missions.filter((m) => m.bonus)
     expect(bonus.length).toBeGreaterThan(0)
-    expect(bonus.every((m) => ADDED_STAGES.has(m.templateId))).toBe(true)
+    // בונוס הוא שלב בודד שנוסף, או שלב של כלי מתמטי, שהוא רשות כולו
+    expect(bonus.every((m) => ADDED_STAGES.has(m.templateId) || m.subtopicId.startsWith('math-'))).toBe(true)
     for (const b of bonus) {
       const before = missions.slice(0, missions.indexOf(b)).filter((m) => !m.bonus)
       const progress = passed(before)

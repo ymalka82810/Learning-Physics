@@ -68,9 +68,9 @@ function Earlier({ items, at, answers, sign }: { items: Item[]; at: number; answ
 export const Given = ({ slot, value }: { slot: Slot; value: number | undefined }) => (value === undefined ? <>בלי תשובה</> : <b><Say own text={slotLabel(slot, value)} /></b>)
 
 const TOPIC_LESSONS: Record<string, string[]> = {
-  line: ['velocity-2', 'velocity-5', 'velocity-7'], graph: ['velocity-6', 'velocity-5'], graphx: ['velocity-6', 'velocity-5'], grapha: ['velocity-6', 'velocity-5'], graphF: ['velocity-6', 'newton-4'], meet: ['velocity-4', 'velocity-7'], vertical: ['fall-1', 'fall-2'], throw: ['fall-3', 'fall-2'],
+  line: ['velocity-2', 'velocity-5', 'velocity-7'], graph: ['velocity-6', 'velocity-5'], graphx: ['velocity-6', 'velocity-5'], grapha: ['velocity-6', 'velocity-5'], graphF: ['velocity-6', 'newton-4'], meet: ['velocity-4', 'velocity-7'], vertical: ['fall-1', 'fall-2'], throw: ['fall-4', 'fall-3', 'fall-2'],
   force: ['newton-4', 'newton-8', 'newton-10', 'velocity-7'], slope: ['newton-9', 'newton-12', 'velocity-7'], lift: ['newton-5', 'velocity-7'], rope: ['newton-7', 'newton-8'], pulley: ['newton-13', 'newton-9'],
-  atwood: ['newton-7', 'newton-4', 'velocity-7'], stack: ['newton-11', 'newton-10'], vectors: ['newton-1'], net: ['newton-1', 'newton-4'], units: ['units-1'],
+  atwood: ['newton-7', 'newton-4', 'velocity-7'], stack: ['newton-11', 'newton-10'], vectors: ['math-2', 'newton-1'], net: ['newton-1', 'newton-4'], units: ['units-1'],
 }
 function lessonsOf(items: Item[], at: number) {
   const item = items[at]!

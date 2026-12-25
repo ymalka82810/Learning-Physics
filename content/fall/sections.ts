@@ -5,6 +5,9 @@ import { fallDistance, fallSpeed, fallTime, heightAfter, landingSpeed, throwHeig
 import { formatNumber as f, seconds } from '../../src/questions/engine'
 import type { mission } from '../../src/story/mission'
 import { part } from '../section'
+import {
+  across, flightTime, kickIntro, obliqueRange, obliqueScene, peakHeight, topTime, upward, wallDistance, wallHeight, type Kick, type Wall,
+} from './4-oblique-throw'
 
 type Sections<N extends Record<string, number>> = NonNullable<Parameters<typeof mission<N>>[0]['sections']>
 
@@ -167,5 +170,58 @@ export const drone: Sections<Throw> = {
     part<Throw>({ weight: 3, ...SPEED, sym: 'v', uses: ['v_y'], got: 'גודל המהירות בפגיעה:', ask: () => 'מה גודל המהירות של החבילה בפגיעה?', answer: (n) => landingSpeed(n.v0, n.h),
       hint: 'קדימה שום דבר לא דוחף או בולם, ולכן המהירות האופקית לא השתנתה. שתי המהירויות ניצבות זו לזו.', how: 'פיתגורס.', math: (n) => `v = √(${n.v0}² + ${f(fallSpeed(n.h))}²)`,
       mistakes: (n) => [{ value: n.v0 + fallSpeed(n.h), explain: 'הכיוונים שונים, ולכן לא מחברים כמו מספרים.' }] }),
+  ],
+}
+
+export const launch: Sections<Kick> = {
+  intro: kickIntro,
+  whole: 0,
+  scene: (n) => obliqueScene(n),
+  parts: [
+    part<Kick>({ weight: 1, ...SPEED, sym: 'vₓ', got: 'הרכיב האופקי:', ask: () => 'מה גודל הרכיב האופקי של המהירות ההתחלתית?', answer: across,
+      hint: 'ליד הזווית: קוסינוס.', how: 'המהירות כפול הקוסינוס.', math: (n) => `vₓ = ${n.v0} · ${n.cos}` }),
+    part<Kick>({ weight: 2, ...SPEED, sym: 'vᵧ', got: 'הרכיב האנכי:', ask: () => 'מה גודל הרכיב האנכי של המהירות ההתחלתית?', answer: upward,
+      hint: 'מול הזווית: סינוס.', how: 'המהירות כפול הסינוס.', math: (n) => `vᵧ = ${n.v0} · ${n.sin}` }),
+  ],
+}
+
+export const summit: Sections<Kick> = {
+  intro: kickIntro,
+  whole: 0,
+  scene: (n) => obliqueScene(n),
+  parts: [
+    part<Kick>({ weight: 2, ...SECOND, sym: 't₁', got: 'הזמן עד השיא:', ask: () => 'כמה זמן עובר מהבעיטה ועד שהכדור מגיע לשיא?', answer: topTime,
+      hint: 'בשיא הרכיב האנכי אפס.', how: 'הרכיב האנכי חלקי g.', math: (n) => `t₁ = ${f(upward(n))} / ${G}`,
+      lead: (n) => [{ text: 'קודם הרכיב האנכי.', math: `vᵧ = ${n.v0} · ${n.sin} = ${f(upward(n))} m/s` }] }),
+    part<Kick>({ weight: 3, ...METER, sym: 'h', uses: ['t₁'], got: 'גובה השיא:', ask: () => 'מה גובה השיא של הכדור?', answer: peakHeight,
+      hint: 'המהירות האנכית יורדת בקצב אחיד עד אפס.', how: 'המהירות האנכית הממוצעת כפול הזמן.', math: (n) => `h = (${f(upward(n))} / 2) · ${f(topTime(n))}` }),
+  ],
+}
+
+export const flight: Sections<Kick> = {
+  intro: kickIntro,
+  whole: 0,
+  scene: (n) => obliqueScene(n),
+  parts: [
+    part<Kick>({ weight: 3, ...SECOND, sym: 't₂', got: 'זמן הטיסה:', ask: () => 'כמה זמן הכדור באוויר?', answer: flightTime,
+      hint: 'הירידה נמשכת כמו העלייה.', how: 'פעמיים הזמן עד השיא.', math: (n) => `t₂ = (2 · ${f(upward(n))}) / ${G}`,
+      lead: (n) => [{ text: 'קודם הרכיב האנכי.', math: `vᵧ = ${n.v0} · ${n.sin} = ${f(upward(n))} m/s` }] }),
+    part<Kick>({ weight: 4, ...METER, sym: 'Δx', uses: ['t₂'], got: 'המרחק עד הנחיתה:', ask: () => 'באיזה מרחק אופקי מנקודת הבעיטה הכדור פוגע בקרקע?', answer: obliqueRange,
+      hint: 'קדימה המהירות קבועה.', how: 'הרכיב האופקי כפול זמן הטיסה.', math: (n) => `Δx = ${f(across(n))} · ${f(flightTime(n))}`,
+      lead: (n) => [{ text: 'הרכיב האופקי.', math: `vₓ = ${n.v0} · ${n.cos} = ${f(across(n))} m/s` }] }),
+  ],
+}
+
+export const wall: Sections<Wall> = {
+  intro: (n) => `${kickIntro(n)} קיר נמוך עומד במרחק אופקי של \u2066${f(wallDistance(n))} m\u2069 מנקודת הבעיטה.`,
+  whole: 0,
+  scene: (n) => obliqueScene(n, wallDistance(n)),
+  parts: [
+    part<Wall>({ weight: 3, ...SECOND, sym: 't', got: 'הזמן עד הקיר:', ask: () => 'כמה זמן עובר מהבעיטה ועד שהכדור מעל הקיר?', answer: (n) => n.t,
+      hint: 'קדימה המהירות קבועה.', how: 'המרחק חלקי הרכיב האופקי.', math: (n) => `t = ${f(wallDistance(n))} / ${f(across(n))}`,
+      lead: (n) => [{ text: 'הרכיב האופקי.', math: `vₓ = ${n.v0} · ${n.cos} = ${f(across(n))} m/s` }] }),
+    part<Wall>({ weight: 4, ...METER, sym: 'h', uses: ['t'], got: 'הגובה מעל הקיר:', ask: () => 'באיזה גובה נמצא הכדור כשהוא מעל הקיר?', answer: wallHeight,
+      hint: 'עלייה בלי כובד, פחות מה שהכובד הוריד.', how: 'נוסחת הגובה בזריקה למעלה.', math: (n) => `h = ${f(upward(n))} · ${n.t} − (${G} · ${n.t}²) / 2`,
+      lead: (n) => [{ text: 'הרכיב האנכי.', math: `vᵧ = ${n.v0} · ${n.sin} = ${f(upward(n))} m/s` }] }),
   ],
 }
