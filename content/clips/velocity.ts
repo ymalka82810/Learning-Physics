@@ -228,7 +228,16 @@ export const velocity: Clips = {
       let hit = 0
       while (hit < T && red(hit) + other(hit) < gap - 0.01) hit += T / 2000
       const until = (t: number) => Math.min(t, hit)
-      return run((t) => red(until(t)), T, { who: 'train', name: 'רכבת א', others: [{ who: 'bluetrain', name: 'רכבת ב', x: (t) => gap - other(until(t)), back: true, same: true }] })
+      // המהירות שבה הן מתקרבות ברגע הנגיעה. כשהן רק נעצרות זו מול זו אין התנגשות
+      const speed = (way: (t: number) => number) => (way(hit) - way(hit - 0.01)) / 0.01
+      const crash = hit < T && speed(red) + speed(other) > 1 ? hit : undefined
+      // אחרי הפגיעה נשאר זמן לראות אותה
+      const end = crash === undefined ? T : crash + Math.max(2.5, 0.6 * crash)
+      const say =
+        crash !== undefined ? 'התנגשות! עם הבלימה שכתבתם הרכבות לא מספיקות לעצור.'
+        : a > n.a2 * 1.01 ? 'הן נעצרו עם רווח ביניהן. בלמתם חזק מהנדרש, ושואלים על התאוטה הקטנה ביותר.'
+        : undefined
+      return run((t) => red(until(t)), end, { who: 'train', name: 'רכבת א', others: [{ who: 'bluetrain', name: 'רכבת ב', x: (t) => gap - other(until(t)), back: true, same: true }], ...(crash !== undefined && { crash }), ...(say && { say, only: true }) })
     },
   },
   'velocity-7-police': {

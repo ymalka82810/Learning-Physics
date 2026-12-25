@@ -58,6 +58,7 @@ export function saying(mine: Shot, real: Shot, correct: boolean): string {
   if (correct) return 'כך זה קורה, מההתחלה עד הסוף, בדיוק לפי התשובה שלכם.'
   if (mine.kind === 'plain') return mine.say ?? 'זה האירוע מההתחלה עד הסוף. בדקו בו מה לא מתאים לתשובה שלכם.'
   const own = mine.say ? `${mine.say} ` : ''
+  if (mine.only && mine.say) return mine.say
   if (!differs(mine, real)) return mine.say ?? 'גם לפי התשובה שלכם זה נראה אותו דבר, אבל המספר עוד לא מדויק.'
   if ((mine.kind === 'line' && real.kind === 'line') || (mine.kind === 'air' && real.kind === 'air')) {
     if (mine.kind === 'air' && real.kind === 'air' && mine.height !== undefined && real.height !== undefined && far(mine.height, real.height, Math.abs(real.height)))

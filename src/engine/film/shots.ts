@@ -25,6 +25,8 @@ interface Shared {
   real?: Shot
   /** משפט הסיום, כשהמשפט הרגיל לא מתאים לשאלה */
   say?: string
+  /** say הוא כל המשפט, בלי תוספת */
+  only?: boolean
 }
 
 /** תנועה לאורך קו. x במטרים (או ביחידה unit), עד הרגע T */
@@ -48,6 +50,8 @@ export interface Line extends Shared {
   /** התשובה היא דרך שעוברים, ולא זמן */
   route?: boolean
   back?: boolean
+  /** הרגע שבו שני הגופים מתנגשים */
+  crash?: number
   /** בחלל הריק */
   space?: boolean
 }

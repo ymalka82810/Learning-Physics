@@ -95,6 +95,12 @@ describe('הסרטון לפי המספרים של השאלה', () => {
         return { end: between(shot.T), moving: between(shot.T * 0.7) }
       }
       expect(Math.abs(gapAt(q.answer).end), `seed ${seed}`).toBeLessThan(1)
+      const shot = (answer: number) => clips['velocity-7-trains']!.a!(q.numbers, answer) as { crash?: number; T: number }
+      expect(shot(q.answer).crash, `seed ${seed}`).toBeUndefined()
+      expect(shot(q.answer * 2).crash, `seed ${seed}`).toBeUndefined()
+      const hit = shot(q.answer * 0.8)
+      expect(hit.crash, `seed ${seed}`).toBeGreaterThan(0)
+      expect(hit.T, `seed ${seed}`).toBeGreaterThan(hit.crash!)
       const weak = gapAt(q.answer * 0.5)
       expect(Math.abs(weak.end), `seed ${seed}`).toBeLessThan(1)
       expect(Math.abs(weak.moving), `seed ${seed}`).toBeLessThan(1)
