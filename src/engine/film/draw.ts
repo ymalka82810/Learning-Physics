@@ -513,7 +513,8 @@ export function drawSpring(c: C, { w, h, t, skins }: View, { mine }: Look<Spring
   } else {
     drawThing(c, 'weight', w / 2, 24 + end + 22, skins, 1.3)
     label(c, 'רפוי', w / 2 - 60, 24 + natural + 5, INK, 'right')
-    label(c, 'צריך להגיע לכאן', w / 2 + 60, 24 + mark - 8, BLUE, 'left')
+    // משמאל ומתחת לקו, כדי לא לעלות על מה שכתוב ליד המשקולת
+    label(c, 'צריך להגיע לכאן', w / 2 - 30, 24 + mark + 16, BLUE, 'right')
     label(c, mine.load, w / 2 + 22, 24 + end + 18, INK, 'left')
   }
 }
