@@ -59,3 +59,45 @@ describe('סרטון אחרי תשובה', () => {
     }
   })
 })
+
+describe('הסרטון לפי המספרים של השאלה', () => {
+  const seeds = Array.from({ length: 12 }, (_, i) => i)
+  // הדגל כאן הוא המרחק שנשאר, ולא המקום שבו המשאית נמצאת בסוף
+  const open = ['units-1-distance left']
+
+  it('עם התשובה הנכונה מגיעים בדיוק ליעד שבשאלה', () => {
+    const missed: string[] = []
+    for (const mission of all) {
+      for (const [index, part] of mission.sections!.parts.entries()) {
+        const name = `${mission.templateId} ${part.id}`
+        if (open.includes(name)) continue
+        for (const seed of seeds) {
+          const q = sectionQuestion(mission, index, seed)
+          const shot = clips[mission.templateId]![part.id]!(q.numbers, q.answer)
+          if ((shot.kind !== 'line' && shot.kind !== 'air') || shot.goal === undefined) continue
+          const end = shot.kind === 'line' ? shot.x(shot.T) : shot.at(shot.T)[0]
+          if (Math.abs(end - shot.goal) > 0.02 * Math.max(1, Math.abs(shot.goal))) missed.push(`${name} seed ${seed}: ${end} ≠ ${shot.goal}`)
+        }
+      }
+    }
+    expect(missed).toEqual([])
+  })
+
+  it('רכבות על אותה מסילה: עם התשובה הנכונה הן נעצרות זו מול זו, ועם בלימה חלשה יותר הן נפגשות בתנועה', () => {
+    const mission = all.find((m) => m.templateId === 'velocity-7-trains')!
+    const index = mission.sections!.parts.findIndex((p) => p.id === 'a')
+    for (const seed of seeds) {
+      const q = sectionQuestion(mission, index, seed)
+      const gapAt = (answer: number) => {
+        const shot = clips['velocity-7-trains']!.a!(q.numbers, answer)
+        if (shot.kind !== 'line') throw new Error('צפוי צילום על קו')
+        const between = (t: number) => shot.others![0]!.x(t) - shot.x(t)
+        return { end: between(shot.T), moving: between(shot.T * 0.7) }
+      }
+      expect(Math.abs(gapAt(q.answer).end), `seed ${seed}`).toBeLessThan(1)
+      const weak = gapAt(q.answer * 0.5)
+      expect(Math.abs(weak.end), `seed ${seed}`).toBeLessThan(1)
+      expect(Math.abs(weak.moving), `seed ${seed}`).toBeLessThan(1)
+    }
+  })
+})

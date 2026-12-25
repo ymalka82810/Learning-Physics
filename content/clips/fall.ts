@@ -164,7 +164,7 @@ export const fall: Clips = {
       const g = Math.max(0.5, (a * a) / (2 * n.h))
       return fly(toss(n.h, 0, n.v0, g), Math.min(fallT(n.h) * 4, landing(n.h, 0, g)), { from: n.h, look: 'parcel' })
     },
-    u: (n, a) => fly(toss(n.h, 0, a), fallT(n.h), { from: n.h, look: 'parcel', goal: 54 }),
+    u: (n, a) => fly(toss(n.h, 0, a), fallT(n.h), { from: n.h, look: 'parcel', goal: 2 * n.v0 * fallT(n.h) }),
   },
   'fall-3-table': {
     v: (n, a) => table(n, a),
@@ -172,8 +172,9 @@ export const fall: Clips = {
     x: (n, a) => ({ ...table(n, Math.sqrt(n.v0 ** 2 - 2 * n.a * n.l)), flag: n.l + a, flagText: `${a} m מהקצה` }),
   },
   'fall-3-aim': {
-    'v₀': (n, a) => fly(toss(n.h, 0, a), fallT(n.h), { from: n.h, start: 'roof', look: 'bag', goal: 12 }),
-    u: (_, a) => fly(toss(80, 0, a), fallT(80), { from: 80, start: 'roof', look: 'bag', goal: 12 }),
+    'v₀': (n, a) => fly(toss(n.h, 0, a), fallT(n.h), { from: n.h, start: 'roof', look: 'bag', goal: n.v0 * fallT(n.h) }),
+    // התיק השני נזרק מגג גבוה פי 4 אל אותו מזרן
+    u: (n, a) => fly(toss(4 * n.h, 0, a), fallT(4 * n.h), { from: 4 * n.h, start: 'roof', look: 'bag', goal: n.v0 * fallT(n.h) }),
   },
   'fall-3-plane': {
     t: (n, a) => until(n.h, 0, n.kmh / 3.6, a, { start: 'plane', look: 'parcel' }),

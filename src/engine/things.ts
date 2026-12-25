@@ -20,7 +20,7 @@ import {
  */
 export type ThingName =
   // כלי רכב
-  | 'car' | 'truck' | 'bus' | 'bike' | 'motorcycle' | 'scooter' | 'ambulance' | 'taxi' | 'police' | 'towtruck' | 'trailer' | 'boat' | 'raft' | 'cart' | 'wagon' | 'sled' | 'train'
+  | 'car' | 'truck' | 'bus' | 'bike' | 'motorcycle' | 'scooter' | 'ambulance' | 'taxi' | 'police' | 'towtruck' | 'trailer' | 'boat' | 'raft' | 'cart' | 'wagon' | 'sled' | 'train' | 'bluetrain'
   // אנשים
   | 'person' | 'child' | 'worker' | 'sledder'
   // חפצים
@@ -32,7 +32,7 @@ export type ThingName =
 export const SIZE: Record<ThingName, [width: number, height: number]> = {
   car: [CAR_LENGTH, 32], truck: [TRUCK_LENGTH, 42], bus: [BUS_LENGTH, 37], bike: [40, 40], motorcycle: [46, 36], scooter: [34, 40],
   ambulance: [64, 40], taxi: [CAR_LENGTH, 40], police: [CAR_LENGTH, 40], towtruck: [TRUCK_LENGTH, 42], trailer: [50, 30], boat: [64, 30], raft: [64, 16],
-  cart: [54, 30], wagon: [52, 34], sled: [57, 38], train: [TRAIN_LENGTH, 32],
+  cart: [54, 30], wagon: [52, 34], sled: [57, 38], train: [TRAIN_LENGTH, 32], bluetrain: [TRAIN_LENGTH, 32],
   person: [16, 49], child: [12, 33], worker: [16, 49], sledder: [57, 66],
   box: [48, 38], crate: [48, 38], ball: [18, 18], stone: [18, 14], hammer: [18, 24], sack: [30, 34], parcel: [20, 16], bag: [24, 22],
   suitcase: [46, 36], sofa: [72, 36], cupboard: [42, 62], fridge: [34, 62], barrel: [34, 42], book: [14, 38], weight: [24, 22], bucket: [30, 30],
@@ -214,6 +214,7 @@ const DRAW: Record<ThingName, Draw> = {
     rect(c, x - 22, y - 36, 42, 31, '#b98d48')
   },
   train: (c, x, y, skins) => drawTrain(c, { x: x + TRAIN_LENGTH / 2, rail: y, facing: 'right', variant: 'red', skins }),
+  bluetrain: (c, x, y, skins) => drawTrain(c, { x: x + TRAIN_LENGTH / 2, rail: y, facing: 'right', variant: 'blue', skins }),
   sledder: (c, x, y, skins) => {
     DRAW.sled(c, x, y, skins)
     // ילדה יושבת על המזחלת
