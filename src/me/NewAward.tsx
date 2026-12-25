@@ -10,7 +10,8 @@ const storageKey = (uid: string) => `awards-seen:${uid}`
 
 function readSeen(uid: string): string[] | null {
   try {
-    return JSON.parse(localStorage.getItem(storageKey(uid)) ?? 'null') as string[] | null
+    const seen = JSON.parse(localStorage.getItem(storageKey(uid)) ?? 'null') as string[] | null
+    return Array.isArray(seen) ? seen : null
   } catch {
     return null
   }

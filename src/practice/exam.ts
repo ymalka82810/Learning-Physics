@@ -130,7 +130,9 @@ export const examTopics = (open: (subtopicId: string) => boolean) =>
 const keyOf = (uid: string) => `exam/${uid}`
 export function loadExam(uid: string): Exam | null {
   try {
-    return JSON.parse(localStorage.getItem(keyOf(uid)) ?? 'null') as Exam | null
+    const saved = JSON.parse(localStorage.getItem(keyOf(uid)) ?? 'null') as Exam | null
+    // משהו שנשמר פגום לא חוסם את המסך לתמיד
+    return Array.isArray(saved?.questions) && Array.isArray(saved.answers) ? saved : null
   } catch {
     return null
   }

@@ -46,8 +46,13 @@ export interface OpenQuestion extends Attempt {
 export const roundKey = (uid: string, subtopicId: string, difficulty: Difficulty) => `round/${uid}/${subtopicId}/${difficulty}`
 
 export function loadRound(key: string): SavedRound {
-  const saved = sessionStorage.getItem(key)
-  return saved ? (JSON.parse(saved) as SavedRound) : { outcomes: [], open: null }
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as SavedRound | null
+    if (Array.isArray(saved?.outcomes)) return saved
+  } catch {
+    // מה שנשמר פגום, ומתחילים מחדש
+  }
+  return { outcomes: [], open: null }
 }
 export const saveRound = (key: string, round: SavedRound) => sessionStorage.setItem(key, JSON.stringify(round))
 export const clearRound = (key: string) => sessionStorage.removeItem(key)

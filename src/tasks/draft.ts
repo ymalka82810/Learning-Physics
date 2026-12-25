@@ -62,8 +62,8 @@ const keyOf = (exam: boolean) => `${exam ? 'exam' : 'task'}-draft-${auth.current
 
 export function loadDraft(exam: boolean): Draft {
   try {
-    const saved = localStorage.getItem(keyOf(exam))
-    return saved ? { ...emptyDraft(exam), ...(JSON.parse(saved) as Partial<Draft>) } : emptyDraft(exam)
+    const draft = { ...emptyDraft(exam), ...(JSON.parse(localStorage.getItem(keyOf(exam)) ?? 'null') as Partial<Draft> | null) }
+    return Array.isArray(draft.items) ? draft : emptyDraft(exam)
   } catch {
     return emptyDraft(exam)
   }
