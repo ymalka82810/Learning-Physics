@@ -6,3 +6,4 @@ dist/
 *service-account*.json
 *adminsdk*.json
 .DS_Store
+__pycache__/

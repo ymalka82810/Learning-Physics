@@ -1,16 +1,18 @@
 import { doc, FieldPath, updateDoc } from 'firebase/firestore'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { items, sourcesOf, type Item } from '../../content/items'
 import { findSubtopic } from '../../content/topics'
 import { chapters } from '../../content/story'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
-import { CARDS } from '../game/awards'
+import { allCards, type ScientistCard } from '../../content/scientists'
+import { WORLDS } from '../../content/worlds'
+import { cardKey, cardsLeft, completesSet, drawCards, isTicket, waitingAwards } from '../game/awards'
 import '../game/celebration.css'
 import { confetti } from '../game/confetti'
 import { formatPoints, ITEM_POINTS, WINS_FOR_ITEM } from '../game/rules'
 import { db } from '../shared/firebase'
-import { CardView, TrophyArt } from './Award'
+import { CardView, FaceDown, TrophyArt, WorldTrophyArt } from './Award'
 import './awards.css'
 
 /** המתנה מבלנדר (art/render_awards.py): עומדת סגורה, וב־opening המכסה עף */
@@ -26,10 +28,13 @@ const UNWRAP_MS = 1000
  * החלון שייך לעמוד ולא לקופסה, כי ברגע הפתיחה הקופסה מוחלפת בפרס
  */
 export function useGifts() {
-  const saved = useSession().profile.awards
+  const { awards: saved, progress } = useSession().profile
   const [open, setOpen] = useState<string | null>(null)
   return {
     waiting: (award: string) => saved?.[award] === false,
+    /** הכרטיסים שמחכים לבחירת קלף */
+    tickets: waitingAwards(progress, saved).filter(isTicket),
+    open: setOpen,
     box: (award: string) => (
       <button type="button" className="gift" onClick={() => setOpen(award)}>
         <GiftBox />
@@ -62,15 +67,24 @@ function contentsOf(award: string) {
       page: '#/me/awards',
     }
   }
-  if (kind === 'card') {
-    const card = CARDS.find((c) => c.skillId === id)
-    if (!card) return null
-    const skill = skills.find((s) => s.id === id)
+  if (kind === 'world')
     return {
-      title: 'קלף חדש!',
+      title: 'גביע העולם!',
+      art: <WorldTrophyArt owned intro />,
+      name: WORLDS[0],
+      why: 'על גביע בכל הפרקים של העולם',
+      page: '#/me/awards',
+    }
+  if (kind === 'card') {
+    const card = allCards.find((c) => c.id === id)
+    if (!card) return null
+    const skill = skills.find((s) => s.id === card.skillId)
+    const met = card.kind === 'first'
+    return {
+      title: met ? `${card.name} מצטרף למסע!` : 'קלף חדש!',
       art: <CardView card={card} intro />,
       name: `קלף ${card.name}`,
-      why: skill ? `על כל שאלות ההבנה בנושא ״${skill.title}״` : '',
+      why: met ? 'הגעתם לנושא שלו. עוד ארבעה קלפים שלו מחכים לכם' : skill ? `על כל שאלות ההבנה בנושא ״${skill.title}״` : '',
       page: '#/me/awards',
     }
   }
@@ -86,20 +100,15 @@ function contentsOf(award: string) {
   }
 }
 
-/** קודם מתנה סגורה. לחיצה עליה פותחת, והפרס יוצא בסיבוב. מי שסוגר לפני כן ימצא אותה באוסף */
-export function GiftDialog({ award, onClose }: { award: string; onClose: (opened: boolean) => void }) {
-  const { uid } = useSession().user
-  const [open, setOpen] = useState(false)
-  const [opening, setOpening] = useState(false)
+/** הפתיחה המתאימה לפרס */
+export const GiftDialog = (props: { award: string; onClose: (opened: boolean) => void }) =>
+  isTicket(props.award) ? <TicketDialog {...props} /> : <AwardDialog {...props} />
+
+/** החלון שבו נפתח פרס, ומעליו קונפטי כש־open */
+function GiftFrame({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const contents = contentsOf(award)
-
-  useEffect(() => {
-    if (contents) dialog.current?.showModal()
-    else onClose(true)
-  }, [])
-
+  useEffect(() => dialog.current?.showModal(), [])
   useEffect(() => {
     if (!open || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const party = confetti(canvas.current!)
@@ -114,14 +123,115 @@ export function GiftDialog({ award, onClose }: { award: string; onClose: (opened
       party.stop()
     }
   }, [open])
+  return (
+    <dialog ref={dialog} className="party new-award" aria-label={title} onClose={onClose}>
+      <canvas ref={canvas} aria-hidden="true" />
+      <div className="party-card">
+        <h2 className="party-title">{title}</h2>
+        {children}
+      </div>
+    </dialog>
+  )
+}
 
-  if (!contents) return null
+const closeDialog = (e: { currentTarget: Element }) => e.currentTarget.closest('dialog')?.close()
+
+/** כשיש הרבה מתנות יחד: הודעה אחת, והן מחכות באוסף */
+export const GiftPile = ({ count, onClose }: { count: number; onClose: () => void }) => (
+  <GiftFrame title={`${count} מתנות מחכות לכם!`} open={false} onClose={onClose}>
+    <div className="gift">
+      <GiftBox />
+    </div>
+    <p>פותחים אותן באוסף שלכם, מתי שרוצים.</p>
+    <div className="actions">
+      <a className="button primary" href="#/me/awards" onClick={closeDialog}>
+        לאוסף שלי
+      </a>
+      <button className="button" onClick={closeDialog}>
+        אחר כך
+      </button>
+    </div>
+  </GiftFrame>
+)
+
+/** כמה קלפים הפוכים מציעים אחרי שלב בונוס */
+const OFFERED = 3
+
+/** כרטיס: אחרי שלב בונוס בוחרים אחד משלושה קלפים הפוכים, ועל דרגה נפתחת חבילה עם קלף אחד */
+function TicketDialog({ award, onClose }: { award: string; onClose: (opened: boolean) => void }) {
+  const session = useSession()
+  const { uid } = session.user
+  const { progress, awards } = session.profile
+  const pick = award.startsWith('pick:')
+  const [offered] = useState(() => drawCards(cardsLeft(progress, awards), pick ? OFFERED : 1))
+  const [card, setCard] = useState<ScientistCard | null>(null)
+  const [full, setFull] = useState(false)
+
+  function take(chosen: ScientistCard) {
+    setFull(completesSet(progress, awards, chosen))
+    setCard(chosen)
+    // הקלף והכרטיס נשמרים יחד, ולכן אי אפשר לקבל קלף פעמיים על אותו כרטיס
+    updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true, new FieldPath('awards', cardKey(chosen)), true).catch(console.error)
+  }
+
+  useEffect(() => {
+    if (!offered.length) onClose(true)
+  }, [])
+  if (!offered.length) return null
+  const title = card ? (full ? `הסט של ${card.name} שלם!` : 'קלף חדש!') : pick ? 'בחרו קלף' : 'חבילה על הדרגה!'
+  return (
+    <GiftFrame title={title} open={!!card} onClose={() => onClose(!!card)}>
+      {card ? (
+        <>
+          <div className="award-stage">
+            <CardView card={card} intro />
+          </div>
+          <div className="actions">
+            <a className="button" href="#/me/awards" onClick={closeDialog}>
+              לאוסף שלי
+            </a>
+            <button className="button primary" onClick={closeDialog}>
+              להמשיך
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="offered">
+            {offered.map((one, i) => (
+              <FaceDown key={one.id} label={pick ? `קלף ${i + 1}` : 'לפתוח את החבילה'} onClick={() => take(one)} />
+            ))}
+          </div>
+          <p>{pick ? 'סיימתם שלב בונוס. אחד מהקלפים האלה שלכם.' : `הגעתם לדרגה ${award.split(':')[1]}. נגעו בקלף כדי להפוך אותו.`}</p>
+          <div className="actions">
+            <button className="button" onClick={closeDialog}>
+              אחר כך
+            </button>
+          </div>
+        </>
+      )}
+    </GiftFrame>
+  )
+}
+
+/** קודם מתנה סגורה. לחיצה עליה פותחת, והפרס יוצא בסיבוב. מי שסוגר לפני כן ימצא אותה באוסף */
+function AwardDialog({ award, onClose }: { award: string; onClose: (opened: boolean) => void }) {
+  const { uid } = useSession().user
+  const [open, setOpen] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const contents = contentsOf(award)
+
+  useEffect(() => {
+    if (!contents) onClose(true)
+  }, [])
 
   useEffect(() => {
     if (!opening) return
     const timer = window.setTimeout(() => setOpen(true), UNWRAP_MS)
     return () => clearTimeout(timer)
   }, [opening])
+
+  if (!contents) return null
 
   function unwrap() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpen(true)
@@ -133,13 +243,9 @@ export function GiftDialog({ award, onClose }: { award: string; onClose: (opened
     updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true).catch(console.error)
   }
 
-  const close = () => dialog.current?.close()
   const title = open ? contents.title : 'יש לכם מתנה!'
   return (
-    <dialog ref={dialog} className="party new-award" aria-label={title} onClose={() => onClose(open || opening)}>
-      <canvas ref={canvas} aria-hidden="true" />
-      <div className="party-card">
-        <h2 className="party-title">{title}</h2>
+    <GiftFrame title={title} open={open} onClose={() => onClose(open || opening)}>
         {open ? (
           <>
             <div className="award-stage">{contents.art}</div>
@@ -149,10 +255,10 @@ export function GiftDialog({ award, onClose }: { award: string; onClose: (opened
               {contents.why}
             </p>
             <div className="actions">
-              <a className="button" href={contents.page} onClick={close}>
+              <a className="button" href={contents.page} onClick={closeDialog}>
                 לאוסף שלי
               </a>
-              <button className="button primary" onClick={close}>
+              <button className="button primary" onClick={closeDialog}>
                 להמשיך
               </button>
             </div>
@@ -164,13 +270,12 @@ export function GiftDialog({ award, onClose }: { award: string; onClose: (opened
               <span>{opening ? 'נפתחת…' : 'לחצו לפתוח'}</span>
             </button>
             <div className="actions">
-              <button className="button" onClick={close} disabled={opening}>
+              <button className="button" onClick={closeDialog} disabled={opening}>
                 אחר כך
               </button>
             </div>
           </>
         )}
-      </div>
-    </dialog>
+    </GiftFrame>
   )
 }
