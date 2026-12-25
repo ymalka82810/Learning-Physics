@@ -34,7 +34,8 @@ export function DailyPage() {
     const streak = streakOf(profile.daily, day)
     return { day, questions: drawDaily(user.uid, day, plan), results: [], ...(streak > 0 && { streak }) }
   }, [plan, profile.daily, day, user.uid])
-  const now = daily ?? fresh
+  // מה שנענה בינתיים בלשונית או במכשיר אחר כבר שמור, ולא עונים עליו שוב
+  const now = daily && fresh && fresh.results.length > daily.results.length ? fresh : (daily ?? fresh)
   useEffect(() => {
     if (!daily && fresh) setDaily(fresh)
   }, [daily, fresh])
@@ -111,6 +112,7 @@ function DailyQuestionView(props: {
   }, [key, finished, attempt, templateId, seed])
 
   function finish({ value, correct, half }: Finish) {
+    if (finished) return
     const before = profile.progress
     const progress = addResult(before[subtopicId], { correct, difficulty: question.difficulty, half, daily: true })
     const change = { before: gameState(before), after: gameState({ ...before, [subtopicId]: progress }) }
