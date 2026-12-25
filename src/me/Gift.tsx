@@ -13,17 +13,13 @@ import { db } from '../shared/firebase'
 import { CardView, TrophyArt } from './Award'
 import './awards.css'
 
-export function GiftBox() {
-  return (
-    <svg className="gift-box" viewBox="0 0 100 100" aria-hidden="true">
-      <rect className="box" x="16" y="44" width="68" height="48" rx="4" />
-      <rect className="ribbon" x="43" y="44" width="14" height="48" />
-      <rect className="lid" x="10" y="30" width="80" height="18" rx="4" />
-      <rect className="ribbon" x="43" y="30" width="14" height="18" />
-      <path className="ribbon" d="M50 30C40 8 18 12 26 24C30 30 42 30 50 30C58 30 70 30 74 24C82 12 60 8 50 30Z" />
-    </svg>
-  )
+/** המתנה מבלנדר (art/render_awards.py): עומדת סגורה, וב־opening המכסה עף */
+export function GiftBox({ opening }: { opening?: boolean }) {
+  return <span className={opening ? 'gift-box opening' : 'gift-box'} style={{ backgroundImage: 'url(awards/gift.webp)' }} aria-hidden="true" />
 }
+
+/** כמה זמן המכסה עף לפני שהפרס מופיע, במילישניות */
+const UNWRAP_MS = 1000
 
 /**
  * מתנות שמחכות באוסף: box מחזיר את הקופסה שבמקום הפרס, ו־dialog את חלון הפתיחה.
@@ -88,6 +84,7 @@ function contentsOf(award: string) {
 export function GiftDialog({ award, onClose }: { award: string; onClose: (opened: boolean) => void }) {
   const { uid } = useSession().user
   const [open, setOpen] = useState(false)
+  const [opening, setOpening] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const contents = contentsOf(award)
@@ -114,8 +111,18 @@ export function GiftDialog({ award, onClose }: { award: string; onClose: (opened
 
   if (!contents) return null
 
+  useEffect(() => {
+    if (!opening) return
+    const timer = window.setTimeout(() => setOpen(true), UNWRAP_MS)
+    return () => clearTimeout(timer)
+  }, [opening])
+
   function unwrap() {
-    setOpen(true)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpen(true)
+    else {
+      setOpening(true)
+      navigator.vibrate?.(35)
+    }
     // בלי רשת הכתיבה נשמרת במכשיר ונשלחת אחר כך. אם נדחתה, המתנה פשוט נשארת באוסף
     updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true).catch(console.error)
   }
@@ -123,7 +130,7 @@ export function GiftDialog({ award, onClose }: { award: string; onClose: (opened
   const close = () => dialog.current?.close()
   const title = open ? contents.title : 'יש לכם מתנה!'
   return (
-    <dialog ref={dialog} className="party new-award" aria-label={title} onClose={() => onClose(open)}>
+    <dialog ref={dialog} className="party new-award" aria-label={title} onClose={() => onClose(open || opening)}>
       <canvas ref={canvas} aria-hidden="true" />
       <div className="party-card">
         <h2 className="party-title">{title}</h2>
@@ -146,12 +153,12 @@ export function GiftDialog({ award, onClose }: { award: string; onClose: (opened
           </>
         ) : (
           <>
-            <button type="button" className="gift" onClick={unwrap} autoFocus>
-              <GiftBox />
-              <span>לחצו לפתוח</span>
+            <button type="button" className="gift" onClick={unwrap} disabled={opening} autoFocus>
+              <GiftBox opening={opening} />
+              <span>{opening ? 'נפתחת…' : 'לחצו לפתוח'}</span>
             </button>
             <div className="actions">
-              <button className="button" onClick={close}>
+              <button className="button" onClick={close} disabled={opening}>
                 אחר כך
               </button>
             </div>
