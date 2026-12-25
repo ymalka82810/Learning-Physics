@@ -7,6 +7,7 @@
 קלף נשמר בלי כיתוב, והשם והעובדה נכתבים מעליו באתר (src/me/awards.css).
 """
 import math
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -24,7 +25,11 @@ OUT = Path(__file__).resolve().parent.parent / "public" / "awards"
 # כמו ב־src/me/awards.css
 FRAMES = 24
 CUP = 256
-CARD = (400, 600)
+# BIG=1: אותם ציורים בגדול, ל־public/awards/big, לפתיחת מתנה ולכרטיס הצף. מגביע נשמרת רק התמונה הקדמית
+BIG = bool(os.environ.get("BIG"))
+if BIG:
+    OUT = OUT / "big"
+CARD = (720, 1080) if BIG else (400, 600)
 FRONT = (0, 0, 0)
 
 
@@ -284,7 +289,7 @@ def save(pixels, name, quality):
 
 
 def render_trophy(build, name, size=CUP, middle=2.1, view=4.7):
-    scene = setup(size, size, 32)
+    scene = setup(*((size * 3,) * 2 if BIG else (size, size)), 32)
     studio(scene.world, 0.9)
     sun(50, 30, 2.0)
     sun(65, -55, 1.0)
@@ -296,6 +301,9 @@ def render_trophy(build, name, size=CUP, middle=2.1, view=4.7):
             obj.parent = turn
     aim(scene.camera, (0, 0, middle), (0, -1, 0.24), view)
     with tempfile.TemporaryDirectory() as folder:
+        if BIG:
+            save(shoot(folder, name), name, 86)
+            return
         frames = []
         for i in range(FRAMES):
             turn.rotation_euler.z = 2 * math.pi * i / FRAMES
@@ -320,6 +328,7 @@ def render_card(build, name):
 
 def render_flat(build, name, size, middle, view):
     """תמונה אחת מלפנים, במתכת שמנצנצת כמו הגביעים."""
+    size = size * 2 if BIG else size
     scene = setup(size, size, 64)
     studio(scene.world, 0.9)
     sun(50, 30, 2.0)
@@ -334,7 +343,7 @@ def render_flat(build, name, size, middle, view):
 
 # כמו ב־src/me/awards.css. התמונה הראשונה סגורה, והאחרות פתיחה
 GIFT_FRAMES = 16
-GIFT = 384
+GIFT = 512
 
 
 def gift():
