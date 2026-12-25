@@ -134,6 +134,14 @@ describe('הטעויות שלי', () => {
     expect(mistakesIn(doc({ templateId, subtopicId, parts: [...parts, parts[0]!] }))).toEqual([])
     expect(count).toBe(parts.length)
   })
+  it('גם טעויות בשאלות שיש רק בתרגול מופיעות', () => {
+    for (const s of subtopics)
+      for (const t of s.templates) {
+        const { parts } = practiceMission(t.id).sections!
+        const wrong = parts.map((_, i) => ({ value: null, expected: sectionQuestion(practiceMission(t.id), i, 5).answer, correct: false, hint: false }))
+        expect(mistakesIn(doc({ templateId: t.id, subtopicId: s.id, parts: wrong })), t.id).toHaveLength(parts.length)
+      }
+  })
   it('שאלה שלמה משוחזרת עם המספרים שנשמרו, ותשובה נכונה לא מופיעה', () => {
     const base = { templateId, subtopicId, numbers: whole.numbers, expected: whole.answer }
     const [found] = mistakesIn(doc(base))
