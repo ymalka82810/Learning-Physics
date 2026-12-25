@@ -1,10 +1,10 @@
 import { Timestamp } from 'firebase/firestore'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Assignment } from './Assignment'
 import { useNow } from './deadline'
 import { hasRecap, type Draft } from './draft'
 import { Done, Running } from './ExamPage'
-import { endsAt, type Exam, type Sheet } from './exams'
+import { changed, endsAt, type Exam, type Sheet } from './exams'
 import type { Item, Task } from './tasks'
 
 /** המורה עושה את מה שהכין, כמו תלמיד. שום דבר לא נשמר */
@@ -19,11 +19,10 @@ export function Try({ exam, draft, items, back }: { exam: boolean; draft: Draft;
 }
 
 function TryExam({ exam, items, back }: { exam: Exam; items: Item[]; back: string }) {
-  const start = useMemo((): Sheet => ({ startedAt: Timestamp.now(), answers: {} }), [])
-  const [sheet, setSheet] = useState(start)
+  const [sheet, setSheet] = useState((): Sheet => ({ startedAt: Timestamp.now(), answers: {} }))
   const now = useNow(1000)
   if (sheet.submittedAt === undefined && endsAt(exam, sheet, now) > now)
-    return <Running exam={exam} sheet={start} items={items} now={now} who="try" save={async (written) => setSheet((old) => ({ ...old, ...written }))} submit={async (written) => setSheet({ ...start, ...written, submittedAt: Timestamp.now() })} />
+    return <Running exam={exam} sheet={sheet} items={items} now={now} who="try" save={async (change) => setSheet((old) => changed(old, change))} submit={async (change) => setSheet((old) => ({ ...changed(old, change), submittedAt: Timestamp.now() }))} />
   return (
     <Done
       exam={exam}

@@ -4,7 +4,7 @@ import { graphKind } from '../src/tasks/chain/topics/graphs'
 import { TOPICS, topicOf } from '../src/tasks/chain/topics'
 import type { ChainItem, Start, Step } from '../src/tasks/chain/types'
 import { answerSection, canAnswer, gradeOf, isAsking, isPerfect, isStale, MAX_MISSES, mergeWork, slotScore, solutionOpen, submitWork, verdictNow } from '../src/tasks/grade'
-import { examGrade, finalAnswers, itemsFor, type Sheet } from '../src/tasks/exams'
+import { changed, examGrade, finalAnswers, itemsFor, withSheet, type Sheet } from '../src/tasks/exams'
 import { slotsOf } from '../src/tasks/slots'
 import { copyGroup, groupsOf, numberOf, removeItem } from '../src/tasks/parts'
 import { makeVersions, numbersOf, setNumber, versionNote } from '../src/tasks/makeVersions'
@@ -100,6 +100,32 @@ describe('מבחן: נעילה, ניקוד ביד וגרסאות', () => {
     expect(finalAnswers(mine)).toEqual({ '0:v': 8, '1:dx': 100 })
     expect(examGrade(car, mine)).toBe(50)
     expect(examGrade(car, { ...mine, marks: { '0:v': 1 } })).toBe(75)
+  })
+  it('שני מכשירים: כל שמירה נוגעת רק במה שהשתנה בה', () => {
+    const phone = { answers: { 0: 5 }, frozen: {} }
+    const computer = { answers: { 1: 7, 2: null }, frozen: {} }
+    const before = sheet({ answers: { 2: 9 } })
+    expect(changed(changed(before, phone), computer).answers).toEqual({ 0: 5, 1: 7 })
+    expect(changed(changed(before, computer), phone).answers).toEqual({ 0: 5, 1: 7 })
+    expect('frozen' in changed(before, phone)).toBe(false)
+  })
+  it('מה שננעל במכשיר אחד לא ננעל מחדש בערך אחר', () => {
+    const locked = changed(sheet({}), { answers: {}, frozen: { 0: 5, 1: null } })
+    expect(changed(locked, { answers: { 0: 6 }, frozen: { 0: 6, 1: 3, 2: 4 } }).frozen).toEqual({ 0: 5, 1: null, 2: 4 })
+  })
+  it('תשובה ממכשיר אחר מופיעה, ומה שנכתב כאן ועוד לא נשמר נשאר', () => {
+    const typed = { answers: { 0: 5, 1: 2, 4: 8 }, texts: { 0: '5.', 1: '2', 3: 'בערך', 4: '8' }, other: { 1: true } }
+    const saved = sheet({ answers: { 0: 5, 1: 3, 2: 7, 4: 1 } })
+    expect(withSheet(typed, saved, new Set(['4']))).toEqual({
+      answers: { 0: 5, 1: 3, 2: 7, 4: 8 },
+      // מה שהוקלד נשאר כמו שהוקלד, כל עוד המספר זהה
+      texts: { 0: '5.', 1: '3', 2: '7', 3: 'בערך', 4: '8' },
+      other: { 1: false, 2: false },
+    })
+    // נמחק במכשיר אחר
+    expect(withSheet(typed, sheet({}), new Set()).answers).toEqual({})
+    // ננעל במכשיר אחר, גם אם כאן עוד מקלידים
+    expect(withSheet(typed, sheet({ answers: { 4: 8 }, frozen: { 4: 1, 1: null } }), new Set(['4', '1', '0'])).answers).toEqual({ 0: 5, 4: 1 })
   })
   it('כל תלמיד נבדק לפי הגרסה שלו', () => {
     const paper = { items: car, versions: makeVersions(car, 2, 4).map((items) => ({ items })) }

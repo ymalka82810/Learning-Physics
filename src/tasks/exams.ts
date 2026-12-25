@@ -1,6 +1,7 @@
 import type { Timestamp } from 'firebase/firestore'
 import type { Time } from '../shared/types'
 import { gradeFrom, itemPoints, verdictOf, type Answers, type Rules, type Verdict } from './marking'
+import type { Typed } from './Section'
 import type { Slot } from './slots'
 import type { Item } from './tasks'
 
@@ -68,6 +69,37 @@ export function finalAnswers(sheet: Sheet): Answers {
     else all[id] = value
   }
   return all
+}
+
+/** מה שהשתנה בדף התשובות מאז השמירה הקודמת, ולא כל הדף: אותו מבחן יכול להיות פתוח בשני מכשירים. answers: null כשהתשובה נמחקה */
+export interface Change {
+  answers: Record<string, number | null>
+  frozen: Record<string, number | null>
+}
+
+/** הדף אחרי השינוי. מה שכבר ננעל לא משתנה */
+export function changed(sheet: Sheet, { answers, frozen }: Change): Sheet {
+  const all: Answers = { ...sheet.answers }
+  for (const [id, value] of Object.entries(answers)) {
+    if (value === null) delete all[id]
+    else all[id] = value
+  }
+  const locks = { ...frozen, ...sheet.frozen }
+  return { ...sheet, answers: all, ...(Object.keys(locks).length > 0 && { frozen: locks }) }
+}
+
+/** מה שמוצג בשדות: מה שנכתב כאן ועוד לא נשמר, ובכל השאר מה ששמור בדף, גם אם נענה במכשיר אחר */
+export function withSheet(typed: Typed, sheet: Sheet, unsaved: { has: (id: string) => boolean }): Typed {
+  const next: Typed = { answers: { ...typed.answers }, texts: { ...typed.texts }, other: { ...typed.other } }
+  const saved = finalAnswers(sheet)
+  for (const id of new Set([...Object.keys(typed.answers), ...Object.keys(saved)])) {
+    if (saved[id] === typed.answers[id] || (unsaved.has(id) && !(id in (sheet.frozen ?? {})))) continue
+    if (saved[id] === undefined) delete next.answers[id]
+    else next.answers[id] = saved[id]
+    next.texts[id] = String(saved[id] ?? '')
+    next.other[id] = false
+  }
+  return next
 }
 
 export const MINUTES = [15, 30, 45, 60, 90, 120]

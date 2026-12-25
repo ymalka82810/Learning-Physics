@@ -1,8 +1,8 @@
-import { collection, deleteDoc, doc, FieldPath, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, deleteField, doc, FieldPath, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import { loadClassStudents } from '../admin/data'
 import { auth, db } from '../shared/firebase'
 import { tell } from '../push/push'
-import type { Exam, Paper, Sheet } from './exams'
+import type { Change, Exam, Paper, Sheet } from './exams'
 import { groupsOf } from './parts'
 import type { Item } from './tasks'
 
@@ -91,11 +91,18 @@ export async function startExam(classId: string, exam: Pick<Exam, 'id' | 'versio
   tell({ action: 'started', classId, id: exam.id })
 }
 
-export type Written = Pick<Sheet, 'answers' | 'frozen'>
-export const saveAnswers = (classId: string, examId: string, uid: string, written: Written) => updateDoc(sheetRef(classId, examId, uid), { ...written })
-
-export const submitExam = (classId: string, examId: string, uid: string, written: Written) =>
-  updateDoc(sheetRef(classId, examId, uid), { ...written, submittedAt: serverTimestamp() })
+/** כל שדה נכתב לבד, כדי לא לדרוס מה שנענה בינתיים במכשיר אחר */
+async function writeSheet(classId: string, examId: string, uid: string, { answers, frozen }: Change, more: [string, unknown][] = []) {
+  const fields: [string | FieldPath, unknown][] = [
+    ...Object.entries(answers).map(([id, value]) => [new FieldPath('answers', id), value ?? deleteField()] as [FieldPath, unknown]),
+    ...Object.entries(frozen).map(([id, value]) => [new FieldPath('frozen', id), value] as [FieldPath, unknown]),
+    ...more,
+  ]
+  const [first, ...rest] = fields
+  if (first) await updateDoc(sheetRef(classId, examId, uid), ...first, ...rest.flat())
+}
+export const saveAnswers = (classId: string, examId: string, uid: string, change: Change) => writeSheet(classId, examId, uid, change)
+export const submitExam = (classId: string, examId: string, uid: string, change: Change) => writeSheet(classId, examId, uid, change, [['submittedAt', serverTimestamp()]])
 
 /** המורה קובע ניקוד לשדה אחד */
 export const markExam = (classId: string, examId: string, uid: string, slotId: string, points: number) =>
