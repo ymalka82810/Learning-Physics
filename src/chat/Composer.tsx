@@ -1,29 +1,21 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { useSession } from '../account/session'
 import { errorText } from '../shared/errors'
-import { send, type ChatPlace, type Draft } from './chat'
+import { editMessage, previewText, send, type ChatPlace, type Draft, type Message } from './chat'
 import { shrinkImage } from './files'
+import { Icon } from './Icon'
 import { canRecord, MAX_SECONDS, startRecording, type Recorder } from './recorder'
 import { showSeconds } from './text'
 
 type Picked = Awaited<ReturnType<typeof shrinkImage>> & { url: string }
 
-const ICONS = {
-  send: 'M20 4L3 11l7 3 3 7zM20 4L10 14',
-  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6',
-  picture: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5a1 1 0 1 0 .1 0',
-  poll: 'M4 5h10M4 12h16M4 19h6M4 3v4M4 10v4M4 17v4',
-  trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5',
-}
-const Icon = ({ name }: { name: keyof typeof ICONS }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d={ICONS[name]} />
-  </svg>
-)
+/** מה עושים להודעה קיימת: מגיבים עליה, או עורכים אותה */
+export type About = { to: 'reply' | 'edit'; message: Message }
 
 /** שורת הכתיבה: טקסט, תמונה, הקלטה, ולמורה גם סקר. */
-export function Composer(props: { place: ChatPlace; polls: boolean; studentName: string; ready: boolean; onSent: () => void }) {
-  const { place, polls, studentName, ready, onSent } = props
+export function Composer(props: { place: ChatPlace; polls: boolean; studentName: string; ready: boolean; about: About | null; onAboutDone: () => void; onSent: () => void }) {
+  const { place, polls, studentName, ready, about, onAboutDone, onSent } = props
+  const editing = about?.to === 'edit' ? about.message : null
   const session = useSession()
   const [text, setText] = useState('')
   const [picked, setPicked] = useState<Picked | null>(null)
@@ -32,14 +24,29 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const files = useRef<HTMLInputElement>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const written = useRef(text)
+  written.current = text
+
+  // בעריכה השדה מתמלא בהודעה, ומה שהתחילו לכתוב לפני כן חוזר בסוף
+  useLayoutEffect(() => {
+    if (!editing) return
+    const before = written.current
+    setText(editing.text)
+    return () => setText(before)
+  }, [editing?.id])
+  useEffect(() => {
+    if (about) field.current?.focus()
+  }, [about])
 
   /** ההודעה מופיעה מיד. אם השליחה נכשלה, undo מחזיר את מה שנכתב. */
   function post(draft: Draft, undo?: () => void) {
     setError(null)
-    send(session, place, draft, studentName).catch((e: unknown) => {
+    send(session, place, draft, studentName, about?.message.id).catch((e: unknown) => {
       setError(`ההודעה לא נשלחה. ${errorText(e) ?? ''}`)
       undo?.()
     })
+    onAboutDone()
     onSent()
   }
 
@@ -61,6 +68,13 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
 
   function submit(event?: FormEvent) {
     event?.preventDefault()
+    if (editing) {
+      if (!text.trim()) return
+      setError(null)
+      if (text.trim() !== editing.text)
+        editMessage(place, editing.id, text).catch((e: { code?: string }) => setError(e.code === 'permission-denied' ? 'השינוי לא נשמר, כי עבר הזמן לערוך את ההודעה.' : `השינוי לא נשמר. ${errorText(e) ?? ''}`))
+      return onAboutDone()
+    }
     const written = text
     if (picked) post({ kind: 'image', text: written, file: picked.file, size: picked.size }, () => (setText(written), setPicked({ ...picked, url: URL.createObjectURL(new Blob([picked.file.data as BlobPart])) })))
     else if (written.trim()) post({ kind: 'text', text: written }, () => setText((now) => now || written))
@@ -78,7 +92,7 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
 
   function paste(e: ClipboardEvent) {
     const image = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'))
-    if (!image) return
+    if (!image || editing) return
     e.preventDefault()
     void pick(image)
   }
@@ -99,7 +113,7 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
       </div>
     )
 
-  const full = text.trim() !== '' || picked !== null
+  const full = text.trim() !== '' || (picked !== null && !editing)
   return (
     <div className="composer">
       {error && (
@@ -116,7 +130,19 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
           }}
         />
       )}
-      {(picked || preparing) && (
+      {about && (
+        <div className="composer-about">
+          <Icon name={about.to} />
+          <span>
+            <strong>{editing ? 'עורכים את ההודעה' : about.message.uid === session.user.uid ? 'תגובה להודעה שלכם' : `תגובה ל${/^[א-ת]/.test(about.message.name) ? '' : '־'}${about.message.name}`}</strong>
+            <small dir="auto">{previewText(about.message)}</small>
+          </span>
+          <button type="button" aria-label={editing ? 'ביטול העריכה' : 'ביטול התגובה'} onClick={onAboutDone}>
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
+      {(picked || preparing) && !editing && (
         <div className="composer-picture">
           {picked ? <img src={picked.url} alt="התמונה שתישלח" /> : <span>מקטינים את התמונה…</span>}
           {picked && <small>תמונות והקלטות נמחקות אחרי שבועיים</small>}
@@ -130,24 +156,27 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
       <form onSubmit={submit}>
         <div className="composer-field">
           <textarea
+            ref={field}
             rows={1}
             maxLength={2000}
             dir="auto"
             aria-label="הודעה"
-            placeholder={picked ? 'להוסיף כמה מילים' : 'הודעה'}
+            placeholder={picked && !editing ? 'להוסיף כמה מילים' : 'הודעה'}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={key}
             onPaste={paste}
           />
-          {polls && !picked && (
+          {polls && !picked && !editing && (
             <button type="button" aria-label="סקר חדש" aria-expanded={asking} onClick={() => setAsking(!asking)}>
               <Icon name="poll" />
             </button>
           )}
-          <button type="button" aria-label="צילום מסך או תמונה" disabled={preparing} onClick={() => files.current?.click()}>
-            <Icon name="picture" />
-          </button>
+          {!editing && (
+            <button type="button" aria-label="צילום מסך או תמונה" disabled={preparing} onClick={() => files.current?.click()}>
+              <Icon name="picture" />
+            </button>
+          )}
           <input
             ref={files}
             type="file"
@@ -160,8 +189,8 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
             }}
           />
         </div>
-        {full || !canRecord() ? (
-          <button className="composer-main" aria-label="שליחה" disabled={!full || !ready || preparing}>
+        {full || editing || !canRecord() ? (
+          <button className="composer-main" aria-label={editing ? 'שמירת השינוי' : 'שליחה'} disabled={!full || !ready || preparing}>
             <Icon name="send" />
           </button>
         ) : (
