@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { chapters } from '../content/story'
 import { skills } from '../content/understanding/skills'
-import { awardUpdates, cardKey, CARDS, dayBefore, earnedAwards, frameOf, hasCard, oldCards, ownedTrophy, ownsCard, streakOf, titleOf, trophies, trophyKey, waitingAwards } from '../src/game/awards'
+import { awardUpdates, cardKey, CARDS, dayBefore, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, ownsCard, streakOf, titleOf, trophies, trophyKey, waitingAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
-import { gameState } from '../src/game/rules'
+import { gameState, levelOf, levelStart } from '../src/game/rules'
 import { EMPTY } from '../src/practice/mastery'
 import type { Mission } from '../src/story/mission'
 import { EXTRA_KEY, withAnswer } from '../src/understanding/logic'
@@ -15,10 +15,19 @@ const apples = (missions: Mission[], count: number) =>
     return progress
   }, {})
 
-describe('תארים', () => {
-  it('לפי הרמה', () => {
-    expect([1, 2, 3, 6, 10, 15, 40].map(titleOf)).toEqual(['שוליה', 'שוליה', 'עוזר מעבדה', 'חוקר', 'מדען', 'פרופסור', 'פרופסור'])
-    expect(frameOf(1)).toBe(0)
+describe('דרגות', () => {
+  it('תשעה שמות עם חמישה כוכבים, ואחריהם אגדה', () => {
+    expect([1, 5, 6, 11, 45, 46, 49].map(titleOf)).toEqual(['שוליה ★', 'שוליה ★★★★★', 'תלמיד מחקר ★', 'עוזר מעבדה ★', 'גאון ★★★★★', 'אגדה 1', 'אגדה 4'])
+    expect([1, 5, 6, 45, 46, 80].map(frameOf)).toEqual([0, 0, 1, 8, 9, 9])
+  })
+  it('השם הבא', () => {
+    expect(nextTitle(3)).toEqual([6, 'תלמיד מחקר'])
+    expect(nextTitle(41)).toEqual([46, 'אגדה'])
+    expect(nextTitle(46)).toBeNull()
+  })
+  it('הספים לפי התכנית, ואגדה כל 250,000', () => {
+    expect([6, 11, 41, 46, 47].map(levelStart)).toEqual([75_000, 275_000, 4_100_000, 5_175_000, 5_425_000])
+    expect([5_174_999, 5_175_000, 5_425_000].map(levelOf)).toEqual([45, 46, 47])
   })
 })
 

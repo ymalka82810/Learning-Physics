@@ -9,7 +9,7 @@ import { CardView, HiddenCard, TrophyArt } from './Award'
 import './awards.css'
 import { useGifts } from './Gift'
 
-/** הגביעים של פרקי הסיפור, קלפי המדענים והתואר */
+/** הגביעים של פרקי הסיפור, קלפי המדענים והדרגה */
 export function AwardsPage() {
   const { progress, awards } = useSession().profile
   const gifts = useGifts()
@@ -20,7 +20,7 @@ export function AwardsPage() {
   return (
     <>
       <p>
-        התואר שלכם: <strong>{titleOf(level)}</strong>.{next && ` ברמה ${next[0]} תקבלו את התואר ״${next[1]}״.`}
+        הדרגה שלכם: <strong>{titleOf(level)}</strong>.{next && ` בדרגה ${next[0]} תקבלו את השם ״${next[1]}״ ומסגרת חדשה.`}
       </p>
       <h2>{WORLDS[0]}</h2>
       {story && (

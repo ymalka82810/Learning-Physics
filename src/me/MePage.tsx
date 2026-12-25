@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { items } from '../../content/items'
 import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
-import { CARDS, ownedTrophy, ownsCard, titleOf, waitingAwards } from '../game/awards'
+import { CARDS, frameOf, ownedTrophy, ownsCard, streakOf, titleOf, waitingAwards } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
@@ -90,7 +90,10 @@ export function MePage(props: {
 function Header({ settings, needsClass }: { settings: boolean; needsClass?: boolean }) {
   const { profile, role } = useSession()
   const game = gameState(profile.progress)
-  const picture = <Avatar photo={profile.photo} name={profile.name} icon={settings && !role ? PERSON : GEAR} size="big" />
+  const streak = streakOf(profile.daily, dayOf())
+  // למורה אין דרגה, ולכן גם לא מסגרת
+  const frame = role ? undefined : frameOf(game.level)
+  const picture = <Avatar photo={profile.photo} name={profile.name} icon={settings && !role ? PERSON : GEAR} size="big" frame={frame} />
   return (
     <header className="me">
       {needsClass ? (
@@ -112,8 +115,9 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
         ) : (
           <>
             <small>
-              {titleOf(game.level)} · רמה {game.level} · {formatPoints(game.points)} נקודות
+              {titleOf(game.level)} · דרגה {game.level} · {formatPoints(game.points)} נקודות
             </small>
+            {streak > 1 && <small>{streak} ימים ברצף בחזרה היומית</small>}
             <span className="meter">
               <i style={{ width: `${(game.intoLevel / game.levelSize) * 100}%` }} />
             </span>
