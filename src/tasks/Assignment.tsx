@@ -9,7 +9,7 @@ import { isClosed, showDue, useNow } from './deadline'
 import { answerSection, approvedFix, canAnswer, gradeOf, isAsking, isPerfect, isStale, mergeWork, missesOf, scoreOf, slotScore, solutionOpen, submitWork, verdictNow } from './grade'
 import type { Answers } from './marking'
 import { numberOf, placeName } from './parts'
-import { AnswerFields, Feedback, Given, SectionBody, TopBar, useTyped, type Dot } from './Section'
+import { AnswerFields, Feedback, Given, SectionBody, TopBar, useTyped, type Dot, type Typed } from './Section'
 import { slotsOf, type Slot } from './slots'
 import { helpOff, type Task, type Work } from './tasks'
 import './builder.css'
@@ -26,13 +26,26 @@ const answersOf = (task: Task, work: Work): Answers =>
     return value === undefined ? [] : [[slot.id, value]]
   })))
 
+/** בשדה נעול מוצגת התשובה שנבדקה, גם כשענו עליה במכשיר אחר בזמן שהמסך הזה פתוח */
+export function withLocked(task: Task, work: Work, typed: Typed): Typed {
+  const next: Typed = { answers: { ...typed.answers }, texts: { ...typed.texts }, other: { ...typed.other } }
+  for (const slot of task.items.flatMap((_, i) => slotsOf(task.items, i))) {
+    const value = given(task, work, slot)
+    if (value === undefined || value === typed.answers[slot.id] || canAnswer(task, work, slot)) continue
+    next.answers[slot.id] = value
+    next.texts[slot.id] = String(value)
+    next.other[slot.id] = false
+  }
+  return next
+}
 
 /** תלמיד עושה מטלה: בודק כל סעיף, רואה מה לא נכון ולמה, ומתקן בלי הגבלה עד המועד. save חסר בתצוגה למורה */
 export function Assignment({ task, saved, save, back }: { task: Task; saved: Work | undefined; save?: (work: Work, answered?: { right: boolean }) => Promise<void>; back: { href: string; name: string } }) {
   // נקבע בכניסה. מכאן והלאה המסך הוא שכותב, ומהמורה מגיעים רק ניקוד ותשובה לבקשה
   const [own, setOwn] = useState<Work>(() => ({ ...saved, results: saved?.results ?? [], misses: saved?.misses ?? [] }))
   const work: Work = save ? { ...mergeWork(own, saved), marks: saved?.marks, reply: saved?.reply } : own
-  const [typed, set] = useTyped(answersOf(task, work))
+  const [written, set] = useTyped(answersOf(task, work))
+  const typed = withLocked(task, work, written)
   const now = useNow(1000)
   const total = task.items.length
   const closed = isClosed(task, now)

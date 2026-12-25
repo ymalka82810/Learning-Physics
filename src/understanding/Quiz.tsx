@@ -87,8 +87,8 @@ export function Quiz(props: {
 
   /** right: האם התשובה הנוכחית נכונה. next הוא מה שמשתנה בשאלה */
   function answer(right: boolean, next: Partial<Now>) {
-    // לחיצה כפולה על אותה טעות לא מבזבזת ניסיון
-    if (next.tried !== undefined && next.tried === now.tried) return
+    // אותה טעות שוב, למשל בלחיצה כפולה, מציגה שוב את ההסבר ולא מבזבזת ניסיון
+    if (next.tried !== undefined && next.tried === now.tried) return keep({ credits, at, now: { ...now, ...next } })
     const tries = now.tries + 1
     const credit: Credit | null = right ? (tries === 1 ? 1 : 0.5) : tries >= TRIES ? 0 : null
     keep({ credits, at, now: { ...now, ...next, tries, credit } })

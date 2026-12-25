@@ -5,7 +5,7 @@ import type { Skins } from '../engine/vehicles'
 import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { NumberField } from '../play/NumberField'
-import { G } from '../physics/dynamics'
+import { G, withG } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
 import { checkAnswer, showAnswer } from '../questions/engine'
 import type { Question } from '../questions/types'
@@ -54,7 +54,7 @@ export function ExamPage() {
       {!exam ? (
         <Setup onStart={keep} />
       ) : exam.submittedAt === undefined ? (
-        <Running exam={exam} onChange={keep} onError={setSaveError} />
+        <Running key={exam.id} exam={exam} onChange={keep} onError={setSaveError} />
       ) : (
         <Results exam={exam} onAgain={() => keep(null)} />
       )}
@@ -273,7 +273,7 @@ function Results({ exam, onAgain }: { exam: Exam; onAgain: () => void }) {
       <ul className="list">
         {results.map((r, i) => (
           <li key={i}>
-            <Answered index={i} result={r} skins={skins} />
+            <Answered index={i} result={r} g={exam.g} skins={skins} />
           </li>
         ))}
       </ul>
@@ -294,7 +294,8 @@ function explain(question: Question, value: number) {
   return (!verdict.correct && verdict.explain && said(verdict.explain)) || 'השוו את הדרך שלכם לפתרון, שלב אחר שלב.'
 }
 
-function Answered({ index, result, skins }: { index: number; result: ReturnType<typeof grade>[number]; skins: Skins }) {
+/** g: של המבחן, גם אם מאז שינו אותו בהגדרות */
+function Answered({ index, result, g, skins }: { index: number; result: ReturnType<typeof grade>[number]; g?: number; skins: Skins }) {
   const [open, setOpen] = useState(false)
   const { question, value, correct } = result
   return (
@@ -313,9 +314,9 @@ function Answered({ index, result, skins }: { index: number; result: ReturnType<
           <p className="feedback right">
             התשובה: {showAnswer(question.answer)} {question.unit}
           </p>
-          {!correct && value !== null && <p className="feedback hint">{explain(question, value)}</p>}
+          {!correct && value !== null && <p className="feedback hint">{withG(g, () => explain(question, value))}</p>}
           <Solution question={question} />
-          <HelpButton question={siteHelp('single', result.drawn.subtopicId, question)} />
+          <HelpButton question={withG(g, () => siteHelp('single', result.drawn.subtopicId, question))} />
         </div>
       )}
     </>

@@ -94,7 +94,7 @@ export function checkAnswer(question: Question, value: number): Verdict {
   const other = question.otherG.find((o) => isClose(value, o.value))
   return {
     correct: false,
-    explain: other ? `זו התוצאה עם g = ${other.g}. בהגדרות בחרתם g = ${G}, ולכן מחשבים איתו.` : null,
+    explain: other ? `זו התוצאה עם g = ${other.g}. כאן מחשבים עם g = ${G}, כמו שנבחר בהגדרות.` : null,
   }
 }
 

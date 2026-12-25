@@ -140,7 +140,11 @@ export function answerSection(task: Task, work: Work, answers: Record<string, nu
  * כדי ששמירה מהמסך הישן לא תחזיר ניקוד אחורה, ולא תפתח תשובה שצריך אישור כדי לתקן.
  */
 export function mergeWork(own: Work, saved: Work | undefined): Work {
-  const ahead = Object.keys(saved?.points ?? {}).filter((id) => saved!.points![id]! > (own.points?.[id] ?? -1))
+  const ahead = Object.keys(saved?.points ?? {}).filter((id) => {
+    const more = saved!.points![id]! - (own.points?.[id] ?? -1)
+    // אותו ניקוד, אבל התיקון שהמורה אישר כבר נוצל שם
+    return more > 0 || (more === 0 && (saved!.turns?.[id] ?? 0) > (own.turns?.[id] ?? 0))
+  })
   const longer = (saved?.rounds?.length ?? 0) > (own.rounds?.length ?? 0)
   if (!saved || (!ahead.length && !longer)) return own
   const take = (key: 'answers' | 'points' | 'turns') => {

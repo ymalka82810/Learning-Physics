@@ -62,6 +62,10 @@ describe('מטלה: תיקון בלי הגבלה', () => {
     // תשובה שגויה שנבדקה שם לא נפתחת כאן בלי אישור
     const wrong = answerSection(t, none, { '0:x': 1 }, 4)
     expect(canAnswer(t, mergeWork(none, wrong), slot('0:x'))).toBe(false)
+    // גם תיקון שאושר ונוצל שם בלי הצלחה לא פותח כאן ניסיון נוסף
+    const asked = { ...answerSection(t, none, { '0:v': 8 }, 1), reply: { asked: 1, turn: 1, ok: true } }
+    const used = answerSection(t, asked, { '0:v': 9 }, 2)
+    expect([canAnswer(t, asked, slot('0:v')), canAnswer(t, mergeWork(asked, used), slot('0:v'))]).toEqual([true, false])
     // מה שנשמר מכאן עצמו, גם באיחור, לא משנה כלום
     expect(mergeWork(computer, phone)).toBe(computer)
     expect(mergeWork(phone, undefined)).toBe(phone)
