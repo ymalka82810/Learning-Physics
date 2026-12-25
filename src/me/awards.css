@@ -37,7 +37,7 @@
 .new-award .scientist-card { width: 220px; }
 
 /* מתנה סגורה: קופסה עם סרט, שמתנדנדת עד שפותחים */
-.gift { display: grid; justify-items: center; gap: 6px; padding: 8px; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; }
+.gift { display: grid; justify-items: center; gap: 6px; margin-inline: auto; padding: 8px; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; }
 .gift-box { width: 96px; height: 96px; transform-origin: 50% 100%; animation: gift-wiggle 1.8s ease-in-out infinite; }
 .gift-box .box { fill: #c4321a; }
 .gift-box .lid { fill: #e0563a; }

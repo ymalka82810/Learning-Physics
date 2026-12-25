@@ -25,18 +25,23 @@ export function GiftBox() {
   )
 }
 
-/** מתנה שמחכה באוסף. לחיצה פותחת את חלון הפתיחה */
-export function WaitingGift({ award }: { award: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button type="button" className="gift" onClick={() => setOpen(true)}>
+/**
+ * מתנות שמחכות באוסף: box מחזיר את הקופסה שבמקום הפרס, ו־dialog את חלון הפתיחה.
+ * החלון שייך לעמוד ולא לקופסה, כי ברגע הפתיחה הקופסה מוחלפת בפרס
+ */
+export function useGifts() {
+  const saved = useSession().profile.awards
+  const [open, setOpen] = useState<string | null>(null)
+  return {
+    waiting: (award: string) => saved?.[award] === false,
+    box: (award: string) => (
+      <button type="button" className="gift" onClick={() => setOpen(award)}>
         <GiftBox />
         <strong>מתנה מחכה לכם</strong>
       </button>
-      {open && <GiftDialog award={award} onClose={() => setOpen(false)} />}
-    </>
-  )
+    ),
+    dialog: open && <GiftDialog key={open} award={open} onClose={() => setOpen(null)} />,
+  }
 }
 
 /** מה יש במתנה: הכותרת, הציור, השם ועל מה היא ניתנה. null למפתח שכבר אין לו פרס */
@@ -80,7 +85,7 @@ function contentsOf(award: string) {
 }
 
 /** קודם מתנה סגורה. לחיצה עליה פותחת, והפרס יוצא בסיבוב. מי שסוגר לפני כן ימצא אותה באוסף */
-export function GiftDialog({ award, onClose }: { award: string; onClose: () => void }) {
+export function GiftDialog({ award, onClose }: { award: string; onClose: (opened: boolean) => void }) {
   const { uid } = useSession().user
   const [open, setOpen] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -89,7 +94,7 @@ export function GiftDialog({ award, onClose }: { award: string; onClose: () => v
 
   useEffect(() => {
     if (contents) dialog.current?.showModal()
-    else onClose()
+    else onClose(true)
   }, [])
 
   useEffect(() => {
@@ -118,7 +123,7 @@ export function GiftDialog({ award, onClose }: { award: string; onClose: () => v
   const close = () => dialog.current?.close()
   const title = open ? contents.title : 'יש לכם מתנה!'
   return (
-    <dialog ref={dialog} className="party new-award" aria-label={title} onClose={onClose}>
+    <dialog ref={dialog} className="party new-award" aria-label={title} onClose={() => onClose(open)}>
       <canvas ref={canvas} aria-hidden="true" />
       <div className="party-card">
         <h2 className="party-title">{title}</h2>

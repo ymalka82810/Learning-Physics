@@ -1,5 +1,4 @@
 import { skills } from '../../content/understanding/skills'
-import { items } from '../../content/items'
 import { chapters } from '../../content/story'
 import type { Daily, SubtopicProgress } from '../shared/types'
 import { MAX_STARS, starsOf, coreMissions } from '../story/story'
