@@ -38,6 +38,8 @@ export interface Item {
   name: string
   /** תת הנושא שנותן את הסקין. null כשהוא עוד לא קיים באפליקציה */
   subtopicId: string | null
+  /** עוד תתי נושאים שמקדמים את אותו סקין. התשובות הנכונות בכולם נספרות יחד */
+  also?: readonly string[]
   /** שם הנושא, כשהוא עוד לא קיים */
   comingWith?: string
   /** קבצים מ־public. איך מכינים אותם: docs/SKINS.md */
@@ -57,6 +59,7 @@ export const items: Item[] = [
     kind: 'sled',
     name: 'מזחלת אוצר',
     subtopicId: 'newton-4',
+    also: ['newton-1', 'newton-2'],
     images: { plain: 'skins/treasure-sled.webp' },
   },
   {
@@ -78,11 +81,14 @@ export const items: Item[] = [
   { id: 'bow', kind: 'launcher', name: 'חץ וקשת', subtopicId: 'fall-3', images: { plain: 'skins/bow.webp' } },
   { id: 'ball', kind: 'ball', name: 'כדור משחק', subtopicId: 'fall-1', images: { plain: 'skins/ball.webp' } },
   { id: 'elevator', kind: 'elevator', name: 'מעלית ישנה', subtopicId: 'newton-5', images: { plain: 'skins/elevator.webp' } },
-  { id: 'crate', kind: 'box', name: 'ארגז עץ', subtopicId: 'newton-8', images: { plain: 'skins/crate.webp' } },
-  { id: 'cart', kind: 'box', name: 'עגלת משלוחים', subtopicId: 'newton-13', images: { plain: 'skins/cart.webp' } },
-  { id: 'city-bike', kind: 'bike', name: 'אופני דואר', subtopicId: 'velocity-1', images: { plain: 'skins/city-bike.webp' } },
+  { id: 'crate', kind: 'box', name: 'ארגז עץ', subtopicId: 'newton-8', also: ['newton-9', 'newton-10', 'newton-11', 'newton-12'], images: { plain: 'skins/crate.webp' } },
+  { id: 'cart', kind: 'box', name: 'עגלת משלוחים', subtopicId: 'newton-13', also: ['newton-7'], images: { plain: 'skins/cart.webp' } },
+  { id: 'city-bike', kind: 'bike', name: 'אופני דואר', subtopicId: 'velocity-1', also: ['units-1'], images: { plain: 'skins/city-bike.webp' } },
   { id: 'kick-scooter', kind: 'scooter', name: 'קורקינט חשמלי', subtopicId: 'velocity-3', images: { plain: 'skins/kick-scooter.webp' } },
   { id: 'vintage-motorcycle', kind: 'motorcycle', name: 'אופנוע ישן', subtopicId: 'velocity-6', images: { plain: 'skins/vintage-motorcycle.webp' } },
   { id: 'tugboat', kind: 'boat', name: 'ספינת גרר', subtopicId: 'newton-6', images: { plain: 'skins/tugboat.webp' } },
   { id: 'space-rocket', kind: 'rocket', name: 'רקטת חלל', subtopicId: 'newton-3', images: { plain: 'skins/space-rocket.webp' } },
 ]
+
+/** תתי הנושאים שמקדמים את הסקין. הראשון הוא זה שעל שמו */
+export const sourcesOf = (item: Item): string[] => (item.subtopicId ? [item.subtopicId, ...(item.also ?? [])] : [])

@@ -2,7 +2,7 @@ import { skills } from '../../content/understanding/skills'
 import { chapters } from '../../content/story'
 import type { Daily, SubtopicProgress } from '../shared/types'
 import { MAX_STARS, starsOf, coreMissions } from '../story/story'
-import { EXTRA_KEY } from '../understanding/logic'
+import { EXTRA_KEY, solvedItem } from '../understanding/logic'
 import { gameState } from './rules'
 
 /*
@@ -58,8 +58,8 @@ export function earnedAwards(progress: Progress) {
  * מה צריך לשמור עכשיו, או null כשאין. בפעם הראשונה כל מה שכבר הושג נשמר כפתוח, בלי מתנות.
  * מי שקיבל גביע ישר בזהב לא מקבל מתנה נפרדת על הגביע הרגיל.
  */
-export function awardUpdates(saved: SavedAwards | undefined, earned: readonly string[]): SavedAwards | null {
-  if (!saved) return Object.fromEntries(earned.map((key) => [key, true]))
+export function awardUpdates(saved: SavedAwards | undefined, earned: readonly string[], before: readonly string[] = []): SavedAwards | null {
+  if (!saved) return Object.fromEntries([...earned, ...before].map((key) => [key, true]))
   const updates: SavedAwards = {}
   for (const key of earned) if (!(key in saved)) updates[key] = false
   for (const key of Object.keys(updates))
@@ -102,11 +102,19 @@ export const CARDS: readonly ScientistCard[] = [
   { skillId: 'check', who: 'curie', name: 'מארי קירי', fact: 'קיבלה פרס נובל בשני מדעים שונים: פיזיקה וכימיה.' },
 ]
 
-/** קלף מקבלים אחרי שענו על כל השאלות בנושא שלו, גם אם לא על כולן נכון */
+/** קלף מקבלים אחרי שענו נכון על כל השאלות בנושא שלו. אפשר לנסות שוב */
 export function hasCard(progress: Progress, card: ScientistCard) {
-  const answered = progress[EXTRA_KEY]?.extra ?? {}
   const skill = skills.find((s) => s.id === card.skillId)
-  return !!skill && skill.items.every((i) => answered[i.id] !== undefined)
+  return !!skill && skill.items.every((i) => solvedItem(progress[EXTRA_KEY], i.id))
+}
+
+/**
+ * הקלפים לפי הכלל הקודם (ענו על כל השאלות, גם לא נכון). משמש רק בשמירה הראשונה בחשבון,
+ * כדי שמי שכבר היה לו קלף לא יאבד אותו
+ */
+export function oldCards(progress: Progress) {
+  const answered = progress[EXTRA_KEY]?.extra ?? {}
+  return CARDS.filter((card) => skills.find((s) => s.id === card.skillId)?.items.every((i) => answered[i.id] !== undefined)).map(cardKey)
 }
 
 /** היום שלפני day, באותה צורה: 2026-12-23 */

@@ -1,7 +1,7 @@
 import { doc, updateDoc } from 'firebase/firestore'
 import { useEffect, useRef, useState } from 'react'
 import { useSession } from '../account/session'
-import { awardUpdates, earnedAwards } from '../game/awards'
+import { awardUpdates, earnedAwards, oldCards } from '../game/awards'
 import { db } from '../shared/firebase'
 import { GiftDialog } from './Gift'
 
@@ -14,13 +14,14 @@ export function NewAward() {
   const { uid } = session.user
   const saved = session.profile.awards
   const earned = earnedAwards(session.profile.progress).join(' ')
+  const old = oldCards(session.profile.progress)
   const [queue, setQueue] = useState<string[]>([])
   const [free, setFree] = useState(false)
   // מה שכבר ניסינו לשמור. כתיבה שנדחתה לא חוזרת בלולאה
   const tried = useRef(new Set<string>())
 
   useEffect(() => {
-    const updates = awardUpdates(saved, earned ? earned.split(' ') : [])
+    const updates = awardUpdates(saved, earned ? earned.split(' ') : [], old)
     if (!updates) return
     const keys = Object.keys(updates).filter((key) => !tried.current.has(key))
     if (saved && !keys.length) return
