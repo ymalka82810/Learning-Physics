@@ -6,7 +6,7 @@ import { useLeaveWarning } from '../shared/leaveGuard'
 import { useInExercise } from '../study/activity'
 import { Help } from './chain/ui'
 import { isClosed, showDue, useNow } from './deadline'
-import { answerSection, approvedFix, canAnswer, gradeOf, isAsking, isPerfect, isStale, missesOf, scoreOf, slotScore, solutionOpen, submitWork, verdictNow } from './grade'
+import { answerSection, approvedFix, canAnswer, gradeOf, isAsking, isPerfect, isStale, mergeWork, missesOf, scoreOf, slotScore, solutionOpen, submitWork, verdictNow } from './grade'
 import type { Answers } from './marking'
 import { numberOf, placeName } from './parts'
 import { AnswerFields, Feedback, Given, SectionBody, TopBar, useTyped, type Dot } from './Section'
@@ -31,7 +31,7 @@ const answersOf = (task: Task, work: Work): Answers =>
 export function Assignment({ task, saved, save, back }: { task: Task; saved: Work | undefined; save?: (work: Work, answered?: { right: boolean }) => Promise<void>; back: { href: string; name: string } }) {
   // נקבע בכניסה. מכאן והלאה המסך הוא שכותב, ומהמורה מגיעים רק ניקוד ותשובה לבקשה
   const [own, setOwn] = useState<Work>(() => ({ ...saved, results: saved?.results ?? [], misses: saved?.misses ?? [] }))
-  const work: Work = save ? { ...own, marks: saved?.marks, reply: saved?.reply } : own
+  const work: Work = save ? { ...mergeWork(own, saved), marks: saved?.marks, reply: saved?.reply } : own
   const [typed, set] = useTyped(answersOf(task, work))
   const now = useNow(1000)
   const total = task.items.length

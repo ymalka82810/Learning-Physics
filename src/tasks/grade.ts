@@ -135,4 +135,27 @@ export function answerSection(task: Task, work: Work, answers: Record<string, nu
   return withRound(task, next, at)
 }
 
+/**
+ * המטלה פתוחה גם בלשונית או במכשיר אחר, וכל אחד שומר את כל העבודה. מה שהושג שם נכנס גם לכאן,
+ * כדי ששמירה מהמסך הישן לא תחזיר ניקוד אחורה, ולא תפתח תשובה שצריך אישור כדי לתקן.
+ */
+export function mergeWork(own: Work, saved: Work | undefined): Work {
+  const ahead = Object.keys(saved?.points ?? {}).filter((id) => saved!.points![id]! > (own.points?.[id] ?? -1))
+  const longer = (saved?.rounds?.length ?? 0) > (own.rounds?.length ?? 0)
+  if (!saved || (!ahead.length && !longer)) return own
+  const take = (key: 'answers' | 'points' | 'turns') => {
+    const more = ahead.flatMap((id) => (saved[key]?.[id] === undefined ? [] : [[id, saved[key][id]]]))
+    return more.length > 0 && { [key]: { ...own[key], ...Object.fromEntries(more) } }
+  }
+  const known = new Set(own.misses.map((m) => m.at))
+  return {
+    ...own,
+    ...take('answers'),
+    ...take('points'),
+    ...take('turns'),
+    misses: [...own.misses, ...saved.misses.filter((m) => !known.has(m.at))].sort((a, b) => a.at - b.at).slice(-MAX_MISSES),
+    ...(longer && { rounds: saved.rounds }),
+  }
+}
+
 export const submitWork = (task: Task, work: Work, at: number): Work => ({ ...work, rounds: work.rounds?.length ? work.rounds : [{ at, grade: gradeOf(task, work) }] })

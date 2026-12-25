@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { graphKind } from '../src/tasks/chain/topics/graphs'
 import { TOPICS, topicOf } from '../src/tasks/chain/topics'
 import type { ChainItem, Start, Step } from '../src/tasks/chain/types'
-import { answerSection, canAnswer, gradeOf, isAsking, isPerfect, isStale, MAX_MISSES, slotScore, solutionOpen, submitWork, verdictNow } from '../src/tasks/grade'
+import { answerSection, canAnswer, gradeOf, isAsking, isPerfect, isStale, MAX_MISSES, mergeWork, slotScore, solutionOpen, submitWork, verdictNow } from '../src/tasks/grade'
 import { examGrade, finalAnswers, itemsFor, type Sheet } from '../src/tasks/exams'
 import { slotsOf } from '../src/tasks/slots'
 import { copyGroup, groupsOf, numberOf, removeItem } from '../src/tasks/parts'
@@ -51,6 +51,20 @@ describe('מטלה: תיקון בלי הגבלה', () => {
     expect(verdictNow(t, work, slot('1:dx'), work.answers!)?.student).toMatch(/הניקוד נשמר/)
     work = answerSection(t, work, { '1:dx': 100 }, 3)
     expect([isStale(t, work, slot('1:dx')), canAnswer(t, work, slot('1:dx'))]).toEqual([false, false])
+  })
+  it('מטלה שפתוחה בשני מכשירים לא מאבדת ניקוד שהושג באחד מהם', () => {
+    const t = task({ askFirst: true })
+    const phone = answerSection(t, none, { '0:v': 8 }, 1)
+    const computer = submitWork(t, answerSection(t, { ...phone, reply: { asked: 1, turn: 1, ok: true } }, { '0:v': 10, '0:x': 25 }, 2), 3)
+    const merged = mergeWork(phone, computer)
+    expect(gradeOf(t, merged)).toBe(gradeOf(t, computer))
+    expect([merged.answers, merged.rounds, merged.misses.length]).toEqual([{ '0:v': 10, '0:x': 25 }, computer.rounds, 1])
+    // תשובה שגויה שנבדקה שם לא נפתחת כאן בלי אישור
+    const wrong = answerSection(t, none, { '0:x': 1 }, 4)
+    expect(canAnswer(t, mergeWork(none, wrong), slot('0:x'))).toBe(false)
+    // מה שנשמר מכאן עצמו, גם באיחור, לא משנה כלום
+    expect(mergeWork(computer, phone)).toBe(computer)
+    expect(mergeWork(phone, undefined)).toBe(phone)
   })
   it('הפתרון נפתח אחרי המועד', () => expect(solutionOpen(task(), none, NOW + 1000)).toBe(true))
   it('כשצריך אישור: כל שדה נבדק פעם אחת, ואחרי שהמורה מאשר אפשר שוב', () => {
