@@ -59,6 +59,7 @@ import { SiteApp } from './site/SiteApp'
 import { MissionPage } from './story/MissionPage'
 import { chooseView, type View } from './shared/view'
 import { StoryPage } from './story/StoryPage'
+import { WorldPage } from './story/WorldPage'
 import { PageHead } from './shared/PageHead'
 
 export function App() {
@@ -191,6 +192,7 @@ function SignedIn() {
   // מה שהמורה הסתיר לא נפתח גם מקישור ישן
   else if (plan === undefined && (area === 'story' || area === 'bonus' || (area === 'practice' && first === 'daily'))) page = <Loading />
   else if ((area === 'story' || area === 'bonus') && !storyShown(plan!)) page = home
+  else if (area === 'story' && first === 'world') page = <WorldPage key={second} number={Number(second)} />
   else if (area === 'story' && first)
     page = <MissionPage key={first} stageId={first} />
   else if (area === 'story') page = <StoryPage />

@@ -6,7 +6,8 @@ import { topics } from '../content/topics'
 import { addResult, countTry } from '../src/practice/mastery'
 import { buildQuestion } from '../src/questions/engine'
 import { createRng } from '../src/questions/random'
-import { coreMissions, ADDED_STAGES, MAP_SEED, stageSeed, applesNeeded, chapterGate, cloudedChapter, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, findings, practiceMission, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
+import { worldOf, worldStages } from '../src/story/world'
+import { mainMissions, stageNumber, coreMissions, ADDED_STAGES, MAP_SEED, stageSeed, applesNeeded, chapterGate, cloudedChapter, currentMission, finishedChapter, isOpen, missionQuestion, missions, missionTemplate, findings, practiceMission, sectionQuestion, sectionShare, sectionStars, starsAfter, starsOf } from '../src/story/story'
 
 const subtopics = topics.flatMap((t) => t.subtopics)
 // שאלות התרגול בלבד אינן במפה
@@ -38,6 +39,16 @@ describe('המפה', () => {
       expect(numbersIn(told.text)).toEqual(numbersIn(buildQuestion({ ...original, numbers: () => told.numbers }, 1).text))
       expect(told.text).not.toMatch(/NaN|undefined|(^|[ ־])1 שניות/)
     }
+  })
+})
+
+describe('תת־עולמות', () => {
+  it('כל שלב בונוס נמצא בתת־עולם אחד, והדרך הראשית ממוספרת ברצף', () => {
+    const inside = chapters.flatMap((c) => worldStages(c).map((m) => m.templateId))
+    expect(inside).toEqual(missions.filter((m) => m.bonus).map((m) => m.templateId))
+    for (const id of inside) expect(worldOf(id)).not.toBeNull()
+    expect(worldOf(mainMissions[0]!.templateId)).toBeNull()
+    expect(mainMissions.map(stageNumber)).toEqual(mainMissions.map((_, i) => i + 1))
   })
 })
 

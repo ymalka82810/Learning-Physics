@@ -3,7 +3,7 @@ import { Doodle } from '../nerdy/Doodle'
 import { dailyState } from '../practice/daily'
 import { nextStep } from '../practice/next-step'
 import { Tile, Tiles } from '../shared/Tiles'
-import { currentMission, missions } from '../story/story'
+import { currentMission, stageNumber } from '../story/story'
 import { dayOf, storyShown } from '../study/plan'
 import { useTasks, waitingExams, waitingTasks } from '../tasks/data'
 import { useStudyPlan } from '../study/useStudyPlan'
@@ -39,7 +39,7 @@ export function HomePage() {
       <Tiles>
         {story && (
           <Tile href="#/story" name="סיפור" picture={<Doodle name="mountain" />}>
-            {mission ? `שלב ${missions.indexOf(mission) + 1}: ${mission.title}` : 'עברתם את כל השלבים'}
+            {mission ? `שלב ${stageNumber(mission)}: ${mission.title}` : 'עברתם את כל השלבים'}
           </Tile>
         )}
         <Tile wide={!story} href="#/practice" name="תרגול" picture={<Doodle name="graph" />}>

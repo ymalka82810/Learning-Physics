@@ -17,7 +17,8 @@ import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
 import { Sections } from './Sections'
-import { applesNeeded, chapterApples, chapterGate, finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, savedShare, stageSeed, starsAfter, starsOf, triesOf } from './story'
+import { applesNeeded, chapterApples, chapterGate, finishedChapter, isOpen, mainMissions, MAX_STARS, missionQuestion, missions, missionTemplate, savedShare, stageNumber, stageSeed, starsAfter, starsOf, triesOf } from './story'
+import { worldOf } from './world'
 import { PageHead } from '../shared/PageHead'
 
 export function MissionPage({ stageId }: { stageId: string }) {
@@ -40,9 +41,10 @@ export function MissionPage({ stageId }: { stageId: string }) {
         </a>
       </>
     )
+  const world = worldOf(mission.templateId)
   return (
     <>
-      <PageHead to="story" place="סיפור" note={`שלב ${missions.indexOf(mission) + 1}`} title={mission.title} />
+      <PageHead to={world?.path ?? 'story'} place={world?.name ?? 'סיפור'} note={world ? world.name : `שלב ${stageNumber(mission)}`} title={mission.title} />
       <Play mission={mission} />
     </>
   )
@@ -139,7 +141,7 @@ function Play({ mission }: { mission: Mission }) {
       <>
         {entering && (
           <Entrance
-            number={missions.indexOf(mission) + 1}
+            number={worldOf(mission.templateId)?.place ?? stageNumber(mission)}
             title={mission.title}
             chapter={chapters.find((c) => c.missions.includes(mission))!.title}
             subtopicId={subtopicId}
@@ -168,11 +170,12 @@ function Play({ mission }: { mission: Mission }) {
 
   if (mission.sections) return <Sections key={run} mission={mission} run={run} seed={seed} onAgain={again} />
 
-  const next = missions[missions.indexOf(mission) + 1]
+  const world = worldOf(mission.templateId)
+  const next = mainMissions[mainMissions.indexOf(mission) + 1]
   const onward = ending?.won && (
     <>
-      <a className="button primary" href="#/story">
-        {next ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
+      <a className="button primary" href={`#/${world?.path ?? 'story'}`}>
+        {world ? `חזרה ל${world.name}` : next ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
       </a>
       {ending.stars < MAX_STARS && (
         <button className="button" onClick={again}>

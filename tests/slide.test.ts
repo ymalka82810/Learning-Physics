@@ -37,6 +37,12 @@ describe('כיוון ההחלקה בין מסכים', () => {
     expect(direction('#/story', '#/story/velocity-1', false)).toBe('forward')
     expect(direction('#/story/velocity-1', '#/story', false)).toBe('back')
   })
+  it('עולם בונוס נמצא בין המפה לבין השלבים שבו', () => {
+    expect(direction('#/story', '#/story/world/1', false)).toBe('forward')
+    expect(direction('#/story/world/1', '#/story', true)).toBe('back')
+    expect(direction('#/story/world/1', '#/story/math-1-ramp', false)).toBe('forward')
+    expect(direction('#/story/math-1-ramp', '#/story/world/1', true)).toBe('back')
+  })
   it('בין עמודים באותה רמה קובע כפתור ״אחורה״', () => {
     expect(direction('#/me/skins', '#/me/stats', false)).toBe('forward')
     expect(direction('#/me/stats', '#/me/skins', true)).toBe('back')
