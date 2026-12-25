@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { topics } from '../content/topics'
-import { missions, sectionQuestion } from '../src/story/story'
+import { hasSections, missions, practiceMission, sectionQuestion } from '../src/story/story'
 import { buildQuestion } from '../src/questions/engine'
 import { inNotation, NOTATION, QUANTITIES, toNotation, type Notation } from '../src/questions/notation'
 
@@ -56,6 +56,13 @@ describe('סימונים', () => {
       for (let i = 0; i < mission.sections!.parts.length; i++)
         for (const { math } of sectionQuestion(mission, i).solution)
           if (math && /^T\b.* s$/.test(math)) expect(inNotation(math, chosen), mission.templateId).not.toContain('Fₜ')
+  })
+  it('הזווית נכתבת בפתרונות תמיד θ, ולכן מקבלת את הסימון של הכיתה', () => {
+    for (const { templateId } of missions.filter((m) => hasSections(m.templateId))) {
+      const mission = practiceMission(templateId)
+      for (let i = 0; i < mission.sections!.parts.length; i++)
+        for (const { math } of sectionQuestion(mission, i, 1).solution) expect(math ?? '', templateId).not.toMatch(/[αβφ]/)
+    }
   })
   it.each(subtopics.map((s) => [s.id, s] as const))('%s: בכל בחירה, לכל גודל סימון אחר', (_, { lesson }) => {
     for (const notation of all) {
