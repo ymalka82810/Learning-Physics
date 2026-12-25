@@ -2,6 +2,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { doodles, fillers, formulas } from '../src/chat/doodles'
 import { isExpired, KEEP_DAYS } from '../src/chat/expiry'
 import { readFileSync } from 'node:fs'
+import { actionsFor, DELETE_MINUTES, EDIT_MINUTES } from '../src/chat/actions'
+import type { Message } from '../src/chat/chat'
+import { intent, mayStart, stretch, THRESHOLD } from '../src/chat/swipe'
 import { splitLinks, showSeconds } from '../src/chat/text'
 import { drawingPlaces, formulaPlaces } from '../src/chat/wallpaperPlaces'
 
@@ -74,6 +77,57 @@ describe('צד ההודעה', () => {
     expect(isMine({ uid: 'dana', fromAdmin: false }, 'me', false)).toBe(false)
     expect(isFromOtherSide(asTeacher, { classId: 'a' }, 'me', false)).toBe(true)
     expect(isFromOtherSide(asTeacher, { classId: 'a' }, 'me', true)).toBe(false)
+  })
+})
+
+describe('פעולות על הודעה', () => {
+  const minute = 60_000
+  const message = (change: object = {}) =>
+    ({ id: 'a', uid: 'dana', name: 'dana', fromAdmin: false, kind: 'text', text: 'שלום', at: { toMillis: () => 0 }, pending: false, ...change }) as unknown as Message
+  const dana = { uid: 'dana', teacher: false, closed: false }
+  const allowed = (m: Message, who = dana, now = 0) => Object.entries(actionsFor(m, who, now)).flatMap(([name, can]) => (can ? [name] : []))
+  it('עורכים עד רבע שעה ומוחקים עד שעה', () => {
+    expect(allowed(message())).toEqual(['reply', 'copy', 'edit', 'remove'])
+    expect(allowed(message(), dana, 14 * minute)).toContain('edit')
+    expect(allowed(message(), dana, 15 * minute)).toEqual(['reply', 'copy', 'remove'])
+    expect(allowed(message(), dana, 60 * minute)).toEqual(['reply', 'copy'])
+  })
+  it('הודעה של מישהו אחר: רק מורה מוחק, בלי הגבלת זמן, ואף אחד לא עורך', () => {
+    expect(allowed(message({ uid: 'omer' }))).toEqual(['reply', 'copy'])
+    expect(allowed(message(), { uid: 'teacher', teacher: true, closed: false }, 9000 * minute)).toEqual(['reply', 'copy', 'remove'])
+  })
+  it('הקלטה לא מעתיקים ולא עורכים, ותמונה מעתיקים רק עם טקסט', () => {
+    expect(allowed(message({ kind: 'voice', text: '' }))).toEqual(['reply', 'remove'])
+    expect(allowed(message({ kind: 'image', text: '' }))).toEqual(['reply', 'remove'])
+    expect(allowed(message({ kind: 'image' }))).toEqual(['reply', 'copy', 'remove'])
+  })
+  it('הודעה שעוד בדרך, ושיחה סגורה', () => {
+    expect(allowed(message({ pending: true }))).toEqual(['copy'])
+    expect(allowed(message(), { ...dana, closed: true })).toEqual(['copy', 'remove'])
+  })
+  it('אותם זמנים בכללי האבטחה', () => {
+    const rules = readFileSync('firestore.rules', 'utf8')
+    for (const minutes of [EDIT_MINUTES, DELETE_MINUTES]) expect(rules).toContain(`duration.value(${minutes}, 'm')`)
+  })
+})
+
+describe('החלקה לתגובה', () => {
+  it('רק אל אמצע המסך, וגלילה מנצחת', () => {
+    expect(intent(4, 3, 1)).toBe(null)
+    expect(intent(20, 5, 1)).toBe('swipe')
+    expect(intent(-20, 5, 1)).toBe('other')
+    expect(intent(-20, 5, -1)).toBe('swipe')
+    expect(intent(20, 18, 1)).toBe('other')
+    expect(intent(0, 30, -1)).toBe('other')
+  })
+  it('ההתנגדות גדלה, ולא חוזרים לצד השני', () => {
+    expect(stretch(-30)).toBe(0)
+    expect(stretch(20)).toBeGreaterThan(15)
+    expect(stretch(THRESHOLD)).toBeLessThan(THRESHOLD)
+    expect(stretch(2000)).toBeLessThan(95)
+  })
+  it('לא מתחילים בקצה, שם הדפדפן חוזר אחורה', () => {
+    expect([10, 100, 370].map((x) => mayStart(x, 375))).toEqual([false, true, false])
   })
 })
 

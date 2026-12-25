@@ -1,40 +1,55 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useSession } from '../account/session'
-import { Confirm } from '../shared/Confirm'
 import { helpTitle } from '../help/help'
 import { go } from '../shared/router'
-import { chatRoute, filePath, isMine, messagePath, removeMessage, type ChatPlace, type Message } from './chat'
+import { chatRoute, filePath, isMine, messagePath, previewText, useQuoted, type ChatPlace, type Message } from './chat'
 import { useFile, useNear } from './files'
 import { Poll } from './Poll'
 import { withLinks } from './text'
+import { useSwipe } from './useSwipe'
 import { Voice } from './Voice'
 
 /** צבע קבוע לשם של כל אחד, כמו בקבוצה */
 const COLORS = 6
 const colorOf = (uid: string) => [...uid].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 7) % COLORS
 
-/** הודעה אחת. לחיצה עליה פותחת העתקה ומחיקה. */
-export function Bubble({ message: m, place, teacher, first }: { message: Message; place: ChatPlace; teacher: boolean; first: boolean }) {
+/** הודעה אחת. לחיצה מסמנת אותה ופותחת את הפעולות בראש המסך, והחלקה אל אמצע המסך מגיבה עליה. */
+export function Bubble(props: {
+  message: Message
+  place: ChatPlace
+  teacher: boolean
+  first: boolean
+  selected: boolean
+  /** ההודעה שהגיבו עליה, אם היא כבר נטענה */
+  quoted: Message | undefined
+  canReply: boolean
+  onSelect: () => void
+  onReply: () => void
+}) {
+  const { message: m, place, teacher, first, selected, quoted, canReply, onSelect, onReply } = props
   const { user } = useSession()
-  const [open, setOpen] = useState(false)
   const mine = isMine(m, user.uid, teacher)
-  const canDelete = mine || teacher
-  const menu = canDelete || m.kind === 'text'
+  // מה שכתבתי צמוד לשמאל, ולכן אמצע המסך מימינו
+  const swipe = useSwipe(mine ? 1 : -1, canReply, onReply)
 
-  function toggle(e: MouseEvent | KeyboardEvent) {
-    // לחיצה על כפתור או קישור בתוך ההודעה, או סימון טקסט, הם לא בקשה לתפריט
+  function select(e: MouseEvent | KeyboardEvent) {
+    // לחיצה על כפתור או קישור בתוך ההודעה, או סימון טקסט, הם לא סימון של ההודעה
     if ((e.target as Element).closest('button, a, input, dialog') || window.getSelection()?.toString()) return
-    setOpen(!open)
+    e.preventDefault()
+    onSelect()
   }
 
   return (
-    <div className="msg" data-mine={mine || undefined} data-first={first || undefined}>
+    <div className="msg" data-mine={mine || undefined} data-first={first || undefined} data-selected={selected || undefined} data-swipe={swipe.on || undefined} data-ready={swipe.ready || undefined} {...swipe.handlers}>
+      {swipe.on && <ReplyApple />}
       <div
         className="msg-box"
+        id={`msg-${m.id}`}
         data-kind={m.kind}
-        tabIndex={menu ? 0 : undefined}
-        onClick={menu ? toggle : undefined}
-        onKeyDown={(e) => menu && e.key === 'Enter' && e.target === e.currentTarget && toggle(e)}
+        tabIndex={0}
+        aria-description={selected ? 'מסומנת' : 'Enter פותח פעולות'}
+        onClick={select}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget && select(e)}
       >
         {!mine && first && !place.uid && (
           <strong className="msg-name" data-color={colorOf(m.uid)}>
@@ -44,6 +59,7 @@ export function Bubble({ message: m, place, teacher, first }: { message: Message
         )}
         {/* בשיחה פרטית יכולים לענות כמה מנהלים, ולכן התלמיד רואה מי */}
         {!mine && first && place.uid && m.fromAdmin && <strong className="msg-name">{m.name}</strong>}
+        {m.reply && <Quote path={messagePath(place, m.reply)} known={quoted} />}
         {m.kind === 'image' && <Picture path={filePath(place, m.id)} size={m.size} from={m.name} />}
         {m.kind === 'voice' && <Voice path={filePath(place, m.id)} seconds={m.seconds} />}
         {/* כפתור ולא קישור, כדי שלא תהיה כתובת להעתיק למקום אחר */}
@@ -60,6 +76,7 @@ export function Bubble({ message: m, place, teacher, first }: { message: Message
         )}
         {m.kind === 'poll' ? <Poll message={m} path={messagePath(place, m.id)} teacher={teacher} /> : m.text && <p dir="auto">{withLinks(m.text)}</p>}
         <small className="msg-time">
+          {m.edited && <span>נערכה</span>}
           {m.at?.toDate().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}
           {mine && (
             <svg viewBox="0 0 16 12" role="img" aria-label={m.pending ? 'נשלחת' : 'נשלחה'}>
@@ -68,21 +85,41 @@ export function Bubble({ message: m, place, teacher, first }: { message: Message
           )}
         </small>
       </div>
-      {open && (
-        <div className="msg-menu">
-          {m.kind === 'text' && (
-            <button type="button" className="button small" onClick={() => void navigator.clipboard.writeText(m.text).then(() => setOpen(false), console.error)}>
-              העתקה
-            </button>
-          )}
-          {canDelete && (
-            <Confirm label="מחיקה" className="button small delete" title="למחוק את ההודעה?" action="כן, למחוק" onConfirm={() => removeMessage(place, m)}>
-              <p>היא תיעלם אצל כולם.</p>
-            </Confirm>
-          )}
-        </div>
-      )}
     </div>
+  )
+}
+
+/** מה שהגיבו עליו. לחיצה קופצת אליו, אם הוא על המסך. */
+function Quote({ path, known }: { path: string; known: Message | undefined }) {
+  const m = useQuoted(path, known)
+  function jump() {
+    const box = document.getElementById(`msg-${m!.id}`)
+    box?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    box?.focus({ preventScroll: true })
+  }
+  return (
+    <button type="button" className="msg-quote" disabled={!known} onClick={jump}>
+      {m && <strong>{m.name}</strong>}
+      <span dir="auto">{m ? previewText(m) : m === null ? 'ההודעה נמחקה' : '…'}</span>
+    </button>
+  )
+}
+
+/** יוצא מהצד של ההודעה בזמן ההחלקה: תפוח שגדל ומסתובב, וכשמשכו מספיק הוא נהיה גרעין של אטום */
+function ReplyApple() {
+  return (
+    <svg className="msg-apple" viewBox="0 0 48 48" aria-hidden="true">
+      <g className="orbits">
+        <ellipse cx="24" cy="24" rx="22" ry="8" transform="rotate(28 24 24)" />
+        <ellipse cx="24" cy="24" rx="22" ry="8" transform="rotate(-28 24 24)" />
+        <circle cx="43.4" cy="34.3" r="2.6" />
+        <circle cx="4.6" cy="34.3" r="2.6" />
+      </g>
+      <g className="fruit">
+        <path className="skin" d="M24 17c-7-5-13 0-12 7 1 6 6 11 12 8 6 3 11-2 12-8 1-7-5-12-12-7z" />
+        <path d="M24 17c0-4 2-6 5-7" />
+      </g>
+    </svg>
   )
 }
 

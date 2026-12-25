@@ -30,7 +30,9 @@ service cloud.firestore {
       return fromAdmin == isAdminOf(classId) || (fromAdmin == false && isHead());
     }
     function validMessage(data, classId, polls) {
-      return data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'kind', 'text', 'size', 'seconds', 'options', 'closed', 'question', 'at'])
+      return data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'kind', 'text', 'size', 'seconds', 'options', 'closed', 'question', 'at', 'reply'])
+        // על איזו הודעה מגיבים. רק המזהה, כדי שציטוט של הודעה שנמחקה לא יישאר
+        && (!('reply' in data) || (data.reply is string && data.reply.matches('^[A-Za-z0-9]{1,40}$')))
         && isMe(data.uid)
         && data.name == userOf(data.uid).name
         && markedRight(data.fromAdmin, classId)
@@ -51,6 +53,16 @@ service cloud.firestore {
           // קישור עזרה. מה שהתלמיד הוסיף יכול להיות ריק
           || (data.kind == 'question' && !data.keys().hasAny(['size', 'seconds', 'options', 'closed'])
             && validHelp(data.question)));
+    }
+    // כמה זמן אפשר לערוך ולמחוק הודעה שכתבת. אותם מספרים מופיעים ב־src/chat/actions.ts
+    function canEdit(before, after) {
+      return isMe(before.uid) && before.kind == 'text'
+        && request.time < before.at + duration.value(15, 'm')
+        && after.diff(before).affectedKeys().hasOnly(['text', 'edited'])
+        && shortText(after.text, 2000) && after.edited == true;
+    }
+    function stillMine(message) {
+      return isMe(message.uid) && request.time < message.at + duration.value(60, 'm');
     }
     // על איזו שאלה מצביע קישור עזרה. אותם שדות מופיעים ב־src/help/help.ts
     function validHelp(q) {
@@ -279,19 +291,23 @@ service cloud.firestore {
       function inClass() { return isAdminOf(classId) || (signedIn() && myClass() == classId); }
       match /chat/{messageId} {
         function message() { return get(/databases/$(database)/documents/classes/$(classId)/chat/$(messageId)).data; }
-        // את ההודעות של עצמך אפשר למצוא ולמחוק גם אחרי שיצאת מהכיתה
+        // את ההודעות של עצמך אפשר למצוא ולמחוק גם אחרי שיצאת מהכיתה, ואז בלי הגבלת זמן: ככה נמחק חשבון
+        function canRemove(m) {
+          return isAdminOf(classId) || stillMine(m) || (inClass() && expired(m)) || (isMe(m.uid) && myClass() != classId);
+        }
         allow read: if (signedIn() && resource.data.uid == request.auth.uid) || inClass();
         allow create: if inClass() && validMessage(request.resource.data, classId, true);
         allow update: if isAdminOf(classId) && resource.data.kind == 'poll'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
           && request.resource.data.closed is bool;
+        allow update: if inClass() && canEdit(resource.data, request.resource.data);
         // אין שרת שמוחק לבד, ולכן מי שבכיתה מוחק את מה שפג
-        allow delete: if isMe(resource.data.uid) || isAdminOf(classId) || (inClass() && expired(resource.data));
+        allow delete: if canRemove(resource.data);
 
         match /files/file {
           allow read: if inClass() && !expired(message());
           allow create: if validFile(request.resource.data, getAfter(/databases/$(database)/documents/classes/$(classId)/chat/$(messageId)).data);
-          allow delete: if isMe(message().uid) || isAdminOf(classId) || (inClass() && expired(message()));
+          allow delete: if canRemove(message());
         }
         // הצבעה אחת לכל אחד, וכולם רואים מי הצביע, כמו בוואטסאפ
         match /votes/{uid} {
@@ -323,13 +339,17 @@ service cloud.firestore {
           allow read: if mine();
           allow create: if open() && validMessage(request.resource.data, classId, false);
           function message() { return get(/databases/$(database)/documents/classes/$(classId)/private/$(uid)/chat/$(messageId)).data; }
-          // התלמיד מוחק את כל השיחה כשהוא מוחק את החשבון
-          allow delete: if mine();
+          allow update: if open() && canEdit(resource.data, request.resource.data);
+          // התלמיד מוחק את כל השיחה כשהוא מוחק את החשבון, אחרי שיצא מהכיתה
+          function canRemove(m) {
+            return isAdminOf(classId) || (isMe(uid) && (stillMine(m) || expired(m) || myClass() != classId));
+          }
+          allow delete: if canRemove(resource.data);
 
           match /files/file {
             allow read: if mine() && !expired(message());
             allow create: if validFile(request.resource.data, getAfter(/databases/$(database)/documents/classes/$(classId)/private/$(uid)/chat/$(messageId)).data);
-            allow delete: if mine();
+            allow delete: if canRemove(message());
           }
         }
       }
