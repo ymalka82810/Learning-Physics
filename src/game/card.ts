@@ -4,6 +4,7 @@ import { readRole, type Session } from '../account/session'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
 import type { Profile, Role, SavedRole } from '../shared/types'
+import { chosenFrame } from './awards'
 import { gameState } from './rules'
 
 /** הסטטיסטיקות שכל אחד בוחר אם להראות לכיתה */
@@ -21,6 +22,8 @@ export interface PlayerCard {
   name: string
   /** התמונה מחשבון גוגל. חסרה אצל מי שאין לו */
   photo?: string
+  /** המסגרת שנבחרה לתמונה. חסרה אצל מי שמשתמש במסגרת של הדרגה */
+  frame?: string
   points: number
   stats: Partial<Stats>
 }
@@ -30,6 +33,7 @@ export interface Player extends PlayerCard {
 
 export function buildCard(profile: Profile, shown: readonly StatKey[]): PlayerCard {
   const game = gameState(profile.progress)
+  const frame = chosenFrame(profile)
   const all: Stats = {
     record: { wins: game.wins, losses: game.losses },
     rate: game.rate ?? 0,
@@ -39,6 +43,7 @@ export function buildCard(profile: Profile, shown: readonly StatKey[]): PlayerCa
   return {
     name: profile.name,
     ...(profile.photo && { photo: profile.photo }),
+    ...(frame && { frame }),
     points: game.points,
     stats: Object.fromEntries(shown.map((key) => [key, all[key]])),
   }
@@ -46,10 +51,11 @@ export function buildCard(profile: Profile, shown: readonly StatKey[]): PlayerCa
 
 /** השוואה שלא תלויה בסדר השדות, כי Firestore מחזיר אותם בסדר אחר */
 export function sameCard(a: PlayerCard, b: PlayerCard) {
-  const print = ({ name, photo, points, stats }: PlayerCard) =>
+  const print = ({ name, photo, frame, points, stats }: PlayerCard) =>
     JSON.stringify([
       name,
       photo ?? null,
+      frame ?? null,
       points,
       stats.record ? [stats.record.wins, stats.record.losses] : null,
       stats.rate ?? null,
@@ -59,8 +65,8 @@ export function sameCard(a: PlayerCard, b: PlayerCard) {
   return print(a) === print(b)
 }
 
-/** true כשכללי האבטחה שמרשים תמונה בכרטיס עוד לא פורסמו, ואז שומרים בלי תמונה */
-let noPhotos = false
+/** true כשכללי האבטחה שמרשים תמונה ומסגרת בכרטיס עוד לא פורסמו, ואז שומרים בלעדיהן */
+let noExtras = false
 
 const cardRef = (classId: string, uid: string) => doc(db, 'classes', classId, 'players', uid)
 
@@ -104,13 +110,13 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
 
   function publish(next: PlayerCard) {
     if (!classId) return
-    const { photo, ...plain } = next
-    const card = noPhotos ? plain : next
+    const { photo, frame, ...plain } = next
+    const card = noExtras ? plain : next
     setCard(card)
     // אחרי כישלון לא מנסים שוב לבד, כדי לא להיכנס ללולאה
     setDoc(cardRef(classId, uid), card).catch((e) => {
-      if (!photo || noPhotos || (e as { code?: string }).code !== 'permission-denied') return setError(errorText(e))
-      noPhotos = true
+      if (!(photo || frame) || noExtras || (e as { code?: string }).code !== 'permission-denied') return setError(errorText(e))
+      noExtras = true
       publish(plain)
     })
   }
@@ -118,7 +124,10 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
   useEffect(() => {
     if (!classId || card === undefined || error) return
     const wanted = buildCard(profile, shown)
-    if (noPhotos) delete wanted.photo
+    if (noExtras) {
+      delete wanted.photo
+      delete wanted.frame
+    }
     if (!card || !sameCard(card, wanted)) publish(wanted)
   }, [classId, card, error, profile])
 

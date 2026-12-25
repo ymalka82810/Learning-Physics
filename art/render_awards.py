@@ -15,6 +15,11 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from feats import FEATS, HIDDEN, PICTURE_FRAMES, medal  # noqa: E402
+from people import CARDS, FOIL, GLASS, RARE, apple  # noqa: E402
+from shapes import box, cone, lathe, plate, rod, sphere, torus, tube  # noqa: E402
+
 OUT = Path(__file__).resolve().parent.parent / "public" / "awards"
 # כמו ב־src/me/awards.css
 FRAMES = 24
@@ -23,133 +28,12 @@ CARD = (400, 600)
 FRONT = (0, 0, 0)
 
 
-def linear(color):
-    srgb = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
-
-
-def material(color, metal=0.0, rough=0.45, glow=0.0):
-    key = f"{color}-{metal}-{rough}-{glow}"
-    if key in bpy.data.materials:
-        return bpy.data.materials[key]
-    mat = bpy.data.materials.new(key)
-    mat.use_nodes = True
-    shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    rgb = (*linear(color), 1)
-    shader.inputs["Base Color"].default_value = rgb
-    shader.inputs["Metallic"].default_value = metal
-    shader.inputs["Roughness"].default_value = rough
-    if glow:
-        shader.inputs["Emission Color" if "Emission Color" in shader.inputs else "Emission"].default_value = rgb
-        shader.inputs["Emission Strength"].default_value = glow
-    return mat
-
-
-def finish(look, bevel=0.0, smooth=True):
-    obj = bpy.context.object
-    obj.data.materials.append(material(*look))
-    if bevel:
-        mod = obj.modifiers.new("bevel", "BEVEL")
-        mod.width, mod.segments = bevel, 3
-    if smooth and not bevel:
-        bpy.ops.object.shade_smooth()
-    return obj
-
-
-def box(center, size, look, bevel=0.04, rotation=(0, 0, 0)):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=center, scale=size)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    bpy.context.object.rotation_euler = rotation
-    return finish(look, bevel)
-
-
-def cone(center, radius, top, depth, look, rotation=(0, 0, 0), bevel=0.02):
-    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=radius, radius2=top, depth=depth, location=center, rotation=rotation)
-    return finish(look, bevel)
-
-
-def sphere(center, radius, look, scale=(1, 1, 1)):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=center, segments=32, ring_count=16)
-    bpy.context.object.scale = scale
-    return finish(look)
-
-
-def torus(center, major, minor, look, rotation=(0, 0, 0), scale=(1, 1, 1)):
-    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, location=center, rotation=rotation, major_segments=64)
-    bpy.context.object.scale = scale
-    return finish(look)
-
-
-def rod(start, end, radius, look):
-    a, b = Vector(start), Vector(end)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=radius, depth=(b - a).length, location=(a + b) / 2)
-    bpy.context.object.rotation_mode = "QUATERNION"
-    bpy.context.object.rotation_quaternion = (b - a).to_track_quat("Z", "Y")
-    return finish(look, smooth=True)
-
-
-def tube(points, radius, look):
-    """צינור חלק שעובר בנקודות: קפיץ, ידיות וחיוכים."""
-    curve = bpy.data.curves.new("tube", "CURVE")
-    curve.dimensions, curve.bevel_depth, curve.use_fill_caps = "3D", radius, True
-    spline = curve.splines.new("POLY")
-    spline.points.add(len(points) - 1)
-    for point, at in zip(spline.points, points):
-        point.co = (*at, 1)
-    obj = bpy.data.objects.new("tube", curve)
-    bpy.context.collection.objects.link(obj)
-    curve.materials.append(material(*look))
-    return obj
-
-
-def plate(points, depth, look, y=0.0, bevel=0.03):
-    """צורה שטוחה בעובי depth, לפי נקודות (x, z) שרואים מלפנים."""
-    n = len(points)
-    verts = [(x, y - depth / 2, z) for x, z in points] + [(x, y + depth / 2, z) for x, z in points]
-    faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]
-    faces += [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
-    mesh = bpy.data.meshes.new("plate")
-    mesh.from_pydata(verts, [], faces)
-    mesh.update()
-    obj = bpy.data.objects.new("plate", mesh)
-    bpy.context.collection.objects.link(obj)
-    mesh.materials.append(material(*look))
-    if bevel:
-        mod = obj.modifiers.new("bevel", "BEVEL")
-        mod.width, mod.segments = bevel, 2
-    return obj
-
-
 # ---------- גביעים ----------
 
 SILVER = (("#cfd8e3", 1, 0.2), ("#f4f7fb", 1, 0.08))
 GOLD = (("#f2ae22", 1, 0.2), ("#ffd766", 1, 0.08))
 # צבע הפרק, כמו ב־src/story/map.css
 LANDS = {"road": "#23803a", "storm": "#6a3aa8", "snow": "#0b6cb0", "village": "#b84c0a"}
-
-
-def lathe(profile, look):
-    """גוף סיבוב לפי חתך של (רדיוס, גובה)."""
-    steps = 64
-    verts = [
-        (r * math.cos(2 * math.pi * i / steps), r * math.sin(2 * math.pi * i / steps), z)
-        for r, z in profile
-        for i in range(steps)
-    ]
-    faces = [
-        (j * steps + i, j * steps + (i + 1) % steps, (j + 1) * steps + (i + 1) % steps, (j + 1) * steps + i)
-        for j in range(len(profile) - 1)
-        for i in range(steps)
-    ]
-    mesh = bpy.data.meshes.new("lathe")
-    mesh.from_pydata(verts, [], faces)
-    mesh.update()
-    for polygon in mesh.polygons:
-        polygon.use_smooth = True
-    obj = bpy.data.objects.new("lathe", mesh)
-    bpy.context.collection.objects.link(obj)
-    mesh.materials.append(material(*look))
-    return obj
 
 
 def emblem(land, main, light):
@@ -217,221 +101,52 @@ def trophy(land, metals):
         obj.scale = [s * 1.15 for s in obj.scale]
 
 
-# ---------- קלפים ----------
-
-SKIN, DARK = ("#f0bd93", 0, 0.6), ("#2a1a10", 0, 0.5)
-GREY, WHITE_HAIR, BROWN = ("#b9c2cc", 0, 0.7), ("#f3f5f8", 0, 0.7), ("#7a4a26", 0, 0.7)
-FOIL, WOOD = ("#eeb53c", 1, 0.22), ("#9a6434", 0, 0.65)
-APPLE, GLASS = ("#d5331c", 0, 0.25), ("#7fc9ee", 0.1, 0.08)
-HEAD = Vector((0, 0, 1.72))
-
-
-def head_at(x, y, z):
-    return (HEAD.x + x, HEAD.y + y, HEAD.z + z)
-
-
-def body(coat, long=False):
-    """דמות בובה: רגליים, מעיל, ראש ופנים. פונה אל המצלמה (y שלילי)."""
-    for side in (-1, 1):
-        rod((side * 0.18, 0, 0.45), (side * 0.2, 0, 0.1), 0.085, DARK)
-        sphere((side * 0.22, -0.08, 0.09), 0.14, DARK, (1, 1.35, 0.65))
-    cone((0, 0, 0.78), 0.62 if long else 0.52, 0.27, 1.05 if long else 0.9, coat, bevel=0.07)
-    sphere((0, 0, 1.2), 0.3, coat, (1.15, 0.9, 0.65))
-    sphere(HEAD, 0.5, SKIN, (1, 0.92, 1.02))
-    for side in (-1, 1):
-        sphere(head_at(side * 0.17, -0.44, 0.03), 0.065, DARK)
-        sphere(head_at(side * 0.19, -0.492, 0.055), 0.018, ("#ffffff", 0, 0.3, 1))
-        sphere(head_at(side * 0.29, -0.385, -0.1), 0.075, ("#e8867a", 0, 0.7), (1, 0.45, 0.7))
-        sphere(head_at(side * 0.5, 0, -0.02), 0.1, SKIN, (0.6, 0.8, 1))
-    sphere(head_at(0, -0.47, -0.07), 0.075, ("#e5a57c", 0, 0.6))
-
-
-def smile():
-    tube([head_at(x, -0.455 + 0.5 * x * x, -0.22 + 1.6 * x * x) for x in np.linspace(-0.13, 0.13, 12)], 0.018, DARK)
-
-
-def arm(side, hand, coat):
-    shoulder = (side * 0.27, 0, 1.17)
-    rod(shoulder, hand, 0.1, coat)
-    sphere(shoulder, 0.11, coat)
-    sphere(hand, 0.11, SKIN)
-
-
-def clumps(look, spots):
-    for x, y, z, r in spots:
-        sphere(head_at(x, y, z), r, look)
-
-
-def cap(look, up=0.15, back=0.1):
-    """שיער שעוטף את הראש מלמעלה ומאחור, ומשאיר את הפנים גלויות."""
-    sphere(head_at(0, back, up), 0.51, look, (1.03, 0.92, 0.92))
-
-
-def beard(look, length=0.3):
-    for x, z, r in ((-0.33, -0.2, 0.13), (0.33, -0.2, 0.13), (-0.2, -0.36, 0.16), (0.2, -0.36, 0.16), (0, -0.4, 0.19)):
-        sphere(head_at(x, -0.3, z), r, look)
-    cone(head_at(0, -0.3, -0.4 - length / 2), 0.02, 0.22, length, look, bevel=0)
-    for side in (-1, 1):
-        sphere(head_at(side * 0.09, -0.47, -0.17), 0.085, look, (1.35, 0.8, 0.6))
-
-
-def apple(center, radius):
-    sphere(center, radius, APPLE, (1.05, 1, 0.95))
-    x, y, z = center
-    rod((x, y, z + radius * 0.7), (x + 0.03, y, z + radius * 1.4), 0.018, WOOD)
-    sphere((x + radius * 0.5, y, z + radius * 1.2), radius * 0.35, ("#3f9b3a", 0, 0.5), (1.5, 0.4, 0.7))
-
-
-def newton():
-    coat = ("#2456b8", 0, 0.5)
-    body(coat)
-    smile()
-    cap(GREY, 0.16, 0.14)
-    clumps(GREY, [(s * x, y, z, r) for s in (-1, 1) for x, y, z, r in ((0.47, 0, 0.1, 0.19), (0.53, 0.06, -0.14, 0.18), (0.5, 0.1, -0.37, 0.17), (0.32, -0.12, 0.4, 0.17), (0.12, -0.24, 0.48, 0.16))])
-    for z in (1.12, 1.0, 0.88):
-        sphere((0, -0.37 - (1.12 - z) * 0.3, z), 0.04, FOIL)
-    arm(-1, (-0.62, -0.25, 0.95), coat)
-    arm(1, (0.62, -0.25, 0.95), coat)
-    apple((-0.62, -0.32, 1.13), 0.15)
-    apple((0.28, -0.1, 2.62), 0.17)
-    for x in (0.14, 0.42):
-        rod((x, -0.1, 2.86), (x, -0.1, 3.02), 0.012, WHITE_HAIR)
-
-
-def hooke():
-    coat = ("#237a52", 0, 0.5)
-    body(coat)
-    smile()
-    cap(GREY)
-    clumps(GREY, [(s * 0.46, 0.08, z, 0.17) for s in (-1, 1) for z in (0.05, -0.2)])
-    arm(-1, (-0.55, -0.2, 0.75), coat)
-    arm(1, (0.68, -0.25, 1.55), coat)
-    rod((0.5, -0.25, 2.3), (1.05, -0.25, 2.3), 0.04, WOOD)
-    rod((0.95, -0.25, 2.3), (0.95, -0.25, 2.12), 0.02, FOIL)
-    tube([(0.82 + 0.14 * math.cos(a), -0.25 + 0.14 * math.sin(a), 2.12 - a / (12 * math.pi) * 0.95) for a in np.linspace(0, 12 * math.pi, 260)], 0.025, FOIL)
-    rod((0.82, -0.25, 1.18), (0.82, -0.25, 1.0), 0.02, FOIL)
-    box((0.82, -0.25, 0.82), (0.38, 0.3, 0.34), ("#c4321a", 0.2, 0.35), 0.05)
-    rod((0.95, -0.25, 1.55), (0.68, -0.25, 1.55), 0.05, coat)
-
-
-def archimedes():
-    coat = ("#f2ecdc", 0, 0.7)
-    body(coat, long=True)
-    rod((-0.28, -0.28, 1.25), (0.38, -0.42, 0.55), 0.07, ("#b83222", 0, 0.6))
-    cap(GREY, 0.13, 0.17)
-    clumps(GREY, [(s * 0.45, 0.04, z, 0.17) for s in (-1, 1) for z in (0.12, -0.1)])
-    beard(GREY, 0.38)
-    arm(-1, (-0.58, -0.3, 0.9), coat)
-    arm(1, (0.55, -0.3, 0.85), coat)
-    plate([(0.55, 0.05), (1.05, 0.05), (0.8, 0.45)], 0.3, FOIL, -0.45)
-    rod((0.25, -0.45, 0.72), (1.12, -0.45, 0.3), 0.045, WOOD)
-    sphere((1.02, -0.45, 0.55), 0.22, GLASS)
-    torus((1.02, -0.45, 0.55), 0.22, 0.012, FOIL)
-
-
-def pythagoras():
-    coat = ("#2f8f63", 0, 0.5)
-    body(coat, long=True)
-    cap(WHITE_HAIR, 0.15, 0.13)
-    torus(head_at(0, 0.02, 0.33), 0.44, 0.045, FOIL, (-0.15, 0, 0))
-    beard(WHITE_HAIR, 0.45)
-    arm(-1, (-0.55, -0.3, 0.85), coat)
-    arm(1, (0.55, -0.35, 0.9), coat)
-    # משולש ישר זווית, 3 על 4
-    corners = [(0.5, 0.75), (1.1, 0.75), (0.5, 1.55)]
-    for (x1, z1), (x2, z2) in zip(corners, corners[1:] + corners[:1]):
-        rod((x1, -0.45, z1), (x2, -0.45, z2), 0.06, ("#ffd23c", 0.5, 0.3))
-        sphere((x1, -0.45, z1), 0.065, FOIL)
-    tube([(0.5, -0.45, 0.91), (0.66, -0.45, 0.91), (0.66, -0.45, 0.75)], 0.022, FOIL)
-
-
-def kepler():
-    coat = ("#8d5a2b", 0, 0.55)
-    body(coat)
-    torus((0, 0, 1.27), 0.27, 0.09, ("#f7f7f2", 0, 0.6))
-    cap(BROWN, 0.17, 0.11)
-    clumps(BROWN, [(s * 0.44, 0.08, -0.02, 0.15) for s in (-1, 1)])
-    beard(BROWN, 0.22)
-    arm(-1, (-0.55, -0.25, 0.8), coat)
-    arm(1, (0.6, -0.3, 1.05), coat)
-    center, tilt = Vector((0.72, -0.4, 1.65)), 0.4
-    orbit = lambda a: center + Vector((0.55 * math.cos(a) * math.cos(tilt) - 0.3 * math.sin(a) * math.sin(tilt), 0, 0.55 * math.cos(a) * math.sin(tilt) + 0.3 * math.sin(a) * math.cos(tilt)))
-    tube([orbit(a) for a in np.linspace(0, 2 * math.pi, 60)], 0.017, FOIL)
-    sphere(center + Vector((-0.25, 0, -0.1)), 0.14, ("#ffcf33", 0, 0.4, 1.4))
-    sphere(orbit(0.5), 0.09, GLASS)
-
-
-def galileo():
-    coat = ("#63407f", 0, 0.5)
-    body(coat, long=True)
-    torus((0, 0, 1.27), 0.27, 0.075, ("#f7f7f2", 0, 0.6))
-    cap(BROWN, 0.14, 0.15)
-    sphere(head_at(0, -0.02, 0.49), 0.26, coat, (1.3, 1.2, 0.5))
-    beard(BROWN, 0.35)
-    arm(-1, (-0.55, -0.3, 1.0), coat)
-    arm(1, (0.68, -0.3, 1.5), coat)
-    rod((-0.75, -0.42, 0.85), (-0.28, -0.42, 1.4), 0.075, FOIL)
-    rod((-0.38, -0.42, 1.28), (-0.2, -0.42, 1.49), 0.095, DARK)
-    sphere((0.75, -0.4, 0.95), 0.19, ("#8c99a6", 0.9, 0.3))
-    sphere((1.12, -0.4, 0.95), 0.09, APPLE)
-    for x, top in ((0.67, 1.42), (0.83, 1.42), (1.12, 1.35)):
-        rod((x, -0.4, 1.2), (x, -0.4, top), 0.012, WHITE_HAIR)
-
-
-def einstein():
-    coat = ("#7a5636", 0, 0.7)
-    body(coat)
-    sphere(head_at(0, 0.14, 0.12), 0.5, WHITE_HAIR, (1.05, 0.9, 0.95))
-    for a in np.linspace(-0.45, math.pi + 0.45, 15):
-        x, z = math.cos(a) * 0.55, math.sin(a) * 0.52 + 0.06
-        sphere(head_at(x, 0.08, z), 0.13, WHITE_HAIR)
-        cone(head_at(x * 1.27, 0.08, z * 1.27), 0.095, 0.0, 0.25, WHITE_HAIR, (0, math.atan2(x, z), 0), bevel=0)
-    for side in (-1, 1):
-        sphere(head_at(side * 0.11, -0.47, -0.16), 0.09, GREY, (1.5, 0.8, 0.65))
-        rod(head_at(side * 0.08, -0.45, 0.18), head_at(side * 0.27, -0.4, 0.2), 0.035, GREY)
-    sphere(head_at(0, -0.44, -0.29), 0.085, ("#e4607a", 0, 0.4), (1, 0.55, 1.35))
-    arm(-1, (-0.55, -0.25, 0.8), coat)
-    arm(1, (0.62, -0.35, 1.0), coat)
-    core = (0.72, -0.45, 1.42)
-    sphere(core, 0.11, ("#ffcf33", 0, 0.3, 1.5))
-    for i in range(3):
-        a = math.pi * i / 3
-        points = [(core[0] + 0.34 * math.cos(t) * math.cos(a) - 0.12 * math.sin(t) * math.sin(a), core[1], core[2] + 0.34 * math.cos(t) * math.sin(a) + 0.12 * math.sin(t) * math.cos(a)) for t in np.linspace(0, 2 * math.pi, 48)]
-        tube(points, 0.014, GLASS)
-        sphere(points[8 + i * 13], 0.045, FOIL)
-
-
-def curie():
-    coat = ("#40386b", 0, 0.5)
-    body(coat, long=True)
-    smile()
-    cap(BROWN, 0.17, 0.09)
-    sphere(head_at(0, 0.08, 0.62), 0.24, BROWN, (1.15, 1, 0.85))
-    clumps(BROWN, [(s * 0.4, 0, 0.24, 0.17) for s in (-1, 1)])
-    torus((0, 0, 1.27), 0.25, 0.055, ("#f7f7f2", 0, 0.6))
-    arm(-1, (-0.55, -0.25, 0.8), coat)
-    arm(1, (0.62, -0.35, 1.0), coat)
-    green = ("#3fe08a", 0, 0.2, 1.3)
-    sphere((0.68, -0.45, 1.25), 0.23, green)
-    cone((0.68, -0.45, 1.53), 0.085, 0.085, 0.3, ("#d9f2ff", 0.2, 0.05))
-    torus((0.68, -0.45, 1.69), 0.085, 0.02, FOIL)
-    for x, z, r in ((0.55, 1.85, 0.05), (0.78, 1.98, 0.065), (0.62, 2.15, 0.035)):
-        sphere((x, -0.45, z), r, green)
-
-
-# שם הדמות ב־src/game/awards.ts, ואיתה צבע הרקע של הקלף
-PEOPLE = {
-    "newton": (newton, "#8cc4f2"),
-    "hooke": (hooke, "#9fdcae"),
-    "archimedes": (archimedes, "#8fd8d2"),
-    "pythagoras": (pythagoras, "#c3e39a"),
-    "kepler": (kepler, "#2c3566"),
-    "galileo": (galileo, "#f3b9a0"),
-    "einstein": (einstein, "#f7d37a"),
-    "curie": (curie, "#c6b3ee"),
-}
-
 # מידות הקלף ביחידות של הסצנה: רוחב 4, גובה 6, ומרכזו בגובה 3. החלון העליון והלוח התחתון
+
+
+def world_motion():
+    """גביע העולם הראשון: המצפה שמוצאים בסוף הדרך, המפתח שלו, ואבן בצבע של כל פרק."""
+    main, light = GOLD
+    night, wall, dark = ("#1f3f86", 0.35, 0.25), ("#f6efe0", 0, 0.45), ("#1d2a35", 0.2, 0.5)
+    cone((0, 0, 0.2), 1.5, 1.4, 0.4, ("#283a5c", 0.4, 0.3), bevel=0.06)
+    torus((0, 0, 0.4), 1.38, 0.06, light)
+    cone((0, 0, 0.6), 1.2, 1.05, 0.4, main, bevel=0.05)
+    for i, color in enumerate(LANDS.values()):
+        for a in (math.pi * i / 4 + math.pi / 8, math.pi * i / 4 + math.pi * 9 / 8):
+            sphere((1.13 * math.cos(a), 1.13 * math.sin(a), 0.6), 0.17, (color, 0.2, 0.12, 0.25))
+    cone((0, 0, 1.4), 0.82, 0.78, 1.2, wall, bevel=0.03)
+    for z in (0.86, 1.95):
+        torus((0, 0, z), 0.83, 0.07, light)
+    for i in range(6):
+        a = math.pi * i / 3 + math.pi / 6
+        box((0.8 * math.cos(a), 0.8 * math.sin(a), 1.45), (0.06, 0.24, 0.45), ("#ffd86b", 0, 0.3, 1.0), 0.02, (0, 0, a))
+    dome = 0.86
+    lathe([(dome * math.cos(a), dome * math.sin(a)) for a in np.linspace(0, math.pi / 2, 20)], night, (0, 0, 1.97))
+    for i in range(4):
+        a = math.pi * i / 4
+        tube([(dome * 1.01 * math.cos(t) * math.cos(a), dome * 1.01 * math.cos(t) * math.sin(a), 1.97 + dome * 1.01 * math.sin(t)) for t in np.linspace(0, math.pi, 40)], 0.025, light)
+    # הטלסקופ יוצא מהכיפה, ומעליה כוכב
+    low, high = Vector((0.2, -0.2, 2.45)), Vector((0.95, -0.55, 3.2))
+    way = (high - low).normalized()
+    rod(low, high, 0.17, main)
+    rod(high - way * 0.12, high + way * 0.06, 0.22, light)
+    rod(high + way * 0.05, high + way * 0.08, 0.17, GLASS)
+    rod((0, 0, 2.8), (0, 0, 3.15), 0.035, light)
+    points = [((0.34 if i % 2 == 0 else 0.15) * math.sin(math.pi * i / 5), 3.4 + (0.34 if i % 2 == 0 else 0.15) * math.cos(math.pi * i / 5)) for i in range(10)]
+    plate(points, 0.14, ("#ffd766", 0.9, 0.12, 0.25))
+    # מסלול עם כוכב לכת
+    tilt = 0.3
+    orbit = [(1.42 * math.cos(t), 1.42 * math.sin(t), 2.25 + tilt * math.cos(t)) for t in np.linspace(0, 2 * math.pi, 90)]
+    tube(orbit, 0.028, light)
+    sphere(orbit[52], 0.16, ("#d5331c", 0.2, 0.2))
+    sphere(orbit[14], 0.11, ("#7fc9ee", 0.2, 0.1))
+    # המפתח מלפנים
+    y = -1.02
+    torus((0, y, 1.72), 0.2, 0.06, light, (math.pi / 2, 0, 0))
+    rod((0, y, 1.52), (0, y, 0.88), 0.055, light)
+    for z, w in ((0.93, 0.26), (1.07, 0.18)):
+        box((w / 2, y, z), (w, 0.09, 0.08), light, 0.01)
+    box((0, 0.8, 1.2), (0.42, 0.1, 0.72), dark, 0.04)
 
 
 def rounded(x1, z1, x2, z2, r):
@@ -446,8 +161,8 @@ def rim(x1, z1, x2, z2, r, thick, look, y):
     tube(points + points[:1], thick, look)
 
 
-def frame(color):
-    plate(rounded(-1.99, 0.01, 1.99, 5.99, 0.3), 0.3, ("#283a5c", 0.5, 0.35), 0.75, 0.05)
+def frame(color, base="#283a5c"):
+    plate(rounded(-1.99, 0.01, 1.99, 5.99, 0.3), 0.3, (base, 0.5, 0.35), 0.75, 0.05)
     rim(-1.91, 0.09, 1.91, 5.91, 0.24, 0.075, FOIL, 0.58)
     for x in (-1.66, 1.66):
         for z in (0.34, 5.66):
@@ -465,8 +180,8 @@ def frame(color):
 
 
 def card(who):
-    build, color = PEOPLE[who]
-    frame(color)
+    build, color = CARDS[who]
+    frame(color, "#6d2aa6" if who in RARE else "#283a5c")
     before = set(bpy.context.scene.objects)
     build()
     # הדמות עומדת בתוך החלון העליון
@@ -568,18 +283,18 @@ def save(pixels, name, quality):
     out.save(quality=quality)
 
 
-def render_trophy(land, metals, name):
-    scene = setup(CUP, CUP, 32)
+def render_trophy(build, name, size=CUP, middle=2.1, view=4.7):
+    scene = setup(size, size, 32)
     studio(scene.world, 0.9)
     sun(50, 30, 2.0)
     sun(65, -55, 1.0)
-    trophy(land, metals)
+    build()
     turn = bpy.data.objects.new("turn", None)
     scene.collection.objects.link(turn)
     for obj in list(scene.collection.all_objects):
         if obj.type in ("MESH", "CURVE"):
             obj.parent = turn
-    aim(scene.camera, (0, 0, 2.1), (0, -1, 0.24), 4.7)
+    aim(scene.camera, (0, 0, middle), (0, -1, 0.24), view)
     with tempfile.TemporaryDirectory() as folder:
         frames = []
         for i in range(FRAMES):
@@ -598,6 +313,18 @@ def render_card(build, name):
     aim(scene.camera, (0, 0, 3), (0, -1, 0), 6.02)
     with tempfile.TemporaryDirectory() as folder:
         save(shoot(folder, name), name, 88)
+
+
+def render_flat(build, name, size, middle, view):
+    """תמונה אחת מלפנים, במתכת שמנצנצת כמו הגביעים."""
+    scene = setup(size, size, 64)
+    studio(scene.world, 0.9)
+    sun(50, 30, 2.0)
+    sun(65, -55, 1.0)
+    build()
+    aim(scene.camera, (0, 0, middle), (0, -1, 0.0), view)
+    with tempfile.TemporaryDirectory() as folder:
+        save(shoot(folder, name), name, 86)
 
 
 # ---------- מתנה ----------
@@ -665,8 +392,12 @@ def render_gift(name):
 
 JOBS = {
     "gift": (render_gift,),
-    **{f"trophy-{land}{suffix}": (render_trophy, land, metals) for land in LANDS for suffix, metals in (("", SILVER), ("-gold", GOLD))},
-    **{f"card-{who}": (render_card, lambda who=who: card(who)) for who in PEOPLE},
+    **{f"trophy-{land}{suffix}": (render_trophy, lambda land=land, metals=metals: trophy(land, metals)) for land in LANDS for suffix, metals in (("", SILVER), ("-gold", GOLD))},
+    **{f"card-{who}": (render_card, lambda who=who: card(who)) for who in CARDS},
+    **{f"medal-{who}-{metal}": (lambda build, name: render_flat(build, name, 256, 0.27, 3.0), lambda who=who, metal=metal: medal(*FEATS[who], metal)) for who in FEATS for metal in ("bronze", "silver", "gold")},
+    **{f"medal-{who}": (lambda build, name: render_flat(build, name, 256, 0.27, 3.0), lambda who=who: medal(*HIDDEN[who], "hidden")) for who in HIDDEN},
+    **{f"frame-{who}": (lambda build, name: render_flat(build, name, 320, 0, 3.0), build) for who, build in PICTURE_FRAMES.items()},
+    "world-motion": (lambda build, name: render_trophy(build, name, 320, 1.8, 4.3), world_motion),
     "card-back": (render_card, card_back),
 }
 

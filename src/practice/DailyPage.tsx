@@ -5,6 +5,7 @@ import { Celebration } from '../game/Celebration'
 import { LevelCard } from '../game/LevelCard'
 import { streakOf } from '../game/awards'
 import { activeSkins, dailyPoints, formatPoints, gameState, rewardBetween, type GameState, type Reward } from '../game/rules'
+import { withFeat } from '../game/feats'
 import { Loading } from '../nerdy/Loading'
 import { buildQuestion } from '../questions/engine'
 import { siteHelp } from '../help/help'
@@ -113,7 +114,7 @@ function DailyQuestionView(props: {
     else saveRound(key, { outcomes: [], open: { templateId, seed, wrong: attempt.wrong, hint: attempt.hint } })
   }, [key, finished, attempt, templateId, seed])
 
-  function finish({ value, correct, half }: Finish) {
+  function finish({ value, correct, half, units }: Finish) {
     if (finished) return
     const before = profile.progress
     const progress = addResult(before[subtopicId], { correct, difficulty: question.difficulty, half, daily: true })
@@ -123,7 +124,7 @@ function DailyQuestionView(props: {
     if (correct) setReward(gained)
     const next = { ...daily, results: [...daily.results, correct ? (half ? 1 : 2) : 0] }
     onChange(next)
-    saveAnswer({ uid, progress, subtopicId, question, value, correct, hintUsed: attempt.hint, daily: next }).catch((e) =>
+    saveAnswer({ uid, progress, subtopicId, question, value, correct, hintUsed: attempt.hint, daily: next, feats: withFeat(before, { outcomes: [{ won: correct, points: correct ? (half ? 0.5 : 1) : 0, hint: attempt.hint, units }] }) }).catch((e) =>
       setSaveError(`התשובה לא נשמרה. ${errorText(e) ?? ''}`),
     )
   }

@@ -6,7 +6,8 @@ import { Formula } from '../questions/Formula'
 import { teachesClass, usePlayers, type Player } from './card'
 import { addMissingCards } from './missingCards'
 import './leaderboard.css'
-import { frameOf, titleOf } from './awards'
+import { FrameArt, rankFrame } from '../me/Avatar'
+import { titleOf } from './awards'
 import { formatPoints, levelOf } from './rules'
 
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
@@ -106,11 +107,12 @@ function Row({ player, place, me }: { player: Player; place: number; me: boolean
 /** כדור בדולח עם התמונה. מי שאין לו תמונה מקבל את האות הראשונה של השם, ובמקום פנוי הכדור ריק. */
 function Orb({ player }: { player?: Player }) {
   return (
-    <span className="orb" aria-hidden="true" data-frame={player && frameOf(levelOf(player.points))}>
+    <span className="orb" aria-hidden="true" data-frame={player && rankFrame(player.frame, levelOf(player.points))}>
       <span className="glass">
         {player?.name.slice(0, 1)}
         {player?.photo && <img src={player.photo} alt="" referrerPolicy="no-referrer" />}
       </span>
+      {player && <FrameArt id={player.frame} />}
       <svg viewBox="0 0 100 100">
         {[0, 60, 120].map((angle, i) => (
           <g key={angle} transform={`rotate(${angle} 50 50)`}>

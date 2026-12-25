@@ -18,7 +18,7 @@ const LOOKS: [RegExp, ThingName][] = [
   [/מזחלת/, 'sled'], [/עגלה|קרון/, 'cart'], [/כדור/, 'ball'], [/אבן|סלע/, 'stone'], [/משקולת/, 'weight'], [/דלי/, 'bucket'], [/שק/, 'sack'], [/מזוודה/, 'suitcase'],
   [/ספר/, 'book'], [/חבית/, 'barrel'], [/ילד/, 'child'], [/רץ|אדם|איש|אישה|אצן|הולך|תלמיד|סטודנט/, 'person'], [/ארגז/, 'crate'], [/תיבה|קופסה|גוף/, 'box'],
 ]
-const lookOf = (name: Name | undefined): ThingName => LOOKS.find(([word]) => word.test(name?.text ?? ''))?.[1] ?? 'box'
+export const lookOf = (name: Name | undefined): ThingName => LOOKS.find(([word]) => word.test(name?.text ?? ''))?.[1] ?? 'box'
 const MOVERS = ['car', 'truck', 'bus', 'person', 'sled', 'train', 'bike', 'motorcycle', 'scooter', 'crate', 'box'] as const
 const moverOf = (look: ThingName) => MOVERS.find((m) => m === look) ?? 'box'
 

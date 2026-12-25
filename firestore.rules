@@ -150,7 +150,8 @@ service cloud.firestore {
         // מורים לא מופיעים בדירוג, ולכן מורה של הכיתה לא שומר בה כרטיס
         allow create, update: if isMe(uid)
           && myClass() == classId && !managesClass(classId)
-          && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats'])
+          && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats', 'frame'])
+          && (!('frame' in request.resource.data) || shortText(request.resource.data.frame, 40))
           && request.resource.data.name == get(/databases/$(database)/documents/users/$(uid)).data.name
           && (!('photo' in request.resource.data)
             || request.resource.data.photo == get(/databases/$(database)/documents/users/$(uid)).data.photo)

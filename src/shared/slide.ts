@@ -6,6 +6,8 @@ const AREAS = [['', 'story', 'bonus', 'practice', 'tasks', 'classes'], ['class',
 /** ההודעות והניהול נמצאים בתוך אזור הכיתה, והפניות על האתר בתוך ההגדרות, מדרגה אחת פנימה */
 const parts = (hash: string) => {
   const found = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  // עולם בונוס נמצא מדרגה אחת פנימה מהמפה, באותה מדרגה של שלב
+  if (found[0] === 'story' && found[1] === 'world') return ['story', 'world']
   if (found[0] === 'messages' && found[1] === 'site') return ['me', 'settings', ...found.slice(1)]
   return found[0] === 'messages' || found[0] === 'admin' ? ['class', ...found] : found
 }

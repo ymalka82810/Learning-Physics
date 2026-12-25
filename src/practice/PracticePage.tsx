@@ -5,7 +5,7 @@ import { Loading } from '../nerdy/Loading'
 import { dayOf, isStudied, storyShown, type StudyPlan } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import type { Subtopic } from '../questions/types'
-import { currentMission, missions } from '../story/story'
+import { currentMission, stageNumber } from '../story/story'
 import './practice.css'
 import { useNow } from '../tasks/deadline'
 import { weakSubtopics } from './weak'
@@ -28,7 +28,7 @@ export function PracticePage() {
   const mission = currentMission(progress)
   const here = storyShown(plan) && all.find((s) => s.id === mission?.subtopicId && open(s))
   const weak = weakSubtopics(progress, (id) => isStudied(plan, id, day)).length
-  const suggested = here ? [{ subtopic: here, why: `כאן אתם בסיפור, שלב ${missions.indexOf(mission!) + 1}` }] : []
+  const suggested = here ? [{ subtopic: here, why: `כאן אתם בסיפור, שלב ${stageNumber(mission!)}` }] : []
   return (
     <>
       <h1>תרגול</h1>

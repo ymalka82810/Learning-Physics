@@ -1,4 +1,6 @@
-import { items, sourcesOf, type Item, type Tier } from '../../content/items'
+import { canPaint, items, sourcesOf, specialItems, type Item, type Tier } from '../../content/items'
+import { paints, RANKS_PER_PAINT } from '../../content/paints'
+import { ownsFrame } from './awards'
 import { bonuses } from '../../content/understanding/bonus'
 import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
@@ -160,11 +162,32 @@ export function gameState(progress: Record<string, SubtopicProgress>): GameState
 }
 
 /** הסקינים שמוצגים בשאלות: רק כאלה שנבחרו וגם הושגו. */
-export function activeSkins(profile: Pick<Profile, 'progress' | 'skins'>): Skins {
-  const { items: owned, tiers } = gameState(profile.progress)
-  const chosen = owned.filter((i) => profile.skins?.[i.kind] === i.id)
-  return Object.fromEntries(chosen.map((i) => [i.kind, { id: i.id, tier: tiers[i.id]! }]))
+export function activeSkins(profile: Pick<Profile, 'progress' | 'skins' | 'awards'>): Skins {
+  const { skins } = profile
+  const tiers = tiersOf(profile)
+  const chosen = [...items, ...specialItems].filter((i) => skins?.[i.kind] === i.id && (i.special ? ownsFrame(profile, i.special) : tiers[i.id]))
+  return Object.fromEntries(
+    chosen.map((i) => {
+      const paint = canPaint(i) && ownsPaint(profile, skins?.paints?.[i.id]) ? skins?.paints?.[i.id] : undefined
+      return [i.kind, { id: i.id, tier: tiers[i.id] ?? SPECIAL_TIER, ...(paint && { paint }) }]
+    }),
+  )
 }
+
+/** סקין מיוחד זוהר ומנצנץ כמו רמת פלטינה */
+export const SPECIAL_TIER: Tier = 6
+export const TOP_TIER: Tier = 7
+
+/** הרמה של כל סקין שהושג, עם מה שנוסף לו על גביעי פרקים */
+export function tiersOf({ progress, skins }: Pick<Profile, 'progress' | 'skins'>): Record<string, Tier> {
+  const { tiers } = gameState(progress)
+  return Object.fromEntries(Object.entries(tiers).map(([id, tier]) => [id, withBoost(skins, id, tier)]))
+}
+export const withBoost = (skins: Profile['skins'], id: string, tier: Tier) => Math.min(TOP_TIER, tier + (skins?.boosts?.[id] ?? 0)) as Tier
+
+/** צבע נפתח על כל חמש דרגות, לפי הסדר */
+export const paintsAt = (level: number) => paints.filter((p) => p.id * RANKS_PER_PAINT <= level)
+export const ownsPaint = ({ progress }: Pick<Profile, 'progress'>, id: number | undefined) => paintsAt(gameState(progress).level).some((p) => p.id === id)
 
 export interface Reward {
   points: number

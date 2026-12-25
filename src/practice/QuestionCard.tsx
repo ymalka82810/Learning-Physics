@@ -3,6 +3,7 @@ import { Warning } from '../shared/Confirm'
 import { SceneView } from '../engine/SceneView'
 import { consequence } from '../engine/tried'
 import type { Skins } from '../engine/vehicles'
+import { useFilm } from '../engine/film/useFilm'
 import { NumberField } from '../play/NumberField'
 import type { HelpQuestion } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
@@ -13,6 +14,7 @@ import { unitText } from '../questions/unitText'
 import { MenuIcon, QuestionMenu } from './QuestionMenu'
 import { said } from '../shared/notation'
 import type { Question, Subtopic } from '../questions/types'
+import { unitSlip } from '../game/feats'
 import { Formulas } from './LessonPage'
 import { useInExercise } from '../study/activity'
 import { TaskImage } from '../tasks/TaskImage'
@@ -37,6 +39,8 @@ export interface Finish {
   value: number | null
   correct: boolean
   half: boolean
+  /** תיקנו טעות ביחידות */
+  units?: boolean
   /** פתחו את הפתרון במקום לענות */
   shown?: boolean
 }
@@ -84,6 +88,7 @@ export function QuestionCard(props: {
   const [reporting, setReporting] = useState(false)
   const [asking, setAsking] = useState<'hint' | 'solution' | null>(null)
   const done = phase !== 'asking'
+  const film = useFilm(skins)
   /** התשובה השגויה האחרונה, מוצגת בציור */
   const [missed, setMissed] = useState<number | null>(null)
   const tried = useMemo(() => (missed === null || done ? null : consequence(question, missed)), [question, missed, done])
@@ -108,8 +113,10 @@ export function QuestionCard(props: {
 
   function check(value: number) {
     const verdict = checkAnswer(question, value)
+    // כל תשובה, נכונה או לא, מוצגת כסרטון על כל המסך
+    film.show(question, value, verdict.correct, !(sceneOpen?.done ?? true))
     if (verdict.correct) {
-      if (!lost) onFinish({ value, correct: true, half: isHalf(attempt) })
+      if (!lost) onFinish({ value, correct: true, half: isHalf(attempt), units: !question.choices && attempt.wrong.some((w) => unitSlip(w, question.answer)) })
       if (!question.choices) setGiven(value)
       setPhase('solved')
       setFeedback(null)
@@ -171,12 +178,15 @@ export function QuestionCard(props: {
         </QuestionMenu>
       )}
       {question.scene && (
-        <SceneView
-          scene={tried?.scene ?? question.scene}
-          revealed={sceneOpen ? sceneOpen[done ? 'done' : 'asking'] : done}
-          skins={skins}
-        />
+        <div ref={film.figure}>
+          <SceneView
+            scene={tried?.scene ?? question.scene}
+            revealed={sceneOpen ? sceneOpen[done ? 'done' : 'asking'] : done}
+            skins={skins}
+          />
+        </div>
       )}
+      {film.screen}
       {tried && <p className="feedback hint" role="status">{tried.text}</p>}
       {!done && (
         // שורת התשובה צמודה לתחתית המסך, כדי שהשאלה והנתונים יישארו מולה

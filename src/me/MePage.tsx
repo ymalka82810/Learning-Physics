@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { items } from '../../content/items'
+import { items, specialItems } from '../../content/items'
 import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
-import { CARDS, frameOf, ownedTrophy, ownsCard, streakOf, titleOf, waitingAwards } from '../game/awards'
+import { allCards } from '../../content/scientists'
+import { chosenFrame, ownedTrophy, ownsCard, streakOf, titleOf, waitingAwards, ownsFrame, worldKey } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
@@ -11,7 +12,9 @@ import { weakSubtopics } from '../practice/weak'
 import { dayOf, isStudied, storyShown } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { MAX_STARS, missions, starsOf } from '../story/story'
-import { Avatar, GEAR, PERSON } from './Avatar'
+import { AchievementsPage } from './AchievementsPage'
+import { FramePage } from './FramePage'
+import { Avatar, GEAR, PERSON, rankFrame } from './Avatar'
 import { AwardsPage } from './AwardsPage'
 import { ImprovementPage } from './ImprovementPage'
 import { ProgressPage } from './ProgressPage'
@@ -30,6 +33,8 @@ const SUB = {
   skins: ['הסקינים שלי', 'me'],
   stats: ['סטטיסטיקות', 'me'],
   awards: ['הגביעים והקלפים', 'me'],
+  achievements: ['ההישגים שלי', 'me'],
+  frame: ['המסגרת לתמונה', 'me'],
   notifications: ['התראות', 'me/settings'],
   notation: ['סימונים בנוסחאות', 'me/settings'],
   class: ['הכיתה שלי', 'me/settings'],
@@ -70,6 +75,8 @@ export function MePage(props: {
   else if (page === 'stats') content = <StatsPage card={card} />
   else if (page === 'skins') content = <SkinsPage />
   else if (page === 'awards') content = <AwardsPage />
+  else if (page === 'achievements') content = <AchievementsPage />
+  else if (page === 'frame') content = <FramePage />
   else if (page === 'notation') content = <NotationPage />
   else if (page === 'notifications') content = <PushPage />
   else if (page === 'class') content = <MyClassPage />
@@ -92,8 +99,9 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
   const game = gameState(profile.progress)
   const streak = streakOf(profile.daily, dayOf())
   // למורה אין דרגה, ולכן גם לא מסגרת
-  const frame = role ? undefined : frameOf(game.level)
-  const picture = <Avatar photo={profile.photo} name={profile.name} icon={settings && !role ? PERSON : GEAR} size="big" frame={frame} />
+  const chosen = role ? undefined : chosenFrame(profile)
+  const frame = role ? undefined : rankFrame(chosen, game.level)
+  const picture = <Avatar photo={profile.photo} name={profile.name} icon={settings && !role ? PERSON : GEAR} size="big" frame={frame} art={chosen} />
   return (
     <header className="me">
       {needsClass ? (
@@ -130,16 +138,19 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
 
 /** המסך הראשון: מה חדש, מה כדאי לעשות, ומה כבר השגתם */
 function Home({ siteWaiting }: { siteWaiting: number }) {
-  const { progress, awards } = useSession().profile
+  const profile = useSession().profile
+  const { progress, awards } = profile
   const game = gameState(progress)
-  const gifts = waitingAwards(awards)
-  const giftSkins = gifts.filter((key) => key.startsWith('skin:')).length
+  const gifts = waitingAwards(progress, awards, profile.skins)
+  const giftSkins = gifts.filter((key) => /^(skin|paint|boost):/.test(key)).length
+  const giftMedals = gifts.filter((key) => key.startsWith('ach:')).length
+  const medals = Object.keys(awards ?? {}).filter((key) => key.startsWith('ach:')).length
   const plan = useStudyPlan()
   const day = dayOf()
   // עד שיודעים מה המורה פתח לא מציגים את מה שתלוי בזה
   const weak = plan === undefined ? undefined : weakSubtopics(progress, (id) => isStudied(plan, id, day))[0]
   const story = plan !== undefined && storyShown(plan)
-  const cups = story ? chapters.map((_, i) => ownedTrophy(progress, awards, i)) : []
+  const cups = story ? [...chapters.map((_, i) => !!ownedTrophy(progress, awards, i)), !!awards && worldKey in awards] : []
   const apples = missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
   const skins = items.filter(sourceOf)
   return (
@@ -151,14 +162,16 @@ function Home({ siteWaiting }: { siteWaiting: number }) {
       <ul className="list">
         <MenuRow href="#/me/improvement" icon="stats" name="השיפור שלי" />
         {story && <MenuRow href="#/me/progress" icon="apple" name="התפוחים שלי" value={`${apples} מתוך ${missions.length * MAX_STARS}`} />}
-        <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" badge={giftSkins} value={`${skins.filter((i) => game.items.includes(i)).length} מתוך ${skins.length}`} />
+        <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" badge={giftSkins} value={`${skins.filter((i) => game.items.includes(i)).length + specialItems.filter((i) => ownsFrame(profile, i.special!)).length} מתוך ${skins.length + specialItems.length}`} />
         <MenuRow
           href="#/me/awards"
           icon="stats"
           name={story ? 'הגביעים והקלפים' : 'קלפי המדענים'}
-          badge={gifts.length - giftSkins}
-          value={`${cups.filter(Boolean).length + CARDS.filter((c) => ownsCard(progress, awards, c)).length} מתוך ${cups.length + CARDS.length}`}
+          badge={gifts.length - giftSkins - giftMedals}
+          value={`${cups.filter(Boolean).length + allCards.filter((c) => ownsCard(progress, awards, c)).length} מתוך ${cups.length + allCards.length}`}
         />
+        <MenuRow href="#/me/achievements" icon="medal" name="ההישגים שלי" badge={giftMedals} value={medals === 0 ? 'עוד אין' : medals === 1 ? 'מדליה אחת' : `${medals} מדליות`} />
+        <MenuRow href="#/me/frame" icon="person" name="המסגרת לתמונה" />
         <MenuRow href="#/me/stats" icon="stats" name="סטטיסטיקות" value={game.rate === null ? 'עוד אין' : `${game.rate}% הצלחה`} />
       </ul>
     </>

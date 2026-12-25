@@ -12,7 +12,8 @@ import './map.css'
 import type { Chapter, Mission } from './mission'
 import { Happened } from './Happened'
 import { Extra, extraFor, Lock } from './Stage'
-import { applesNeeded, chapterApples, chapterGate, cloudedChapter, currentMission, frontier, isOpen, missions, starsOf } from './story'
+import { applesNeeded, chapterApples, chapterGate, cloudedChapter, currentMission, frontier, isOpen, mainMissions, starsOf } from './story'
+import { worldName, worldStages } from './world'
 
 /** המרחקים במפה, בפיקסלים, מלמטה למעלה */
 const STEP = 128
@@ -36,7 +37,7 @@ const layout = (() => {
   const bands = chapters.map((chapter) => {
     const from = y
     y += BANNER
-    const stops = chapter.missions.map((mission, place) => {
+    const stops = chapter.missions.filter((m) => !m.bonus).map((mission, place) => {
       const stop = { mission, index, place, land: chapter.land, x: 50 + 29 * Math.sin(index * 0.95), y }
       index++
       y += STEP
@@ -57,8 +58,21 @@ const sideStops = layout.bands.flatMap(({ stops }) =>
     return [{ bonus, stop, other, x: (stop.x + other.x) / 2 > 50 ? 13 : 87, y: (stop.y + other.y) / 2 }]
   }),
 )
-/** ליד שלב בונוס אין מקום לציור */
-const crowded = new Set(sideStops.flatMap((s) => [s.stop.index, s.other.index]))
+/** הכניסה לתת־העולם של כל פרק: בצד הדרך, במקום שבו מתחילה שרשרת הבונוס הראשונה שלו */
+const portals = layout.bands.flatMap(({ chapter, stops }, i) => {
+  const inside = worldStages(chapter)
+  if (inside.length === 0) return []
+  const before = chapter.missions.slice(0, chapter.missions.indexOf(inside[0]!)).findLast((m) => !m.bonus)
+  const taken = (at: number) => sideStops.some((s) => s.stop === stops[at])
+  let at = Math.max(0, stops.findIndex((s) => s.mission === before))
+  // שם כבר יש כוכב: יורדים מדרגה
+  while (at > 0 && taken(at)) at--
+  const stop = stops[at]!
+  const other = stops[at + 1] ?? stops[at - 1]!
+  return [{ number: i + 1, name: worldName(chapter), inside, stop, other, x: (stop.x + other.x) / 2 > 50 ? 19 : 81, y: (stop.y + other.y) / 2 }]
+})
+/** ליד שלב בונוס או כניסה לתת־עולם אין מקום לציור */
+const crowded = new Set([...sideStops, ...portals].flatMap((s) => [s.stop.index, s.other.index]))
 
 /** למה הפרק נעול, וכמה תפוחים חסרים */
 function Gate({ progress, chapter }: { progress: Parameters<typeof chapterGate>[0]; chapter: Chapter }) {
@@ -75,7 +89,7 @@ function Gate({ progress, chapter }: { progress: Parameters<typeof chapterGate>[
 const freeSide = (x: number) => (x > 50 ? 'left' : 'right')
 
 /** קו חלק שעובר בין כל השלבים שברשימה */
-function road(stops: { x: number; y: number }[], height: number) {
+export function road(stops: { x: number; y: number }[], height: number) {
   const at = (s: { x: number; y: number }) => ({ x: s.x, y: height - s.y })
   return stops
     .map((stop, i) => {
@@ -95,7 +109,7 @@ export function StoryMap() {
   const current = currentMission(progress)
   const here = useRef<HTMLLIElement>(null)
   const ahead = frontier(progress)
-  const reached = ahead ? missions.indexOf(ahead) - Number(ahead !== current) : missions.length - 1
+  const reached = ahead ? mainMissions.indexOf(ahead) - Number(ahead !== current) : mainMissions.length - 1
 
   // מה שמעבר לפרק המעונן לא מצויר בכלל, והמפה נגמרת בענן
   const clouded = cloudedChapter(progress)
@@ -108,7 +122,7 @@ export function StoryMap() {
     // בסוף המפה אין שלב נוכחי, ונשארים למעלה
     const show = () => {
       // מי שרק מתחיל רואה את תחתית המפה, עם הציור של מה שקרה
-      if (current === missions[0]) window.scrollTo(0, document.documentElement.scrollHeight)
+      if (current === mainMissions[0]) window.scrollTo(0, document.documentElement.scrollHeight)
       else here.current?.scrollIntoView({ block: 'center' })
     }
     show()
@@ -179,6 +193,37 @@ export function StoryMap() {
               </li>
             )
           })}
+        {portals
+          .filter(({ stop }) => stops.includes(stop))
+          .map(({ number, name, inside, stop, x, y }) => {
+            const open = inside.some((m) => isOpen(progress, m))
+            const done = inside.filter((m) => starsOf(progress, m) > 0).length
+            const content = (
+              <>
+                <Portal />
+                <span className="sr">
+                  {name} של פרק {number}, עברתם {done} מתוך {inside.length} שלבים
+                  {!open && ', עוד נעול'}
+                </span>
+              </>
+            )
+            return (
+              <li key={`world-${number}`} data-land={stop.land} style={{ left: `${x}%`, bottom: y }}>
+                {open ? (
+                  <a className="portal" href={`#/story/world/${number}`}>
+                    {content}
+                  </a>
+                ) : (
+                  <span className="portal" data-state="locked">
+                    {content}
+                  </span>
+                )}
+                <small className="bonus-name" aria-hidden="true">
+                  {name} <bdi>{done}/{inside.length}</bdi>
+                </small>
+              </li>
+            )
+          })}
       </ol>
       {fog ? (
         <Clouds from={fog.from + BANNER} to={fog.to} />
@@ -188,6 +233,19 @@ export function StoryMap() {
         </p>
       )}
     </div>
+  )
+}
+
+/** השער: מערבולת עם כוכב באמצע */
+function Portal() {
+  return (
+    <svg viewBox="-50 -50 100 100" aria-hidden="true">
+      <circle className="rim" r="44" />
+      <g className="swirl">
+        <path d="M0-34a34 34 0 0 1 34 34M0 34a34 34 0 0 1-34-34M24 0a24 24 0 0 1-24 24M-24 0a24 24 0 0 1 24-24" />
+      </g>
+      <path className="star" d="M0-17l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" />
+    </svg>
   )
 }
 
@@ -204,14 +262,13 @@ interface StopProps {
   open: boolean
 }
 
-function Stop({ mission, number, place, extra, side, stars, current, open }: StopProps) {
+export function Stop({ mission, number, place, extra, side, stars, current, open }: StopProps) {
   const label = (
     <>
       <span className="sr">שלב </span>
       <span className="number">{number}</span>
       <span className="sr">
         : {mission.title}
-        {mission.bonus && ', בונוס'}
         {!open && ', עוד נעול'}
       </span>
     </>
@@ -233,11 +290,6 @@ function Stop({ mission, number, place, extra, side, stars, current, open }: Sto
         {/* שלב פתוח שעוד לא עברו, למשל כזה שנוסף מאחור, מראה תבניות ריקות */}
         {(stars > 0 || !current) && <Apples count={stars} />}
       </a>
-      {mission.bonus && (
-        <small className="bonus-name" aria-hidden="true">
-          בונוס
-        </small>
-      )}
     </>
   )
 }

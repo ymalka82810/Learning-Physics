@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '../account/session'
 import { SceneView } from '../engine/SceneView'
 import type { Skins } from '../engine/vehicles'
+import { withFeat } from '../game/feats'
 import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { NumberField } from '../play/NumberField'
@@ -156,12 +157,16 @@ function Running({ exam, onChange, onError }: { exam: Exam; onChange: (exam: Exa
     if (saved?.id === exam.id && saved.submittedAt !== undefined) return onChange(saved)
     onChange({ ...exam, submittedAt: Date.now() })
     const progress: Record<string, SubtopicProgress> = { ...profile.progress }
-    for (const { drawn, question, value, correct } of grade(exam)) {
+    const graded = grade(exam)
+    // נשמר פעם אחת לכל המבחן, עם התשובה הראשונה
+    let feats = withFeat(profile.progress, { outcomes: graded.map(({ correct }) => ({ won: correct, points: Number(correct) })) })
+    for (const { drawn, question, value, correct } of graded) {
       const next = addResult(progress[drawn.subtopicId], { correct, difficulty: question.difficulty, half: false, exam: true })
       progress[drawn.subtopicId] = next
-      saveAnswer({ uid: user.uid, progress: next, subtopicId: drawn.subtopicId, question, value, correct, hintUsed: false, exam: exam.id }).catch((e) =>
+      saveAnswer({ uid: user.uid, progress: next, subtopicId: drawn.subtopicId, question, value, correct, hintUsed: false, exam: exam.id, feats }).catch((e) =>
         onError(`חלק מתוצאות המבחן לא נשמרו. ${errorText(e) ?? ''}`),
       )
+      feats = null
     }
     window.scrollTo(0, 0)
   }

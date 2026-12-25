@@ -1,6 +1,6 @@
 import { findSubtopic } from '../../content/topics'
 import type { Daily, SubtopicProgress } from '../shared/types'
-import { currentMission, missions } from '../story/story'
+import { currentMission, stageNumber } from '../story/story'
 import { dayOf, isStudied, storyShown, type StudyPlan } from '../study/plan'
 import { isClosed, showDue, timeLeft } from '../tasks/deadline'
 import { answeredCount } from '../tasks/grade'
@@ -73,7 +73,7 @@ export function nextStep({ tasks, daily, progress, plan, now }: Input): NextStep
   const mission = currentMission(progress)
   if (mission)
     return {
-      title: `שלב ${missions.indexOf(mission) + 1}: ${mission.title}`,
+      title: `שלב ${stageNumber(mission)}: ${mission.title}`,
       why: `ממשיכים בסיפור, בנושא ״${findSubtopic(mission.subtopicId)!.subtopic.title}״.`,
       action: 'לשלב',
       href: `#/story/${mission.templateId}`,

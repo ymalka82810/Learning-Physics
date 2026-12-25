@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { choiceSeed } from '../../content/extra/chained'
 import { findSubtopic } from '../../content/topics'
+import { shotFor } from '../../content/clips'
+import { useFilm } from '../engine/film/useFilm'
 import { SceneView } from '../engine/SceneView'
 import { siteHelp } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
@@ -16,7 +18,7 @@ import type { ChainItem } from '../tasks/chain/types'
 import { Say } from '../tasks/chain/ui'
 import { verdictOf, type Verdict } from '../tasks/marking'
 import { AnswerFields, Feedback, useTyped } from '../tasks/Section'
-import { sectionText, slotsOf, type Slot } from '../tasks/slots'
+import { sectionText, slotLabel, slotsOf, type Slot } from '../tasks/slots'
 import '../tasks/tasks.css'
 import './question.css'
 import { Formulas } from './LessonPage'
@@ -57,6 +59,7 @@ export function ChainedQuestion(props: SectionedProps) {
   const [reporting, setReporting] = useState(false)
   const [asking, setAsking] = useState<'hint' | 'solution' | null>(null)
   const [stepped, setStepped] = useState(false)
+  const film = useFilm(skins)
 
   const first = parts.findIndex((p) => p.section === index)
   const question = useMemo(() => sectionQuestion(mission, first, seed), [mission, first, seed])
@@ -94,6 +97,7 @@ export function ChainedQuestion(props: SectionedProps) {
     }
     setResults(next)
     const wrong = open.filter((s) => !next[s.id]!.right)
+    play(wrong.length ? wrong : open, mine, !wrong.length)
     if (!wrong.length) return complete(next, attempt)
     if (lost) return
     const tried = { ...attempt, wrong: [...attempt.wrong, mine[wrong[0]!.id]!] }
@@ -102,6 +106,15 @@ export function ChainedQuestion(props: SectionedProps) {
       return complete(next, tried)
     }
     change(tried)
+  }
+
+  /** סרטון אחד לכל בדיקה: של התשובה הראשונה שיש מה להראות עליה, ושגויה לפני נכונה */
+  function play(checked: Slot[], mine: Record<string, number>, correct: boolean) {
+    const asked = checked.map((slot) => ({ slot, question: sectionQuestion(mission, first + slots.indexOf(slot), seed) }))
+    const chosen = asked.find((a) => shotFor(a.question)) ?? asked[0]
+    if (!chosen) return
+    const value = mine[chosen.slot.id]!
+    film.show(chosen.question, value, correct, false, slotLabel(chosen.slot, value))
   }
 
   function complete(final: Record<string, Result>, tried: Attempt, shown = false) {
@@ -126,6 +139,7 @@ export function ChainedQuestion(props: SectionedProps) {
       shown,
       hintUsed: tried.hint,
       share: sectionShare(mission, all.map((o) => o.points)),
+      outcomes: all,
       solved: all.filter((o) => o.won).length,
       parts: all.map((o, i) => ({ value: o.value ?? null, expected: questions[i]!.answer, correct: o.won, hint: o.hint ?? false })),
     })
@@ -224,7 +238,12 @@ export function ChainedQuestion(props: SectionedProps) {
               <HelpButton question={siteHelp(from, mission.subtopicId, question, first)} menu />
             </QuestionMenu>
           )}
-          {question.scene && <SceneView key={index} scene={question.scene} revealed={done} skins={skins} />}
+          {question.scene && (
+            <div ref={film.figure}>
+              <SceneView key={index} scene={question.scene} revealed={done} skins={skins} />
+            </div>
+          )}
+          {film.screen}
           <AnswerFields
             items={items}
             at={index}

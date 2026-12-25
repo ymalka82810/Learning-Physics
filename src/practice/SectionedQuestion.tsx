@@ -34,6 +34,8 @@ export interface SectionsResult {
   share: number
   /** כמה סעיפים נפתרו */
   solved: number
+  /** מה קרה בכל סעיף, להישגים */
+  outcomes: Outcome[]
   /** כל הסעיפים לפי הסדר, לשמירה */
   parts: PartAnswer[]
 }
@@ -93,8 +95,8 @@ function Steps(props: SectionedProps) {
   useLeaveWarning(under ? leaving(sections.length > 0) : null)
 
   function finish(ended: Finish) {
-    const { value, correct, half, shown = false } = ended
-    const done = [...sections, { won: correct, points: correct ? (half ? 0.5 : 1) : 0, value, hint: attempt.hint }]
+    const { value, correct, half, shown = false, units } = ended
+    const done = [...sections, { won: correct, points: correct ? (half ? 0.5 : 1) : 0, value, hint: attempt.hint, ...(units && { units }) }]
     setSections(done)
     if (done.length < parts.length) {
       onPlace({ sections: done, attempt: NEW_ATTEMPT })
@@ -107,6 +109,7 @@ function Steps(props: SectionedProps) {
       shown,
       hintUsed: attempt.hint,
       share: sectionShare(mission, done.map((s) => s.points)),
+      outcomes: done,
       solved: done.filter((s) => s.won).length,
       parts: done.map((s, i) => ({
         value: s.value ?? null,

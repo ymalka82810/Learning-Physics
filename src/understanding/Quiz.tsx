@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useInExercise } from '../study/activity'
+import { useFilm } from '../engine/film/useFilm'
 import { SceneView } from '../engine/SceneView'
 import type { Skins } from '../engine/vehicles'
 import { Formula, TextWithUnits } from '../questions/Formula'
@@ -79,6 +80,7 @@ export function Quiz(props: {
   const { credits, at, now } = state
   const item = items[at]!
   const done = now.credit !== null
+  const film = useFilm(skins)
 
   function keep(next: Saved) {
     setState(next)
@@ -92,7 +94,11 @@ export function Quiz(props: {
     const tries = now.tries + 1
     const credit: Credit | null = right ? (tries === 1 ? 1 : 0.5) : tries >= TRIES ? 0 : null
     keep({ credits, at, now: { ...now, ...next, tries, credit } })
-    if (credit !== null) onAnswer(item, credit)
+    if (credit === null) return
+    onAnswer(item, credit)
+    // כשהשאלה נגמרה, מה שקורה באמת מוצג על כל המסך
+    const event = item.kind === 'choice' ? item.scene?.() : item.kind === 'guess' ? item.scene() : undefined
+    if (event) film.showScene(event, right, right ? 'עניתם נכון. כך זה קורה:' : 'כך זה קורה באמת:')
   }
 
   function onward() {
@@ -127,7 +133,12 @@ export function Quiz(props: {
         <TextWithUnits text={item.ask} />
       </p>
       {picture && !shown && <Still key={`picture-${item.id}`} scene={pictureScene(picture, 'ציור של המצב בשאלה')} skins={skins} />}
-      {shown && <SceneView key={`scene-${item.id}`} scene={scene} revealed full={scene.graph} skins={skins} />}
+      {shown && (
+        <div ref={film.figure}>
+          <SceneView key={`scene-${item.id}`} scene={scene} revealed full={scene.graph} skins={skins} />
+        </div>
+      )}
+      {film.screen}
       {item.kind === 'choice' && <Options key={item.id} item={item} now={now} onPick={answer} />}
       {item.kind === 'diagram' && <Build key={item.id} item={item} now={now} onChange={(chosen) => keep({ credits, at, now: { ...now, chosen } })} onCheck={answer} />}
       {item.kind === 'mistake' && <Spot key={item.id} item={item} now={now} onPick={answer} />}

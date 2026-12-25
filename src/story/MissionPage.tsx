@@ -3,6 +3,7 @@ import { chapters } from '../../content/story'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
+import { withFeat } from '../game/feats'
 import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { splashShown } from '../nerdy/splash'
@@ -16,7 +17,8 @@ import { Apples } from './Apples'
 import { Entrance } from './entrance/Entrance'
 import type { Guess, Mission } from './mission'
 import { Sections } from './Sections'
-import { applesNeeded, chapterApples, chapterGate, finishedChapter, isOpen, MAX_STARS, missionQuestion, missions, missionTemplate, savedShare, stageSeed, starsAfter, starsOf, triesOf } from './story'
+import { applesNeeded, chapterApples, chapterGate, finishedChapter, isOpen, mainMissions, MAX_STARS, missionQuestion, missions, missionTemplate, savedShare, stageNumber, stageSeed, starsAfter, starsOf, triesOf } from './story'
+import { worldOf } from './world'
 import { PageHead } from '../shared/PageHead'
 
 export function MissionPage({ stageId }: { stageId: string }) {
@@ -39,9 +41,10 @@ export function MissionPage({ stageId }: { stageId: string }) {
         </a>
       </>
     )
+  const world = worldOf(mission.templateId)
   return (
     <>
-      <PageHead to="story" place="סיפור" note={`שלב ${missions.indexOf(mission) + 1}`} title={mission.title} />
+      <PageHead to={world?.path ?? 'story'} place={world?.name ?? 'סיפור'} note={world ? world.name : `שלב ${stageNumber(mission)}`} title={mission.title} />
       <Play mission={mission} />
     </>
   )
@@ -90,7 +93,7 @@ function Play({ mission }: { mission: Mission }) {
     saveRound(key, { outcomes: [], open: { templateId: source.id, seed, run, wrong: attempt.wrong, hint: attempt.hint } })
   }, [key, started, ending, source, seed, run, attempt])
 
-  function finish({ value, correct, half }: Finish) {
+  function finish({ value, correct, half, units }: Finish) {
     const before = session.profile.progress
     const starsBefore = starsOf(before, mission)
     const stars = starsAfter(starsBefore, { correct, hint: attempt.hint, missed: attempt.wrong.length > 0 })
@@ -118,6 +121,10 @@ function Play({ mission }: { mission: Mission }) {
       value,
       correct,
       hintUsed: attempt.hint,
+      feats: withFeat(before, {
+        outcomes: [{ won: correct, points: correct ? (half ? 0.5 : 1) : 0, hint: attempt.hint, units }],
+        stage: { mission, stars: starsAfter(0, { correct, hint: attempt.hint, missed: attempt.wrong.length > 0 }), run },
+      }),
     }).catch((e) => setSaveError(`ההתקדמות לא נשמרה. ${errorText(e) ?? ''}`))
   }
 
@@ -134,7 +141,7 @@ function Play({ mission }: { mission: Mission }) {
       <>
         {entering && (
           <Entrance
-            number={missions.indexOf(mission) + 1}
+            number={worldOf(mission.templateId)?.place ?? stageNumber(mission)}
             title={mission.title}
             chapter={chapters.find((c) => c.missions.includes(mission))!.title}
             subtopicId={subtopicId}
@@ -163,11 +170,12 @@ function Play({ mission }: { mission: Mission }) {
 
   if (mission.sections) return <Sections key={run} mission={mission} run={run} seed={seed} onAgain={again} />
 
-  const next = missions[missions.indexOf(mission) + 1]
+  const world = worldOf(mission.templateId)
+  const next = mainMissions[mainMissions.indexOf(mission) + 1]
   const onward = ending?.won && (
     <>
-      <a className="button primary" href="#/story">
-        {next ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
+      <a className="button primary" href={`#/${world?.path ?? 'story'}`}>
+        {world ? `חזרה ל${world.name}` : next ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
       </a>
       {ending.stars < MAX_STARS && (
         <button className="button" onClick={again}>

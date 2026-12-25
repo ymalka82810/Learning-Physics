@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { chapters } from '../content/story'
 import { skills } from '../content/understanding/skills'
-import { awardUpdates, cardKey, CARDS, dayBefore, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, ownsCard, streakOf, titleOf, trophies, trophyKey, waitingAwards } from '../src/game/awards'
+import { existsSync } from 'node:fs'
+import { allCards, scientists } from '../content/scientists'
+import { findSubtopic } from '../content/topics'
+import { bonuses } from '../content/understanding/bonus'
+import { awardUpdates, cardKey, cardsLeft, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
 import { gameState, levelOf, levelStart } from '../src/game/rules'
 import { EMPTY } from '../src/practice/mastery'
 import type { Mission } from '../src/story/mission'
 import { EXTRA_KEY, withAnswer } from '../src/understanding/logic'
+
+const CARDS = allCards.filter((c) => c.skillId)
 
 const apples = (missions: Mission[], count: number) =>
   missions.reduce<Record<string, SubtopicProgress>>((progress, m) => {
@@ -46,17 +52,17 @@ describe('שמירת פרסים', () => {
   const done = trophyKey(0, 'done')
   const gold = trophyKey(0, 'gold')
   it('בפעם הראשונה הכול נשמר כפתוח, בלי מתנות', () => {
-    expect(awardUpdates(undefined, earnedAwards(apples(first!.missions, 1)))).toEqual({ [done]: true })
+    expect(awardUpdates(undefined, earnedAwards(apples(first!.missions, 1)))).toMatchObject({ [done]: true })
     expect(awardUpdates(undefined, [])).toEqual({})
   })
   it('פרס חדש הוא מתנה סגורה, ומה שכבר נשמר לא משתנה', () => {
     expect(awardUpdates({}, [done])).toEqual({ [done]: false })
     expect(awardUpdates({ [done]: true }, [done])).toBeNull()
     expect(awardUpdates({ [done]: false }, [done])).toBeNull()
-    expect(awardUpdates({ [done]: true }, earnedAwards(apples(first!.missions, 3)))).toEqual({ [gold]: false })
+    expect(awardUpdates({ [done]: true }, earnedAwards(apples(first!.missions, 3)))).toMatchObject({ [gold]: false })
   })
   it('ישר לזהב נותן מתנה אחת', () => {
-    expect(awardUpdates({}, earnedAwards(apples(first!.missions, 3)))).toEqual({ [gold]: false, [done]: true })
+    expect(awardUpdates({}, earnedAwards(apples(first!.missions, 3)))).toMatchObject({ [gold]: false, [done]: true })
   })
   it('פרס שנשמר נשאר גם כשההתקדמות כבר לא מספיקה לו', () => {
     expect(ownedTrophy({}, { [gold]: true }, 0)).toBe('gold')
@@ -65,7 +71,7 @@ describe('שמירת פרסים', () => {
     expect(ownsCard({}, { [cardKey(CARDS[0]!)]: true }, CARDS[0]!)).toBe(true)
   })
   it('מתנות שעוד לא נפתחו', () => {
-    expect(waitingAwards({ [done]: false, [gold]: true })).toEqual([done])
+    expect(waitingAwards({}, { [done]: false, [gold]: true })).toEqual([done])
   })
 })
 
@@ -98,6 +104,76 @@ describe('קלפי מדענים', () => {
     const items = skills.find((s) => s.id === card.skillId)!.items
     const progress = { [EXTRA_KEY]: items.reduce((p, i) => withAnswer(p, i.id, 0), EMPTY) }
     expect(awardUpdates(undefined, earnedAwards(progress), oldCards(progress))).toEqual({ [cardKey(card)]: true })
+  })
+})
+
+describe('סטים של מדענים', () => {
+  const met = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, { ...EMPTY, answered: 1 }]))
+  const withBonuses = (progress: Record<string, SubtopicProgress>, count: number) => ({
+    ...progress,
+    [EXTRA_KEY]: { ...EMPTY, stages: Object.fromEntries(bonuses.slice(0, count).map((b) => [b.id, 1])) },
+  })
+
+  it('חמישה קלפים לכל מדען: אחד ראשון, אחד נדיר, מזהים שונים וציור לכל אחד', () => {
+    for (const s of scientists) {
+      expect(s.cards.map((c) => c.kind).filter(Boolean).sort(), s.name).toEqual(['first', 'rare'])
+      expect(s.cards).toHaveLength(5)
+      expect(s.subtopics.filter((id) => !findSubtopic(id))).toEqual([])
+    }
+    expect(new Set(allCards.map((c) => c.id)).size).toBe(allCards.length)
+    expect(allCards.filter((c) => !existsSync(`public/awards/card-${c.art}.webp`))).toEqual([])
+  })
+  it('הקלף הראשון מגיע כשמגיעים לנושא של המדען', () => {
+    expect(scientists.filter((s) => hasMet({}, s))).toEqual([])
+    expect(earnedAwards(met('units-1'))).toEqual(['card:archimedes-screw'])
+  })
+  it('כרטיס על שלב בונוס ועל כל דרגה שנייה, רק כשיש קלף בשבילו', () => {
+    expect(ticketUpdates(withBonuses(met('units-1'), 1), undefined)).toBeNull()
+    expect(ticketUpdates(withBonuses({}, 2), {})).toBeNull()
+    expect(ticketUpdates(withBonuses(met('units-1'), 2), {})).toEqual({ 'pick:bonus-race': false, 'pick:bonus-graph': false })
+    // לארכימדס שלושה קלפים שכרטיס נותן, ולכן הכרטיסים הבאים מחכים למדען הבא
+    const many = withBonuses(met('units-1'), 5)
+    const first = ticketUpdates(many, {})!
+    expect(Object.keys(first)).toHaveLength(3)
+    expect(ticketUpdates(many, first)).toBeNull()
+    expect(Object.keys(ticketUpdates({ ...many, ...met('fall-1') }, first)!)).toHaveLength(2)
+    const story = apples(chapters.flatMap((c) => c.missions), 3)
+    expect(Object.keys(ticketUpdates(story, {})!).filter((key) => key.startsWith('rank:'))).toContain('rank:2')
+  })
+  it('כרטיסים ממלאים את כל הקלפים חוץ מהנדירים, בלי כפילויות', () => {
+    // סיפור ובונוסים מושלמים, בלי תרגול
+    const progress = withBonuses(apples(chapters.flatMap((c) => c.missions), 3), bonuses.length)
+    let saved: SavedAwards = Object.fromEntries(earnedAwards(progress).map((key) => [key, true]))
+    for (let i = 0; i < 200; i++) {
+      saved = { ...saved, ...ticketUpdates(progress, saved) }
+      const ticket = waitingAwards(progress, saved).find(isTicket)
+      if (!ticket) break
+      const [card] = drawCards(cardsLeft(progress, saved, isRare(ticket)), 1)
+      expect(cardKey(card!) in saved).toBe(false)
+      saved = { ...saved, [ticket]: true, [cardKey(card!)]: true }
+    }
+    const missing = scientists.flatMap((s) => s.cards).filter((c) => !ownsCard(progress, saved, c))
+    expect(missing.filter((c) => c.kind !== 'rare')).toEqual([])
+    // קלף נדיר אחד לכל מדליה של כסף או זהב
+    const tickets = Object.keys(saved).filter(isRare).length
+    expect(tickets).toBeGreaterThan(0)
+    expect(missing).toHaveLength(scientists.length - tickets)
+    expect(completesSet(progress, saved, missing[0]!)).toBe(true)
+  })
+  it('כרטיס שהקלף שלו כבר הגיע בדרך אחרת לא מוצג', () => {
+    const cards = Object.fromEntries(scientists[0]!.cards.map((c) => [cardKey(c), true]))
+    expect(waitingAwards(met('units-1'), { ...cards, 'rank:2': false })).toEqual([])
+  })
+})
+
+describe('גביע העולם', () => {
+  it('על גביע בכל הפרקים, גם כשחלקם כבר נשמרו', () => {
+    const all = apples(chapters.flatMap((c) => c.missions), 1)
+    expect(earnedAwards(all)).toContain(worldKey)
+    const last = apples(chapters.at(-1)!.missions, 1)
+    expect(earnedAwards(last)).not.toContain(worldKey)
+    const saved = Object.fromEntries(chapters.slice(0, -1).map((_, i) => [trophyKey(i, 'done'), true]))
+    expect(earnedAwards(last, saved)).toContain(worldKey)
   })
 })
 

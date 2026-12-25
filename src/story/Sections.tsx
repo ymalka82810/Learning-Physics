@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
 import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
+import { withFeat } from '../game/feats'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { addResult, countTry } from '../practice/mastery'
 import { clearRound, isHalf, saveRound } from '../practice/round'
@@ -12,7 +13,8 @@ import { errorText } from '../shared/errors'
 import { Apples } from './Apples'
 import { useConceptStep } from './ConceptStep'
 import type { Mission } from './mission'
-import { finishedChapter, MAX_STARS, missions, missionTemplate, savedShare, sectionStars, starsOf } from './story'
+import { finishedChapter, mainMissions, MAX_STARS, missionTemplate, savedShare, sectionStars, starsOf } from './story'
+import { worldOf } from './world'
 
 interface Ending {
   passed: boolean
@@ -64,7 +66,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
     )
   }
 
-  function finish({ question, value, hintUsed, share, solved, parts: sectionAnswers }: SectionsResult) {
+  function finish({ question, value, hintUsed, share, solved, outcomes, parts: sectionAnswers }: SectionsResult) {
     clearRound(key)
     const earned = sectionStars(difficulty, share)
     const starsBefore = starsOf(before, mission)
@@ -86,14 +88,16 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
       correct: passed,
       hintUsed,
       parts: sectionAnswers,
+      feats: withFeat(before, { outcomes, stage: { mission, stars: earned, run } }),
     }).catch((e) => setSaveError(`ההתקדמות לא נשמרה. ${errorText(e) ?? ''}`))
   }
 
-  const nextMission = missions[missions.indexOf(mission) + 1]
+  const world = worldOf(templateId)
+  const nextMission = mainMissions[mainMissions.indexOf(mission) + 1]
   const actions = ending?.passed && (
     <>
-      <a className="button primary" href="#/story">
-        {nextMission ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
+      <a className="button primary" href={`#/${world?.path ?? 'story'}`}>
+        {world ? `חזרה ל${world.name}` : nextMission ? 'להמשיך בסיפור' : 'לסוף הסיפור'}
       </a>
       {ending.stars < MAX_STARS && (
         <button className="button" onClick={onAgain}>

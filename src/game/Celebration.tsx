@@ -1,12 +1,14 @@
+import { useFilming } from '../engine/film/filming'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tierImage, tierName, type Item, type Tier } from '../../content/items'
+import { useSession } from '../account/session'
 import type { Difficulty } from '../questions/types'
 import { Apple, AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
 import { APPLE_THRESHOLDS } from '../story/story'
 import './celebration.css'
 import { confetti } from './confetti'
 import { frameOf, titleOf } from './awards'
-import { formatPoints, rewardBetween, sectionPoints, type GameState } from './rules'
+import { formatPoints, rewardBetween, sectionPoints, withBoost, type GameState } from './rules'
 
 /** מתי התפוח הראשון נוחת, וכמה זמן בין תפוח לתפוח, במילישניות */
 const FIRST_APPLE = 450
@@ -18,7 +20,12 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
  * חגיגה על מסך מלא: תפוחים שנוחתים, נקודות שרצות וסקין שעלה רמה. אחרי שלב (stage) הפס הוא של השלב בלבד,
  * ועליית רמה מקבלת מסך משלה אחרי ״להמשיך״.
  */
-export function Celebration(props: {
+export function Celebration(props: Parameters<typeof Party>[0]) {
+  // סרטון התשובה קודם, והחגיגה אחריו
+  return useFilming() ? null : <Party {...props} />
+}
+
+function Party(props: {
   title: string
   before: GameState
   after: GameState
@@ -37,14 +44,19 @@ export function Celebration(props: {
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const appleRow = useRef<HTMLDivElement>(null)
+  const { skins } = useSession().profile
   const reward = rewardBetween(before, after)
+  // עם השדרוגים מגביעי הפרקים. מי שכבר ביהלום לא מקבל הודעה על רמה שלא משנה כלום
+  const upgrades = reward.upgrades
+    .map(({ item, tier }) => ({ item, tier: withBoost(skins, item.id, tier), was: withBoost(skins, item.id, before.tiers[item.id] ?? 1) }))
+    .filter(({ tier, was }) => tier > was)
   const fresh = stars ? stars.after - stars.before : 0
   const pointsAt = FIRST_APPLE + fresh * APPLE_GAP
   // אחרי שלב, עליית הרמה מחכה למסך שני
   const [levelScreen, setLevelScreen] = useState(false)
   const levelWaits = !!stage && reward.level !== null && !levelScreen
   const bigAt = pointsAt + 1000
-  const big = grand || (!stage && reward.level !== null) || reward.items.length > 0 || reward.upgrades.length > 0
+  const big = grand || (!stage && reward.level !== null) || reward.items.length > 0 || upgrades.length > 0
   const gained = stage ? sectionPoints(stage.difficulty, stage.after) - sectionPoints(stage.difficulty, stage.before) : reward.points
 
   useEffect(() => dialog.current?.showModal(), [])
@@ -154,7 +166,7 @@ export function Celebration(props: {
           )}
           {stage ? <StageMeter stage={stage} style={delay(pointsAt)} /> : levelMeter(pointsAt)}
           {!stage && levelNews(bigAt)}
-          {reward.upgrades.map(({ item, tier }) => (
+          {upgrades.map(({ item, tier }) => (
             <Upgrade key={item.id} item={item} tier={tier} style={delay(bigAt + 300)} />
           ))}
           {levelWaits ? (
@@ -197,7 +209,7 @@ function StageMeter({ stage, style }: { stage: { difficulty: Difficulty; before:
   )
 }
 
-/** סקין שעלה רמה: מסתובב ומחליף חומר. סקין חדש מקבל מתנה משלו (src/me/NewAward.tsx) */
+/** סקין שעלה רמה: מסתובב ומראה את הצורה החדשה. סקין חדש מקבל מתנה משלו (src/me/NewAward.tsx) */
 function Upgrade({ item, tier, style }: { item: Item; tier: Tier; style: CSSProperties }) {
   const first = Object.values(item.images ?? {})[0]
   return (
