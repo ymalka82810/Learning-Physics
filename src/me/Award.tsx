@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useSpin } from './spin'
 import { chapters } from '../../content/story'
 import type { ScientistCard } from '../../content/scientists'
 import { hiddenAchievements, MEDAL_ART, type Medal } from '../../content/achievements'
@@ -20,13 +20,14 @@ export const TrophyArt = ({ chapter, trophy, turn, big }: { chapter: number; tro
 
 export const WorldTrophyArt = ({ owned, turn, big }: { owned: boolean; turn?: boolean; big?: boolean }) => <Cup name={`world-${WORLD_KEY}`} owned={owned} turn={turn} big={big} />
 
-// עומד: תמונה אחת קטנה (still), שנטענת מהר. מסתובב: הרצועה המלאה, ובסוף הסיבוב התמונה החדה
+// עומד: תמונה אחת קטנה (still), שנטענת מהר. מסתובב: סיבוב אחד חלק וחד, ובסופו התמונה העומדת
 function Cup({ name, owned, turn, big }: { name: string; owned: boolean; turn?: boolean; big?: boolean }) {
-  const [turned, setTurned] = useState(false)
-  if (turn && !turned) return <span className="trophy-art turning" style={{ backgroundImage: art(name) }} onAnimationEnd={() => setTurned(true)} />
+  const spin = useSpin(turn ? name : null)
   const image = big ? `url(awards/big/${name}.webp), url(awards/still/${name}.webp)` : `url(awards/still/${name}.webp)`
+  if (spin) return <img className="trophy-art turning" src={spin} alt="" />
   return <span className={owned ? 'trophy-art still' : 'trophy-art still locked'} style={{ backgroundImage: image }} />
 }
+
 
 /** מדליה של הישג. בלי medal היא עוד לא הושגה, ומוצגת חיוורת. להישג נסתר יש ציור אחד */
 export function MedalArt({ id, medal, hidden, big }: { id: string; medal?: Medal; hidden?: boolean; big?: boolean }) {
@@ -40,7 +41,10 @@ export function CardView({ card, big }: { card: ScientistCard; big?: boolean }) 
   return (
     <div className="scientist-card" data-kind={card.kind}>
       <div className="card-turn">
-        <div className="card-face" style={{ backgroundImage: art(`card-${card.art}`, big) }}>
+        <div className="card-face">
+          {/* תמונות אמיתיות ולא רקע: באנדרואיד רקע של קלף יצא לפעמים לבן. sync כדי שלא יצויר בלעדיהן */}
+          <img className="card-art" src={`awards/card-${card.art}.webp`} alt="" decoding="sync" />
+          {big && <img className="card-art" src={`awards/big/card-${card.art}.webp`} alt="" />}
           <div className="card-text">
             <strong>{card.name}</strong>
             <small>{card.fact}</small>

@@ -2,12 +2,13 @@
 
 הרצה: blender -b -P art/render_awards.py
 או חלק: blender -b -P art/render_awards.py -- trophy-road card-newton
-גביע נשמר כרצועה של FRAMES תמונות זו לצד זו, סיבוב שלם אחד. התמונה הראשונה היא מלפנים.
+מגביע נשמרת תמונה עומדת מלפנים, ועם BIG=1 גם סיבוב שלם אחד כתמונה מונפשת (צריך ffmpeg).
 המתנה היא רצועה של GIFT_FRAMES תמונות: סגורה, ואחריה המכסה עף.
 קלף נשמר בלי כיתוב, והשם והעובדה נכתבים מעליו באתר (src/me/awards.css).
 """
 import math
 import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -23,9 +24,8 @@ from shapes import box, cone, lathe, plate, rod, sphere, torus, tube  # noqa: E4
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "awards"
 # כמו ב־src/me/awards.css
-FRAMES = 24
 CUP = 256
-# BIG=1: אותם ציורים בגדול, ל־public/awards/big, לפתיחת מתנה ולכרטיס הצף. מגביע נשמרת רק התמונה הקדמית
+# BIG=1: אותם ציורים בגדול, ל־public/awards/big, לפתיחת מתנה ולכרטיס הצף. מגביע נשמרים גם סיבוב, ל־public/awards/spin
 BIG = bool(os.environ.get("BIG"))
 if BIG:
     OUT = OUT / "big"
@@ -303,15 +303,26 @@ def render_trophy(build, name, size=CUP, middle=2.1, view=4.7):
     with tempfile.TemporaryDirectory() as folder:
         if BIG:
             save(shoot(folder, name), name, 86)
+            spin(scene, turn, folder, name)
             return
-        frames = []
-        for i in range(FRAMES):
-            turn.rotation_euler.z = 2 * math.pi * i / FRAMES
-            frames.append(shoot(folder, f"{name}-{i}"))
-        save(np.concatenate(frames, axis=1), name, 82)
-        # התמונה הראשונה לבדה, לאוסף: נטענת מהר
+        # התמונה העומדת לאוסף: קטנה ונטענת מהר. הסיבוב נבנה רק עם BIG=1
         (OUT / "still").mkdir(exist_ok=True)
-        save(frames[0], f"still/{name}", 86)
+        save(shoot(folder, name), f"still/{name}", 86)
+
+
+def spin(scene, turn, folder, name):
+    """סיבוב אחד שלם, חלק וחד, ל־public/awards/spin. מתנגן פעם אחת ונעצר כשהגביע פונה קדימה."""
+    scene.render.resolution_x = scene.render.resolution_y = SPIN
+    scene.cycles.samples = 24
+    for i in range(SPIN_FRAMES + 1):  # התמונה האחרונה היא שוב הקדמית
+        turn.rotation_euler.z = 2 * math.pi * i / SPIN_FRAMES
+        scene.render.filepath = f"{folder}/spin-{i:03}.png"
+        bpy.ops.render.render(write_still=True)
+    target = OUT.parent / "spin"
+    target.mkdir(exist_ok=True)
+    frames = ["-framerate", str(SPIN_FPS), "-i", f"{folder}/spin-%03d.png"]
+    webp = ["-c:v", "libwebp_anim", "-pix_fmt", "yuva420p", "-quality", "80", "-loop", "1"]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *frames, *webp, str(target / f"{name}.webp")], check=True)
 
 
 def render_card(build, name):
@@ -344,6 +355,7 @@ def render_flat(build, name, size, middle, view):
 # כמו ב־src/me/awards.css. התמונה הראשונה סגורה, והאחרות פתיחה
 GIFT_FRAMES = 16
 GIFT = 512
+SPIN, SPIN_FRAMES, SPIN_FPS = 640, 60, 24
 
 
 def gift():

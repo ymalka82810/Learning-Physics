@@ -8,7 +8,6 @@
 .showcase-art .scientist-card { width: 230px; max-width: 100%; cursor: default; }
 .showcase-art .card-turn { animation: show-flip 1.6s cubic-bezier(0.3, 0.6, 0.3, 1) 0.25s backwards; }
 .showcase-art .trophy-art { width: 240px; height: 240px; }
-.showcase-art .trophy-art.turning { animation: trophy-turn 2.6s steps(24) 0.4s 1; }
 .showcase-art .medal-art { width: 220px; height: 220px; margin: 0; }
 .showcase-why { display: grid; gap: 4px; width: 100%; }
 .showcase-why p { margin: 0; }
@@ -27,5 +26,5 @@
 @keyframes show-art { from { opacity: 0; transform: scale(0.6); } }
 @keyframes show-flip { from { transform: rotateY(180deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .showcase, .showcase *, .showcase::backdrop, .showcase-art .trophy-art.turning { animation: none !important; }
+  .showcase, .showcase *, .showcase::backdrop { animation: none !important; }
 }
