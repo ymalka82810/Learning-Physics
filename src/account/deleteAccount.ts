@@ -50,12 +50,14 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
   const examIds = new Map<string, string[]>()
   for (const id of all) {
     await deleteMyVotes(id, user.uid)
-    await deleteMyChat(id, user.uid)
     examIds.set(id, await myExamIds(id))
   }
-  // תשובות למטלות ולמבחנים אפשר למחוק רק מחוץ לכיתה
+  // הודעות ישנות, ותשובות למטלות ולמבחנים, אפשר למחוק רק מחוץ לכיתה
   if (classId) await updateDoc(doc(db, 'users', user.uid), { classId: null, joinCode: null })
-  for (const id of all) await deleteMyWork(id, user.uid, examIds.get(id)!)
+  for (const id of all) {
+    await deleteMyChat(id, user.uid)
+    await deleteMyWork(id, user.uid, examIds.get(id)!)
+  }
   const answers = await getDocs(collection(db, 'users', user.uid, 'answers'))
   await deleteAll(answers.docs.map((a) => a.ref))
   const days = await getDocs(collection(db, 'users', user.uid, 'days'))

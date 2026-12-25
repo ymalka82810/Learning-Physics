@@ -1,15 +1,18 @@
 import { chapters } from '../../content/story'
 import { useSession } from '../account/session'
-import { CARDS, hasCard, nextTitle, titleOf, trophies } from '../game/awards'
+import { WORLDS } from '../../content/worlds'
+import { cardKey, CARDS, nextTitle, ownedTrophy, ownsCard, titleOf, trophyKey } from '../game/awards'
 import { gameState } from '../game/rules'
 import { storyShown } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { CardView, HiddenCard, TrophyArt } from './Award'
 import './awards.css'
+import { useGifts } from './Gift'
 
-/** הגביעים של פרקי הסיפור, קלפי המדענים והתואר */
+/** הגביעים של פרקי הסיפור, קלפי המדענים והדרגה */
 export function AwardsPage() {
-  const { progress } = useSession().profile
+  const { progress, awards } = useSession().profile
+  const gifts = useGifts()
   const { level } = gameState(progress)
   const next = nextTitle(level)
   const plan = useStudyPlan()
@@ -17,32 +20,41 @@ export function AwardsPage() {
   return (
     <>
       <p>
-        התואר שלכם: <strong>{titleOf(level)}</strong>.{next && ` ברמה ${next[0]} תקבלו את התואר ״${next[1]}״.`}
+        הדרגה שלכם: <strong>{titleOf(level)}</strong>.{next && ` בדרגה ${next[0]} תקבלו את השם ״${next[1]}״ ומסגרת חדשה.`}
       </p>
+      <h2>{WORLDS[0]}</h2>
       {story && (
         <>
-          <h2>גביעי פרקים</h2>
+          <h3>גביעי פרקים</h3>
           <p className="muted">תפוח בכל שלבי הפרק נותן גביע, ושלושה תפוחים בכולם הופכים אותו לזהב.</p>
           <ul className="awards">
-            {trophies(progress).map((trophy, i) => (
-              <li key={chapters[i]!.title} data-trophy={trophy ?? 'none'}>
-                <TrophyArt chapter={i} trophy={trophy} delay={i * 120} />
-                <strong>{chapters[i]!.title}</strong>
-                <small>{trophy === 'gold' ? 'גביע זהב' : trophy === 'done' ? 'גביע' : 'עוד לא שלכם'}</small>
-              </li>
-            ))}
+            {chapters.map((chapter, i) => {
+              const trophy = ownedTrophy(progress, awards, i)
+              // מתנת הזהב קודמת, כי היא הגביע שמוצג אחר כך
+              const gift = [trophyKey(i, 'gold'), trophyKey(i, 'done')].find(gifts.waiting)
+              return (
+                <li key={chapter.title} data-trophy={trophy ?? 'none'}>
+                  {gift ? gifts.box(gift) : <TrophyArt chapter={i} trophy={trophy} />}
+                  <strong>{chapter.title}</strong>
+                  {!gift && <small>{trophy === 'gold' ? 'גביע זהב' : trophy === 'done' ? 'גביע' : 'עוד לא שלכם'}</small>}
+                </li>
+              )
+            })}
           </ul>
         </>
       )}
-      <h2>קלפי מדענים</h2>
+      <h3>קלפי מדענים</h3>
       <p className="muted">
-        מי שעונה על כל השאלות בנושא ב<a href="#/practice/types">שאלות ההבנה</a> מקבל קלף.
+        מי שעונה נכון על כל השאלות בנושא ב<a href="#/practice/types">שאלות ההבנה</a> מקבל קלף.
       </p>
       <ul className="awards cards">
-        {CARDS.map((card, i) => (
-          <li key={card.skillId}>{hasCard(progress, card) ? <CardView card={card} delay={i * 120} /> : <HiddenCard />}</li>
+        {CARDS.map((card) => (
+          <li key={card.skillId}>
+            {gifts.waiting(cardKey(card)) ? gifts.box(cardKey(card)) : ownsCard(progress, awards, card) ? <CardView card={card} /> : <HiddenCard />}
+          </li>
         ))}
       </ul>
+      {gifts.dialog}
     </>
   )
 }

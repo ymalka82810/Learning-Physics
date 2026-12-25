@@ -50,7 +50,7 @@ export function Leaderboard({ classId }: { classId: string }) {
                       {me && ' (אני)'}
                     </strong>
                     <b>{formatPoints(p.points)}</b>
-                    <small>נקודות, רמה {levelOf(p.points)}</small>
+                    <small>נקודות, דרגה {levelOf(p.points)}</small>
                     <small>{titleOf(levelOf(p.points))}</small>
                     <SharedStats player={p} />
                   </>
@@ -96,7 +96,7 @@ function Row({ player, place, me }: { player: Player; place: number; me: boolean
       <span className="score">
         <strong>{formatPoints(player.points)}</strong>
         <small>
-          רמה {levelOf(player.points)}, {titleOf(levelOf(player.points))}
+          דרגה {levelOf(player.points)}, {titleOf(levelOf(player.points))}
         </small>
       </span>
     </li>

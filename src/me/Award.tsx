@@ -1,11 +1,11 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { chapters } from '../../content/story'
 import type { ScientistCard, Trophy } from '../game/awards'
 import './awards.css'
 
 /*
- * הגביעים והקלפים שצוירו בבלנדר (art/render_awards.py). כשהם מופיעים הם נכנסים בסיבוב,
- * ונגיעה בהם מסובבת אותם שוב.
+ * הגביעים והקלפים שצוירו בבלנדר (art/render_awards.py). באוסף הם עומדים במקום, ונגיעה בהם
+ * מסובבת אותם. כשפותחים אותם ממתנה (intro) הם נכנסים בסיבוב.
  */
 
 const art = (name: string) => `url(awards/${name}.webp)`
@@ -16,10 +16,10 @@ function useReplay() {
   return [turn, () => setTurn(turn + 1)] as const
 }
 
-export function TrophyArt({ chapter, trophy, delay = 0 }: { chapter: number; trophy: Trophy; delay?: number }) {
+export function TrophyArt({ chapter, trophy, intro }: { chapter: number; trophy: Trophy; intro?: boolean }) {
   const [turn, replay] = useReplay()
   const image = art(`trophy-${chapters[chapter]!.land}${trophy === 'gold' ? '-gold' : ''}`)
-  const picture = <span key={turn} className="trophy-art" style={{ backgroundImage: image, '--delay': `${turn ? 0 : delay}ms` } as CSSProperties} />
+  const picture = <span key={turn} className={intro || turn ? 'trophy-art turning' : 'trophy-art'} style={{ backgroundImage: image }} />
   if (!trophy) return <span className="trophy-art locked" style={{ backgroundImage: image }} />
   return (
     <button type="button" className="award-spin" onClick={replay} aria-label="לסובב את הגביע">
@@ -28,11 +28,11 @@ export function TrophyArt({ chapter, trophy, delay = 0 }: { chapter: number; tro
   )
 }
 
-export function CardView({ card, delay = 0 }: { card: ScientistCard; delay?: number }) {
+export function CardView({ card, intro }: { card: ScientistCard; intro?: boolean }) {
   const [turn, replay] = useReplay()
   return (
     <div className="scientist-card" onClick={replay}>
-      <div key={turn} className="card-turn" style={{ '--delay': `${turn ? 0 : delay}ms` } as CSSProperties}>
+      <div key={turn} className={intro || turn ? 'card-turn turning' : 'card-turn'}>
         <div className="card-face" style={{ backgroundImage: art(`card-${card.who}`) }}>
           <div className="card-text">
             <strong>{card.name}</strong>

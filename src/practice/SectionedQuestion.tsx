@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { findSubtopic } from '../../content/topics'
 import type { Skins } from '../engine/vehicles'
-import { Formula } from '../questions/Formula'
+import { Formula, TextWithUnits } from '../questions/Formula'
 import { siteHelp } from '../help/help'
 import { useLeaveWarning, type LeaveWarning } from '../shared/leaveGuard'
 import type { Question } from '../questions/types'
@@ -125,7 +125,9 @@ function Steps(props: SectionedProps) {
 
   return (
     <>
-      <p className="ask">{intro}</p>
+      <p className="ask">
+        <TextWithUnits text={intro} />
+      </p>
       <div className="round">
         <small>
           סעיף {LETTERS[index]} מתוך {parts.length} סעיפים. נפתרו {solved}.

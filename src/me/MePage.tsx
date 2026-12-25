@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { items } from '../../content/items'
 import { useSession } from '../account/session'
-import { CARDS, hasCard, titleOf, trophies } from '../game/awards'
+import { chapters } from '../../content/story'
+import { CARDS, frameOf, ownedTrophy, ownsCard, streakOf, titleOf, waitingAwards } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
@@ -89,7 +90,10 @@ export function MePage(props: {
 function Header({ settings, needsClass }: { settings: boolean; needsClass?: boolean }) {
   const { profile, role } = useSession()
   const game = gameState(profile.progress)
-  const picture = <Avatar photo={profile.photo} name={profile.name} icon={settings && !role ? PERSON : GEAR} size="big" />
+  const streak = streakOf(profile.daily, dayOf())
+  // למורה אין דרגה, ולכן גם לא מסגרת
+  const frame = role ? undefined : frameOf(game.level)
+  const picture = <Avatar photo={profile.photo} name={profile.name} icon={settings && !role ? PERSON : GEAR} size="big" frame={frame} />
   return (
     <header className="me">
       {needsClass ? (
@@ -111,8 +115,9 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
         ) : (
           <>
             <small>
-              {titleOf(game.level)} · רמה {game.level} · {formatPoints(game.points)} נקודות
+              {titleOf(game.level)} · דרגה {game.level} · {formatPoints(game.points)} נקודות
             </small>
+            {streak > 1 && <small>{streak} ימים ברצף בחזרה היומית</small>}
             <span className="meter">
               <i style={{ width: `${(game.intoLevel / game.levelSize) * 100}%` }} />
             </span>
@@ -125,14 +130,16 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
 
 /** המסך הראשון: מה חדש, מה כדאי לעשות, ומה כבר השגתם */
 function Home({ siteWaiting }: { siteWaiting: number }) {
-  const { progress } = useSession().profile
+  const { progress, awards } = useSession().profile
   const game = gameState(progress)
+  const gifts = waitingAwards(awards)
+  const giftSkins = gifts.filter((key) => key.startsWith('skin:')).length
   const plan = useStudyPlan()
   const day = dayOf()
   // עד שיודעים מה המורה פתח לא מציגים את מה שתלוי בזה
   const weak = plan === undefined ? undefined : weakSubtopics(progress, (id) => isStudied(plan, id, day))[0]
   const story = plan !== undefined && storyShown(plan)
-  const cups = story ? trophies(progress) : []
+  const cups = story ? chapters.map((_, i) => ownedTrophy(progress, awards, i)) : []
   const apples = missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
   const skins = items.filter(sourceOf)
   return (
@@ -144,12 +151,13 @@ function Home({ siteWaiting }: { siteWaiting: number }) {
       <ul className="list">
         <MenuRow href="#/me/improvement" icon="stats" name="השיפור שלי" />
         {story && <MenuRow href="#/me/progress" icon="apple" name="התפוחים שלי" value={`${apples} מתוך ${missions.length * MAX_STARS}`} />}
-        <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" value={`${skins.filter((i) => game.items.includes(i)).length} מתוך ${skins.length}`} />
+        <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" badge={giftSkins} value={`${skins.filter((i) => game.items.includes(i)).length} מתוך ${skins.length}`} />
         <MenuRow
           href="#/me/awards"
           icon="stats"
           name={story ? 'הגביעים והקלפים' : 'קלפי המדענים'}
-          value={`${cups.filter(Boolean).length + CARDS.filter((c) => hasCard(progress, c)).length} מתוך ${cups.length + CARDS.length}`}
+          badge={gifts.length - giftSkins}
+          value={`${cups.filter(Boolean).length + CARDS.filter((c) => ownsCard(progress, awards, c)).length} מתוך ${cups.length + CARDS.length}`}
         />
         <MenuRow href="#/me/stats" icon="stats" name="סטטיסטיקות" value={game.rate === null ? 'עוד אין' : `${game.rate}% הצלחה`} />
       </ul>

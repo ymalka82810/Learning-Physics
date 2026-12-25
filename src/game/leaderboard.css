@@ -52,7 +52,4 @@
 .list:has(+ .board) { margin-bottom: 34px; }
 
 /* מסגרת לתמונה לפי התואר */
-.orb[data-frame='1'] .glass { box-shadow: 0 0 0 3px #b9772f; }
-.orb[data-frame='2'] .glass { box-shadow: 0 0 0 3px #9aa7b2; }
-.orb[data-frame='3'] .glass { box-shadow: 0 0 0 3px #f2bc35; }
-.orb[data-frame='4'] .glass { box-shadow: 0 0 0 3px #f2bc35, 0 0 0 6px #7b4fb3; }
+.orb:is([data-frame]:not([data-frame='0'])) .glass { box-shadow: var(--frame); }

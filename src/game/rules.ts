@@ -1,4 +1,4 @@
-import { items, type Item, type Tier } from '../../content/items'
+import { items, sourcesOf, type Item, type Tier } from '../../content/items'
 import { bonuses } from '../../content/understanding/bonus'
 import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
@@ -40,8 +40,17 @@ export const WINS_FOR_ITEM = TIER_WINS[0]
 /** נקודות שכל סקין מוסיף, בנוסף לנקודות על הניצחונות */
 export const ITEM_POINTS = 10000
 
-/** מכמה נקודות מתחילה רמה: 0, 5,000, 15,000, 30,000, 50,000 וכן הלאה. כל רמה דורשת 5,000 נקודות יותר מקודמתה. */
-export const levelStart = (level: number) => 2500 * level * (level - 1)
+/** כמה נקודות בין דרגת אגדה לדרגת אגדה */
+const LEGEND_STEP = 250_000
+/** אגדה 1: הדרגה שאחרי האחרונה שיש לה שם */
+const FIRST_LEGEND = 46
+
+/**
+ * מכמה נקודות מתחילה דרגה: 0, 5,000, 15,000, 30,000, 50,000 וכן הלאה. כל דרגה דורשת 5,000 נקודות יותר מקודמתה,
+ * עד אגדה 1. משם כל דרגת אגדה דורשת אותו דבר
+ */
+export const levelStart = (level: number): number =>
+  level > FIRST_LEGEND ? levelStart(FIRST_LEGEND) + (level - FIRST_LEGEND) * LEGEND_STEP : 2500 * level * (level - 1)
 
 export function levelOf(points: number) {
   let level = 1
@@ -124,12 +133,16 @@ export interface GameState {
 /** רמת הסקין לפי מספר התשובות הנכונות בתת הנושא שלו */
 const tierOf = (wins: number) => Math.max(1, TIER_WINS.filter((need) => wins >= need).length) as Tier
 
+/** כמה תשובות נכונות נספרות לסקין, בכל תתי הנושאים שלו */
+export const itemWins = (progress: Record<string, SubtopicProgress>, item: Item) =>
+  sourcesOf(item).reduce((sum, id) => sum + (progress[id]?.correct ?? 0), 0)
+
 /** מצב השחקן, מחושב כולו מההתקדמות שלו. */
 export function gameState(progress: Record<string, SubtopicProgress>): GameState {
   const all = Object.values(progress)
   const answered = all.reduce((sum, p) => sum + p.answered, 0)
   const wins = all.reduce((sum, p) => sum + p.correct, 0)
-  const owned = items.filter((i) => i.subtopicId && (progress[i.subtopicId]?.correct ?? 0) >= WINS_FOR_ITEM)
+  const owned = items.filter((i) => itemWins(progress, i) >= WINS_FOR_ITEM)
   const points = allPoints(progress) + owned.length * ITEM_POINTS
   const level = levelOf(points)
   return {
@@ -142,7 +155,7 @@ export function gameState(progress: Record<string, SubtopicProgress>): GameState
     rate: answered ? Math.round((wins / answered) * 100) : null,
     streak: Math.max(0, ...all.map((p) => p.bestStreak ?? 0)),
     items: owned,
-    tiers: Object.fromEntries(owned.map((i) => [i.id, tierOf(progress[i.subtopicId!]!.correct)])),
+    tiers: Object.fromEntries(owned.map((i) => [i.id, tierOf(itemWins(progress, i))])),
   }
 }
 
