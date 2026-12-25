@@ -1,0 +1,31 @@
+.morph { position: relative; display: grid; width: min(290px, 80vw); height: min(260px, 36dvh); margin-inline: auto; }
+.morph > span { grid-area: 1 / 1; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.morph img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.morph .trophy-art, .morph .medal-art { width: min(260px, 36dvh); height: min(260px, 36dvh); }
+.morph .medal-art { width: min(240px, 34dvh); height: min(240px, 34dvh); }
+.morph-to { clip-path: inset(100% 0 0 0); }
+/* קו האור שבקצה הצבע החדש */
+.morph > i { position: absolute; inset-inline: 4%; top: 100%; height: 6px; margin-top: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 14px 6px #ffe27a, 0 0 34px 14px #ffb300aa; opacity: 0; pointer-events: none; }
+.morph[data-run] { animation: morph-shake var(--morph) linear var(--wait); }
+.morph[data-run] > .morph-from { animation: morph-out var(--morph) ease-in-out var(--wait) forwards; }
+.morph[data-run] > .morph-to { animation: morph-in var(--morph) ease-in-out var(--wait) forwards, morph-shine 0.6s ease-out calc(var(--wait) + var(--morph)); }
+.morph[data-run] > i { animation: morph-line var(--morph) ease-in-out var(--wait); }
+
+/* הגבול בין הישן לחדש: עולה, נסוג קצת, ועולה שוב, עד שהחדש מכסה הכול */
+@keyframes morph-in { 0% { clip-path: inset(100% 0 0 0); } 20% { clip-path: inset(70% 0 0 0); } 32% { clip-path: inset(82% 0 0 0); } 52% { clip-path: inset(42% 0 0 0); } 64% { clip-path: inset(54% 0 0 0); } 100% { clip-path: inset(0 0 0 0); } }
+@keyframes morph-out { 0% { clip-path: inset(0 0 0 0); } 20% { clip-path: inset(0 0 30% 0); } 32% { clip-path: inset(0 0 18% 0); } 52% { clip-path: inset(0 0 58% 0); } 64% { clip-path: inset(0 0 46% 0); } 100% { clip-path: inset(0 0 100% 0); } }
+@keyframes morph-line { 0% { top: 100%; opacity: 1; } 20% { top: 70%; } 32% { top: 82%; } 52% { top: 42%; } 64% { top: 54%; } 100% { top: 0; opacity: 1; } }
+@keyframes morph-shake {
+  0%, 100% { transform: none; }
+  7%, 21%, 35%, 49% { transform: translateX(-3px) rotate(-1.5deg); }
+  14%, 28%, 42%, 56% { transform: translateX(3px) rotate(1.5deg); }
+  63%, 73%, 83% { transform: translateX(-6px) rotate(-3deg) scale(1.04); }
+  68%, 78%, 88% { transform: translateX(6px) rotate(3deg) scale(1.06); }
+  95% { transform: scale(1.14); }
+}
+@keyframes morph-shine { from { filter: brightness(2.4) drop-shadow(0 0 30px #fff); } }
+@media (prefers-reduced-motion: reduce) {
+  .morph, .morph * { animation: none !important; }
+  .morph[data-run] > .morph-from { visibility: hidden; }
+  .morph[data-run] > .morph-to { clip-path: none; }
+}

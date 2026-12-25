@@ -5,18 +5,19 @@ import { findSubtopic } from '../../content/topics'
 import { chapters } from '../../content/story'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
-import { achievements, hiddenAchievements, MEDALS, type Medal } from '../../content/achievements'
+import { achievements, hiddenAchievements, MEDAL_ART, MEDALS, type Medal } from '../../content/achievements'
 import { setFrame } from '../../content/frames'
 import { paints, RANKS_PER_PAINT, swatch } from '../../content/paints'
 import { allCards, scientists, type ScientistCard } from '../../content/scientists'
-import { WORLDS } from '../../content/worlds'
+import { WORLD_KEY, WORLDS } from '../../content/worlds'
 import { cardKey, cardsLeft, completesSet, drawCards, isBoost, isRare, isTicket, upgradable, waitingAwards } from '../game/awards'
 import { formatPoints, ITEM_POINTS, tiersOf, WINS_FOR_ITEM } from '../game/rules'
 import { db } from '../shared/firebase'
+import { load } from './preload'
 import { CardView, FaceDown, MedalArt, TrophyArt, WorldTrophyArt } from './Award'
 import './awards.css'
 import { openGift } from './giftStore'
-import { GiftBox, GiftShow } from './GiftShow'
+import { GiftBox, GiftShow, UpgradeShow } from './GiftShow'
 
 /**
  * מתנות שמחכות באוסף: box מחזיר את הקופסה שבמקום הפרס. את חלון הפתיחה מציג NewAward, מכל מקום באתר
@@ -44,6 +45,11 @@ export const sourceNames = (item: Item) =>
     .filter(Boolean)
     .join(', ')
 
+const worldArt = `world-${WORLD_KEY}`
+
+/** הציור הגדול של סקין ברמה הראשונה (art/render_skins.py עם BIG=1) */
+const bigSkin = (path: string) => path.replace('skins/', 'skins/big/')
+
 /** מה יש במתנה: הכותרת, הציור, השם ועל מה היא ניתנה. null למפתח שכבר אין לו פרס */
 function contentsOf(award: string) {
   const [kind, id, level] = award.split(':')
@@ -53,7 +59,9 @@ function contentsOf(award: string) {
     const gold = level === 'gold'
     return {
       title: gold ? 'גביע זהב!' : 'גביע חדש!',
-      art: <TrophyArt chapter={chapter} trophy={gold ? 'gold' : 'done'} turn />,
+      images: [`awards/trophy-${id}${gold ? '-gold' : ''}.webp`, `awards/big/trophy-${id}${gold ? '-gold' : ''}.webp`],
+      art: <TrophyArt chapter={chapter} trophy={gold ? 'gold' : 'done'} turn={!gold} big />,
+      upgrade: gold ? { from: <TrophyArt chapter={chapter} trophy="done" big />, to: <TrophyArt chapter={chapter} trophy="gold" big /> } : undefined,
       name: chapters[chapter]!.title,
       why: gold ? 'על שלושה תפוחים בכל שלבי הפרק' : 'על תפוח בכל שלבי הפרק',
       page: '#/me/awards',
@@ -62,7 +70,8 @@ function contentsOf(award: string) {
   if (kind === 'world')
     return {
       title: 'גביע העולם!',
-      art: <WorldTrophyArt owned turn />,
+      images: [`awards/${worldArt}.webp`, `awards/big/${worldArt}.webp`],
+      art: <WorldTrophyArt owned turn big />,
       name: WORLDS[0],
       why: 'על גביע בכל הפרקים של העולם. קיבלתם גם מסגרת לתמונה, וסקין שאי אפשר להשיג בדרך אחרת: קטר המצפה',
       page: '#/me/awards',
@@ -74,7 +83,8 @@ function contentsOf(award: string) {
     const met = card.kind === 'first'
     return {
       title: met ? `${card.name} מצטרף למסע!` : 'קלף חדש!',
-      art: <CardView card={card} />,
+      images: [`awards/card-${card.art}.webp`, `awards/big/card-${card.art}.webp`],
+      art: <CardView card={card} big />,
       name: `קלף ${card.name}`,
       why: met ? 'הגעתם לנושא שלו. עוד ארבעה קלפים שלו מחכים לכם' : skill ? `על כל שאלות ההבנה בנושא ״${skill.title}״` : '',
       page: '#/me/awards',
@@ -88,7 +98,9 @@ function contentsOf(award: string) {
     const extra = secret || medal > 1 ? ` ועל זה מגיע לכם גם קלף נדיר${medal === 3 ? ', ומסגרת שמש הזהב לתמונה' : ''}.` : ''
     return {
       title: secret ? 'הישג נסתר!' : `מדליית ${MEDALS[medal - 1]}!`,
-      art: <MedalArt id={id!} medal={secret ? undefined : medal} />,
+      images: [`awards/big/medal-${id}${secret ? '' : `-${MEDAL_ART[medal - 1]}`}.webp`],
+      art: <MedalArt id={id!} medal={secret ? undefined : medal} big />,
+      upgrade: !secret && medal > 1 ? { from: <MedalArt id={id!} medal={(medal - 1) as Medal} big />, to: <MedalArt id={id!} medal={medal} big /> } : undefined,
       name: (secret ?? known)!.name,
       why: `${secret ? secret.why : known!.targets[medal - 1] === 1 && known!.one ? known!.one : `${known!.targets[medal - 1]} ${known!.what}`}.${extra}`,
       page: '#/me/achievements',
@@ -98,6 +110,7 @@ function contentsOf(award: string) {
   if (paint)
     return {
       title: 'צבע חדש לסקינים!',
+      images: [],
       art: <span className="paint-drop" style={{ background: swatch(paint) }} />,
       name: paint.name,
       why: `הגעתם לדרגה ${paint.id * RANKS_PER_PAINT}. בחרו באוסף איזה סקין לצבוע`,
@@ -105,9 +118,11 @@ function contentsOf(award: string) {
     }
   const item = items.find((i) => i.id === id)
   if (kind !== 'skin' || !item) return null
-  const image = Object.values(item.images ?? {})[0]
+  const first = Object.values(item.images ?? {})[0]
+  const image = first && bigSkin(first)
   return {
     title: 'סקין חדש!',
+    images: image ? [image] : [],
     art: image ? <img className="skin-turn" src={image} alt="" /> : null,
     name: item.name,
     why: `על ${WINS_FOR_ITEM} תשובות נכונות ${sourcesOf(item).length > 1 ? 'בנושאים' : 'בנושא'}: ${sourceNames(item)}. ועוד ${formatPoints(ITEM_POINTS)} נקודות`,
@@ -153,6 +168,9 @@ function TicketDialog({ award, more, onClose }: Opening) {
   const [full, setFull] = useState(false)
   const chosen = useRef(false)
 
+  // הציורים של הקלפים המוצעים נטענים עוד לפני הבחירה, כדי שהקלף לא יופיע ריק
+  useEffect(() => offered.forEach((one) => [`awards/card-${one.art}.webp`, `awards/big/card-${one.art}.webp`].forEach(load)), [])
+
   function take(one: ScientistCard) {
     chosen.current = true
     setFull(completesSet(progress, awards, one))
@@ -178,9 +196,7 @@ function TicketDialog({ award, more, onClose }: Opening) {
         card ? (
           <>
             <p>
-              <strong>{card.name}</strong>
-              <br />
-              {card.fact}
+              הקלף של <strong>{card.name}</strong>, {pick ? 'על שלב הבונוס' : rare ? 'על הישג' : `על דרגה ${award.split(':')[1]}`}
             </p>
             {full && (
               <>
@@ -196,7 +212,9 @@ function TicketDialog({ award, more, onClose }: Opening) {
       }
     >
       {card ? (
-        <CardView key={card.id} card={card} />
+        <div key={card.id} className="picked">
+          <CardView card={card} big />
+        </div>
       ) : (
         <div className="offered">
           {offered.map((one, i) => (
@@ -233,33 +251,21 @@ function BoostDialog({ award, more, onClose }: Opening) {
   }, [])
   if (!choices.length) return null
   const next = chosen && ((chosen.tier + 1) as Tier)
+  const picture = (choice: (typeof choices)[number], tier: Tier) => imageAt(choice.item, Object.values(choice.item.images!)[0]!, tier)
   return (
-    <GiftShow
-      title={next ? `רמת ${tierName(next)}!` : 'שדרוג לסקין!'}
-      closedTitle="שדרוג לסקין!"
-      cheer={chosen?.item.id}
+    <UpgradeShow
+      title="שדרוג לסקין!"
+      doneTitle={next ? `רמת ${tierName(next)}!` : ''}
       more={more}
       onClose={() => onClose(taken.current)}
-      footer={
-        chosen ? (
-          <>
-            <p>
-              <strong>{chosen.item.name}</strong> עלה רמה, וכך הוא ייראה מעכשיו.
-            </p>
-            <Done href="#/me/skins" />
-          </>
-        ) : (
-          <p>על הגביע של {chapter ? chapter.title : 'הפרק'}: בחרו סקין אחד שיעלה רמה.</p>
-        )
-      }
-    >
-      {chosen ? (
-        <img key={chosen.item.id} className="skin-turn" src={imageAt(chosen.item, Object.values(chosen.item.images!)[0]!, next!)} alt="" />
-      ) : (
+      intro={<p>על הגביע של {chapter ? chapter.title : 'הפרק'}: בחרו סקין אחד שיעלה רמה.</p>}
+      from={chosen ? <img src={picture(chosen, chosen.tier)} alt="" /> : undefined}
+      to={chosen ? <img src={picture(chosen, next!)} alt="" /> : undefined}
+      picker={
         <div className="boosts">
           {choices.map((choice) => (
             <button key={choice.item.id} type="button" onClick={() => take(choice)}>
-              <img src={imageAt(choice.item, Object.values(choice.item.images!)[0]!, (choice.tier + 1) as Tier)} alt="" />
+              <img src={picture(choice, choice.tier)} alt="" />
               <strong>{choice.item.name}</strong>
               <small>
                 מ{tierName(choice.tier)} ל{tierName((choice.tier + 1) as Tier)}
@@ -267,8 +273,16 @@ function BoostDialog({ award, more, onClose }: Opening) {
             </button>
           ))}
         </div>
-      )}
-    </GiftShow>
+      }
+      footer={
+        <>
+          <p>
+            <strong>{chosen?.item.name}</strong> עלה רמה, וכך הוא ייראה מעכשיו.
+          </p>
+          <Done href="#/me/skins" />
+        </>
+      }
+    />
   )
 }
 
@@ -278,13 +292,27 @@ function AwardDialog({ award, more, onClose }: Opening) {
   const contents = contentsOf(award)
 
   useEffect(() => {
-    if (!contents) onClose(true)
+    if (!contents) return onClose(true)
+    contents.images.forEach(load)
   }, [])
 
   if (!contents) return null
 
   // בלי רשת הכתיבה נשמרת במכשיר ונשלחת אחר כך. אם נדחתה, המתנה פשוט נשארת באוסף
   const unwrap = () => void updateDoc(doc(db, 'users', uid), new FieldPath('awards', award), true).catch(console.error)
+
+  const footer = (
+    <>
+      <p>
+        <strong>{contents.name}</strong>
+        <br />
+        {contents.why}
+      </p>
+      <Done href={contents.page} />
+    </>
+  )
+  if (contents.upgrade)
+    return <UpgradeShow title="יש לכם שדרוג!" doneTitle={contents.title} {...contents.upgrade} footer={footer} more={more} onStart={unwrap} onClose={onClose} />
 
   return (
     <GiftShow
@@ -293,16 +321,7 @@ function AwardDialog({ award, more, onClose }: Opening) {
       more={more}
       onUnwrap={unwrap}
       onClose={onClose}
-      footer={
-        <>
-          <p>
-            <strong>{contents.name}</strong>
-            <br />
-            {contents.why}
-          </p>
-          <Done href={contents.page} />
-        </>
-      }
+      footer={footer}
     >
       {contents.art}
     </GiftShow>

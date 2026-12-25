@@ -10,7 +10,7 @@ import { medalOf } from '../game/feats'
 const kept: HTMLImageElement[] = []
 const seen = new Set<string>()
 
-function load(path: string) {
+export function load(path: string) {
   if (seen.has(path)) return
   seen.add(path)
   const image = new Image()

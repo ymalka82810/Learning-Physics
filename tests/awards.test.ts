@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { chapters } from '../content/story'
 import { skills } from '../content/understanding/skills'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
+import { items } from '../content/items'
 import { allCards, scientists } from '../content/scientists'
 import { findSubtopic } from '../content/topics'
 import { bonuses } from '../content/understanding/bonus'
@@ -112,6 +113,12 @@ describe('ציורים וסיפורים', () => {
     for (const card of allCards) expect(card.more.length, card.id).toBeGreaterThan(60)
     for (const { land } of chapters)
       for (const gold of ['', '-gold']) expect(existsSync(`public/awards/still/trophy-${land}${gold}.webp`)).toBe(true)
+  })
+  it('לכל קלף, מדליה, גביע וסקין יש גם ציור גדול לפתיחת המתנה', () => {
+    const awards = readdirSync('public/awards').filter((f) => /^(card|medal|trophy)-.*\.webp$/.test(f))
+    expect(awards.filter((f) => !existsSync(`public/awards/big/${f}`))).toEqual([])
+    const skins = items.map((item) => Object.values(item.images ?? {})[0]).filter((path) => path !== undefined)
+    expect(skins.filter((path) => !existsSync(`public/${path.replace('skins/', 'skins/big/')}`))).toEqual([])
   })
 })
 

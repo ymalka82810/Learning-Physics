@@ -44,7 +44,7 @@ export function AchievementsPage() {
           const open = () =>
             setShown({
               title: medal ? `${name}: מדליית ${MEDALS[medal - 1]}` : name,
-              art: <MedalArt id={id} medal={medal || undefined} />,
+              art: <MedalArt id={id} medal={medal || undefined} big />,
               why: (
                 <>
                   {medal > 0 && <p>קיבלתם על {last === 1 && one ? one : `${last} ${what}`}.</p>}
@@ -83,7 +83,7 @@ export function AchievementsPage() {
               <small>{own ? `${why}.` : 'עוד לא התגלה'}</small>
             </div>
           )
-          const open = () => setShown({ title: own ? name : '???', art: medal, why: <p>{own ? `${why}.` : 'הישג נסתר. מגלים אותו רק כשמשיגים אותו.'}</p> })
+          const open = () => setShown({ title: own ? name : '???', art: <MedalArt id={own ? id : 'secret'} hidden big />, why: <p>{own ? `${why}.` : 'הישג נסתר. מגלים אותו רק כשמשיגים אותו.'}</p> })
           return (
             <li key={id}>
               {gifts.waiting(key) ? (

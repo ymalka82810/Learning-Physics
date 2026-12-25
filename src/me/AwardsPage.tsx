@@ -56,7 +56,7 @@ export function AwardsPage() {
         {gifts.waiting(cardKey(card))
           ? gifts.box(cardKey(card))
           : own
-            ? show(`הקלף של ${card.name}: ${card.fact}`, { title: card.name, art: <CardView card={card} />, why: <p>{whyCard(progress, card)}</p>, more: card.more }, <CardView card={card} />)
+            ? show(`הקלף של ${card.name}: ${card.fact}`, { title: card.name, art: <CardView card={card} big />, why: <p>{whyCard(progress, card)}</p>, more: card.more }, <CardView card={card} />)
             : show(`קלף של ${card.name} שעוד לא קיבלתם`, { title: rare ? 'קלף נדיר' : 'עוד לא שלכם', art: <HiddenCard rare={rare} />, why: <p>{howCard(card)}</p> }, <HiddenCard rare={rare} />)}
       </li>
     )
@@ -76,7 +76,7 @@ export function AwardsPage() {
               ? gifts.box(worldKey)
               : show(
                   'גביע העולם',
-                  { title: 'גביע העולם', art: <WorldTrophyArt owned={world} turn={world} />, why: <p>{world ? `יש לכם גביע בכל הפרקים של ״${WORLDS[0]}״.` : 'מקבלים אותו כשיש גביע בכל הפרקים של העולם.'}</p> },
+                  { title: 'גביע העולם', art: <WorldTrophyArt owned={world} turn={world} big />, why: <p>{world ? `יש לכם גביע בכל הפרקים של ״${WORLDS[0]}״.` : 'מקבלים אותו כשיש גביע בכל הפרקים של העולם.'}</p> },
                   <WorldTrophyArt owned={world} />,
                 )}
             {!world && <small>מחכה למי שיש לו גביע בכל הפרקים</small>}
@@ -102,7 +102,7 @@ export function AwardsPage() {
                       `${chapter.title}: ${name}`,
                       {
                         title: trophy ? name : 'הגביע שמחכה',
-                        art: <TrophyArt chapter={i} trophy={trophy} turn={!!trophy} />,
+                        art: <TrophyArt chapter={i} trophy={trophy} turn={!!trophy} big />,
                         why: (
                           <>
                             <p>

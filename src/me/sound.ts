@@ -74,6 +74,25 @@ export function playBuildUp(seconds: number) {
   note(out, now, 130, seconds, 0.09, 'sawtooth', 520)
 }
 
+/** שדרוג: נקישות וצליל שעולה בזמן שהצבע משתלט, ובסוף צלצול מתכת */
+export function playUpgrade(seconds: number) {
+  const m = mix()
+  if (!m) return
+  const { out, now } = m
+  for (let t = 0, gap = 0.14; t < seconds - 0.05; t += gap, gap = Math.max(0.05, gap * 0.9)) {
+    noise(out, now + t, 0.05, 0.1 + (0.2 * t) / seconds, 2500, 1800)
+    note(out, now + t, 220 * 2 ** (t / seconds) * 1.5, 0.08, 0.08, 'square')
+  }
+  note(out, now, 180, seconds, 0.1, 'sawtooth', 720)
+  noise(out, now, seconds, 0.15, 500, 6000, true)
+  const hit = now + seconds
+  noise(out, hit, 0.12, 0.45, 4000, 3000)
+  note(out, hit, 110, 0.4, 0.4, 'sine', 55)
+  // צלילים שאינם כפולות זה של זה נשמעים כמו מתכת
+  for (const [ratio, volume] of [[1, 0.28], [2.76, 0.14], [5.4, 0.08], [8.93, 0.04]] as const) note(out, hit, 523.25 * ratio, 1.8, volume, 'sine')
+  for (const [i, pitch] of [783.99, 1046.5, 1318.5, 1568].entries()) note(out, hit + 0.12 + i * 0.09, pitch, 0.5, 0.12)
+}
+
 /** הפתיחה: מכה, תרועה של ארבעה צלילים, אקורד ארוך ונצנוצים */
 export function playFanfare() {
   const m = mix()

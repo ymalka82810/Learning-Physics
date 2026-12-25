@@ -6,6 +6,7 @@
 הדגם הבסיסי כאן, ומה שכל רמה מוסיפה לו ב־skin_tiers.py.
 """
 import math
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -21,7 +22,11 @@ from skin_special import SPECIAL  # noqa: E402
 from skin_tiers import DIAMONDS, extras  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "skins"
-WIDTH = 480
+# BIG=1: הרמה הראשונה בגדול, ל־public/skins/big, לפתיחת מתנה
+BIG = 2 if os.environ.get("BIG") else 1
+if BIG > 1:
+    OUT = OUT / "big"
+WIDTH = 480 * BIG
 # כל דגם פונה לכיוון x החיובי, ועומד על z = 0. המצלמה מסתכלת מהצד של y השלילי.
 
 
@@ -330,7 +335,7 @@ def setup():
     scene.cycles.use_denoising = False
     scene.render.film_transparent = True
     scene.view_settings.view_transform = "Standard"
-    scene.render.resolution_x = scene.render.resolution_y = 560
+    scene.render.resolution_x = scene.render.resolution_y = 560 * BIG
     scene.world = bpy.data.worlds.new("world")
     scene.world.use_nodes = True
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.93, 1, 1)
@@ -416,5 +421,5 @@ def render(name, tier):
 OUT.mkdir(parents=True, exist_ok=True)
 for wanted in sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [*SKINS, *SPECIAL]:
     name, _, only = wanted.partition(":")
-    for tier in [int(only)] if only else [1] if name in SPECIAL else TIERS:
+    for tier in [int(only)] if only else [1] if name in SPECIAL or BIG > 1 else TIERS:
         render(name, tier)

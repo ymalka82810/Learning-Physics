@@ -1,6 +1,8 @@
 import { useFilming } from '../engine/film/filming'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tierImage, tierName, type Item, type Tier } from '../../content/items'
+import { Morph, MORPH_MS } from '../me/Morph'
+import { playUpgrade, wakeSound } from '../me/sound'
 import { useSession } from '../account/session'
 import type { Difficulty } from '../questions/types'
 import { Apple, AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
@@ -166,8 +168,8 @@ function Party(props: {
           )}
           {stage ? <StageMeter stage={stage} style={delay(pointsAt)} /> : levelMeter(pointsAt)}
           {!stage && levelNews(bigAt)}
-          {upgrades.map(({ item, tier }) => (
-            <Upgrade key={item.id} item={item} tier={tier} style={delay(bigAt + 300)} />
+          {upgrades.map(({ item, tier, was }) => (
+            <Upgrade key={item.id} item={item} tier={tier} was={was} at={bigAt + 300} style={delay(bigAt + 300)} />
           ))}
           {levelWaits ? (
             <div className="actions">
@@ -209,12 +211,20 @@ function StageMeter({ stage, style }: { stage: { difficulty: Difficulty; before:
   )
 }
 
-/** סקין שעלה רמה: מסתובב ומראה את הצורה החדשה. סקין חדש מקבל מתנה משלו (src/me/NewAward.tsx) */
-function Upgrade({ item, tier, style }: { item: Item; tier: Tier; style: CSSProperties }) {
+/** סקין שעלה רמה: הצבע החדש משתלט על הישן. סקין חדש מקבל מתנה משלו (src/me/NewAward.tsx) */
+function Upgrade({ item, tier, was, at, style }: { item: Item; tier: Tier; was: Tier; at: number; style: CSSProperties }) {
   const first = Object.values(item.images ?? {})[0]
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      wakeSound()
+      playUpgrade(MORPH_MS / 1000)
+      navigator.vibrate?.([30, 90, 30, 90, 40, 70, 50, 60, 70, 50, 90])
+    }, at + 500)
+    return () => clearTimeout(timer)
+  }, [])
   return (
     <div className="party-skin" style={style}>
-      <div>{first && <img src={tierImage(first, tier)} alt="" />}</div>
+      <div>{first && <Morph from={<img src={tierImage(first, was)} alt="" />} to={<img src={tierImage(first, tier)} alt="" />} run delay={at + 500} />}</div>
       <strong>
         {item.name} עלה לרמת {tierName(tier)}
       </strong>

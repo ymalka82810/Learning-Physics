@@ -39,3 +39,5 @@
 @media (prefers-reduced-motion: reduce) {
   .party, .party *, .party *::before, .party::backdrop { animation: none !important; }
 }
+.party-skin .morph { width: 80%; height: 112px; }
+.party-skin .morph img { max-width: 100%; max-height: 100%; animation: none; }
