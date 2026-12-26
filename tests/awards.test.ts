@@ -5,6 +5,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { items } from '../content/items'
 import { allCards, scientists } from '../content/scientists'
 import { findSubtopic } from '../content/topics'
+import { WORLD_KEY } from '../content/worlds'
 import { bonuses } from '../content/understanding/bonus'
 import { awardUpdates, cardKey, cardsLeft, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
@@ -114,8 +115,12 @@ describe('ציורים וסיפורים', () => {
     for (const { land } of chapters)
       for (const gold of ['', '-gold']) expect(existsSync(`public/awards/still/trophy-${land}${gold}.webp`)).toBe(true)
   })
-  it('לכל קלף, מדליה, גביע וסקין יש גם ציור גדול לפתיחת המתנה', () => {
-    const awards = readdirSync('public/awards').filter((f) => /^(card|medal|trophy)-.*\.webp$/.test(f))
+  it('לכל גביע יש ציור גדול וסיבוב', () => {
+    const cups = [`world-${WORLD_KEY}`, ...chapters.flatMap(({ land }) => [`trophy-${land}`, `trophy-${land}-gold`])]
+    expect(cups.filter((c) => !existsSync(`public/awards/big/${c}.webp`) || !existsSync(`public/awards/spin/${c}.webp`))).toEqual([])
+  })
+  it('לכל קלף, מדליה וסקין יש גם ציור גדול לפתיחת המתנה', () => {
+    const awards = readdirSync('public/awards').filter((f) => /^(card|medal)-.*\.webp$/.test(f))
     expect(awards.filter((f) => !existsSync(`public/awards/big/${f}`))).toEqual([])
     const skins = items.map((item) => Object.values(item.images ?? {})[0]).filter((path) => path !== undefined)
     expect(skins.filter((path) => !existsSync(`public/${path.replace('skins/', 'skins/big/')}`))).toEqual([])

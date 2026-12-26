@@ -14,6 +14,7 @@ import { cardKey, cardsLeft, completesSet, drawCards, isBoost, isRare, isTicket,
 import { formatPoints, ITEM_POINTS, tiersOf, WINS_FOR_ITEM } from '../game/rules'
 import { db } from '../shared/firebase'
 import { load } from './preload'
+import { loadSpin } from './spin'
 import { CardView, FaceDown, MedalArt, TrophyArt, WorldTrophyArt } from './Award'
 import './awards.css'
 import { openGift } from './giftStore'
@@ -59,7 +60,8 @@ function contentsOf(award: string) {
     const gold = level === 'gold'
     return {
       title: gold ? 'גביע זהב!' : 'גביע חדש!',
-      images: [`awards/trophy-${id}${gold ? '-gold' : ''}.webp`, `awards/big/trophy-${id}${gold ? '-gold' : ''}.webp`],
+      images: [`awards/big/trophy-${id}${gold ? '-gold' : ''}.webp`],
+      spin: gold ? undefined : `trophy-${id}`,
       art: <TrophyArt chapter={chapter} trophy={gold ? 'gold' : 'done'} turn={!gold} big />,
       upgrade: gold ? { from: <TrophyArt chapter={chapter} trophy="done" big />, to: <TrophyArt chapter={chapter} trophy="gold" big /> } : undefined,
       name: chapters[chapter]!.title,
@@ -70,7 +72,8 @@ function contentsOf(award: string) {
   if (kind === 'world')
     return {
       title: 'גביע העולם!',
-      images: [`awards/${worldArt}.webp`, `awards/big/${worldArt}.webp`],
+      images: [`awards/big/${worldArt}.webp`],
+      spin: worldArt,
       art: <WorldTrophyArt owned turn big />,
       name: WORLDS[0],
       why: 'על גביע בכל הפרקים של העולם. קיבלתם גם מסגרת לתמונה, וסקין שאי אפשר להשיג בדרך אחרת: קטר המצפה',
@@ -294,6 +297,7 @@ function AwardDialog({ award, more, onClose }: Opening) {
   useEffect(() => {
     if (!contents) return onClose(true)
     contents.images.forEach(load)
+    if (contents.spin) loadSpin(contents.spin).catch(console.error)
   }, [])
 
   if (!contents) return null

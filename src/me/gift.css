@@ -25,7 +25,6 @@ html:has(.giftshow[open]) { overflow: hidden; overscroll-behavior: none; }
 .giftshow-prize :is(.skin-turn, .medal-art, .paint-drop) { animation: gs-spin 1.3s cubic-bezier(0.15, 0.7, 0.25, 1) 0.35s backwards; }
 .giftshow-prize .card-turn { animation: gs-spin 1.3s cubic-bezier(0.15, 0.7, 0.25, 1) 0.35s backwards; }
 .giftshow-prize .trophy-art { width: min(260px, 36dvh); height: min(260px, 36dvh); }
-.giftshow-prize .trophy-art.turning { animation: trophy-turn 1.3s steps(24) 0.35s 1; }
 .giftshow-prize .medal-art { width: min(240px, 34dvh); height: min(240px, 34dvh); }
 .giftshow-prize .skin-turn { width: 290px; max-height: min(240px, 34dvh); object-fit: contain; filter: drop-shadow(0 0 18px #ffe9a8); }
 .giftshow-prize .scientist-card { width: min(230px, 29dvh); filter: drop-shadow(0 0 22px #ffd766aa); }
@@ -67,5 +66,5 @@ html:has(.giftshow[open]) { overflow: hidden; overscroll-behavior: none; }
 @keyframes gs-flip { from { transform: rotateY(180deg) scale(0.6); } }
 @keyframes gs-flash { 25% { opacity: 0.6; transform: scale(1.5); } to { opacity: 0; transform: scale(2); } }
 @media (prefers-reduced-motion: reduce) {
-  .giftshow, .giftshow *, .giftshow-prize .trophy-art.turning { animation: none !important; transition: none !important; }
+  .giftshow, .giftshow * { animation: none !important; transition: none !important; }
 }

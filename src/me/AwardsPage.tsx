@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { chapters } from '../../content/story'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
-import { WORLDS } from '../../content/worlds'
+import { WORLD_KEY, WORLDS } from '../../content/worlds'
 import { allCards, guests, scientists, type ScientistCard } from '../../content/scientists'
 import { cardKey, hasCard, hasMet, nextTitle, RANKS_PER_CARD, ownedTrophy, ownsCard, titleOf, trophyKey, worldKey } from '../game/awards'
 import { gameState } from '../game/rules'
@@ -13,6 +13,7 @@ import { CardView, HiddenCard, TrophyArt, WorldTrophyArt } from './Award'
 import './awards.css'
 import { useGifts } from './Gift'
 import { Showcase } from './Showcase'
+import { loadSpin } from './spin'
 
 type Shown = Omit<Parameters<typeof Showcase>[0], 'onClose'>
 
@@ -43,6 +44,14 @@ export function AwardsPage() {
   const ahead = scientists.length - met.length
   const world = !!awards && worldKey in awards
   const [shown, setShown] = useState<Shown | null>(null)
+
+  // הסיבובים של הגביעים שכבר שלכם יורדים מראש, כדי שיתחילו מיד כשפותחים
+  const spins = chapters.flatMap(({ land }, i) => {
+    const trophy = ownedTrophy(progress, awards, i)
+    return trophy ? [`trophy-${land}${trophy === 'gold' ? '-gold' : ''}`] : []
+  })
+  if (world) spins.push(`world-${WORLD_KEY}`)
+  useEffect(() => spins.forEach((name) => void loadSpin(name).catch(console.error)), [spins.join()])
   const show = (label: string, next: Shown, children: ReactNode) => (
     <button type="button" className="award-open" aria-label={label} onClick={() => setShown(next)}>
       {children}
