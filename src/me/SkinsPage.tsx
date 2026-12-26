@@ -4,7 +4,7 @@ import { findSubtopic } from '../../content/topics'
 import { WORLDS } from '../../content/worlds'
 import { useSession } from '../account/session'
 import { isBoost, ownsSpecial, skinKey, waitingAwards } from '../game/awards'
-import { activeSkins, formatPoints, ITEM_POINTS, SPECIAL_TIER, tiersOf } from '../game/rules'
+import { activeSkins, ITEM_POINTS, SPECIAL_TIER, tiersOf, pts } from '../game/rules'
 import './awards.css'
 import { useGifts } from './Gift'
 import { SkinDialog } from './SkinDialog'
@@ -57,7 +57,7 @@ export function SkinsPage() {
   return (
     <>
       <p className="muted">
-        סקין משנה איך הכלי נראה בשאלות, ומוסיף {formatPoints(ITEM_POINTS)} נקודות. נגעו בסקין שלכם כדי לראות אותו בגדול, לצבוע אותו ולהציג אותו.
+        סקין משנה איך הכלי נראה בשאלות, ומוסיף {pts(ITEM_POINTS)}. נגעו בסקין שלכם כדי לראות אותו בגדול, לצבוע אותו ולהציג אותו.
       </p>
       {loose.length > 0 && (
         <ul className="collection">

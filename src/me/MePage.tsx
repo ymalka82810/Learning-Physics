@@ -5,7 +5,7 @@ import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
 import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, knowsFriction, waitingAwards, ownsSpecial, worldKey } from '../game/awards'
 import type { MyCard } from '../game/card'
-import { formatPoints, gameState } from '../game/rules'
+import { gameState, pts } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
 import { INFO, isInfo } from '../info/pages'
 import { weakSubtopics } from '../practice/weak'
@@ -124,7 +124,7 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
           <>
             <RankTag level={game.level} friction={knowsFriction(profile.progress)} />
             <small>
-              דרגה {game.level} · {formatPoints(game.points)} נקודות
+              {pts(game.points)}
             </small>
             {streak > 1 && <small>{streak} ימים ברצף בחזרה היומית</small>}
             <span className="meter">

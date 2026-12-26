@@ -1,3 +1,4 @@
+import { titleOf } from '../game/awards'
 import { useState } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { formatPoints, gameState } from '../game/rules'
@@ -48,8 +49,8 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
       </p>
       <Tiles
         items={[
-          ['דרגה', String(game.level)],
-          ['נקודות', formatPoints(game.points)],
+          ['דרגה', titleOf(game.level)],
+          ['pts', formatPoints(game.points)],
           ['הצלחות', `${game.wins} מתוך ${game.wins + game.losses}`],
           ['הצלחה', percent(game.wins, game.wins + game.losses)],
         ]}

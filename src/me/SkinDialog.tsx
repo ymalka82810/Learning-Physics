@@ -1,3 +1,4 @@
+import { titleOf } from '../game/awards'
 import { deleteField, doc, updateDoc } from 'firebase/firestore'
 import { useEffect, useRef, useState } from 'react'
 import { canPaint, imageAt, KIND_NAMES, sourcesOf, TIER_NAMES, tierName, type Item, type Tier } from '../../content/items'
@@ -79,7 +80,7 @@ export function SkinDialog({ item, onClose }: { item: Item; onClose: () => void 
               return (
                 <button key={p.id} type="button" disabled={!open} aria-pressed={own === p.id} onClick={() => save(`paints.${item.id}`, p.id)}>
                   <i style={{ background: swatch(p) }} />
-                  <small>{open ? p.name : `דרגה ${p.id * RANKS_PER_PAINT}`}</small>
+                  <small>{open ? p.name : titleOf(p.id * RANKS_PER_PAINT)}</small>
                 </button>
               )
             })}

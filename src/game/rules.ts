@@ -113,6 +113,8 @@ function allPoints(progress: Record<string, SubtopicProgress>) {
 
 /** 12500 מוצג כ־12,500 */
 export const formatPoints = (points: number) => points.toLocaleString('en-US')
+/** כמות נקודות כפי שהיא מוצגת. מבודדת, כדי שבתוך עברית ה־pts יישאר אחרי המספר */
+export const pts = (points: number) => `\u2066${formatPoints(points)} pts\u2069`
 
 export interface GameState {
   points: number

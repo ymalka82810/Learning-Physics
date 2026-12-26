@@ -1,6 +1,6 @@
 import { topics } from '../../content/topics'
 import { useSession } from '../account/session'
-import { DAILY_POINTS, dailyPoints, formatPoints } from '../game/rules'
+import { DAILY_POINTS, dailyPoints, pts } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { dayOf, isStudied, storyShown, type StudyPlan } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
@@ -148,8 +148,8 @@ function DailyCard({ plan, day }: { plan: StudyPlan | null; day: string }) {
       </div>
       <p>
         {finished
-          ? `קיבלתם ${formatPoints(dailyPoints(today!.results.reduce((a, b) => a + b, 0)))} נקודות. מחר מחכות שאלות חדשות.`
-          : `שלוש שאלות קצרות, ${formatPoints(DAILY_POINTS)} נקודות לכל אחת.`}
+          ? `קיבלתם ${pts(dailyPoints(today!.results.reduce((a, b) => a + b, 0)))}. מחר מחכות שאלות חדשות.`
+          : `שלוש שאלות קצרות, ${pts(DAILY_POINTS)} לכל אחת.`}
       </p>
       {!finished && (
         <a className="button primary" href="#/practice/daily">

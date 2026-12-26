@@ -82,7 +82,7 @@ export function AwardsPage() {
       <div className="rank-tag-line">
         הדרגה שלכם:
         <RankTag level={level} friction={knowsFriction(progress)} />
-        {next && `בדרגה ${next[0]} תקבלו את השם ״${next[1]}״, תגית בצורה חדשה ומסגרת חדשה.`}
+        {next && `אחרי רמה 5 תקבלו את השם ״${next[1]}״, תגית בצורה חדשה ומסגרת חדשה.`}
       </div>
       <h2>{WORLDS[0]}</h2>
       {story && (

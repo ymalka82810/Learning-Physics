@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { bonuses } from '../../content/understanding/bonus'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
-import { activeSkins, BONUS_DIFFICULTY, formatPoints, gameState, sectionPoints, type GameState } from '../game/rules'
+import { activeSkins, BONUS_DIFFICULTY, gameState, sectionPoints, type GameState, pts } from '../game/rules'
 import { saveProgress } from '../practice/save'
 import { errorText } from '../shared/errors'
 import { useLeaveWarning } from '../shared/leaveGuard'
@@ -90,7 +90,7 @@ function Play({ bonus }: { bonus: Bonus }) {
       <>
         <p className="ask">{bonus.intro}</p>
         <p>
-          {bonus.items.length} שאלות, שני ניסיונות בכל אחת. עם שלושה תפוחים מקבלים {formatPoints(sectionPoints(BONUS_DIFFICULTY, 1))} נקודות.
+          {bonus.items.length} שאלות, שני ניסיונות בכל אחת. עם שלושה תפוחים מקבלים {pts(sectionPoints(BONUS_DIFFICULTY, 1))}.
         </p>
         {stars > 0 && (
           <p>
@@ -130,7 +130,7 @@ function Play({ bonus }: { bonus: Bonus }) {
                 <Apples count={ending?.stars ?? stars} />
               </p>
               <p>
-                עניתם נכון על {all.filter((c) => c > 0).length} מתוך {all.length} שאלות{gained > 0 ? `, וקיבלתם ${formatPoints(gained)} נקודות` : ''}.
+                עניתם נכון על {all.filter((c) => c > 0).length} מתוך {all.length} שאלות{gained > 0 ? `, וקיבלתם ${pts(gained)}` : ''}.
               </p>
               <div className="actions">
                 <a className="button primary" href="#/story">

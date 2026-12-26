@@ -107,8 +107,6 @@ function Party(props: {
   const levelNews = (wait: number) =>
     reward.level !== null && (
       <p className="party-level" style={delay(wait)}>
-        עליתם לדרגה <b>{reward.level}</b>
-        <br />
         {frameOf(reward.level) !== frameOf(before.level) ? 'תגית חדשה ומסגרת חדשה' : 'התגית שלכם מחומר חדש'}
         <RankTag level={reward.level} friction={knowsFriction(profile.progress)} />
       </p>
@@ -169,7 +167,9 @@ function Party(props: {
           {text && <p>{text}</p>}
           {gained > 0 && (
             <p className="party-points">
-              <CountUp to={gained} wait={pointsAt} /> נקודות
+              <bdi dir="ltr">
+                <CountUp to={gained} wait={pointsAt} /> pts
+              </bdi>
             </p>
           )}
           {stage ? <StageMeter stage={stage} style={delay(pointsAt)} /> : levelMeter(pointsAt)}
@@ -200,7 +200,7 @@ function StageMeter({ stage, style }: { stage: { difficulty: Difficulty; before:
   return (
     <>
       <p className="party-stage-total">
-        בשלב הזה: <b dir="ltr">{formatPoints(points)}</b> מתוך <b dir="ltr">{formatPoints(total)}</b> נקודות
+        בשלב הזה: <b dir="ltr">{formatPoints(points)}</b> מתוך <b dir="ltr">{formatPoints(total)} pts</b>
       </p>
       <div className="party-stage">
         <span className="meter party-meter" style={{ ...style, '--from': `${before * 100}%` } as CSSProperties}>
