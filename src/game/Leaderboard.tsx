@@ -21,8 +21,8 @@ const FORMULAS = ['E=mc²', 'F=m·a', 'v = Δx / t']
  * מה שמוצג מעבר לשם ולניקוד נבחר בעמוד הסטטיסטיקות של כל אחד.
  */
 export function Leaderboard({ classId }: { classId: string }) {
-  const { user, actualRole } = useSession()
   const { players, error } = usePlayers(classId)
+  const { actualRole } = useSession()
   const manages = actualRole?.role === 'head' || teachesClass(actualRole, classId)
   useEffect(() => {
     // כישלון כאן לא פוגע בלוח עצמו
@@ -30,6 +30,12 @@ export function Leaderboard({ classId }: { classId: string }) {
   }, [classId, manages])
   if (error) return <p className="feedback wrong">{error}</p>
   if (!players) return <Loading />
+  return <Board players={players} />
+}
+
+/** players כבר מסודרים. apples: דירוג של המטע, לפי תפוחים, בלי נקודות, דרגות וסטטיסטיקות */
+export function Board({ players, apples }: { players: readonly (Player & { apples?: number })[]; apples?: boolean }) {
+  const { user } = useSession()
   const rest = players.slice(3)
   const mine = players.findIndex((p) => p.uid === user.uid)
   return (
@@ -50,10 +56,19 @@ export function Leaderboard({ classId }: { classId: string }) {
                       {p.name}
                       {me && ' (אני)'}
                     </strong>
-                    <b>{formatPoints(p.points)}</b>
-                    <small>נקודות, דרגה {levelOf(p.points)}</small>
-                    <small>{titleOf(levelOf(p.points))}</small>
-                    <SharedStats player={p} />
+                    {apples ? (
+                      <>
+                        <b>{formatPoints(p.apples ?? 0)}</b>
+                        <small>תפוחים</small>
+                      </>
+                    ) : (
+                      <>
+                        <b>{formatPoints(p.points)}</b>
+                        <small>נקודות, דרגה {levelOf(p.points)}</small>
+                        <small>{titleOf(levelOf(p.points))}</small>
+                        <SharedStats player={p} />
+                      </>
+                    )}
                   </>
                 )}
                 <i aria-hidden="true" dir="ltr">
@@ -68,21 +83,21 @@ export function Leaderboard({ classId }: { classId: string }) {
       {rest.length > 0 && (
         <ol className="ranks" start={4}>
           {rest.map((p, i) => (
-            <Row key={p.uid} player={p} place={i + 4} me={p.uid === user.uid} />
+            <Row key={p.uid} player={p} place={i + 4} me={p.uid === user.uid} apples={apples} />
           ))}
         </ol>
       )}
       {/* מי שרחוק למטה רואה את המקום שלו בלי לגלול */}
       {mine >= 7 && (
         <ol className="ranks pinned" aria-hidden="true">
-          <Row player={players[mine]!} place={mine + 1} me />
+          <Row player={players[mine]!} place={mine + 1} me apples={apples} />
         </ol>
       )}
     </div>
   )
 }
 
-function Row({ player, place, me }: { player: Player; place: number; me: boolean }) {
+function Row({ player, place, me, apples }: { player: Player & { apples?: number }; place: number; me: boolean; apples?: boolean }) {
   return (
     <li data-me={me}>
       <span className="rank">{place}</span>
@@ -92,13 +107,11 @@ function Row({ player, place, me }: { player: Player; place: number; me: boolean
           {player.name}
           {me && ' (אני)'}
         </strong>
-        <SharedStats player={player} />
+        {!apples && <SharedStats player={player} />}
       </span>
       <span className="score">
-        <strong>{formatPoints(player.points)}</strong>
-        <small>
-          דרגה {levelOf(player.points)}, {titleOf(levelOf(player.points))}
-        </small>
+        <strong>{formatPoints(apples ? (player.apples ?? 0) : player.points)}</strong>
+        <small>{apples ? 'תפוחים' : `דרגה ${levelOf(player.points)}, ${titleOf(levelOf(player.points))}`}</small>
       </span>
     </li>
   )

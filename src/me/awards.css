@@ -85,3 +85,5 @@
     .scientist-card .card-face::after { animation: none !important; }
   .skin-turn, .medal-art, .gift-box { animation: none !important; }
 }
+/* מתנת הרקע של צ׳אט הכיתה: שלושה תפוחים */
+.grove-wallpaper { display: block; width: 160px; height: 160px; border-radius: 24px; background: radial-gradient(circle at 30% 35%, #d5331c 0 17px, transparent 18px), radial-gradient(circle at 70% 48%, #7fb52c 0 17px, transparent 18px), radial-gradient(circle at 42% 72%, #e8a317 0 17px, transparent 18px), #fdf1b8; }

@@ -145,10 +145,10 @@ export function AwardsPage() {
               ? gifts.box(goalKey(6))
               : show(
                   'גביע הכיתה',
-                  { title: 'גביע הכיתה', art: <ClassCupArt owned={classCup} turn={classCup} big />, why: <p>{classCup ? 'על היעד השישי של המטע הכיתתי, שהגעתם אליו יחד.' : 'מקבלים אותו ביעד השישי של המטע הכיתתי.'}</p> },
+                  { title: 'גביע הכיתה', art: <ClassCupArt owned={classCup} turn={classCup} big />, why: <p>{classCup ? 'על היעד השישי של המטע הכיתתי, שהגעתם אליו יחד.' : 'מקבלים אותו כשהמטע הכיתתי גדל מספיק.'}</p> },
                   <ClassCupArt owned={classCup} />,
                 )}
-            {!classCup && <small>מחכה ביעד השישי של <a href="#/class/grove">המטע הכיתתי</a></small>}
+            {!classCup && <small>מחכה בהמשך <a href="#/class/grove">המטע הכיתתי</a></small>}
           </div>
         </>
       )}
