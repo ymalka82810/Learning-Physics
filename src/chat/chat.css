@@ -10,6 +10,9 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 
 .chat header { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 8px; padding-left: calc(60px + env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); background: var(--card); border-bottom: 2px solid var(--edge); }
 .chat header > div { min-width: 0; }
+/* חץ החזרה וכפתור המסך המלא באותו גובה, גם כשמתחת לשם יש שתי שורות */
+.chat header > .back { align-self: flex-start; margin-top: 1px; }
+:root:has(.chat > header) .focus-toggle { top: calc(var(--strip) + 7px); }
 .chat header h1 { margin: 0; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat header small { display: block; line-height: 1.3; }
 

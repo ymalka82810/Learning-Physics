@@ -1,5 +1,7 @@
 /* המסך כולו, מעל הסרגל התחתון ומתחת לרצועה של המיקוד */
 .grove-screen { position: fixed; inset: var(--strip, 0px) 0 calc(63px + env(safe-area-inset-bottom)) 0; background: #4db8f1; }
+/* אצל מורה המטע מתחיל מתחת לפס הכיתה, אחרת הפס מסתיר את חץ החזרה */
+.class-bar ~ .grove-screen { top: calc(var(--strip, 0px) + var(--class-bar)); }
 .grove-view { direction: ltr; isolation: isolate; z-index: 0; position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; cursor: grab; touch-action: pan-x pan-y; display: flex; }
 .grove-view::-webkit-scrollbar { display: none; }
 .grove-view:active { cursor: grabbing; }
