@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
+import { RankTag } from '../game/RankTag'
 import { items, specialItems } from '../../content/items'
 import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
-import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, titleOf, waitingAwards, ownsSpecial, worldKey } from '../game/awards'
+import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, knowsFriction, waitingAwards, ownsSpecial, worldKey } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
@@ -121,8 +122,9 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
           <small>הגדרות</small>
         ) : (
           <>
+            <RankTag level={game.level} friction={knowsFriction(profile.progress)} />
             <small>
-              {titleOf(game.level)} · דרגה {game.level} · {formatPoints(game.points)} נקודות
+              דרגה {game.level} · {formatPoints(game.points)} נקודות
             </small>
             {streak > 1 && <small>{streak} ימים ברצף בחזרה היומית</small>}
             <span className="meter">

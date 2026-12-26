@@ -1,0 +1,9 @@
+/* התגית. הרוחב נקבע לפי המקום, והגובה לפי הצורה */
+.rank-tag { display: block; width: 100%; max-width: 200px; text-align: center; }
+.rank-tag img { display: block; width: 100%; height: auto; }
+.rank-tag > span { display: block; font-size: 0.8rem; font-weight: 600; line-height: 1.2; }
+.me-info .rank-tag { max-width: 220px; }
+.block .rank-tag { margin: 2px 0; }
+.ranks .rank-tag { max-width: 130px; }
+.party-level .rank-tag { max-width: 280px; margin: 8px auto 0; }
+.rank-tag-line .rank-tag { margin: 4px 0; }

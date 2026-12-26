@@ -9,7 +9,8 @@ import { Apple, AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
 import { APPLE_THRESHOLDS } from '../story/story'
 import './celebration.css'
 import { confetti } from './confetti'
-import { frameOf, titleOf } from './awards'
+import { frameOf, knowsFriction } from './awards'
+import { RankTag } from './RankTag'
 import { formatPoints, rewardBetween, sectionPoints, withBoost, type GameState } from './rules'
 
 /** מתי התפוח הראשון נוחת, וכמה זמן בין תפוח לתפוח, במילישניות */
@@ -108,8 +109,8 @@ function Party(props: {
       <p className="party-level" style={delay(wait)}>
         עליתם לדרגה <b>{reward.level}</b>
         <br />
-        {frameOf(reward.level) !== frameOf(before.level) && 'שם חדש ומסגרת חדשה: '}
-        <b>{titleOf(reward.level)}</b>
+        {frameOf(reward.level) !== frameOf(before.level) ? 'תגית חדשה ומסגרת חדשה' : 'התגית שלכם מחומר חדש'}
+        <RankTag level={reward.level} friction={knowsFriction(profile.progress)} />
       </p>
     )
   const buttons = (

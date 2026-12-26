@@ -7,7 +7,7 @@ import { teachesClass, usePlayers, type Player } from './card'
 import { syncCards } from './missingCards'
 import './leaderboard.css'
 import { FrameArt, rankFrame } from '../me/Avatar'
-import { titleOf } from './awards'
+import { RankTag } from './RankTag'
 import { formatPoints, levelOf } from './rules'
 
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
@@ -68,7 +68,7 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
                       <>
                         <b>{formatPoints(p.points)}</b>
                         <small>נקודות, דרגה {levelOf(p.points)}</small>
-                        <small>{titleOf(levelOf(p.points))}</small>
+                        <RankTag level={levelOf(p.points)} />
                         <SharedStats player={p} />
                       </>
                     )}
@@ -110,11 +110,12 @@ function Row({ player, place, me, apples }: { player: Player & { apples?: number
           {player.name}
           {me && ' (אני)'}
         </strong>
+        {!apples && <RankTag level={levelOf(player.points)} />}
         {!apples && <SharedStats player={player} />}
       </span>
       <span className="score">
         <strong>{formatPoints(apples ? (player.apples ?? 0) : player.points)}</strong>
-        <small>{apples ? 'תפוחים' : `דרגה ${levelOf(player.points)}, ${titleOf(levelOf(player.points))}`}</small>
+        <small>{apples ? 'תפוחים' : `דרגה ${levelOf(player.points)}`}</small>
       </span>
     </li>
   )
