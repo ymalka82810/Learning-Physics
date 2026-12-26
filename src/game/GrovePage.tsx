@@ -10,7 +10,7 @@ import { useTeacher } from '../teacher/current'
 import { teachesClass } from './card'
 import { GrovePicture, plotAt, spotAt } from './GrovePicture'
 import { Board } from './Leaderboard'
-import { markSeen, markSmall, seenGoals, seenSmall, shownGoals, storyApples, useGrove, type Grove } from './grove'
+import { markSeen, markSmall, seenGoals, seenSmall, storyApples, useGrove, type Grove } from './grove'
 import { formatPoints } from './rules'
 import './grove.css'
 
@@ -26,10 +26,9 @@ function useViewed() {
 /** המשבצת באזור הכיתה. התג אומר שהמטע צמח מאז הביקור האחרון */
 export function GroveTile() {
   const { uid, classId, me } = useViewed()
-  const { profile } = useSession()
   const grove = useGrove(classId, me)
   if (!classId) return null
-  const done = grove ? shownGoals(grove, me && profile.awards) : 0
+  const done = grove?.done ?? 0
   const grew = !!grove && (done > seenGoals(uid, classId) || smallPlants(grove.total, grove.members, done) > seenSmall(uid, classId))
   return (
     <Tile wide href="#/class/grove" name="המטע" picture={<Doodle name="apple" />} badge={grew ? 1 : 0}>
@@ -71,7 +70,8 @@ function Trophy() {
 }
 
 /** האי שגוררים, ומעליו: כפתור הדירוג, ההתקדמות, והסבר על החלקה שנגעו בה */
-function Island({ uid, classId, grove, done }: { uid: string; classId: string; grove: Grove; done: number }) {
+function Island({ uid, classId, grove }: { uid: string; classId: string; grove: Grove }) {
+  const { done } = grove
   const small = smallPlants(grove.total, grove.members, done)
   // נקבע בכניסה, כדי שסימון ״ראיתי״ לא יעצור את האנימציה באמצע
   const [from] = useState(() => Math.min(seenGoals(uid, classId), done))
@@ -192,9 +192,8 @@ function Island({ uid, classId, grove, done }: { uid: string; classId: string; g
 /** המטע: אי שגוררים, ודירוג לפי מספר התפוחים שכל אחד הביא */
 export function GrovePage() {
   const { uid, classId, me } = useViewed()
-  const { profile } = useSession()
   const grove = useGrove(classId, me)
-  if (classId && grove) return <Island key={classId} uid={uid} classId={classId} grove={grove} done={shownGoals(grove, me && profile.awards)} />
+  if (classId && grove) return <Island key={classId} uid={uid} classId={classId} grove={grove} />
   return (
     <>
       <PageHead to="class" place="הכיתה" title="המטע של הכיתה" />
