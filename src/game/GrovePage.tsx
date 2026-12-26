@@ -79,6 +79,8 @@ function Island({ uid, classId, grove, done }: { uid: string; classId: string; g
   const [picked, setPicked] = useState(0)
   const view = useRef<HTMLDivElement>(null)
   const ranking = useRef<HTMLDialogElement>(null)
+  // הדירוג נבנה בכל פתיחה מחדש, כדי שהכניסה שלו תרוץ שוב
+  const [ranked, setRanked] = useState(false)
   const drag = useMouseDrag()
   const fresh = done - from
   const freshSmall = small - smallFrom
@@ -133,7 +135,10 @@ function Island({ uid, classId, grove, done }: { uid: string; classId: string; g
         <BackButton to="class" place="הכיתה" />
         <h1>המטע של הכיתה</h1>
       </div>
-      <button type="button" className="grove-trophy" aria-label="דירוג: מי הביא הכי הרבה תפוחים" onClick={() => ranking.current?.showModal()}>
+      <button type="button" className="grove-trophy" aria-label="דירוג: מי הביא הכי הרבה תפוחים" onClick={() => {
+        setRanked(true)
+        ranking.current?.showModal()
+      }}>
         <Trophy />
       </button>
       <div className="grove-bottom">
@@ -170,14 +175,16 @@ function Island({ uid, classId, grove, done }: { uid: string; classId: string; g
           )}
         </div>
       </div>
-      <dialog ref={ranking} className="grove-ranking" aria-labelledby="grove-ranking-title" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+      <dialog ref={ranking} className="grove-ranking" aria-labelledby="grove-ranking-title" onClose={() => setRanked(false)}>
         <header>
-          <h2 id="grove-ranking-title">מי הביא הכי הרבה תפוחים</h2>
-          <button type="button" className="button" onClick={() => ranking.current?.close()}>
-            סגירה
+          <button type="button" className="back" aria-label="חזרה למטע" onClick={() => ranking.current?.close()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 12.4c5-.7 10-.6 15.4-.3M13.2 5.8c1.8 2.3 3.9 4.4 6.4 6.3-2.6 1.6-4.8 3.6-6.6 6.1" />
+            </svg>
           </button>
+          <h2 id="grove-ranking-title">מי הביא הכי הרבה תפוחים</h2>
         </header>
-        <Board players={grove.ranking} apples />
+        {ranked && <Board players={grove.ranking} apples pin />}
       </dialog>
     </div>
   )
