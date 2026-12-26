@@ -1,5 +1,5 @@
 import { chapters } from '../../content/story'
-import { reachedCount } from '../../content/grove'
+import { PER_GOAL, reachedCount, smallPlants } from '../../content/grove'
 import type { Profile } from '../shared/types'
 import { chapterApples } from '../story/story'
 import { usePlayers, type Player } from './card'
@@ -10,8 +10,9 @@ export const storyApples = (progress: Profile['progress']) => chapters.reduce((s
 export interface Grove {
   total: number
   members: number
-  /** כמה יעדים עברו. לפי זה מצוירות התוספות, ולכן כל מי שמסתכל על הכיתה רואה אותו מטע */
+  /** כמה יעדים וכמה צמחים קטנים מצוירים. כל מי שמסתכל על הכיתה רואה אותו דבר */
   done: number
+  small: number
   /** התלמידים, ממי שאסף הכי הרבה תפוחים */
   ranking: (Player & { apples: number })[]
 }
@@ -30,7 +31,9 @@ export function groveOf(players: readonly Player[], me?: Me): Grove {
   const unsaved = me && !players.some((p) => p.uid === me.uid)
   const total = ranking.reduce((sum, p) => sum + p.apples, unsaved ? me.apples : 0)
   const members = ranking.length + (unsaved ? 1 : 0)
-  return { total, members, done: reachedCount(total, members), ranking }
+  // מה שצמח לא יורד: כל תלמיד שומר בכרטיס שלו את הגבוה ביותר שהכיתה הגיעה אליו
+  const small = Math.max(smallPlants(total, members, reachedCount(total, members)), ...ranking.map((p) => p.grown ?? 0))
+  return { total, members, done: Math.floor(small / PER_GOAL), small, ranking }
 }
 
 /** המטע של הכיתה, לפי הכרטיסים של התלמידים. מורה לא תורם. null עד שהכרטיסים נטענו */

@@ -39,7 +39,7 @@ export function NewAward() {
   const studies = classId && !teachesClass(session.actualRole, classId) ? classId : null
   const apples = storyApples(progress)
   const grove = useGrove(studies, { uid, apples })
-  const goals = studies && grove && saved ? newPrizes(grove.total, grove.members, apples, saved).join(' ') : ''
+  const goals = studies && grove && saved ? newPrizes(grove.done, apples, saved).join(' ') : ''
 
   useEffect(() => {
     const prizes = awardUpdates(saved, earned ? earned.split(' ') : [], old)
