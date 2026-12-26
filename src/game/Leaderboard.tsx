@@ -65,14 +65,11 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
                       {me && ' (אני)'}
                     </strong>
                     {apples ? (
-                      <>
-                        <b>{formatPoints(p.apples ?? 0)}</b>
-                        <small>תפוחים</small>
-                      </>
+                      <b>
+                        {formatPoints(p.apples ?? 0)} <small>תפוחים</small>
+                      </b>
                     ) : (
-                      <>
-                        <b>{pts(p.points)}</b>
-                      </>
+                      <b>{pts(p.points)}</b>
                     )}
                   </>
                 )}
