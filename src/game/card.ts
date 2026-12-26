@@ -5,7 +5,7 @@ import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
 import type { Profile, Role, SavedRole } from '../shared/types'
 import { chosenFrame } from './awards'
-import { storyApples } from './grove'
+import { groveOf, storyApples } from './grove'
 import { gameState } from './rules'
 
 /** הסטטיסטיקות שכל אחד בוחר אם להראות לכיתה */
@@ -28,6 +28,8 @@ export interface PlayerCard {
   points: number
   /** תפוחי הסיפור, שנספרים למטע של הכיתה. חסר בכרטיס שנשמר לפני שהיה מטע */
   apples?: number
+  /** כמה צמחים קטנים כבר היו במטע (יעד נחשב כשמונה). לא יורד כשמצטרפים תלמידים */
+  grown?: number
   stats: Partial<Stats>
 }
 export interface Player extends PlayerCard {
@@ -55,13 +57,14 @@ export function buildCard(profile: Profile, shown: readonly StatKey[]): PlayerCa
 
 /** השוואה שלא תלויה בסדר השדות, כי Firestore מחזיר אותם בסדר אחר */
 export function sameCard(a: PlayerCard, b: PlayerCard) {
-  const print = ({ name, photo, frame, points, apples, stats }: PlayerCard) =>
+  const print = ({ name, photo, frame, points, apples, grown, stats }: PlayerCard) =>
     JSON.stringify([
       name,
       photo ?? null,
       frame ?? null,
       points,
       apples ?? null,
+      grown ?? null,
       stats.record ? [stats.record.wins, stats.record.losses] : null,
       stats.rate ?? null,
       stats.streak ?? null,
@@ -70,7 +73,7 @@ export function sameCard(a: PlayerCard, b: PlayerCard) {
   return print(a) === print(b)
 }
 
-/** true כשכללי האבטחה שמרשים תמונה, מסגרת ותפוחים בכרטיס עוד לא פורסמו, ואז שומרים בלעדיהן */
+/** true כשכללי האבטחה שמרשים תמונה, מסגרת, תפוחים ומטע בכרטיס עוד לא פורסמו, ואז שומרים בלעדיהן */
 let noExtras = false
 
 const cardRef = (classId: string, uid: string) => doc(db, 'classes', classId, 'players', uid)
@@ -115,33 +118,39 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
 
   function publish(next: PlayerCard) {
     if (!classId) return
-    const { photo, frame, apples, ...plain } = next
+    const { photo, frame, apples, grown, ...plain } = next
     const card = noExtras ? plain : next
     setCard(card)
     // אחרי כישלון לא מנסים שוב לבד, כדי לא להיכנס ללולאה
     setDoc(cardRef(classId, uid), card).catch((e) => {
-      if (!(photo || frame || apples !== undefined) || noExtras || (e as { code?: string }).code !== 'permission-denied') return setError(errorText(e))
+      if (!(photo || frame || apples !== undefined || grown !== undefined) || noExtras || (e as { code?: string }).code !== 'permission-denied') return setError(errorText(e))
       noExtras = true
       publish(plain)
     })
   }
 
+  // הכי הרבה שהמטע צמח, לפי כל הכיתה. עד שהכרטיסים נטענו נשאר מה ששמור אצלי
+  const { players } = usePlayers(classId)
+  const grown = Math.max(card?.grown ?? 0, players ? groveOf(players, { uid, apples: storyApples(profile.progress) }).small : 0)
+  const build = (keys: readonly StatKey[]): PlayerCard => ({ ...buildCard(profile, keys), ...(grown > 0 && { grown }) })
+
   useEffect(() => {
     if (!classId || card === undefined || error) return
-    const wanted = buildCard(profile, shown)
+    const wanted = build(shown)
     if (noExtras) {
       delete wanted.photo
       delete wanted.frame
       delete wanted.apples
+      delete wanted.grown
     }
     if (!card || !sameCard(card, wanted)) publish(wanted)
-  }, [classId, card, error, profile])
+  }, [classId, card, error, profile, grown])
 
   return {
     shown,
     ready: card !== undefined && !error,
     error,
-    setShown: (key, on) => publish(buildCard(profile, STAT_KEYS.filter((k) => (k === key ? on : shown.includes(k))))),
+    setShown: (key, on) => publish(build(STAT_KEYS.filter((k) => (k === key ? on : shown.includes(k))))),
   }
 }
 
@@ -195,24 +204,25 @@ export function fromServer<S extends { metadata: { fromCache: boolean } }>(next:
 
 /** כל חברי הכיתה, מהגבוה לנמוך בנקודות. */
 export function usePlayers(classId: string | null) {
-  const [players, setPlayers] = useState<Player[] | null>(null)
+  const [found, setFound] = useState<{ classId: string; players: Player[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    setPlayers(null)
+    setFound(null)
     setError(null)
     if (!classId) return
     return onSnapshot(
       collection(db, 'classes', classId, 'players'),
       { includeMetadataChanges: true },
-      fromServer<QuerySnapshot>((found) =>
-        setPlayers(
-          found.docs
+      fromServer<QuerySnapshot>((cards) =>
+        setFound({
+          classId,
+          players: cards.docs
             .map((d) => ({ uid: d.id, ...(d.data() as PlayerCard) }))
             .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'he')),
-        ),
+        }),
       ),
       (e) => setError(errorText(e)),
     )
   }, [classId])
-  return { players, error }
+  return { players: found && found.classId === classId ? found.players : null, error }
 }

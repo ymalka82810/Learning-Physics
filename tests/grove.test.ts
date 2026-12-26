@@ -45,11 +45,21 @@ describe('המטע הכיתתי', () => {
 
   it('פרס מקבל רק מי שתרם עשירית מהממוצע, ופעם אחת', () => {
     expect(shareOf(GOALS[3]!)).toBe(15)
-    expect(newPrizes(4500, 30, 15, {})).toEqual([1, 2, 3, 4])
-    expect(newPrizes(4500, 30, 14, {})).toEqual([1, 2, 3])
-    expect(newPrizes(4500, 30, 0, {})).toEqual([])
-    expect(newPrizes(4500, 30, 15, { 'class:1': true, 'class:2': false })).toEqual([3, 4])
-    expect(newPrizes(1_000_000, 30, 1000, {})).toEqual(GOALS.slice(0, BUILT).map((g) => g.n))
+    expect(newPrizes(4, 15, {})).toEqual([1, 2, 3, 4])
+    expect(newPrizes(4, 14, {})).toEqual([1, 2, 3])
+    expect(newPrizes(4, 0, {})).toEqual([])
+    expect(newPrizes(4, 15, { 'class:1': true, 'class:2': false })).toEqual([3, 4])
+    expect(newPrizes(12, 1000, {})).toEqual(GOALS.slice(0, BUILT).map((g) => g.n))
+  })
+
+  it('מה שצמח לא יורד כשמצטרפים תלמידים', () => {
+    const before = groveOf([player('a', 90)])
+    expect([before.done, before.small]).toEqual([3, 25])
+    const cards = [{ ...player('a', 90), grown: before.small }, ...['b', 'c', 'd', 'e', 'f', 'g', 'h'].map((uid) => player(uid))]
+    const after = groveOf(cards)
+    expect([after.members, after.done, after.small]).toEqual([8, 3, 25])
+    // וגם התלמיד עצמו, כשהתפוחים שלו נלקחים מההתקדמות
+    expect(groveOf(cards, { uid: 'b', apples: 0 }).small).toBe(25)
   })
 
   it('תלמיד ומורה של אותה כיתה רואים אותו מטע', () => {

@@ -53,5 +53,5 @@ export function smallPlants(total: number, members: number, done: number) {
 }
 
 /** הפרסים שמגיעים לתלמיד שתרם mine תפוחים ועוד לא שמורים אצלו */
-export const newPrizes = (total: number, members: number, mine: number, saved: Record<string, boolean>) =>
-  GOALS.filter((goal) => goal.n <= BUILT && goal.n <= reachedCount(total, members) && mine >= shareOf(goal) && !(goalKey(goal.n) in saved)).map((goal) => goal.n)
+export const newPrizes = (done: number, mine: number, saved: Record<string, boolean>) =>
+  GOALS.filter((goal) => goal.n <= BUILT && goal.n <= done && mine >= shareOf(goal) && !(goalKey(goal.n) in saved)).map((goal) => goal.n)
