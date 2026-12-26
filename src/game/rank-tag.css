@@ -6,5 +6,8 @@
 .me-info .rank-tag { max-width: 220px; }
 .block .rank-tag { margin: 2px 0; }
 .ranks .rank-tag { max-width: 130px; }
-.party-level .rank-tag { max-width: 280px; margin: 8px auto 0; }
+/* המעבר מהתגית הישנה לחדשה (Morph) */
+.party-level .morph { width: 100%; max-width: 290px; height: 200px; margin-top: 4px; }
+.party-level .morph .rank-tag { max-width: 280px; }
+.party-level .morph img { height: auto; }
 .rank-tag-line .rank-tag { margin: 4px 0; }

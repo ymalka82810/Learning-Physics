@@ -108,7 +108,7 @@ function Party(props: {
     reward.level !== null && (
       <p className="party-level" style={delay(wait)}>
         {frameOf(reward.level) !== frameOf(before.level) ? 'תגית חדשה ומסגרת חדשה' : 'התגית שלכם מחומר חדש'}
-        <RankTag level={reward.level} friction={knowsFriction(profile.progress)} />
+        <NewTag from={before.level} to={reward.level} friction={knowsFriction(profile.progress)} at={wait + 700} />
       </p>
     )
   const buttons = (
@@ -135,7 +135,7 @@ function Party(props: {
       <canvas ref={canvas} aria-hidden="true" />
       {levelScreen ? (
         <div className="party-card" key="level">
-          <h2 className="party-title">דרגה חדשה!</h2>
+          <h2 className="party-title">{reward.level !== null && frameOf(reward.level) === frameOf(before.level) ? 'רמה חדשה!' : 'דרגה חדשה!'}</h2>
           {levelNews(0)}
           {levelMeter(500)}
           {buttons}
@@ -190,6 +190,19 @@ function Party(props: {
       )}
     </dialog>
   )
+}
+
+/** התגית הישנה עומדת, והחדשה (חומר חדש או צורה חדשה) עולה עליה, עם רטט וצליל כמו בכל שדרוג */
+function NewTag({ from, to, friction, at }: { from: number; to: number; friction: boolean; at: number }) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      wakeSound()
+      playUpgrade(MORPH_MS / 1000)
+      navigator.vibrate?.([30, 90, 30, 90, 40, 70, 50, 60, 70, 50, 90])
+    }, at)
+    return () => clearTimeout(timer)
+  }, [])
+  return <Morph from={<RankTag level={from} friction={friction} />} to={<RankTag level={to} friction={friction} />} run delay={at} />
 }
 
 /** פס הנקודות של השלב, ועליו כל תפוח במקום שבו מקבלים אותו */
