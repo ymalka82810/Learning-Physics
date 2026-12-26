@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { splashGone } from '../nerdy/splash'
 import { Chase } from './Chase'
 import { canFocus, enterFocus, isFocused, leaveFocus, useFocused } from './fullscreen'
+import { countOffer, knowsFocus, shouldOfferFocus } from './offer'
 
-/** מי שסירב לא נשאל שוב עד הפתיחה הבאה של האתר */
+/** מי שסירב לא נשאל שוב עד הפתיחה הבאה של האתר, גם כשנכנסים לחשבון או יוצאים ממנו */
 let declined = false
 
-/** הרצועה שבגובה המצלמה, וההצעה להיכנס למיקוד בכל כניסה לאתר. */
+/** הרצועה שבגובה המצלמה, וההצעה להיכנס למיקוד בפעמים הראשונות באתר. */
 export function Focus() {
   const focused = useFocused()
   const [offering, setOffering] = useState(false)
@@ -14,12 +15,17 @@ export function Focus() {
     if (!canFocus) return
     let here = true
     void splashGone.then(() => {
-      if (here && !declined && !isFocused()) setOffering(true)
+      if (!here || declined || isFocused() || !shouldOfferFocus()) return
+      countOffer()
+      setOffering(true)
     })
     return () => {
       here = false
     }
   }, [])
+  useEffect(() => {
+    if (focused) knowsFocus()
+  }, [focused])
   return (
     <>
       {focused && (
