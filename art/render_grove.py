@@ -28,7 +28,7 @@ OUT = ROOT / "public" / "grove"
 MAP = ROOT / "content" / "grove-map.json"
 
 # התמונה: רוחב וגובה ביחידות עולם כפי שרואים אותן, ופיקסלים ליחידה
-VIEW_W, VIEW_H, PPU = 13.5, 21.0, 112
+VIEW_W, VIEW_H, PPU = 16.5, 23.5, 112  # כולל מים מסביב, כדי שהחוף והרציף לא ייחתכו
 WIDTH, HEIGHT = int(VIEW_W * PPU), int(VIEW_H * PPU)
 ELEVATION = math.radians(38)
 S, C, H = math.sin(ELEVATION), math.cos(ELEVATION), math.sqrt(0.5)
@@ -453,7 +453,7 @@ def shoot_layer(name, build, at, turn=-20, scale=1.0):
     bpy.context.view_layer.update()
     # האזור לצילום: מה שנבנה והצל שלו על הקרקע
     seen = [world_to_camera_view(scene, scene.camera, obj.matrix_world @ Vector(corner)) for obj in made for corner in obj.bound_box]
-    pad = 1.3
+    pad = 2.0
     scene.render.use_border, scene.render.use_crop_to_border = True, False
     scene.render.border_min_x = max(0, min(p.x for p in seen) - pad / VIEW_W)
     scene.render.border_max_x = min(1, max(p.x for p in seen) + pad / VIEW_W)

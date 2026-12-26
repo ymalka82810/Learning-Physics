@@ -91,7 +91,7 @@ function Island({ uid, classId, grove, done }: { uid: string; classId: string; g
   /** מביא לאמצע המסך מקום באי, שנתון באחוזים */
   const center = (at: { x: number; y: number }, behavior: ScrollBehavior) => {
     const box = view.current
-    const island = box?.firstElementChild as HTMLElement | null
+    const island = box?.querySelector<HTMLElement>('.grove-island')
     if (!box || !island) return
     box.scrollTo({ left: island.offsetLeft + (island.offsetWidth * at.x) / 100 - box.clientWidth / 2, top: island.offsetTop + (island.offsetHeight * at.y) / 100 - box.clientHeight / 2, behavior })
   }
