@@ -11,8 +11,8 @@ import { GOALS } from '../../content/grove'
 import { paints, RANKS_PER_PAINT, swatch } from '../../content/paints'
 import { allCards, scientists, type ScientistCard } from '../../content/scientists'
 import { WORLD_KEY, WORLDS } from '../../content/worlds'
-import { cardKey, cardsLeft, completesSet, drawCards, isBoost, isRare, isTicket, upgradable, waitingAwards } from '../game/awards'
-import { formatPoints, ITEM_POINTS, tiersOf, WINS_FOR_ITEM } from '../game/rules'
+import { cardKey, cardsLeft, completesSet, drawCards, isBoost, isRare, isTicket, upgradable, waitingAwards, titleOf } from '../game/awards'
+import { ITEM_POINTS, tiersOf, WINS_FOR_ITEM, pts } from '../game/rules'
 import { db } from '../shared/firebase'
 import { load } from './preload'
 import { loadSpin } from './spin'
@@ -134,7 +134,7 @@ function contentsOf(award: string) {
       images: [],
       art: <span className="paint-drop" style={{ background: swatch(paint) }} />,
       name: paint.name,
-      why: `הגעתם לדרגה ${paint.id * RANKS_PER_PAINT}. בחרו באוסף איזה סקין לצבוע`,
+      why: `הגעתם ל${titleOf(paint.id * RANKS_PER_PAINT)}. בחרו באוסף איזה סקין לצבוע`,
       page: '#/me/skins',
     }
   const item = items.find((i) => i.id === id)
@@ -146,7 +146,7 @@ function contentsOf(award: string) {
     images: image ? [image] : [],
     art: image ? <img className="skin-turn" src={image} alt="" /> : null,
     name: item.name,
-    why: `על ${WINS_FOR_ITEM} תשובות נכונות ${sourcesOf(item).length > 1 ? 'בנושאים' : 'בנושא'}: ${sourceNames(item)}. ועוד ${formatPoints(ITEM_POINTS)} נקודות`,
+    why: `על ${WINS_FOR_ITEM} תשובות נכונות ${sourcesOf(item).length > 1 ? 'בנושאים' : 'בנושא'}: ${sourceNames(item)}. ועוד ${pts(ITEM_POINTS)}`,
     page: '#/me/skins',
   }
 }
@@ -217,7 +217,7 @@ function TicketDialog({ award, more, onClose }: Opening) {
         card ? (
           <>
             <p>
-              הקלף של <strong>{card.name}</strong>, {pick ? 'על שלב הבונוס' : award === 'rare:grove' ? 'על יעד של הכיתה' : rare ? 'על הישג' : `על דרגה ${award.split(':')[1]}`}
+              הקלף של <strong>{card.name}</strong>, {pick ? 'על שלב הבונוס' : award === 'rare:grove' ? 'על יעד של הכיתה' : rare ? 'על הישג' : `על ${titleOf(Number(award.split(':')[1]))}`}
             </p>
             {full && (
               <>
@@ -228,7 +228,7 @@ function TicketDialog({ award, more, onClose }: Opening) {
             <Done href="#/me/awards" />
           </>
         ) : (
-          <p>{pick ? 'אחד מהקלפים האלה שלכם. בחרו.' : rare ? `קיבלתם אותו על ${award === 'rare:grove' ? 'יעד של הכיתה' : 'הישג'}. נגעו בקלף כדי להפוך אותו.` : `הגעתם לדרגה ${award.split(':')[1]}. נגעו בקלף כדי להפוך אותו.`}</p>
+          <p>{pick ? 'אחד מהקלפים האלה שלכם. בחרו.' : rare ? `קיבלתם אותו על ${award === 'rare:grove' ? 'יעד של הכיתה' : 'הישג'}. נגעו בקלף כדי להפוך אותו.` : `הגעתם ל${titleOf(Number(award.split(':')[1]))}. נגעו בקלף כדי להפוך אותו.`}</p>
         )
       }
     >

@@ -9,7 +9,9 @@ import { Apple, AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
 import { APPLE_THRESHOLDS } from '../story/story'
 import './celebration.css'
 import { confetti } from './confetti'
-import { frameOf, titleOf } from './awards'
+import { RankUp } from './RankUp'
+import { frameOf, knowsFriction } from './awards'
+import { RankTag } from './RankTag'
 import { formatPoints, rewardBetween, sectionPoints, withBoost, type GameState } from './rules'
 
 /** מתי התפוח הראשון נוחת, וכמה זמן בין תפוח לתפוח, במילישניות */
@@ -106,10 +108,12 @@ function Party(props: {
   const levelNews = (wait: number) =>
     reward.level !== null && (
       <p className="party-level" style={delay(wait)}>
-        עליתם לדרגה <b>{reward.level}</b>
-        <br />
-        {frameOf(reward.level) !== frameOf(before.level) && 'שם חדש ומסגרת חדשה: '}
-        <b>{titleOf(reward.level)}</b>
+        {frameOf(reward.level) !== frameOf(before.level) ? 'תגית חדשה ומסגרת חדשה' : 'התגית שלכם מחומר חדש'}
+        {frameOf(reward.level) !== frameOf(before.level) ? (
+          <RankUp from={before.level} to={reward.level} friction={knowsFriction(profile.progress)} at={wait + 700} />
+        ) : (
+          <NewTag from={before.level} to={reward.level} friction={knowsFriction(profile.progress)} at={wait + 700} />
+        )}
       </p>
     )
   const buttons = (
@@ -136,7 +140,7 @@ function Party(props: {
       <canvas ref={canvas} aria-hidden="true" />
       {levelScreen ? (
         <div className="party-card" key="level">
-          <h2 className="party-title">דרגה חדשה!</h2>
+          <h2 className="party-title">{reward.level !== null && frameOf(reward.level) === frameOf(before.level) ? 'רמה חדשה!' : 'דרגה חדשה!'}</h2>
           {levelNews(0)}
           {levelMeter(500)}
           {buttons}
@@ -168,7 +172,9 @@ function Party(props: {
           {text && <p>{text}</p>}
           {gained > 0 && (
             <p className="party-points">
-              <CountUp to={gained} wait={pointsAt} /> נקודות
+              <bdi dir="ltr">
+                <CountUp to={gained} wait={pointsAt} /> pts
+              </bdi>
             </p>
           )}
           {stage ? <StageMeter stage={stage} style={delay(pointsAt)} /> : levelMeter(pointsAt)}
@@ -191,6 +197,19 @@ function Party(props: {
   )
 }
 
+/** רמה חדשה באותה דרגה: התגית הישנה עומדת, והחדשה (חומר חדש) עולה עליה, עם רטט וצליל כמו בכל שדרוג */
+function NewTag({ from, to, friction, at }: { from: number; to: number; friction: boolean; at: number }) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      wakeSound()
+      playUpgrade(MORPH_MS / 1000)
+      navigator.vibrate?.([30, 90, 30, 90, 40, 70, 50, 60, 70, 50, 90])
+    }, at)
+    return () => clearTimeout(timer)
+  }, [])
+  return <Morph from={<RankTag level={from} friction={friction} />} to={<RankTag level={to} friction={friction} />} run delay={at} />
+}
+
 /** פס הנקודות של השלב, ועליו כל תפוח במקום שבו מקבלים אותו */
 function StageMeter({ stage, style }: { stage: { difficulty: Difficulty; before: number; after: number }; style: CSSProperties }) {
   const { difficulty, before, after } = stage
@@ -199,7 +218,7 @@ function StageMeter({ stage, style }: { stage: { difficulty: Difficulty; before:
   return (
     <>
       <p className="party-stage-total">
-        בשלב הזה: <b dir="ltr">{formatPoints(points)}</b> מתוך <b dir="ltr">{formatPoints(total)}</b> נקודות
+        בשלב הזה: <b dir="ltr">{formatPoints(points)}</b> מתוך <b dir="ltr">{formatPoints(total)} pts</b>
       </p>
       <div className="party-stage">
         <span className="meter party-meter" style={{ ...style, '--from': `${before * 100}%` } as CSSProperties}>

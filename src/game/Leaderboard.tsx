@@ -1,5 +1,5 @@
 import { items } from '../../content/items'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
 import { Formula } from '../questions/Formula'
@@ -7,8 +7,8 @@ import { teachesClass, usePlayers, type Player } from './card'
 import { syncCards } from './missingCards'
 import './leaderboard.css'
 import { FrameArt, rankFrame } from '../me/Avatar'
-import { titleOf } from './awards'
-import { formatPoints, levelOf } from './rules'
+import { RankTag } from './RankTag'
+import { formatPoints, levelOf, pts } from './rules'
 
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
 
@@ -41,6 +41,9 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
   const { user } = useSession()
   const rest = players.slice(3)
   const mine = players.findIndex((p) => p.uid === user.uid)
+  const [chosen, setChosen] = useState<string | null>(null)
+  const open = apples ? undefined : setChosen
+  const at = players.findIndex((p) => p.uid === chosen)
   return (
     <div className="board">
       <ol className="podium">
@@ -49,8 +52,8 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
           const me = p?.uid === user.uid
           return (
             <li key={p?.uid ?? formula} data-place={i + 1} data-me={me} aria-label={p ? undefined : `מקום ${i + 1} פנוי`}>
-              {i === 0 && <Apple />}
               <Orb player={p} />
+              {p && open && <Open player={p} onOpen={open} />}
               <span className="rank">{i + 1}</span>
               <div className="block">
                 {p && (
@@ -66,17 +69,18 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
                       </>
                     ) : (
                       <>
-                        <b>{formatPoints(p.points)}</b>
-                        <small>נקודות, דרגה {levelOf(p.points)}</small>
-                        <small>{titleOf(levelOf(p.points))}</small>
-                        <SharedStats player={p} />
+                        <b>{pts(p.points)}</b>
                       </>
                     )}
                   </>
                 )}
-                <i aria-hidden="true" dir="ltr">
-                  <Formula math={formula} />
-                </i>
+                {/* התגית צמודה לנוסחה, בתחתית העמודה */}
+                <div className="foot">
+                  {p && !apples && <RankTag level={levelOf(p.points)} />}
+                  <i aria-hidden="true" dir="ltr">
+                    <Formula math={formula} />
+                  </i>
+                </div>
               </div>
             </li>
           )
@@ -86,21 +90,27 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
       {rest.length > 0 && (
         <ol className="ranks" start={4}>
           {rest.map((p, i) => (
-            <Row key={p.uid} player={p} place={i + 4} me={p.uid === user.uid} apples={apples} />
+            <Row key={p.uid} player={p} place={i + 4} me={p.uid === user.uid} apples={apples} onOpen={open} />
           ))}
         </ol>
       )}
       {/* מי שרחוק למטה רואה את המקום שלו בלי לגלול */}
       {mine >= (pin ? 0 : 7) && (
         <ol className="ranks pinned" aria-hidden="true">
-          <Row player={players[mine]!} place={mine + 1} me apples={apples} />
+          <Row player={players[mine]!} place={mine + 1} me apples={apples} onOpen={open} copy />
         </ol>
       )}
+      {at >= 0 && <PlayerDialog player={players[at]!} place={at + 1} onClose={() => setChosen(null)} />}
     </div>
   )
 }
 
-function Row({ player, place, me, apples }: { player: Player & { apples?: number }; place: number; me: boolean; apples?: boolean }) {
+/** כפתור שקוף על כל המקום בדוכן או בשורה. copy: השורה המוצמדת, שכבר יש לה כפתור למעלה */
+function Open({ player, onOpen, copy }: { player: Player; onOpen: (uid: string) => void; copy?: boolean }) {
+  return <button type="button" className="open-player" aria-label={`הפרטים של ${player.name}`} tabIndex={copy ? -1 : undefined} onClick={() => onOpen(player.uid)} />
+}
+
+function Row({ player, place, me, apples, onOpen, copy }: { player: Player & { apples?: number }; place: number; me: boolean; apples?: boolean; onOpen?: (uid: string) => void; copy?: boolean }) {
   return (
     <li data-me={me}>
       <span className="rank">{place}</span>
@@ -110,12 +120,13 @@ function Row({ player, place, me, apples }: { player: Player & { apples?: number
           {player.name}
           {me && ' (אני)'}
         </strong>
-        {!apples && <SharedStats player={player} />}
+        {!apples && <RankTag level={levelOf(player.points)} />}
       </span>
       <span className="score">
-        <strong>{formatPoints(apples ? (player.apples ?? 0) : player.points)}</strong>
-        <small>{apples ? 'תפוחים' : `דרגה ${levelOf(player.points)}, ${titleOf(levelOf(player.points))}`}</small>
+        <strong>{apples ? formatPoints(player.apples ?? 0) : pts(player.points)}</strong>
+        {apples && <small>תפוחים</small>}
       </span>
+      {onOpen && <Open player={player} onOpen={onOpen} copy={copy} />}
     </li>
   )
 }
@@ -143,28 +154,49 @@ function Orb({ player }: { player?: Player }) {
   )
 }
 
-/** במקום כתר: התפוח של ניוטון */
-function Apple() {
-  return (
-    <svg className="crown" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 7C8 4 2 6 3 13c1 6 5 11 9 8 4 3 8-2 9-8 1-7-5-9-9-6z" />
-      <path className="stem" d="M12 7c0-3 1-4 4-5M12 4C10 2 8 2 7 3c1 2 3 2 5 1" />
-    </svg>
-  )
-}
-
-function SharedStats({ player }: { player: Player }) {
+/** הכרטיס שנפתח בלחיצה: מי זה, ומה בחר להראות לכיתה */
+function PlayerDialog({ player, place, onClose }: { player: Player; place: number; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => dialog.current?.showModal(), [])
   const { record, rate, streak, items: owned } = player.stats
+  const shown: [string, string][] = []
+  if (record) shown.push(['הצלחות', String(record.wins)], ['כישלונות', String(record.losses)])
+  if (rate !== undefined) shown.push(['אחוז הצלחות', `${rate}%`])
+  if (streak !== undefined) shown.push(['רצף', String(streak)])
   return (
-    <>
-      {record && (
-        <small>
-          הצלחות: {record.wins}, כישלונות: {record.losses}
-        </small>
-      )}
-      {rate !== undefined && <small>אחוז הצלחות: {rate}%</small>}
-      {streak !== undefined && <small>רצף: {streak}</small>}
-      {owned && owned.length > 0 && <small>סקינים: {owned.map(itemName).join(', ')}</small>}
-    </>
+    <dialog ref={dialog} className="player-card" aria-label={player.name} onClose={onClose} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
+      <div>
+        <Orb player={player} />
+        <h2>{player.name}</h2>
+        <RankTag level={levelOf(player.points)} />
+        <p>
+          מקום {place} · {pts(player.points)}
+        </p>
+        {shown.length > 0 && (
+          <dl>
+            {shown.map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {owned && owned.length > 0 && (
+          <>
+            <h3>סקינים</h3>
+            <ul>
+              {owned.map((id) => (
+                <li key={id}>{itemName(id)}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {shown.length === 0 && !owned?.length && <small>אין כאן פרטים נוספים לפרסום.</small>}
+        <button type="button" className="button primary" onClick={() => dialog.current?.close()}>
+          סגירה
+        </button>
+      </div>
+    </dialog>
   )
 }

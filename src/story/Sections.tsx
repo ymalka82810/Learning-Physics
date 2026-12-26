@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
-import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
+import { activeSkins, gameState, type GameState, pts } from '../game/rules'
 import { withFeat } from '../game/feats'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { addResult, countTry } from '../practice/mastery'
@@ -141,7 +141,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
                 <Apples count={ending.stars} />
               </p>
               <p>
-                פתרתם {ending.solved} מתוך {parts.length} {mission.chain ? 'תשובות' : 'סעיפים'}{gainedTotal > 0 ? `, וקיבלתם ${formatPoints(gainedTotal)} נקודות` : ''}.
+                פתרתם {ending.solved} מתוך {parts.length} {mission.chain ? 'תשובות' : 'סעיפים'}{gainedTotal > 0 ? `, וקיבלתם ${pts(gainedTotal)}` : ''}.
               </p>
               <div className="actions">
                 {actions || (

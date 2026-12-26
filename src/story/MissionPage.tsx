@@ -4,7 +4,7 @@ import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
 import { withFeat } from '../game/feats'
-import { activeSkins, formatPoints, gameState, type GameState } from '../game/rules'
+import { activeSkins, gameState, type GameState, pts } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { splashShown } from '../nerdy/splash'
 import { addResult, countTry } from '../practice/mastery'
@@ -212,7 +212,7 @@ function Play({ mission }: { mission: Mission }) {
               </p>
               <p>
                 {ending.after.points > ending.before.points
-                  ? `קיבלתם ${formatPoints(ending.after.points - ending.before.points)} נקודות.`
+                  ? `קיבלתם ${pts(ending.after.points - ending.before.points)}.`
                   : 'הצלחתם שוב! הנקודות על התפוחים האלה כבר אצלכם.'}
               </p>
               <div className="actions">

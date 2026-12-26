@@ -4,7 +4,7 @@ import { useSession } from '../account/session'
 import { Celebration } from '../game/Celebration'
 import { LevelCard } from '../game/LevelCard'
 import { streakOf } from '../game/awards'
-import { activeSkins, dailyPoints, formatPoints, gameState, rewardBetween, type GameState, type Reward } from '../game/rules'
+import { activeSkins, dailyPoints, gameState, rewardBetween, type GameState, type Reward, pts } from '../game/rules'
 import { withFeat } from '../game/feats'
 import { Loading } from '../nerdy/Loading'
 import { buildQuestion } from '../questions/engine'
@@ -176,7 +176,7 @@ function Summary({ daily }: { daily: Daily }) {
   const points = dailyPoints(daily.results.reduce((a, b) => a + b, 0))
   return (
     <section>
-      <p className="ask">סיימתם את החזרה להיום, וקיבלתם {formatPoints(points)} נקודות. מחר מחכות שאלות חדשות.</p>
+      <p className="ask">סיימתם את החזרה להיום, וקיבלתם {pts(points)}. מחר מחכות שאלות חדשות.</p>
       <ul className="list">
         {daily.questions.map((q, i) => (
           <li key={i}>

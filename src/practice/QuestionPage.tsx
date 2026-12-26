@@ -4,7 +4,7 @@ import { useSession } from '../account/session'
 import { LevelCard } from '../game/LevelCard'
 import { Celebration } from '../game/Celebration'
 import { withFeat } from '../game/feats'
-import { activeSkins, formatPoints, gameState, PAID_PRACTICE, practiceHalves, rewardBetween, type GameState, type Reward } from '../game/rules'
+import { activeSkins, gameState, PAID_PRACTICE, practiceHalves, rewardBetween, type GameState, type Reward, pts } from '../game/rules'
 import { buildQuestion, nextQuestion } from '../questions/engine'
 import { DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
@@ -308,7 +308,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
                 {result.won ? (
                   <RewardNote reward={result.reward} />
                 ) : (
-                  result.reward.points > 0 && <p>קיבלתם {formatPoints(result.reward.points)} נקודות.</p>
+                  result.reward.points > 0 && <p>קיבלתם {pts(result.reward.points)}.</p>
                 )}
                 <div className="actions">
                   <button
@@ -350,7 +350,7 @@ function Summary(props: { subtopic: Subtopic; difficulty: Difficulty; outcomes: 
     <section>
       <h2>סיימתם סבב!</h2>
       <p className="ask">
-        הצלחתם ב־{wins} מתוך {outcomes.length} שאלות{points > 0 ? `, ו־${formatPoints(points)} נקודות חדשות` : points < 0 ? `, וירדו ${formatPoints(-points)} נקודות על פתיחת פתרונות` : ''}.
+        הצלחתם ב־{wins} מתוך {outcomes.length} שאלות{points > 0 ? `, ו־${pts(points)} חדשות` : points < 0 ? `, וירדו ${pts(-points)} על פתיחת פתרונות` : ''}.
       </p>
       <LevelCard game={gameState(profile.progress)} />
       <div className="actions">

@@ -1,0 +1,13 @@
+/* התגית. הרוחב נקבע לפי המקום, והגובה לפי הצורה */
+.rank-tag { position: relative; display: block; width: 100%; max-width: 200px; text-align: center; }
+.rank-tag img { display: block; width: 100%; height: auto; }
+/* המספר של דרגת אגדה: עיגול על שולי התגית */
+.rank-tag > span { position: absolute; bottom: -2px; right: 0; left: 0; width: fit-content; min-width: 1.35em; margin: auto; padding: 0 4px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 0.72rem; font-weight: 700; line-height: 1.25; }
+.me-info .rank-tag { max-width: 220px; }
+.block .rank-tag { margin: 2px 0; }
+.ranks .rank-tag { max-width: 130px; }
+/* המעבר מהתגית הישנה לחדשה (Morph) */
+.party-level .morph { width: 100%; max-width: 290px; height: 200px; margin-top: 4px; }
+.party-level .morph .rank-tag { max-width: 280px; }
+.party-level .morph img { height: auto; }
+.rank-tag-line .rank-tag { margin: 4px 0; }

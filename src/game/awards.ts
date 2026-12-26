@@ -21,27 +21,30 @@ import { GOLD_FRAME, pictureFrames, setFrame, SPROUT_FRAME, TREE_FRAME, WORLD_FR
 type Progress = Record<string, SubtopicProgress>
 
 /*
- * סולם אחד של דרגות לכל תלמיד, לתמיד: תשעה שמות, ובכל אחד חמש דרגות (כוכב עד חמישה).
+ * סולם אחד של דרגות לכל תלמיד, לתמיד: תשעה שמות, ובכל אחד חמש רמות.
  * אחרי 45 הדרגות באות דרגות אגדה, בלי תקרה. הדרגה היא levelOf של הנקודות (src/game/rules.ts)
  */
 export const TITLES = ['שוליה', 'תלמיד מחקר', 'עוזר מעבדה', 'נסיין', 'חוקר', 'ממציא', 'מדען', 'פרופסור', 'גאון'] as const
 
-/** כמה דרגות יש לכל שם */
-const STARS = 5
-/** הדרגה האחרונה שיש לה שם וכוכבים */
-export const LAST_NAMED = TITLES.length * STARS
+/** כמה רמות יש לכל שם */
+const TIERS = 5
+/** הדרגה האחרונה שיש לה שם */
+export const LAST_NAMED = TITLES.length * TIERS
 
 /** המסגרת של התמונה: אחת לכל שם, ועוד אחת לאגדה */
-export const frameOf = (level: number) => (level > LAST_NAMED ? TITLES.length : Math.floor((level - 1) / STARS))
+export const frameOf = (level: number) => (level > LAST_NAMED ? TITLES.length : Math.floor((level - 1) / TIERS))
+
+/** הרמה בתוך השם, 1 עד 5. לפיה נקבע החומר של התגית. לאגדה תמיד הגבוהה */
+export const tierOf = (level: number) => (level > LAST_NAMED ? TIERS : ((level - 1) % TIERS) + 1)
 
 export const titleOf = (level: number) =>
-  level > LAST_NAMED ? `אגדה ${level - LAST_NAMED}` : `${TITLES[frameOf(level)]!} ${'★'.repeat(((level - 1) % STARS) + 1)}`
+  level > LAST_NAMED ? `אגדה ${level - LAST_NAMED}` : `${TITLES[frameOf(level)]!}, רמה ${tierOf(level)}`
 
 /** השם הבא והדרגה שבה מקבלים אותו, או null אצל מי שכבר אגדה */
 export function nextTitle(level: number): [level: number, title: string] | null {
   if (level > LAST_NAMED) return null
   const next = frameOf(level) + 1
-  return [next * STARS + 1, TITLES[next] ?? 'אגדה']
+  return [next * TIERS + 1, TITLES[next] ?? 'אגדה']
 }
 
 /** גביע לפרק: done כשיש תפוח בכל שלב שלו, gold כשיש שלושה בכולם */
@@ -113,8 +116,13 @@ export function ownedTrophy(progress: Progress, saved: SavedAwards | undefined, 
 export const ownsCard = (progress: Progress, saved: SavedAwards | undefined, card: ScientistCard) =>
   hasCard(progress, card) || (!!saved && cardKey(card) in saved)
 
+/** הנושאים שבהם לומדים חיכוך. מי שעסק באחד מהם רואה על התגית שלו את מקדמי החיכוך */
+const FRICTION = ['newton-8', 'newton-10']
+
+export const knowsFriction = (progress: Progress) => hasMet(progress, { subtopics: FRICTION })
+
 /** האם כבר עסקו באחד הנושאים של המדען, בסיפור או בתרגול */
-export const hasMet = (progress: Progress, { subtopics }: Scientist) =>
+export const hasMet = (progress: Progress, { subtopics }: Pick<Scientist, 'subtopics'>) =>
   subtopics.some((id) => {
     const p = progress[id]
     return !!p && (p.answered > 0 || !!p.understood || Object.values(p.stages ?? {}).some((stars) => stars > 0))

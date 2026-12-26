@@ -7,7 +7,7 @@ import { allCards, guests, scientists } from '../content/scientists'
 import { findSubtopic } from '../content/topics'
 import { WORLD_KEY } from '../content/worlds'
 import { bonuses } from '../content/understanding/bonus'
-import { awardUpdates, cardKey, cardsLeft, collectionCards, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
+import { awardUpdates, cardKey, cardsLeft, collectionCards, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, tierOf, knowsFriction, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
 import { gameState, levelOf, levelStart } from '../src/game/rules'
 import { EMPTY } from '../src/practice/mastery'
@@ -24,9 +24,24 @@ const apples = (missions: Mission[], count: number) =>
   }, {})
 
 describe('דרגות', () => {
-  it('תשעה שמות עם חמישה כוכבים, ואחריהם אגדה', () => {
-    expect([1, 5, 6, 11, 45, 46, 49].map(titleOf)).toEqual(['שוליה ★', 'שוליה ★★★★★', 'תלמיד מחקר ★', 'עוזר מעבדה ★', 'גאון ★★★★★', 'אגדה 1', 'אגדה 4'])
+  it('תשעה שמות עם חמש רמות, ואחריהם אגדה', () => {
+    expect([1, 5, 6, 11, 45, 46, 49].map(titleOf)).toEqual(['שוליה, רמה 1', 'שוליה, רמה 5', 'תלמיד מחקר, רמה 1', 'עוזר מעבדה, רמה 1', 'גאון, רמה 5', 'אגדה 1', 'אגדה 4'])
+    expect([1, 5, 6, 13, 45, 46, 80].map(tierOf)).toEqual([1, 5, 1, 3, 5, 5, 5])
     expect([1, 5, 6, 45, 46, 80].map(frameOf)).toEqual([0, 0, 1, 8, 9, 9])
+  })
+  it('יש ציור לכל תגית, עם מקדמי חיכוך ובלעדיהם', () => {
+    for (let shape = 0; shape < 10; shape++)
+      for (let tier = 1; tier <= 5; tier++)
+        for (const mu of ['', '-mu']) expect(existsSync(`public/ranks/${shape}-${tier}${mu}.webp`), `${shape}-${tier}${mu}`).toBe(true)
+  })
+
+  it('לכל דרגה חדשה יש אנימציית מעבר', () => {
+    for (let shape = 1; shape <= 9; shape++) expect(existsSync(`public/ranks/up/${shape}.webp`), `up/${shape}`).toBe(true)
+  })
+  it('מקדמי החיכוך מופיעים אחרי שעסקו בחיכוך', () => {
+    expect(knowsFriction({})).toBe(false)
+    expect(knowsFriction({ 'newton-1': { answered: 3, correct: 3, recent: '111' } })).toBe(false)
+    expect(knowsFriction({ 'newton-8': { answered: 1, correct: 0, recent: '0' } })).toBe(true)
   })
   it('השם הבא', () => {
     expect(nextTitle(3)).toEqual([6, 'תלמיד מחקר'])

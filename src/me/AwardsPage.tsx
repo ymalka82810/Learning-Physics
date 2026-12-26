@@ -1,10 +1,11 @@
+import { RankTag } from '../game/RankTag'
 import { useEffect, useState, type ReactNode } from 'react'
 import { chapters } from '../../content/story'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
 import { WORLD_KEY, WORLDS } from '../../content/worlds'
 import { guests, scientists, type ScientistCard } from '../../content/scientists'
-import { cardKey, hasCard, hasMet, nextTitle, RANKS_PER_CARD, ownedTrophy, collectionCards, isGuest, ownsCard, titleOf, trophyKey, worldKey } from '../game/awards'
+import { cardKey, hasCard, hasMet, nextTitle, RANKS_PER_CARD, ownedTrophy, collectionCards, isGuest, ownsCard, knowsFriction, trophyKey, worldKey } from '../game/awards'
 import { gameState } from '../game/rules'
 import type { SubtopicProgress } from '../shared/types'
 import { storyShown } from '../study/plan'
@@ -78,9 +79,11 @@ export function AwardsPage() {
   const count = (cards: readonly ScientistCard[]) => cards.filter((card) => ownsCard(progress, awards, card)).length
   return (
     <>
-      <p>
-        הדרגה שלכם: <strong>{titleOf(level)}</strong>.{next && ` בדרגה ${next[0]} תקבלו את השם ״${next[1]}״ ומסגרת חדשה.`}
-      </p>
+      <div className="rank-tag-line">
+        הדרגה שלכם:
+        <RankTag level={level} friction={knowsFriction(progress)} />
+        {next && `אחרי רמה 5 תקבלו את השם ״${next[1]}״, תגית בצורה חדשה ומסגרת חדשה.`}
+      </div>
       <h2>{WORLDS[0]}</h2>
       {story && (
         <>
