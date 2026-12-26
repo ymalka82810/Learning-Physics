@@ -123,9 +123,7 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
         ) : (
           <>
             <RankTag level={game.level} friction={knowsFriction(profile.progress)} />
-            <small>
-              {pts(game.points)}
-            </small>
+            <small className="me-points">{pts(game.points)}</small>
             {streak > 1 && <small>{streak} ימים ברצף בחזרה היומית</small>}
             <span className="meter">
               <i style={{ width: `${(game.intoLevel / game.levelSize) * 100}%` }} />
