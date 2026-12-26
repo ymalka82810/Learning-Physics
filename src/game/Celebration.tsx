@@ -10,7 +10,8 @@ import { APPLE_THRESHOLDS } from '../story/story'
 import './celebration.css'
 import { confetti } from './confetti'
 import { RankUp } from './RankUp'
-import { frameOf, knowsFriction } from './awards'
+import { useFrictionOpen } from '../study/useStudyPlan'
+import { frameOf } from './awards'
 import { RankTag } from './RankTag'
 import { formatPoints, rewardBetween, sectionPoints, withBoost, type GameState } from './rules'
 
@@ -51,6 +52,7 @@ function Party(props: {
   const canvas = useRef<HTMLCanvasElement>(null)
   const appleRow = useRef<HTMLDivElement>(null)
   const { profile, role } = useSession()
+  const friction = useFrictionOpen()
   const { skins } = profile
   const inClass = !!profile.classId && !role
   const reward = rewardBetween(before, after)
@@ -110,9 +112,9 @@ function Party(props: {
       <p className="party-level" style={delay(wait)}>
         {frameOf(reward.level) !== frameOf(before.level) ? 'תגית חדשה ומסגרת חדשה' : 'התגית שלכם מחומר חדש'}
         {frameOf(reward.level) !== frameOf(before.level) ? (
-          <RankUp from={before.level} to={reward.level} friction={knowsFriction(profile.progress)} at={wait + 700} />
+          <RankUp from={before.level} to={reward.level} friction={friction} at={wait + 700} />
         ) : (
-          <NewTag from={before.level} to={reward.level} friction={knowsFriction(profile.progress)} at={wait + 700} />
+          <NewTag from={before.level} to={reward.level} friction={friction} at={wait + 700} />
         )}
       </p>
     )

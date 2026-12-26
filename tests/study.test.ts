@@ -3,7 +3,7 @@ import { findSubtopic, topics } from '../content/topics'
 import { DAILY_POINTS, gameState } from '../src/game/rules'
 import { DAILY_LENGTH, dailyState, drawDaily, reviewDay } from '../src/practice/daily'
 import { addResult } from '../src/practice/mastery'
-import { addDays, canPractice, dayOf, firstOpens, isStudied, playable, showDay, type StudyPlan } from '../src/study/plan'
+import { addDays, frictionOpen, canPractice, dayOf, firstOpens, isStudied, playable, showDay, type StudyPlan } from '../src/study/plan'
 
 const DAY = '2026-12-23'
 const plan = (opens: Record<string, string>): StudyPlan => ({ on: true, opens })
@@ -99,4 +99,13 @@ it('חזרה יומית שנשארה פתוחה מאתמול לא דורסת א�
   expect(reviewDay('2026-12-25', undefined, '2026-12-25')).toBe('2026-12-25')
   // שעון שהיה מכוון קדימה לא נועל את החזרה עד התאריך ההוא
   expect(reviewDay('2026-12-25', saved('2030-01-01'), '2026-12-25')).toBe('2026-12-25')
+})
+
+describe('מקדמי החיכוך על התגית', () => {
+  it('מופיעים משנפתח נושא חיכוך, גם בלי שעסקו בו', () => {
+    expect(frictionOpen(null, '2026-12-27', {})).toBe(true)
+    expect(frictionOpen({ on: true, opens: { 'newton-8': '2026-12-27' } }, '2026-12-27', {})).toBe(true)
+    expect(frictionOpen({ on: true, opens: { 'newton-1': '2026-12-01' } }, '2026-12-27', {})).toBe(false)
+    expect(frictionOpen({ on: true, opens: { 'newton-10': '2026-12-28' } }, '2026-12-27', {})).toBe(false)
+  })
 })

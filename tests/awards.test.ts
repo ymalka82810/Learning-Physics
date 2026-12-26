@@ -7,7 +7,7 @@ import { allCards, guests, scientists } from '../content/scientists'
 import { findSubtopic } from '../content/topics'
 import { WORLD_KEY } from '../content/worlds'
 import { bonuses } from '../content/understanding/bonus'
-import { awardUpdates, cardKey, cardsLeft, collectionCards, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, tierOf, knowsFriction, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
+import { awardUpdates, cardKey, cardsLeft, collectionCards, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, tierOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
 import { gameState, levelOf, levelStart } from '../src/game/rules'
 import { EMPTY } from '../src/practice/mastery'
@@ -37,11 +37,6 @@ describe('דרגות', () => {
 
   it('לכל דרגה חדשה יש אנימציית מעבר', () => {
     for (let shape = 1; shape <= 9; shape++) expect(existsSync(`public/ranks/up/${shape}.webp`), `up/${shape}`).toBe(true)
-  })
-  it('מקדמי החיכוך מופיעים אחרי שעסקו בחיכוך', () => {
-    expect(knowsFriction({})).toBe(false)
-    expect(knowsFriction({ 'newton-1': { answered: 3, correct: 3, recent: '111' } })).toBe(false)
-    expect(knowsFriction({ 'newton-8': { answered: 1, correct: 0, recent: '0' } })).toBe(true)
   })
   it('השם הבא', () => {
     expect(nextTitle(3)).toEqual([6, 'תלמיד מחקר'])

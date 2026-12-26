@@ -116,11 +116,6 @@ export function ownedTrophy(progress: Progress, saved: SavedAwards | undefined, 
 export const ownsCard = (progress: Progress, saved: SavedAwards | undefined, card: ScientistCard) =>
   hasCard(progress, card) || (!!saved && cardKey(card) in saved)
 
-/** הנושאים שבהם לומדים חיכוך. מי שעסק באחד מהם רואה על התגית שלו את מקדמי החיכוך */
-const FRICTION = ['newton-8', 'newton-10']
-
-export const knowsFriction = (progress: Progress) => hasMet(progress, { subtopics: FRICTION })
-
 /** האם כבר עסקו באחד הנושאים של המדען, בסיפור או בתרגול */
 export const hasMet = (progress: Progress, { subtopics }: Pick<Scientist, 'subtopics'>) =>
   subtopics.some((id) => {

@@ -1,13 +1,12 @@
-import { useSession } from '../account/session'
-import { knowsFriction } from './awards'
+import { useFrictionOpen } from '../study/useStudyPlan'
 import { RankTag } from './RankTag'
 import { type GameState, pts } from './rules'
 
 export function LevelCard({ game }: { game: GameState }) {
-  const { profile } = useSession()
+  const friction = useFrictionOpen()
   return (
     <div className="card">
-      <RankTag level={game.level} friction={knowsFriction(profile.progress)} />
+      <RankTag level={game.level} friction={friction} />
       <div className="row">
         <strong>{pts(game.points)}</strong>
       </div>
