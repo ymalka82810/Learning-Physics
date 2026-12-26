@@ -9,6 +9,7 @@ import { Apple, AppleShape, FILL_ORDER, rankOf } from '../story/Apples'
 import { APPLE_THRESHOLDS } from '../story/story'
 import './celebration.css'
 import { confetti } from './confetti'
+import { RankUp } from './RankUp'
 import { frameOf, knowsFriction } from './awards'
 import { RankTag } from './RankTag'
 import { formatPoints, rewardBetween, sectionPoints, withBoost, type GameState } from './rules'
@@ -108,7 +109,11 @@ function Party(props: {
     reward.level !== null && (
       <p className="party-level" style={delay(wait)}>
         {frameOf(reward.level) !== frameOf(before.level) ? 'תגית חדשה ומסגרת חדשה' : 'התגית שלכם מחומר חדש'}
-        <NewTag from={before.level} to={reward.level} friction={knowsFriction(profile.progress)} at={wait + 700} />
+        {frameOf(reward.level) !== frameOf(before.level) ? (
+          <RankUp from={before.level} to={reward.level} friction={knowsFriction(profile.progress)} at={wait + 700} />
+        ) : (
+          <NewTag from={before.level} to={reward.level} friction={knowsFriction(profile.progress)} at={wait + 700} />
+        )}
       </p>
     )
   const buttons = (
@@ -192,7 +197,7 @@ function Party(props: {
   )
 }
 
-/** התגית הישנה עומדת, והחדשה (חומר חדש או צורה חדשה) עולה עליה, עם רטט וצליל כמו בכל שדרוג */
+/** רמה חדשה באותה דרגה: התגית הישנה עומדת, והחדשה (חומר חדש) עולה עליה, עם רטט וצליל כמו בכל שדרוג */
 function NewTag({ from, to, friction, at }: { from: number; to: number; friction: boolean; at: number }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {

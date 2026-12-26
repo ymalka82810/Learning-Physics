@@ -34,6 +34,10 @@ describe('דרגות', () => {
       for (let tier = 1; tier <= 5; tier++)
         for (const mu of ['', '-mu']) expect(existsSync(`public/ranks/${shape}-${tier}${mu}.webp`), `${shape}-${tier}${mu}`).toBe(true)
   })
+
+  it('לכל דרגה חדשה יש אנימציית מעבר', () => {
+    for (let shape = 1; shape <= 9; shape++) expect(existsSync(`public/ranks/up/${shape}.webp`), `up/${shape}`).toBe(true)
+  })
   it('מקדמי החיכוך מופיעים אחרי שעסקו בחיכוך', () => {
     expect(knowsFriction({})).toBe(false)
     expect(knowsFriction({ 'newton-1': { answered: 3, correct: 3, recent: '111' } })).toBe(false)
