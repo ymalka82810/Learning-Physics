@@ -1,9 +1,11 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { BUILT, GOALS, newPrizes, reachedCount, shareOf, targetOf } from '../content/grove'
 import { frameImage, SPROUT_FRAME, TREE_FRAME } from '../content/frames'
+import { BUILT, GOALS, newPrizes, reachedCount, shareOf, targetOf } from '../content/grove'
 import { chosenFrame, ownsFrame, ownsSpecial } from '../src/game/awards'
-import { shownGoals } from '../src/game/grove'
+import { groveOf, shownGoals } from '../src/game/grove'
+
+const player = (uid: string, apples?: number) => ({ uid, name: uid, points: 0, stats: {}, ...(apples !== undefined && { apples }) })
 
 describe('המטע הכיתתי', () => {
   it('היעדים של כיתה של 30 הם כמו בתכנית', () => {
@@ -18,21 +20,28 @@ describe('המטע הכיתתי', () => {
     expect(reachedCount(0, 0)).toBe(0)
   })
 
+  it('הדירוג לפי תפוחים, והתפוחים שלי לפי ההתקדמות העדכנית', () => {
+    const grove = groveOf([player('a', 5), player('b'), player('me', 1)], { uid: 'me', apples: 40 })
+    expect(grove.ranking.map((p) => [p.uid, p.apples])).toEqual([['me', 40], ['a', 5], ['b', 0]])
+    expect([grove.total, grove.members, grove.done]).toEqual([45, 3, 1])
+  })
+
+  it('מי שהכרטיס שלו עוד לא נשמר נספר, ואצל מורה נספרים רק התלמידים', () => {
+    expect(groveOf([player('a', 5)], { uid: 'me', apples: 3 })).toMatchObject({ total: 8, members: 2 })
+    expect(groveOf([player('a', 5)])).toMatchObject({ total: 5, members: 1 })
+  })
+
   it('פרס מקבל רק מי שתרם עשירית מהממוצע, ופעם אחת', () => {
     expect(shareOf(GOALS[3]!)).toBe(15)
     expect(newPrizes(4500, 30, 15, {})).toEqual([1, 2, 3, 4])
     expect(newPrizes(4500, 30, 14, {})).toEqual([1, 2, 3])
     expect(newPrizes(4500, 30, 0, {})).toEqual([])
     expect(newPrizes(4500, 30, 15, { 'class:1': true, 'class:2': false })).toEqual([3, 4])
-  })
-
-  it('לא מחלקים פרסים שעוד לא בנויים', () => {
     expect(newPrizes(1_000_000, 30, 1000, {})).toEqual(GOALS.slice(0, BUILT).map((g) => g.n))
   })
 
   it('מה שכבר קיבלתי לא נעלם מהציור גם אם הכיתה גדלה', () => {
-    expect(shownGoals({ total: 300, members: 40, done: 0 }, { 'class:1': true })).toBe(1)
-    expect(shownGoals({ total: 900, members: 30, done: 2 }, undefined)).toBe(2)
+    expect(shownGoals(groveOf([player('a', 1)]), { 'class:1': true })).toBe(1)
   })
 
   it('מסגרת הנבט משתדרגת לעץ פורח, גם אצל מי שבחר בה', () => {

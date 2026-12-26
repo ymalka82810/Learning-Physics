@@ -1,6 +1,7 @@
 /*
- * המטע הכיתתי: כל הכיתה אוספת תפוחים יחד (תפוחי הסיפור), ובכל יעד כל מי שתרם מקבל משהו,
- * והמטע גדל. היעד נקבע בממוצע לתלמיד, ולכן מתאים לכל גודל כיתה.
+ * המטע הכיתתי: כל הכיתה אוספת תפוחים יחד (תפוחי הסיפור), ובכל יעד
+ * המטע גדל וכל מי שתרם מקבל פרס.
+ * היעד נקבע בממוצע לתלמיד, ולכן מתאים לכל גודל כיתה.
  */
 export interface Goal {
   /** מספר היעד, מ־1. נשמר בחשבון (class:N) ומתאים לתמונה public/grove/N.webp */
@@ -35,11 +36,10 @@ export const goalKey = (n: number) => `class:${n}`
 /** כמה תפוחים צריך לתרום כדי לקבל את הפרס: עשירית מהממוצע של היעד */
 export const shareOf = (goal: Goal) => Math.ceil(goal.average / 10)
 export const targetOf = (goal: Goal, members: number) => goal.average * members
-export const reached = (goal: Goal, total: number, members: number) => members > 0 && total >= targetOf(goal, members)
 
 /** כמה יעדים הכיתה עברה, לפי הסדר */
-export const reachedCount = (total: number, members: number) => GOALS.filter((goal) => reached(goal, total, members)).length
+export const reachedCount = (total: number, members: number) => (members > 0 ? GOALS.filter((goal) => total >= targetOf(goal, members)).length : 0)
 
 /** הפרסים שמגיעים לתלמיד שתרם mine תפוחים ועוד לא שמורים אצלו */
 export const newPrizes = (total: number, members: number, mine: number, saved: Record<string, boolean>) =>
-  GOALS.filter((goal) => goal.n <= BUILT && reached(goal, total, members) && mine >= shareOf(goal) && !(goalKey(goal.n) in saved)).map((goal) => goal.n)
+  GOALS.filter((goal) => goal.n <= BUILT && goal.n <= reachedCount(total, members) && mine >= shareOf(goal) && !(goalKey(goal.n) in saved)).map((goal) => goal.n)

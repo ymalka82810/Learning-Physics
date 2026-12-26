@@ -8,7 +8,6 @@ import { useSession } from '../account/session'
 import { achievements, hiddenAchievements, MEDAL_ART, MEDALS, type Medal } from '../../content/achievements'
 import { frameImage, setFrame, SPROUT_FRAME, TREE_FRAME } from '../../content/frames'
 import { GOALS } from '../../content/grove'
-import { GrovePicture } from '../game/GrovePicture'
 import { paints, RANKS_PER_PAINT, swatch } from '../../content/paints'
 import { allCards, scientists, type ScientistCard } from '../../content/scientists'
 import { WORLD_KEY, WORLDS } from '../../content/worlds'
@@ -115,16 +114,16 @@ function contentsOf(award: string) {
     const goal = GOALS.find((g) => g.n === Number(id))
     if (!goal) return null
     const frame = goal.n === 1 ? SPROUT_FRAME : goal.n === 3 ? TREE_FRAME : undefined
-    const image = frame ? frameImage(frame) : goal.n === 5 ? 'skins/big/apple-cart.webp' : goal.n === 6 ? 'awards/big/class-cup.webp' : undefined
+    const image = frame ? frameImage(frame) : goal.n === 5 ? 'skins/big/apple-cart.webp' : goal.n === 6 ? 'awards/big/class-cup.webp' : goal.n === 4 ? 'awards/card-back.webp' : undefined
     const picture = (path: string) => <img className="skin-turn" src={path} alt="" />
     return {
       title: goal.n === 3 ? 'המסגרת שלכם צמחה!' : 'הכיתה הגיעה ליעד!',
       images: image ? [image] : [],
-      art: image ? picture(image) : <GrovePicture done={goal.n} />,
+      art: image ? picture(image) : <span className="grove-wallpaper" />,
       spin: goal.n === 6 ? 'class-cup' : undefined,
       upgrade: goal.n === 3 ? { from: picture(frameImage(SPROUT_FRAME)), to: picture(frameImage(TREE_FRAME)) } : undefined,
       name: goal.reward,
-      why: `יחד אספתם מספיק תפוחים, ובמטע נוסף: ${goal.grows}.`,
+      why: 'יחד אספתם מספיק תפוחים ליעד. היכנסו למטע לראות מה צמח.',
       page: '#/class/grove',
     }
   }
