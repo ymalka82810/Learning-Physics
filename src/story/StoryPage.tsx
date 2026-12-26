@@ -1,6 +1,7 @@
 import { useSession } from '../account/session'
 import { formatPoints, gameState } from '../game/rules'
 import { Apple } from './Apples'
+import { BackButton } from '../shared/PageHead'
 import { StoryMap } from './StoryMap'
 import { currentMission, MAX_STARS, missions, starsOf, stageNumber, mainMissions } from './story'
 
@@ -13,15 +14,18 @@ export function StoryPage() {
   return (
     <>
       <h1 className="sr">סיפור</h1>
-      <a className="map-top" href="#/me">
-        <strong>דרגה {game.level}</strong>
-        <span>{formatPoints(game.points)} נקודות</span>
-        <span>
-          <Apple />{' '}
-          {stars} מתוך {missions.length * MAX_STARS}
-          <span className="sr"> תפוחים</span>
-        </span>
-      </a>
+      <div className="map-top">
+        <BackButton to="" place="לומדים" />
+        <a href="#/me">
+          <strong>דרגה {game.level}</strong>
+          <span>{formatPoints(game.points)} נקודות</span>
+          <span>
+            <Apple />{' '}
+            {stars} מתוך {missions.length * MAX_STARS}
+            <span className="sr"> תפוחים</span>
+          </span>
+        </a>
+      </div>
       <StoryMap />
       {mission && (
         <a className="button primary big map-play" href={`#/story/${mission.templateId}`}>

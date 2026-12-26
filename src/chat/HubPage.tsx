@@ -3,6 +3,7 @@ import { useLoaded } from '../admin/useLoaded'
 import { useClassName } from '../account/classes'
 import { useSession } from '../account/session'
 import { MenuRow } from '../me/Rows'
+import { PageHead } from '../shared/PageHead'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import { go } from '../shared/router'
@@ -23,7 +24,7 @@ export function HubPage({ oldNews, oldUnread }: { oldNews: number; oldUnread: nu
   const own = profile.classId && role?.role !== 'head' && !role?.classIds.includes(profile.classId) ? profile.classId : null
   return (
     <>
-      <h1>הודעות</h1>
+      <PageHead to="class" place="הכיתה" title="הודעות" />
       {own && <StudentChats classId={own} />}
       {role && <TeacherChats />}
       {!own && !role && <p className="muted">הצ'אט נפתח כשמצטרפים לכיתה.</p>}
