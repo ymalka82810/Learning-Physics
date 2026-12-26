@@ -4,6 +4,7 @@ import { DAILY_POINTS, dailyPoints, formatPoints } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { dayOf, isStudied, storyShown, type StudyPlan } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
+import { PageHead } from '../shared/PageHead'
 import type { Subtopic } from '../questions/types'
 import { currentMission, stageNumber } from '../story/story'
 import './practice.css'
@@ -31,7 +32,7 @@ export function PracticePage() {
   const suggested = here ? [{ subtopic: here, why: `כאן אתם בסיפור, שלב ${stageNumber(mission!)}` }] : []
   return (
     <>
-      <h1>תרגול</h1>
+      <PageHead to="" place="לומדים" title="תרגול" />
       <DailyCard plan={plan} day={day} />
       <ul className="list">
         {[
