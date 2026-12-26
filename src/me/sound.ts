@@ -1,5 +1,5 @@
 /*
- * המוזיקה של פתיחת מתנה. מנוגנת בדפדפן עצמו (WebAudio), בלי קבצים להורדה ובלי זכויות של אחרים.
+ * המוזיקה של פתיחת מתנה ושל הצמיחה במטע. מנוגנת בדפדפן עצמו (WebAudio), בלי קבצים להורדה ובלי זכויות של אחרים.
  * הדפדפן מרשה צליל רק אחרי נגיעה, ולכן wakeSound נקרא מתוך הלחיצה על המתנה.
  */
 const KEY = 'gift-sound'
@@ -110,4 +110,44 @@ export function playFanfare() {
     note(out, now + 0.6, pitch * 1.004, 2.2, 0.05, 'sawtooth')
   }
   for (let i = 0; i < 14; i++) note(out, now + 0.7 + i * 0.11, 1568 * 2 ** (((i * 5) % 12) / 12), 0.35, 0.05, 'sine')
+}
+
+/** צליל רך: נכנס לאט ונמוג לאט, בלי מכה */
+function soft(out: AudioNode, at: number, pitch: number, length: number, volume: number, attack: number) {
+  const c = audio!
+  const tone = c.createOscillator()
+  const gain = c.createGain()
+  tone.type = 'sine'
+  tone.frequency.setValueAtTime(pitch, at)
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.linearRampToValueAtTime(volume, at + attack)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length)
+  tone.connect(gain).connect(out)
+  tone.start(at)
+  tone.stop(at + length + 0.05)
+}
+
+/**
+ * צמיחה במטע: רגוע ושקט, לא כמו פתיחת מתנה. אקורד חם ברקע, ופעמון עדין לכל תוספת שצומחת (אחת ב־gap שניות),
+ * בסולם עולה. בסוף האקורד נמוג.
+ */
+export function playGrowth(count: number, gap: number) {
+  const m = mix()
+  if (!m) return
+  const { out, now } = m
+  const length = count * gap + 3
+  // דו, סול ומי: מרווחים רחבים, שנשמעים פתוחים ושלווים
+  for (const [pitch, volume] of [[130.81, 0.07], [196, 0.05], [329.63, 0.03]] as const) {
+    soft(out, now, pitch, length, volume, 1.2)
+    soft(out, now, pitch * 1.003, length, volume / 2, 1.6)
+  }
+  // הסולם הפנטטוני: כל צירוף של צלילים ממנו נשמע נעים
+  const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51]
+  for (let i = 0; i < count; i++) {
+    const at = now + 0.4 + i * gap
+    const pitch = scale[i % scale.length]!
+    soft(out, at, pitch, 2.2, 0.11, 0.06)
+    soft(out, at, pitch * 2, 1.4, 0.02, 0.06)
+    soft(out, at + gap / 2, scale[(i + 2) % scale.length]!, 1.8, 0.05, 0.08)
+  }
 }
