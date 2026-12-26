@@ -1,28 +1,107 @@
-"""המטע הכיתתי: הקרקע, ועליה תוספת לכל יעד, כל אחת בתמונה שקופה משלה מאותה מצלמה.
+"""המטע הכיתתי כאי במבט איזומטרי: ים ואדמה עם חלקות ריקות, תוספת לכל יעד, וצמחים קטנים
+שמופיעים בין היעדים.
 
-הרצה: blender -b -P art/render_grove.py  (או חלק: ... -- base 3)
-באתר (src/game/GrovePicture.tsx) מניחים אותן זו על זו, לפי הסדר מאחור לקדימה.
+הרצה: python3 art/render_grove.py  (עם bpy מ־pip), או blender -b -P art/render_grove.py
+חלק בלבד: ... -- base 3 small
+כל תמונה נחתכת לגבולות שלה, והמיקומים נכתבים ל־content/grove-map.json (src/game/GrovePicture.tsx).
 """
+import json
 import math
+import random
 import sys
 import tempfile
 from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Matrix, Vector
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from people import apple  # noqa: E402
-from shapes import box, cone, lathe, plate, rod, sphere, torus, tube  # noqa: E402
+from shapes import box, cone, lathe, material, plate, rod, sphere, torus, tube  # noqa: E402
 
-OUT = Path(__file__).resolve().parent.parent / "public" / "grove"
-WIDTH, HEIGHT = 1200, 900
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "public" / "grove"
+MAP = ROOT / "content" / "grove-map.json"
+
+# התמונה: רוחב וגובה ביחידות עולם כפי שרואים אותן, ופיקסלים ליחידה
+VIEW_W, VIEW_H, PPU = 13.5, 21.0, 112
+WIDTH, HEIGHT = int(VIEW_W * PPU), int(VIEW_H * PPU)
+ELEVATION = math.radians(38)
+S, C, H = math.sin(ELEVATION), math.cos(ELEVATION), math.sqrt(0.5)
 
 WOOD, DARK = ("#7a4a22", 0, 0.6), ("#4a2c14", 0, 0.6)
 LEAF, LIGHT_LEAF = ("#2f8f3a", 0, 0.55), ("#6cbd45", 0, 0.5)
 RED, GOLD = ("#d5331c", 0.15, 0.25), ("#ffc83a", 0.9, 0.18)
 WHITE, STONE = ("#f4efe2", 0, 0.6), ("#9aa4ad", 0.1, 0.6)
+GRASS, SAND, SOIL = ("#8cc63f", 0, 0.95), ("#efd595", 0, 0.95), ("#a8743f", 0, 0.95)
+SEA, SHALLOW, FOAM = ("#2f9fd0", 0, 0.35), ("#63c6e0", 0, 0.35), ("#eafaff", 0, 0.6)
+
+
+def ground(u, v, z=0.0):
+    """נקודה על הקרקע לפי המקום שלה בתמונה: u ימינה, v למעלה (ביחידות, מהמרכז)."""
+    return (H * (u + v / S), H * (v / S - u), z)
+
+
+# החלקות, מהראשונה (למטה) עד האחרונה (למעלה), בזיגזג
+PLOTS = [((-2.9 if i % 2 == 0 else 2.9), -7.7 + 1.34 * i) for i in range(12)]
+COAST = [
+    (-1.0, -9.6), (2.6, -9.3), (5.4, -8.6), (6.2, -6.4), (5.6, -4.4), (6.3, -2.0), (6.0, 0.6),
+    (6.4, 2.8), (5.5, 5.0), (6.1, 7.4), (4.6, 9.2), (1.6, 9.7), (-1.4, 9.4), (-4.4, 9.6),
+    (-6.1, 7.8), (-5.6, 5.4), (-6.4, 3.2), (-5.9, 0.6), (-6.3, -2.2), (-5.5, -4.6), (-6.2, -7.0),
+    (-4.4, -9.2),
+]
+# בריכות ותעלות במקומות שבין החלקות: (u, v, אורך לאורך x, אורך לאורך y)
+PONDS = [(-4.5, -3.68, 1.3, 1.1), (4.6, -5.02, 1.1, 1.3), (4.6, 0.34, 1.4, 1.0), (-4.5, 1.68, 1.1, 1.4),
+         (4.5, 5.7, 1.2, 1.2), (-3.2, 8.25, 1.8, 1.1)]
+
+
+def smooth(points, steps=6):
+    """קו סגור רך שעובר בנקודות (Catmull-Rom)."""
+    out, n = [], len(points)
+    for i in range(n):
+        p = [Vector(points[(i + k - 1) % n]) for k in range(4)]
+        for s in range(steps):
+            t = s / steps
+            out.append(0.5 * (2 * p[1] + (p[2] - p[0]) * t + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * t * t
+                              + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * t ** 3))
+    return out
+
+
+def slab(points, z0, z1, look, bevel=0.0):
+    """משטח בגובה z0 עד z1 לפי נקודות (x, y)."""
+    n = len(points)
+    verts = [(x, y, z0) for x, y in points] + [(x, y, z1) for x, y in points]
+    faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+    faces += [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+    mesh = bpy.data.meshes.new("slab")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new("slab", mesh)
+    bpy.context.collection.objects.link(obj)
+    mesh.materials.append(material(*look))
+    if bevel:
+        mod = obj.modifiers.new("bevel", "BEVEL")
+        mod.width, mod.segments = bevel, 3
+    return obj
+
+
+def coast(grow, z0, z1, look):
+    points = [ground(u * (1 + grow / 6.2), v * (1 + grow / 9.8))[:2] for u, v in (p[:2] for p in smooth(COAST))]
+    # הסדר בתמונה נגד כיוון השעון, וגם בעולם
+    return slab(points, z0, z1, look)
+
+
+def square(cx, cy, w, d, z0, z1, look, bevel=0.0, round_=0.3):
+    """מלבן מעוגל שצלעותיו על צירי העולם (באלכסון בתמונה)."""
+    points = []
+    for sx, sy, start in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for k in range(5):
+            a = math.radians(start + k * 22.5)
+            points.append((cx + sx * (w / 2 - round_) + round_ * math.cos(a), cy + sy * (d / 2 - round_) + round_ * math.sin(a)))
+    return slab(points, z0, z1, look, bevel)
 
 
 def tree(x, y, size, apples=7, blossom=False):
@@ -39,12 +118,139 @@ def tree(x, y, size, apples=7, blossom=False):
             sphere((x + 0.7 * size * math.cos(a) * ((i % 4 + 2) / 5), y - 0.62 * size, (0.95 + 1.1 * ((i * 5) % 11) / 11) * size), 0.065 * size, ("#ffd5e5", 0, 0.5, 0.25))
 
 
+def pine(x=0.0, y=0.0, size=1.0):
+    cone((x, y, 0.15 * size), 0.1 * size, 0.08 * size, 0.3 * size, WOOD)
+    for i, (z, r) in enumerate(((0.55, 0.5), (0.95, 0.38), (1.3, 0.26))):
+        cone((x, y, z * size), r * size, 0.0, 0.62 * size, ("#2c8446" if i % 2 else "#37964c", 0, 0.7))
+
+
+def round_tree():
+    tree(0, 0, 0.62, 0)
+
+
+def fruit_tree():
+    tree(0, 0, 0.62, 6)
+
+
+def bush():
+    for dx, dy, r in ((0, 0, 0.26), (0.26, 0.05, 0.19), (-0.24, 0.08, 0.18)):
+        sphere((dx, dy, r * 0.8), r, LEAF if dx else LIGHT_LEAF)
+
+
+def flowers(color):
+    rnd = random.Random(color)
+    sphere((0, 0, 0.02), 0.38, ("#5ea632", 0, 0.9), (1, 1, 0.25))
+    for _ in range(13):
+        a, r = rnd.uniform(0, 6.3), rnd.uniform(0, 0.33)
+        x, y = r * math.cos(a), r * math.sin(a)
+        sphere((x, y, 0.15), 0.075, (color, 0, 0.6, 0.15))
+        sphere((x, y, 0.21), 0.028, ("#ffd21f", 0, 0.6, 0.3))
+
+
+SMALL = {
+    "tree": round_tree, "apples": fruit_tree, "pine": lambda: pine(0, 0, 0.85), "bush": bush,
+    "red": lambda: flowers("#e4463a"), "white": lambda: flowers("#fdf7ff"), "violet": lambda: flowers("#9a6ae0"),
+}
+# בין שני יעדים מופיעים PER_GOAL צמחים, קודם ליד החלקה הבאה
+PER_GOAL = 8
+
+
+def spots():
+    """מקומות לצמחים הקטנים: על הדשא, לא על חלקה, בריכה או שביל, ולא אחד על השני."""
+    rnd, taken, out = random.Random(3), [], []
+
+    def free(u, v):
+        x, y, _ = ground(u, v)
+        if abs(u) > 4.9 or v < -8.9 or v > 8.9:
+            return False
+        for pu, pv in PLOTS:
+            px, py, _z = ground(pu, pv)
+            if max(abs(x - px), abs(y - py)) < 1.55:
+                return False
+            if abs(u - pu) < 1.7 and 0 < pv - v < 1.75:  # לא לפני הבניין, כדי לא להסתיר אותו
+                return False
+        for pu, pv, w, d in PONDS:
+            px, py, _z = ground(pu, pv)
+            if abs(x - px) < w / 2 + 0.35 and abs(y - py) < d / 2 + 0.35:
+                return False
+        stops = [(0.0, -9.5)] + PLOTS
+        for (u0, v0), (u1, v1) in zip(stops, stops[1:]):
+            for k in range(11):
+                t = k / 10
+                if math.hypot(u - u0 - (u1 - u0) * t, (v - v0 - (v1 - v0) * t - math.sin(t * math.pi) * 0.45) / S) < 0.45:
+                    return False
+        return all(math.hypot(u - a, (v - b) / S) > 0.62 for a, b in taken)
+
+    for i, (pu, pv) in enumerate(PLOTS):
+        for k in range(PER_GOAL):
+            for tries in range(4000):
+                reach = 3.0 + tries / 500
+                u, v = pu + rnd.uniform(-reach, reach), pv + rnd.uniform(-reach, reach) * 0.6
+                if free(u, v):
+                    taken.append((u, v))
+                    kind = ["red", "tree", "white", "bush", "apples", "violet", "pine", "tree"][(k + i * 3) % 8]
+                    out.append((kind, u, v))
+                    break
+            else:
+                raise RuntimeError(f"no room for a plant near plot {i + 1}")
+    return out
+
+
 def base():
-    lathe([(0, -0.5), (4.7, -0.5), (5.05, -0.25), (5.0, -0.02), (0, -0.02)], ("#79b84a", 0, 0.85))
-    lathe([(0, -0.95), (4.2, -0.9), (4.72, -0.5), (0, -0.5)], ("#8a5a2e", 0, 0.9))
-    for i in range(70):
-        a, r = i * 2.4, 4.6 * math.sqrt((i + 0.5) / 70)
-        cone((r * math.cos(a), r * math.sin(a), 0.03), 0.06, 0.0, 0.14, ("#5b9a37", 0, 0.8))
+    slab([(-60, -60), (60, -60), (60, 60), (-60, 60)], -1.2, -0.7, SEA)
+    coast(0.85, -1.0, -0.66, SHALLOW)
+    coast(0.42, -1.0, -0.6, FOAM)
+    coast(0.3, -1.0, -0.57, SHALLOW)
+    coast(0.0, -0.9, -0.14, SAND)
+    coast(-0.42, -0.5, 0.0, GRASS)
+    rnd = random.Random(7)
+    for _ in range(900):  # גוונים בדשא
+        u, v = rnd.uniform(-5.2, 5.2), rnd.uniform(-8.6, 8.4)
+        x, y, _z = ground(u, v)
+        cone((x, y, 0.03), 0.05, 0.0, 0.12, ("#79b535", 0, 0.9), bevel=0)
+    for u, v, w, d in PONDS:
+        x, y, _ = ground(u, v)
+        square(x, y, w + 0.34, d + 0.34, -0.2, 0.025, SAND, 0.01, 0.4)
+        square(x, y, w, d, -0.2, 0.04, SEA, 0.01, 0.3)
+        square(x - 0.12, y - 0.12, w * 0.55, d * 0.55, -0.2, 0.043, SHALLOW, 0, 0.2)
+    # שביל אבנים מחלקה לחלקה
+    stops = [(0.0, -9.5)] + PLOTS
+    for (u0, v0), (u1, v1) in zip(stops, stops[1:]):
+        steps = int(math.hypot(u1 - u0, (v1 - v0) / S) / 0.42)
+        for k in range(steps):
+            t = (k + 0.5) / steps
+            bend = math.sin(t * math.pi) * 0.45
+            x, y, _ = ground(u0 + (u1 - u0) * t, v0 + (v1 - v0) * t + bend)
+            sphere((x + rnd.uniform(-0.04, 0.04), y + rnd.uniform(-0.04, 0.04), 0.02), rnd.uniform(0.15, 0.21),
+                   ("#d9d6c8", 0, 0.8), (1, 1, 0.3))
+    # החלקות הריקות: אדמה תחוחה עם אבני שפה
+    for u, v in PLOTS:
+        x, y, _ = ground(u, v)
+        square(x, y, 2.5, 2.5, -0.1, 0.07, ("#e6dfc9", 0, 0.8), 0.03, 0.45)
+        square(x, y, 2.14, 2.14, -0.1, 0.1, SOIL, 0.02, 0.35)
+        for k in range(4):
+            off = -0.72 + 0.48 * k
+            rod((x - 0.8, y + off, 0.1), (x + 0.8, y + off, 0.1), 0.07, ("#8f5f30", 0, 0.95))
+    # רציף וסירה בתחתית
+    x, y, _ = ground(2.0, -9.45)
+    for k in range(6):
+        box((x, y - 0.34 * k, -0.2), (1.0, 0.3, 0.12), WOOD)
+        if k % 2:
+            for side in (-0.55, 0.55):
+                cone((x + side, y - 0.34 * k, -0.35), 0.09, 0.08, 0.7, DARK)
+    bx, by, _ = ground(3.9, -9.75)
+    sphere((bx, by, -0.42), 0.55, ("#b5642b", 0, 0.6), (1.6, 0.8, 0.45))
+    sphere((bx, by, -0.3), 0.45, DARK, (1.55, 0.72, 0.25))
+    rod((bx, by, -0.3), (bx, by, 0.9), 0.04, WOOD)
+    plate([(bx + 0.05, 0.85), (bx + 0.75, 0.1), (bx + 0.05, 0.1)], 0.04, WHITE, by)
+    for u, v in ((-6.5, -9.0), (6.4, 8.9), (-6.4, 9.7), (6.5, -3.4), (-6.6, 1.6)):  # סלעים בים
+        x, y, _ = ground(u, v)
+        for dx, dz, r in ((0, -0.5, 0.42), (0.4, -0.62, 0.3), (-0.3, -0.65, 0.24)):
+            sphere((x + dx, y, dz), r, STONE, (1.1, 1, 0.75))
+    for u, v in ((-4.8, -6.36), (-4.9, -1.0), (4.8, -2.34), (4.9, 3.02), (-4.7, 4.36), (1.1, 8.85), (-0.9, 8.95), (3.5, -8.55)):
+        x, y, _ = ground(u, v)
+        pine(x, y, 0.75)
+        pine(x + 0.5, y - 0.2, 0.55)
 
 
 def sprout():
@@ -55,19 +261,20 @@ def sprout():
 
 
 def fence():
-    for i in range(17):
-        a = math.radians(207 + i * 126 / 16)
-        x, y = 4.55 * math.cos(a), 4.55 * math.sin(a)
-        if abs(x) < 0.7:
-            continue
-        box((x, y, 0.28), (0.13, 0.13, 0.62), WHITE, 0.03)
-        if i < 16:
-            b = math.radians(207 + (i + 1) * 126 / 16)
-            if abs(4.55 * math.cos(b)) >= 0.7:
-                for z in (0.24, 0.45):
-                    rod((x, y, z), (4.55 * math.cos(b), 4.55 * math.sin(b), z), 0.04, WHITE)
-    for i in range(6):  # שביל
-        sphere((0.15 * math.sin(i * 2), -4.3 + i * 0.55, 0.0), 0.3, STONE, (1.2, 0.8, 0.18))
+    """גדר לבנה מסביב לחלקה עם שער מקדימה, שביל ושני ערוגות."""
+    r = 0.9
+    sides = [((-r, -r), (-0.3, -r)), ((0.3, -r), (r, -r)), ((r, -r), (r, r)), ((r, r), (-r, r)), ((-r, r), (-r, -r))]
+    for (x0, y0), (x1, y1) in sides:
+        n = max(1, round(math.hypot(x1 - x0, y1 - y0) / 0.3))
+        for i in range(n + 1):
+            box((x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 0.22), (0.1, 0.1, 0.46), WHITE, 0.03)
+        for z in (0.17, 0.34):
+            rod((x0, y0, z), (x1, y1, z), 0.035, WHITE)
+    for i in range(5):
+        sphere((0.05 * math.sin(i * 2), -0.8 + i * 0.36, 0.02), 0.19, STONE, (1.2, 0.85, 0.2))
+    for x, color in ((-0.52, "#e4463a"), (0.52, "#9a6ae0")):
+        for k in range(8):
+            sphere((x + 0.14 * (k % 2), -0.5 + 0.14 * k, 0.12), 0.09, (color, 0, 0.6))
 
 
 def blossom_tree():
@@ -128,8 +335,8 @@ def windmill():
 
 
 def orchard():
-    for x, y, s in ((-1.9, 1.9, 0.8), (1.6, 1.7, 0.85), (-0.7, 2.8, 0.7), (2.7, 2.6, 0.7), (4.0, -0.3, 0.6), (-4.1, -0.7, 0.6)):
-        tree(x, y, s, 5)
+    for x, y, size in ((-0.5, 0.45, 0.6), (0.5, 0.5, 0.55), (-0.45, -0.45, 0.55), (0.5, -0.4, 0.62)):
+        tree(x, y, size, 7)
 
 
 def lab():
@@ -165,26 +372,21 @@ def observatory():
 
 
 def fireworks():
-    for x, z, r, color in ((-3.2, 4.3, 0.75, "#ff6f91"), (-0.7, 5.0, 0.6, "#ffd21f"), (4.0, 3.5, 0.55, "#5cc4f0")):
+    side, up = Vector((0.9, -0.44, 0)).normalized(), Vector((0, 0, 1))
+    for at, r, color in ((Vector((-0.6, 0, 2.3)), 0.72, "#ff5c87"), (Vector((0.65, 0, 2.9)), 0.6, "#ffb400"), (Vector((0.5, 0, 1.6)), 0.45, "#2f9be8")):
         for i in range(14):
             a = 2 * math.pi * i / 14
-            way = Vector((math.cos(a), 0, math.sin(a)))
-            start, end = Vector((x, 1.5, z)) + way * r * 0.35, Vector((x, 1.5, z)) + way * r
-            rod(start, end, 0.022, (color, 0, 0.4, 2.0))
-            sphere(end, 0.065, (color, 0, 0.3, 2.5))
+            way = side * math.cos(a) + up * math.sin(a)
+            rod(at + way * r * 0.3, at + way * r, 0.045, (color, 0, 0.4, 0.6))
+            sphere(at + way * r, 0.1, (color, 0, 0.3, 0.7))
+        sphere(at, 0.1, GOLD)
 
 
-PARTS = {
-    "base": base, "1": sprout, "2": fence, "3": blossom_tree, "4": bench, "5": cart, "6": podium,
-    "7": windmill, "8": orchard, "9": lab, "10": airship, "11": observatory, "12": fireworks,
-}
-
-
-def shoot(name, build):
+def camera_setup(samples):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 32
+    scene.cycles.samples = samples
     scene.cycles.use_denoising = False
     scene.render.film_transparent = True
     scene.view_settings.view_transform = "Standard"
@@ -192,27 +394,124 @@ def shoot(name, build):
     scene.world = bpy.data.worlds.new("world")
     scene.world.use_nodes = True
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.93, 1, 1)
-    scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.75
-    for x, z, energy in ((48, 28, 2.4), (65, -50, 0.6)):
+    scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.72
+    for x, z, energy in ((42, -5, 2.6), (60, 80, 0.5)):
         bpy.ops.object.light_add(type="SUN", rotation=(math.radians(x), 0, math.radians(z)))
         bpy.context.object.data.energy = energy
-        bpy.context.object.data.angle = 0.25
-    build()
-    # מבט מלפנים ומלמעלה, בלי פרספקטיבה, כדי שכל החלקים יתיישבו זה על זה
-    target, direction = Vector((0, 0, 1.55)), Vector((0, -1, 0.55)).normalized()
-    bpy.ops.object.camera_add(location=target + direction * 30)
+        bpy.context.object.data.angle = 0.2
+    direction = Vector((-H * C, -H * C, S))
+    bpy.ops.object.camera_add(location=direction * 40)
     camera = bpy.context.object
     camera.rotation_euler = (-direction).to_track_quat("-Z", "Y").to_euler()
-    camera.data.type, camera.data.ortho_scale = "ORTHO", 10.8
+    camera.data.type, camera.data.ortho_scale = "ORTHO", max(VIEW_W, VIEW_H)
+    camera.data.clip_end = 200
     scene.camera = camera
-    scene.render.image_settings.file_format = "WEBP"
-    scene.render.image_settings.color_mode = "RGBA"
-    scene.render.image_settings.quality = 82
-    scene.render.filepath = str(OUT / f"{name}.webp")
-    bpy.ops.render.render(write_still=True)
-    print("DONE", name, flush=True)
+    return scene
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-for wanted in sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else list(PARTS):
-    shoot(wanted, PARTS[wanted])
+def render(scene):
+    with tempfile.TemporaryDirectory() as folder:
+        scene.render.image_settings.file_format = "PNG"
+        scene.render.image_settings.color_mode = "RGBA"
+        scene.render.filepath = f"{folder}/shot.png"
+        bpy.ops.render.render(write_still=True)
+        return Image.open(scene.render.filepath).convert("RGBA")
+
+
+def shoot_layer(name, build, at, turn=-20, scale=1.0):
+    """תוספת אחת במקום שלה, עם הצל שלה, חתוכה. מחזירה את המסגרת באחוזים מהתמונה."""
+    scene = camera_setup(24)
+    build()
+    move = Matrix.Translation(Vector(at)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Scale(scale, 4)
+    bpy.context.view_layer.update()
+    made = [o for o in scene.collection.all_objects if o.type in ("MESH", "CURVE")]
+    for obj in made:
+        obj.matrix_world = move @ obj.matrix_world
+    bpy.context.view_layer.update()
+    # האזור לצילום: מה שנבנה והצל שלו על הקרקע
+    seen = [world_to_camera_view(scene, scene.camera, obj.matrix_world @ Vector(corner)) for obj in made for corner in obj.bound_box]
+    pad = 1.3
+    scene.render.use_border, scene.render.use_crop_to_border = True, False
+    scene.render.border_min_x = max(0, min(p.x for p in seen) - pad / VIEW_W)
+    scene.render.border_max_x = min(1, max(p.x for p in seen) + pad / VIEW_W)
+    scene.render.border_min_y = max(0, min(p.y for p in seen) - pad / VIEW_H)
+    scene.render.border_max_y = min(1, max(p.y for p in seen) + pad / VIEW_H)
+    bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, at[2] - 0.005))
+    bpy.context.object.is_shadow_catcher = True
+    image = render(scene)
+    alpha = image.getchannel("A").point(lambda a: 0 if a <= 14 else (a - 14) * 255 // 241)  # בלי שאריות צל חלשות
+    image.putalpha(alpha)
+    left, top, right, bottom = alpha.getbbox()
+    image.crop((left, top, right, bottom)).save(OUT / f"{name}.webp", quality=84, method=6)
+    foot = world_to_camera_view(scene, scene.camera, Vector(at))
+    pct = lambda value: round(value * 100, 3)
+    return {
+        "x": pct(left / WIDTH), "y": pct(top / HEIGHT), "w": pct((right - left) / WIDTH), "h": pct((bottom - top) / HEIGHT),
+        # הנקודה שממנה צומחים: המקום על הקרקע, באחוזים מהתוספת עצמה
+        "ox": pct((foot.x * WIDTH - left) / (right - left)), "oy": pct(((1 - foot.y) * HEIGHT - top) / (bottom - top)),
+    }
+
+
+def platform():
+    square(0, 0, 2.35, 2.35, 0.0, 0.14, ("#efe7d0", 0, 0.8), 0.04, 0.4)
+    square(0, 0, 1.95, 1.95, 0.0, 0.17, GRASS, 0.02, 0.32)
+
+
+BUILDINGS = {
+    1: (sprout, (0, 2.6), 1.5), 2: (fence, (0, 0), 1.0), 3: (blossom_tree, (0, -0.1), 0.95),
+    4: (bench, (2.6, 1.3), 1.05), 5: (cart, (-2.45, 1.5), 1.05), 6: (podium, (3.3, -0.4), 1.15),
+    7: (windmill, (-3.3, -0.7), 0.92), 8: (orchard, (0, 0), 1.0), 9: (lab, (3.1, -2.1), 1.05),
+    10: (airship, (-2.5, -1.6), 0.82), 11: (observatory, (-0.55, -3.7), 1.1), 12: (fireworks, (0, 0), 1.0),
+}
+
+
+def building(n):
+    """בניין על משטח בחלקה שלו. הציור הקיים נבנה סביב נקודה משלו, ומזיזים אותו למרכז."""
+    make, (dx, dy), scale = BUILDINGS[n]
+
+    def build():
+        before = set(bpy.context.scene.collection.all_objects)
+        make()
+        bpy.context.view_layer.update()
+        lift = 0.17 - (2.1 * scale if n == 10 else 0)
+        move = Matrix.Translation((0, 0, lift)) @ Matrix.Scale(scale, 4) @ Matrix.Translation((dx, dy, 0))
+        for obj in set(bpy.context.scene.collection.all_objects) - before:
+            obj.matrix_world = move @ obj.matrix_world
+        if n == 10:  # עמוד עגינה לספינה
+            rod((0, 0, 0.1), (0, 0, 1.45), 0.07, DARK)
+        if n == 12:  # משגרי הזיקוקים
+            for x, y, color in ((-0.5, 0.2, "#ff6f91"), (0.1, -0.3, "#ffd21f"), (0.55, 0.3, "#5cc4f0")):
+                cone((x, y, 0.45), 0.17, 0.17, 0.6, (color, 0, 0.4))
+                cone((x, y, 0.92), 0.2, 0.0, 0.34, WHITE)
+        platform()
+
+    return build
+
+
+def main():
+    wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else ["base", "small"] + [str(n) for n in range(1, 13)]
+    OUT.mkdir(parents=True, exist_ok=True)
+    data = json.loads(MAP.read_text()) if MAP.exists() else {}
+    data.update({"width": WIDTH, "height": HEIGHT, "perGoal": PER_GOAL, "goals": data.get("goals", {}), "small": data.get("small", {})})
+
+    def place(u, v):
+        return {"x": round((u / VIEW_W + 0.5) * 100, 3), "y": round((0.5 - v / VIEW_H) * 100, 3)}
+
+    data["plots"] = [place(u, v) for u, v in PLOTS]
+    data["spots"] = [{"kind": kind, **place(u, v)} for kind, u, v in spots()]
+    for name in wanted:
+        if name == "base":
+            scene = camera_setup(24)
+            base()
+            render(scene).convert("RGB").save(OUT / "base.webp", quality=82, method=6)
+        elif name == "small":
+            for kind, build in SMALL.items():
+                data["small"][kind] = shoot_layer(kind, build, (0, 0, 0), 0)
+        else:
+            n = int(name)
+            data["goals"][name] = shoot_layer(name, building(n), ground(*PLOTS[n - 1]), -25)
+        MAP.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+        print("DONE", name, flush=True)
+
+
+main()
