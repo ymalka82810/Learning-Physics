@@ -1,16 +1,24 @@
-.grove-banner { display: grid; gap: 4px; margin-block: 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: inherit; text-align: center; text-decoration: none; }
 .grove-picture { position: relative; width: 100%; max-width: 640px; margin-inline: auto; aspect-ratio: 4 / 3; }
 .grove-picture img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.grove-picture img.waiting { filter: brightness(0); opacity: 0.18; }
-.grove-meter { display: block; }
-.grove-next { margin: 0; }
-.grove-goals { display: grid; gap: 8px; padding: 0; list-style: none; }
-.grove-goals li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-.grove-goals li > b { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); }
-.grove-goals li[data-done='true'] > b { border-color: #2f8f3a; background: #2f8f3a; color: #fff; }
-.grove-goals li div { display: grid; }
-.grove-goals small { color: var(--soft); }
 /* לפני המעבדה והשמיים אין כלום למעלה, ולכן חותכים משם */
 .grove-picture.low { aspect-ratio: 8 / 5; }
-.grove-picture.low img { object-fit: cover; object-position: bottom; }
+/* הציור ביחס 4:3, והחיתוך מזיז את נקודות הצמיחה, ולכן במסגרת הנמוכה מזיזים את הציור כולו */
+.grove-picture.low img { top: auto; height: 120%; }
+/* צומח מהאדמה: קטן ומוזהב, מתמתח מעבר לגודל ומתיישב */
+.grove-picture img.growing { animation: grove-grow 1.1s calc(var(--order) * 1.1s + 0.4s) cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+@keyframes grove-grow {
+  0% { transform: scale(0.05); opacity: 0; filter: brightness(2.2) drop-shadow(0 0 14px #ffd21f); }
+  15% { opacity: 1; }
+  55% { transform: scale(1.04, 1.18); filter: brightness(1.5) drop-shadow(0 0 14px #ffd21f); }
+  75% { transform: scale(1.03, 0.94); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grove-picture img.growing { animation: none; }
+}
+.grove-grew { margin: 0; text-align: center; font-size: 1.3rem; font-weight: 700; color: #2f8f3a; }
+.meter.grove-meter { display: block; }
 .meter.grove-meter > i { background: #2f8f3a; }
+.grove-next { margin: 0; text-align: center; }
+/* מקום לתפוח שמעל המקום הראשון */
+.grove-next ~ h2 { margin-bottom: 40px; }
