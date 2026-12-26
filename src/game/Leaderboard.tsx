@@ -33,8 +33,11 @@ export function Leaderboard({ classId }: { classId: string }) {
   return <Board players={players} />
 }
 
-/** players כבר מסודרים. apples: דירוג של המטע, לפי תפוחים, בלי נקודות, דרגות וסטטיסטיקות */
-export function Board({ players, apples }: { players: readonly (Player & { apples?: number })[]; apples?: boolean }) {
+/**
+ * players כבר מסודרים. apples: דירוג של המטע, לפי תפוחים, בלי נקודות, דרגות וסטטיסטיקות.
+ * pin: השורה שלי נשארת תמיד בתחתית, גם כשאני על הדוכן
+ */
+export function Board({ players, apples, pin }: { players: readonly (Player & { apples?: number })[]; apples?: boolean; pin?: boolean }) {
   const { user } = useSession()
   const rest = players.slice(3)
   const mine = players.findIndex((p) => p.uid === user.uid)
@@ -88,7 +91,7 @@ export function Board({ players, apples }: { players: readonly (Player & { apple
         </ol>
       )}
       {/* מי שרחוק למטה רואה את המקום שלו בלי לגלול */}
-      {mine >= 7 && (
+      {mine >= (pin ? 0 : 7) && (
         <ol className="ranks pinned" aria-hidden="true">
           <Row player={players[mine]!} place={mine + 1} me apples={apples} />
         </ol>

@@ -53,3 +53,19 @@
 
 /* מסגרת לתמונה לפי התואר */
 .orb:is([data-frame]:not([data-frame='0'])) .glass { box-shadow: var(--frame); }
+
+/* נבנה מול העיניים: קודם הדוכן עולה (שלישי, שני, ראשון), ואחריו השורות אחת אחרי השנייה */
+.board .podium li { animation: board-rise 0.45s 0.15s cubic-bezier(0.3, 0.8, 0.3, 1) backwards; }
+.board .podium li[data-place='2'] { animation-delay: 0.3s; }
+.board .podium li[data-place='1'] { animation-delay: 0.45s; }
+.board .ranks li { animation: board-rise 0.35s 0.9s ease-out backwards; }
+.board .ranks li:nth-child(2) { animation-delay: 0.98s; }
+.board .ranks li:nth-child(3) { animation-delay: 1.06s; }
+.board .ranks li:nth-child(4) { animation-delay: 1.14s; }
+.board .ranks li:nth-child(5) { animation-delay: 1.22s; }
+.board .ranks li:nth-child(n + 6) { animation-delay: 1.3s; }
+.board .ranks.pinned li { animation-delay: 0.6s; }
+@keyframes board-rise { from { opacity: 0; transform: translateY(46px); } }
+@media (prefers-reduced-motion: reduce) {
+  .board .podium li, .board .ranks li { animation: none; }
+}

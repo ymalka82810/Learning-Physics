@@ -5,7 +5,7 @@
 .grove-view:active { cursor: grabbing; }
 .grove-sea { flex: none; margin: auto; padding: 40px 48px 130px; }
 /* רחב מהטלפון כדי שיהיה לאן לגרור, ובמסך רחב לא גדל בלי סוף */
-.grove-island { position: relative; width: clamp(880px, 232vw, 1170px); }
+.grove-island { position: relative; width: clamp(660px, 176vw, 1170px); }
 .grove-island img { position: absolute; display: block; -webkit-user-drag: none; user-select: none; pointer-events: none; }
 .grove-island img.grove-base { inset: 0; width: 100%; height: 100%; }
 /* צומח מהאדמה: קטן, מתמתח מעבר לגודל ומתיישב. בלי filter: בטלפון הוא צייר ריבוע לבן סביב הציור */
@@ -39,10 +39,17 @@
 .meter.grove-meter { display: block; }
 .meter.grove-meter > i { background: #2f8f3a; }
 
-.grove-ranking { box-sizing: border-box; width: min(94vw, 520px); max-height: 86dvh; padding: 14px; overflow: auto; }
-.grove-ranking header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* הדירוג הוא מסך משלו: כותרת למעלה, הדוכן, הרשימה, והשורה שלי צמודה לתחתית */
+.grove-ranking { box-sizing: border-box; position: fixed; inset: var(--strip, 0px) 0 0 0; width: 100%; height: auto; max-width: none; max-height: none; margin: 0; padding: 0 16px; border: 0; background: var(--paper), var(--bg); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
+.grove-ranking[open] { animation: grove-page 0.3s ease-out; }
+.grove-ranking header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 14px; margin: 0 -16px; padding: 10px 16px; background: var(--card); border-bottom: 2px solid var(--edge); }
+.grove-ranking h2 { margin: 0; font-size: 1.15rem; }
+.grove-ranking .board { max-width: 600px; margin-inline: auto; }
 /* מקום לתפוח שמעל המקום הראשון */
-.grove-ranking h2 { margin: 0 0 40px; }
-.grove-ranking header .button { margin-bottom: 40px; }
-/* בתוך החלון אין סרגל תחתון */
+.grove-ranking .podium { margin-top: 44px; }
+/* בתוך המסך הזה אין סרגל תחתון */
 .grove-ranking .pinned { bottom: 0; }
+@keyframes grove-page { from { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: reduce) {
+  .grove-ranking[open] { animation: none; }
+}
