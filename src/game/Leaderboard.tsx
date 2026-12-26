@@ -44,6 +44,8 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
   const [chosen, setChosen] = useState<string | null>(null)
   const open = apples ? undefined : setChosen
   const at = players.findIndex((p) => p.uid === chosen)
+  // הניקוד הארוך ביותר ברשימה. כל שורה שומרת לו מקום, כדי שהנקודות יעמדו באמצע אותה עמודה
+  const widest = pts(Math.max(0, ...players.filter((_, i) => i >= 3 || i === mine).map((p) => p.points)))
   return (
     <div className="board">
       <ol className="podium">
@@ -90,14 +92,14 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
       {rest.length > 0 && (
         <ol className="ranks" start={4}>
           {rest.map((p, i) => (
-            <Row key={p.uid} player={p} place={i + 4} me={p.uid === user.uid} apples={apples} onOpen={open} />
+            <Row key={p.uid} player={p} place={i + 4} me={p.uid === user.uid} apples={apples} widest={widest} onOpen={open} />
           ))}
         </ol>
       )}
       {/* מי שרחוק למטה רואה את המקום שלו בלי לגלול */}
       {mine >= (pin ? 0 : 7) && (
         <ol className="ranks pinned" aria-hidden="true">
-          <Row player={players[mine]!} place={mine + 1} me apples={apples} onOpen={open} copy />
+          <Row player={players[mine]!} place={mine + 1} me apples={apples} widest={widest} onOpen={open} copy />
         </ol>
       )}
       {at >= 0 && <PlayerDialog player={players[at]!} place={at + 1} onClose={() => setChosen(null)} />}
@@ -110,7 +112,7 @@ function Open({ player, onOpen, copy }: { player: Player; onOpen: (uid: string) 
   return <button type="button" className="open-player" aria-label={`הפרטים של ${player.name}`} tabIndex={copy ? -1 : undefined} onClick={() => onOpen(player.uid)} />
 }
 
-function Row({ player, place, me, apples, onOpen, copy }: { player: Player & { apples?: number }; place: number; me: boolean; apples?: boolean; onOpen?: (uid: string) => void; copy?: boolean }) {
+function Row({ player, place, me, apples, widest, onOpen, copy }: { player: Player & { apples?: number }; place: number; me: boolean; apples?: boolean; widest: string; onOpen?: (uid: string) => void; copy?: boolean }) {
   return (
     <li data-me={me}>
       <span className="rank">{place}</span>
@@ -122,7 +124,7 @@ function Row({ player, place, me, apples, onOpen, copy }: { player: Player & { a
         </strong>
         {!apples && <RankTag level={levelOf(player.points)} />}
       </span>
-      <span className="score">
+      <span className="score" data-widest={apples ? undefined : widest}>
         <strong>{apples ? formatPoints(player.apples ?? 0) : pts(player.points)}</strong>
         {apples && <small>תפוחים</small>}
       </span>

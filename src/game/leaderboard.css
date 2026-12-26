@@ -42,7 +42,10 @@
 .ranks li { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1.5px solid var(--line); border-bottom-width: 4px; border-radius: 14px; background: var(--card); }
 .ranks .rank { flex: none; min-width: 36px; padding: 4px 0; border-radius: 8px; background: var(--line); font: 700 1.1rem var(--hand); text-align: center; }
 .ranks .who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ranks .score { flex: none; text-align: end; font-variant-numeric: tabular-nums; }
+.ranks .score { flex: none; text-align: center; font-variant-numeric: tabular-nums; }
+.ranks .score strong { display: block; }
+/* עותק נסתר של הניקוד הארוך ביותר, שקובע רוחב אחד לעמודה בכל השורות */
+.ranks .score[data-widest]::after { content: attr(data-widest); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; white-space: nowrap; }
 .ranks li[data-me='true'] { border-color: var(--right); background: var(--right-bg); }
 .pinned { position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); margin-top: 8px !important; }
 @media (prefers-reduced-motion: reduce) {
