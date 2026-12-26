@@ -9,6 +9,8 @@ interface Art { x: number; y: number; w: number; h: number; ox: number; oy: numb
 const goalArt = map.goals as Record<string, Art>
 const smallArt = map.small as Record<string, Art>
 
+const src = (name: string | number) => `grove/${name}.webp?v=${map.version}`
+
 /** המקום של החלקה של יעד n, באחוזים מהאי */
 export const plotAt = (n: number) => map.plots[n - 1]!
 export const spotAt = (i: number) => map.spots[i]!
@@ -35,11 +37,11 @@ export function GrovePicture({ done, small, from = done, smallFrom = small, onPi
   const after = fresh > 0 ? fresh * 1.1 + 0.4 : 0.4
   return (
     <div className="grove-island" style={{ aspectRatio: `${map.width} / ${map.height}` }}>
-      <img className="grove-base" src="grove/base.webp" alt={done ? `במטע: ${GOALS.slice(0, done).map((g) => g.grows).join(', ')}` : 'המטע עוד ריק'} />
+      <img className="grove-base" src={src('base')} alt={done ? `במטע: ${GOALS.slice(0, done).map((g) => g.grows).join(', ')}` : 'המטע עוד ריק'} />
       {map.spots.slice(0, small).map((spot, i) => (
         <img
           key={`s${i}`}
-          src={`grove/${spot.kind}.webp`}
+          src={src(spot.kind)}
           alt=""
           className={i >= smallFrom ? 'growing' : undefined}
           style={placed(smallArt[spot.kind]!, spot.x - 50, spot.y - 50, spot.y, i >= smallFrom ? ({ '--delay': `${after + (i - smallFrom) * step}s` } as CSSProperties) : undefined)}
@@ -48,7 +50,7 @@ export function GrovePicture({ done, small, from = done, smallFrom = small, onPi
       {GOALS.slice(0, done).map(({ n }) => (
         <img
           key={n}
-          src={`grove/${n}.webp`}
+          src={src(n)}
           alt=""
           className={n > from ? 'growing' : undefined}
           style={placed(goalArt[n]!, 0, 0, plotAt(n).y, n > from ? ({ '--delay': `${(n - from - 1) * 1.1 + 0.4}s` } as CSSProperties) : undefined)}

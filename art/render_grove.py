@@ -5,6 +5,7 @@
 חלק בלבד: ... -- base 3 small
 כל תמונה נחתכת לגבולות שלה, והמיקומים נכתבים ל־content/grove-map.json (src/game/GrovePicture.tsx).
 """
+import hashlib
 import json
 import math
 import random
@@ -539,6 +540,8 @@ def main():
         else:
             n = int(name)
             data["goals"][name] = shoot_layer(name, building(n), ground(*PLOTS[n - 1]), TURN)
+        # חלק מהכתובת של כל תמונה, כדי שדפדפן לא יציג ציור ישן שנשמר אצלו
+        data["version"] = hashlib.sha1(b"".join(f.read_bytes() for f in sorted(OUT.glob("*.webp")))).hexdigest()[:8]
         MAP.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
         print("DONE", name, flush=True)
 

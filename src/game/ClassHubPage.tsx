@@ -17,13 +17,13 @@ export function ClassHubPage({ unread, waiting, elsewhere }: { unread: number; w
             {elsewhere > 0 ? `בכיתות אחרות מחכים ${elsewhere}` : waiting === 0 ? 'תלמידים, התקדמות והחלפת כיתה' : waiting === 1 ? 'בקשה אחת להצטרף מחכה' : `${waiting} בקשות להצטרף מחכות`}
           </Tile>
         )}
-        <GroveTile />
         <Tile href="#/class/ranking" name="דירוג" picture={<Doodle name="podium" />}>
           מי צבר הכי הרבה נקודות
         </Tile>
         <Tile href="#/messages" name="הודעות" picture={<Doodle name="chat" />} badge={unread}>
           {unread === 0 ? 'צ׳אט הכיתה והשיחות הפרטיות' : unread === 1 ? 'הודעה אחת מחכה' : `${unread} הודעות מחכות`}
         </Tile>
+        <GroveTile />
       </Tiles>
     </>
   )
