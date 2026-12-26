@@ -3,14 +3,14 @@ import { RankTag } from '../game/RankTag'
 import { items, specialItems } from '../../content/items'
 import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
-import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, knowsFriction, waitingAwards, ownsSpecial, worldKey } from '../game/awards'
+import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, waitingAwards, ownsSpecial, worldKey } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { gameState, pts } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
 import { INFO, isInfo } from '../info/pages'
 import { weakSubtopics } from '../practice/weak'
 import { dayOf, isStudied, storyShown } from '../study/plan'
-import { useStudyPlan } from '../study/useStudyPlan'
+import { useFrictionOpen, useStudyPlan } from '../study/useStudyPlan'
 import { MAX_STARS, missions, starsOf } from '../story/story'
 import { AchievementsPage } from './AchievementsPage'
 import { FramePage } from './FramePage'
@@ -96,6 +96,7 @@ export function MePage(props: {
 
 function Header({ settings, needsClass }: { settings: boolean; needsClass?: boolean }) {
   const { profile, role } = useSession()
+  const friction = useFrictionOpen()
   const game = gameState(profile.progress)
   const streak = streakOf(profile.daily, dayOf())
   // למורה אין דרגה, ולכן גם לא מסגרת
@@ -122,7 +123,7 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
           <small>הגדרות</small>
         ) : (
           <>
-            <RankTag level={game.level} friction={knowsFriction(profile.progress)} />
+            <RankTag level={game.level} friction={friction} />
             <small className="me-points">{pts(game.points)}</small>
             {streak > 1 && <small>{streak} ימים ברצף בחזרה היומית</small>}
             <span className="meter">

@@ -1,7 +1,8 @@
 import { doc, onSnapshot } from 'firebase/firestore'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { db } from '../shared/firebase'
-import type { StudyPlan } from './plan'
+import { useSession } from '../account/session'
+import { dayOf, frictionOpen, type StudyPlan } from './plan'
 
 /** ציר הלימוד של כיתה, מתעדכן בזמן אמת. undefined עד שהוא נטען, ו־null כשאין */
 export function useClassPlan(classId: string | null): StudyPlan | null | undefined {
@@ -25,3 +26,10 @@ export function useClassPlan(classId: string | null): StudyPlan | null | undefin
 /** הציר של הכיתה של המשתמש, לכל המסכים */
 export const PlanContext = createContext<StudyPlan | null | undefined>(null)
 export const useStudyPlan = () => useContext(PlanContext)
+
+/** האם לחרוט על התגית שלי את מקדמי החיכוך. לא לפני שהציר נטען */
+export function useFrictionOpen() {
+  const plan = useStudyPlan()
+  const { profile } = useSession()
+  return plan !== undefined && frictionOpen(plan, dayOf(), profile.progress)
+}

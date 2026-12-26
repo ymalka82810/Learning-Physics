@@ -46,5 +46,12 @@ export const isStudied = (plan: StudyPlan | null, subtopicId: string, day: strin
 export const canPractice = (plan: StudyPlan | null, subtopicId: string, day: string, progress: Record<string, SubtopicProgress>) =>
   isStudied(plan, subtopicId, day) || (storyShown(plan) && missions.some((m) => m.subtopicId === subtopicId && isOpen(progress, m)))
 
+/** הנושאים שבהם לומדים חיכוך */
+const FRICTION = ['newton-8', 'newton-10']
+
+/** משנפתח אחד מנושאי החיכוך, על התגית הגדולה חרוטים מקדמי החיכוך של החומר שלה */
+export const frictionOpen = (plan: StudyPlan | null, day: string, progress: Record<string, SubtopicProgress>) =>
+  FRICTION.some((id) => canPractice(plan, id, day, progress))
+
 /** בהפעלה הראשונה הכול נשאר פתוח, והמנהל סוגר או דוחה מה שעוד לא נלמד */
 export const firstOpens = (day: string): Record<string, string> => Object.fromEntries(playable.map((s) => [s.id, day]))

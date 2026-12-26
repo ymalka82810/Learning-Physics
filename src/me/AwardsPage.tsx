@@ -5,11 +5,11 @@ import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
 import { WORLD_KEY, WORLDS } from '../../content/worlds'
 import { guests, scientists, type ScientistCard } from '../../content/scientists'
-import { cardKey, hasCard, hasMet, nextTitle, RANKS_PER_CARD, ownedTrophy, collectionCards, isGuest, ownsCard, knowsFriction, trophyKey, worldKey } from '../game/awards'
+import { cardKey, hasCard, hasMet, nextTitle, RANKS_PER_CARD, ownedTrophy, collectionCards, isGuest, ownsCard, trophyKey, worldKey } from '../game/awards'
 import { gameState } from '../game/rules'
 import type { SubtopicProgress } from '../shared/types'
 import { storyShown } from '../study/plan'
-import { useStudyPlan } from '../study/useStudyPlan'
+import { useFrictionOpen, useStudyPlan } from '../study/useStudyPlan'
 import { goalKey } from '../../content/grove'
 import { CardView, HiddenCard, TrophyArt, WorldTrophyArt, ClassCupArt } from './Award'
 import './awards.css'
@@ -41,6 +41,7 @@ export function AwardsPage() {
   const { level } = gameState(progress)
   const next = nextTitle(level)
   const plan = useStudyPlan()
+  const friction = useFrictionOpen()
   const story = plan !== undefined && storyShown(plan)
   const met = scientists.filter((s) => hasMet(progress, s) || s.cards.some((card) => ownsCard(progress, awards, card)))
   const ahead = scientists.length - met.length
@@ -81,7 +82,7 @@ export function AwardsPage() {
     <>
       <div className="rank-tag-line">
         הדרגה שלכם:
-        <RankTag level={level} friction={knowsFriction(progress)} />
+        <RankTag level={level} friction={friction} />
         {next && `אחרי רמה 5 תקבלו את השם ״${next[1]}״, תגית בצורה חדשה ומסגרת חדשה.`}
       </div>
       <h2>{WORLDS[0]}</h2>
