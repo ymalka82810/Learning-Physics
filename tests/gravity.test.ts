@@ -20,7 +20,8 @@ describe('בחירת g', () => {
         expect(shown, source.id).not.toMatch(/NaN|undefined|\$\{|\d\.\d{7}/)
         for (const written of shown.match(/\(g = [\d.]+/g) ?? []) expect(written, source.id).toBe(`(g = ${g}`)
       }
-  })
+    // בונה כל שאלה 60 פעמים. במכונה של גיטהאב זה מגיע ל־5 שניות, שהן ברירת המחדל
+  }, 20_000)
 
   it('תשובות ידועות', () => {
     const weight = () => buildQuestion(template('newton-5-weight'), 1)
