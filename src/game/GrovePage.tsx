@@ -3,7 +3,7 @@ import { GOALS, targetOf } from '../../content/grove'
 import { useSession } from '../account/session'
 import { Doodle } from '../nerdy/Doodle'
 import { Loading } from '../nerdy/Loading'
-import { playBuildUp, wakeSound } from '../me/sound'
+import { playGrowth, stopSound, wakeSound } from '../me/sound'
 import { PageHead } from '../shared/PageHead'
 import { Tile } from '../shared/Tiles'
 import { useTeacher } from '../teacher/current'
@@ -66,14 +66,9 @@ function Growing({ uid, classId, done }: { uid: string; classId: string; done: n
   }, [uid, classId, done])
   useEffect(() => {
     if (!fresh || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timers = Array.from({ length: fresh }, (_, i) =>
-      window.setTimeout(() => {
-        wakeSound()
-        playBuildUp(GROW_MS / 1000)
-        navigator.vibrate?.([30, 60, 40])
-      }, i * GROW_MS),
-    )
-    return () => timers.forEach(clearTimeout)
+    wakeSound()
+    playGrowth(fresh, GROW_MS / 1000)
+    return stopSound
   }, [fresh])
   return (
     <>
