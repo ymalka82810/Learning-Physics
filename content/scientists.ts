@@ -89,7 +89,10 @@ export const scientists: readonly Scientist[] = [
 // הסיפורים המורחבים של ארבעת האלה:
 // https://mathshistory.st-andrews.ac.uk/Biographies/Hooke/ , https://en.wikipedia.org/wiki/Astronomia_nova
 // https://www.nobelprize.org/prizes/physics/1921/summary/ , https://nobelprize.org/womenwhochangedscience/stories/marie-curie
-/** מדענים שהעולם שלהם עוד לא נבנה. הקלף הראשון שלהם ניתן כבר היום על שאלות ההבנה */
+/**
+ * מדענים שהעולם שלהם עוד לא נבנה. הקלפים שלהם לא ניתנים עד אז, ומוצגים רק למי שכבר קיבל אותם.
+ * כשבונים עולם כזה, מעבירים את המדען ל־scientists עם חמישה קלפים.
+ */
 export const guests: readonly ScientistCard[] = [
   { id: 'diagrams', art: 'hooke', skillId: 'diagrams', name: 'הוק', fact: 'חוק הוק: כוח הקפיץ גדל ביחס ישר להתארכות שלו.', more: 'אם תולים על קפיץ משקל כפול, הוא מתארך פי שניים, כל עוד לא מותחים אותו יותר מדי. הוק מצא את זה כשעבד על קפיצים לשעונים, ופרסם את החוק ב־1678. הוא גם בנה מיקרוסקופ ופרסם ציורים של מה שראה.' },
   { id: 'signs', art: 'kepler', skillId: 'signs', name: 'קפלר', fact: 'גילה שכוכבי הלכת נעים באליפסות, והשמש באחד המוקדים.', more: 'קפלר ניסה שנים להתאים מעגל למדידות של מאדים שאסף טיכו ברהה. נשאר הפרש זעיר, של שמונה דקות קשת, והוא לא הסכים להתעלם ממנו. בסוף מצא שהמסלול הוא אליפסה, ופרסם את זה ב־1609.' },
