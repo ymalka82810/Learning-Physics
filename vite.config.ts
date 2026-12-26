@@ -1,6 +1,14 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+// הקבצים הארוכים, כל קבוצה בריצה משלה ב־GitHub. כל קובץ אחר, גם חדש, נכנס לבד ל־rest.
+const long = {
+  questions: ['tests/questions.test.ts'],
+  practice: ['tests/practice.test.ts'],
+  story: ['tests/story.test.ts', 'tests/chained.test.ts'],
+}
+const rules = 'tests/rules.test.ts'
+
 export default defineConfig({
   // כתובות יחסיות, כדי שהאתר יעבוד גם בתת־תיקייה של GitHub Pages
   base: './',
@@ -12,8 +20,9 @@ export default defineConfig({
   },
   test: {
     projects: [
-      { test: { name: 'unit', include: ['tests/**/*.test.ts'], exclude: ['tests/rules.test.ts'] } },
-      { test: { name: 'rules', include: ['tests/rules.test.ts'], fileParallelism: false } },
+      ...Object.entries(long).map(([name, include]) => ({ test: { name, include } })),
+      { test: { name: 'rest', include: ['tests/**/*.test.ts'], exclude: [rules, ...Object.values(long).flat()] } },
+      { test: { name: 'rules', include: [rules], fileParallelism: false } },
     ],
   },
 })

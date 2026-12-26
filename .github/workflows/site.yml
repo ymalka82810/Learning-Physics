@@ -10,8 +10,26 @@ permissions:
   contents: read
 
 jobs:
+  # חמש ריצות במקביל. החלוקה של קובצי הבדיקות מוגדרת ב־vite.config.ts.
   check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      # כישלון בריצה אחת לא עוצר את האחרות, כדי לראות את כל מה שנשבר
+      fail-fast: false
+      matrix:
+        include:
+          - name: תבניות השאלות
+            run: npx vitest run --project questions
+          - name: תרגול
+            run: npx vitest run --project practice
+          - name: סיפור
+            run: npx vitest run --project story
+          - name: כל השאר
+            run: npx vitest run --project rest
+          - name: הרשאות ובנייה
+            run: npm run test:rules && npm run build
+            build: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,15 +37,14 @@ jobs:
           node-version: 22
           cache: npm
       - uses: actions/setup-java@v6
+        if: matrix.build
         with:
           distribution: temurin
           java-version: 25
       - run: npm ci
-      - run: npm test
-      - run: npm run test:rules
-      - run: npm run build
+      - run: ${{ matrix.run }}
       - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main'
+        if: matrix.build && github.ref == 'refs/heads/main'
         with:
           path: dist
 

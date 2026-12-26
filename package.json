@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:local": "firebase emulators:exec --only auth,firestore --project demo-learning-physics \"vite --mode emulator\"",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project \"!rules\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-learning-physics \"vitest run --project rules\"",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
