@@ -2,6 +2,9 @@ import { formatNumber as f } from '../../questions/engine'
 import { groundNow, GROUNDS } from '../ground'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler } from '../scene'
 import type { World } from '../scene'
+import { explosion, wreck } from './crash'
+import { thud } from './results'
+import { strength } from './impact'
 import { drawElevator, drawStart, FLOORS, groundMarks } from '../scenes'
 import { drawThing, SIZE, type ThingName } from '../things'
 import type { Skins } from '../vehicles'
@@ -107,8 +110,10 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   const [low, high] = range(fixed, [...places(mine), ...flags, ...(mine.others ?? []).flatMap((o) => samples(mine.T, o.x))])
   const length = SIZE[who][0]
   const angle = ((mine.angle ?? 0) * Math.PI) / 180
-  const left = length / 2 + 14
-  const wide = w - left - length / 2 - 18
+  // זה מול זה על אותה מסילה: המקום הוא החזית, כדי שבמפגש הם ייגעו ולא יעלו זה על זה
+  const nose = mine.others?.some((o) => o.same && o.back) ? length / 2 : 0
+  const left = length / 2 + nose + 14
+  const wide = w - left - length / 2 - nose - 18
   // במדרון תלול הגובה מגביל את האורך
   const long = angle ? Math.min(wide / Math.cos(angle), (h - 170) / Math.abs(Math.sin(angle))) : wide
   const scale = long / (high - low)
@@ -157,23 +162,28 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
     dashed(c, [[px(goal), floor], [px(goal), floor - 74]], INK)
     if (!angle) tag(c, 'היעד', px(goal), floor - 80, w)
   }
+  /** כמה עבר מאז ההתנגשות, בין 0 ל־1. שלילי: עוד לא קרתה */
+  const since = mine.crash !== undefined && t >= mine.crash ? inside((t - mine.crash) / Math.max(1e-9, mine.T - mine.crash), 0, 1) : -1
+  const power = strength(mine.impact ?? 0)
   let lane = 0
   for (const other of mine.others ?? []) {
     const road = other.same ? floor : floor - 92 * ++lane
-    const at = px(other.x(Math.min(t, mine.T)))
+    const at = px(other.x(Math.min(t, mine.T))) + nose
     c.save()
+    if (since >= 0 && other.same) wreck(c, at, road, 1, since, power)
     if (other.back) {
       c.translate(at, 0)
       c.scale(-1, 1)
       drawThing(c, other.who, 0, road, skins)
     } else drawThing(c, other.who, at, road, skins)
     c.restore()
-    if (other.name) tag(c, other.name, at, road - SIZE[other.who][1] - 10, w)
+    if (other.name && since < 0) tag(c, other.name, at, road - SIZE[other.who][1] - 10, w)
   }
   const body = (line: Line, faded: boolean) => {
-    const at = px(line.x(Math.min(t, line.T)))
+    const at = px(line.x(Math.min(t, line.T))) - nose
     c.save()
     if (faded) c.globalAlpha = FADED
+    if (since >= 0 && !faded) wreck(c, at, floor, -1, since, power)
     const turned = line.back || line.x(Math.min(t, line.T)) < line.x(Math.min(Math.max(0, t - line.T / 100), line.T)) - 1e-6 * (high - low)
     if (turned) {
       c.translate(at, 0)
@@ -184,17 +194,20 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
     c.restore()
     return at
   }
-  if (real) {
+  // אחרי התנגשות אין מה להשוות: הצל של התנועה האמיתית רק היה מבלבל
+  if (real && mine.crash === undefined) {
     const at = body(real, true)
-    const apart = Math.abs(at - px(mine.x(Math.min(t, mine.T)))) > 6
+    const apart = Math.abs(at - (px(mine.x(Math.min(t, mine.T))) - nose)) > 6
     if (apart) tag(c, 'באמת', at, floor - SIZE[who][1] - 6, w)
   }
   const at = body(mine, false)
   const height = SIZE[who][1]
+  // כשיש עוד רכבת, כתוב גם איזו היא זו
+  if (mine.name && mine.others?.length && since < 0) tag(c, mine.name, at, floor - height - 24, w)
   // חץ המהירות, באורך יחסי למהירות הגדולה ביותר
   const pace = (line: Line, time: number) => (line.x(time + line.T / 400) - line.x(time - line.T / 400)) / (line.T / 200)
   const fastest = Math.max(...bodies.filter((b) => b.T > 0).flatMap((b) => [0.02, 0.25, 0.5, 0.75, 0.98].map((k) => Math.abs(finite(pace(b, k * b.T))))), 1e-9)
-  if (mine.T > 0 && t < mine.T) {
+  if (mine.T > 0 && t < mine.T && since < 0) {
     const v = finite(pace(mine, Math.max(mine.T / 400, t)))
     const size = (46 * v) / fastest
     if (Math.abs(size) > 4 && at < w - 10) arrow(c, at - size / 2, floor - height - 12, at + size / 2, floor - height - 12, BLUE)
@@ -209,6 +222,7 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   }
   if (at > w + 4 && !angle) label(c, 'שלכם: מחוץ לתמונה →', w - 8, ground - height - 28, MINE, 'right')
   if (at < -4 && !angle) label(c, '← שלכם: מחוץ לתמונה', 8, ground - height - 28, MINE, 'left')
+  if (since >= 0) explosion(c, px(mine.x(mine.crash!)), floor, w, h, since, power)
   c.restore()
 }
 
@@ -294,6 +308,17 @@ export function drawAir(c: C, { w, h, t, skins }: View, { mine, real, world }: L
     if (Math.hypot(mark[0] - px(own[0]), mark[1] - py(own[1])) > 8) label(c, 'באמת', inside(mark[0] + 14, 4, w - 44), mark[1] - tall - 4, INK, 'left')
   }
   const [, cy] = body(mine, false, 0)
+  // נחיתה במקום הלא נכון: אבק לפי מהירות הפגיעה, וקו שמראה כמה פספסו
+  const [endX, endY] = mine.at(mine.T)
+  const [trueX, trueY] = truth.at(truth.T)
+  const aim = truth.goal ?? trueX
+  if (real && t >= mine.T && endY <= Math.min(0, trueY) + 1e-6 && Math.abs(px(endX) - px(aim)) > 8) {
+    const [a, b] = [mine.at(mine.T), mine.at(mine.T * 0.99)]
+    const speed = Math.hypot(a[0] - b[0], a[1] - b[1]) / Math.max(1e-9, mine.T * 0.01)
+    const after = (t - mine.T) / Math.max(1e-9, 0.25 * Math.max(mine.T, truth.T))
+    thud(c, px(endX), py(endY), after, inside(speed / 30, 0, 1))
+    dashed(c, [[px(endX), py(endY) + 12], [px(aim), py(endY) + 12]], MINE, 3)
+  }
   if (cy < 0) label(c, 'שלכם: מעל התמונה ↑', w / 2, 24, MINE)
   if (mine.flag !== undefined) pennant(c, px(mine.flag), base, w, mine.flagText ?? `${f(mine.flag)} m`, MINE, 64)
   if (mine.height !== undefined) {
@@ -349,7 +374,32 @@ export function drawPush(c: C, { w, h, t, skins }: View, { mine, real, world }: 
     const [x, y] = [offset(a.along), offset(a.up)]
     return [cx + x * Math.cos(tilt) + y * Math.sin(tilt), cy + x * Math.sin(tilt) - y * Math.cos(tilt)] as const
   }
-  const [x, y] = place(own)
+  let [x, y] = place(own)
+  // היה צריך לנוח וזז: בדרך יש קיר, או רצפה מתחת למה שתלוי, והפגיעה לפי התאוצה
+  const rest = real && !tilt && !mine.inside && Math.abs(true_.along) + Math.abs(true_.up) < 1e-9
+  const falls = rest && mine.hanging && own.up < 0
+  const slides = rest && !mine.hanging && !mine.floor && Math.abs(own.along) > 0
+  const rises = rest && mine.hanging && own.up > 0
+  const room = reach * 0.55
+  let hit = -1
+  if (slides || falls || rises) {
+    const gone = Math.abs(offset(slides ? own.along : own.up))
+    if (slides) {
+      const side = Math.sign(own.along)
+      const face = cx + side * (room + SIZE[look][0] / 2)
+      c.fillStyle = '#8d6e63'
+      c.fillRect(side > 0 ? face : face - 16, ground - tall - 34, 16, tall + 34)
+      x = cx + side * Math.min(gone, room)
+    } else {
+      y = cy + Math.sign(falls ? 1 : -1) * Math.min(gone, room)
+      x = inside(x, cx - 46, cx + 46)
+    }
+    if (gone >= room) hit = 3 * Math.sqrt(room / Math.abs(offset(slides ? own.along : own.up) / (moving / 3) ** 2)) + 1
+  }
+  if (falls || rises) {
+    c.fillStyle = '#8d6e63'
+    c.fillRect(cx - 80, falls ? cy + room : cy - room - tall - 10, 160, 10)
+  }
   if (real) {
     const [rx, ry] = place(true_)
     c.save()
@@ -358,7 +408,7 @@ export function drawPush(c: C, { w, h, t, skins }: View, { mine, real, world }: 
     c.restore()
     if (Math.hypot(rx - x, ry - y) > 10) tag(c, 'באמת', rx, ry - tall - 8, w)
   }
-  if (mine.hanging) {
+  if (mine.hanging && !(falls && hit >= 0)) {
     c.strokeStyle = INK
     c.lineWidth = 3
     c.beginPath()
@@ -393,6 +443,10 @@ export function drawPush(c: C, { w, h, t, skins }: View, { mine, real, world }: 
     else label(c, text, inside(fx + dx * size + (dx < -0.2 ? -8 : 10), 6, w - 6), fy + dy * size + (dy > 0 ? 6 : -4), color, dx < -0.2 ? 'right' : 'left')
   }
   if (mine.text) label(c, mine.text, mx, my + 5)
+  if (hit >= 0 && t >= hit) {
+    const power = inside(Math.abs(slides ? own.along : own.up) / 10, 0.1, 1)
+    explosion(c, slides ? x + (Math.sign(own.along) * SIZE[look][0]) / 2 : x, slides ? ground : falls ? cy + room : cy - room, w, h, Math.min(1, t - hit), power)
+  }
 }
 
 export function drawTriangle(c: C, { w, h, t, skins }: View, { mine }: Look<Triangle>) {
@@ -492,6 +546,10 @@ export function drawSpring(c: C, { w, h, t, skins }: View, { mine }: Look<Spring
     c.translate(24, h / 2)
     c.rotate(-Math.PI / 2)
   } else c.translate(w / 2, 24)
+  // נמתח הרבה מעבר לנדרש: נקרע, והמשקולת נופלת
+  const over = mine.stretch / Math.max(1e-9, mine.given) - 1
+  const torn = over >= 0.35 && t > 1.2
+  const drop = torn ? Math.min(h - 46 - 24 - end, 900 * (t - 1.2) ** 2) : 0
   c.fillStyle = '#8fa1ad'
   c.fillRect(-46, -14, 92, 14)
   c.strokeStyle = INK
@@ -499,23 +557,28 @@ export function drawSpring(c: C, { w, h, t, skins }: View, { mine }: Look<Spring
   c.lineJoin = 'round'
   c.beginPath()
   c.moveTo(0, 0)
-  for (let i = 0; i < 11; i++) c.lineTo(i % 2 ? -13 : 13, 6 + ((end - 12) * (i + 0.5)) / 11)
-  c.lineTo(0, end)
+  for (let i = 0; i < (torn ? 5 : 11); i++) c.lineTo(i % 2 ? -13 : 13, 6 + ((end - 12) * (i + 0.5)) / 11)
+  if (!torn) c.lineTo(0, end)
   c.stroke()
   dashed(c, [[-54, natural], [54, natural]], INK)
   dashed(c, [[-70, mark], [70, mark]], BLUE, 3)
   c.restore()
   if (mine.hand) {
-    drawThing(c, 'person', 24 + end + 12, h / 2 + 26, skins)
+    // הקפיץ נקרע, ומי שמשך עף אחורה
+    const back = Math.min(w - 40 - (24 + end + 12), drop / 3)
+    drawThing(c, 'person', 24 + end + 12 + Math.max(0, back), h / 2 + 26, skins)
     label(c, 'רפוי', 24 + natural, h / 2 - 62)
     label(c, 'ההתארכות הנתונה', inside(24 + mark, 70, w - 70), h / 2 + 90, BLUE)
     label(c, mine.load, inside(24 + end, 40, w - 40), h / 2 - 40, MINE)
+    if (torn) explosion(c, 24 + end * 0.45, h / 2 + 20, w, h, Math.min(1, (t - 1.2) / 1.4), inside(over * 0.2, 0.05, 0.24))
   } else {
-    drawThing(c, 'weight', w / 2, 24 + end + 22, skins, 1.3)
+    drawThing(c, 'weight', w / 2, 24 + end + 22 + drop, skins, 1.3)
     label(c, 'רפוי', w / 2 - 60, 24 + natural + 5, INK, 'right')
     // משמאל ומתחת לקו, כדי לא לעלות על מה שכתוב ליד המשקולת
     label(c, 'צריך להגיע לכאן', w / 2 - 30, 24 + mark + 16, BLUE, 'right')
-    label(c, mine.load, w / 2 + 22, 24 + end + 18, INK, 'left')
+    label(c, mine.load, w / 2 + 22, 24 + end + 18 + drop, INK, 'left')
+    const landed = 1.2 + Math.sqrt(Math.max(0, h - 46 - 24 - end) / 900)
+    if (torn && t >= landed) explosion(c, w / 2, h - 24, w, h, Math.min(1, (t - landed) / 1.4), inside(over * 0.2, 0.05, 0.24))
   }
 }
 

@@ -1,0 +1,30 @@
+/* כרטיס צף של פרס מהאוסף: עולה לאט, בלי סיבובים מיותרים */
+.showcase { width: min(92vw, 380px); max-height: 92vh; padding: 0; border: 2px solid var(--edge); border-radius: 22px; background: var(--card); color: var(--ink); overflow-y: auto; }
+.showcase[open] { animation: show-rise 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+.showcase::backdrop { background: rgb(0 0 0 / 0.72); animation: show-fade 0.6s; }
+.showcase-card { position: relative; display: grid; justify-items: center; gap: 10px; padding: 18px 18px 16px; text-align: center; }
+.showcase-card h2 { margin: 0; font-size: 1.5rem; }
+.showcase-art { display: grid; justify-items: center; width: 100%; padding: 8px 0; border-radius: 16px; background: radial-gradient(circle, rgb(255 200 80 / 0.35), transparent 68%); animation: show-art 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) 0.25s backwards; }
+.showcase-art .scientist-card { width: 230px; max-width: 100%; cursor: default; }
+.showcase-art .card-turn { animation: show-flip 1.6s cubic-bezier(0.3, 0.6, 0.3, 1) 0.25s backwards; }
+.showcase-art .trophy-art { width: 240px; height: 240px; }
+.showcase-art .medal-art { width: 220px; height: 220px; margin: 0; }
+.showcase-why { display: grid; gap: 4px; width: 100%; }
+.showcase-why p { margin: 0; }
+.showcase-more { width: 44px; height: 44px; padding: 0; border: 2px solid var(--edge); border-radius: 50%; background: var(--mark); color: var(--on-mark); font: 800 1.5rem var(--hand); box-shadow: 0 3px 0 var(--edge); cursor: pointer; }
+.showcase-story { margin: 0; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; text-align: start; line-height: 1.6; animation: show-fade 0.4s; }
+
+/* מקום באוסף שאפשר לפתוח */
+.award-open { all: unset; box-sizing: border-box; display: grid; justify-items: center; gap: 4px; width: 100%; cursor: pointer; border-radius: 14px; text-align: center; }
+.award-open:focus-visible { outline: 3px solid var(--edge); }
+.awards .award-open { padding: 8px 4px; border: 1.5px solid var(--line); border-bottom-width: 4px; background: var(--card); height: 100%; align-content: start; }
+.feats > li > .award-open { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: 12px; text-align: start; }
+.feats .award-open > div { display: grid; gap: 4px; width: 100%; min-width: 0; }
+
+@keyframes show-rise { from { opacity: 0; transform: translateY(40px) scale(0.85); } }
+@keyframes show-fade { from { opacity: 0; } }
+@keyframes show-art { from { opacity: 0; transform: scale(0.6); } }
+@keyframes show-flip { from { transform: rotateY(180deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .showcase, .showcase *, .showcase::backdrop { animation: none !important; }
+}

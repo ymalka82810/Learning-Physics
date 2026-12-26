@@ -2,6 +2,7 @@ import { useClassName } from '../account/classes'
 import { useSession } from '../account/session'
 import { Doodle } from '../nerdy/Doodle'
 import { Tile, Tiles } from '../shared/Tiles'
+import { GroveBanner } from './GrovePage'
 
 /** אזור הכיתה: דירוג והודעות, ולמורה גם ניהול. waiting: מי שמחכה לאישור הצטרפות. elsewhere: מה מחכה בכיתות האחרות שלו */
 export function ClassHubPage({ unread, waiting, elsewhere }: { unread: number; waiting: number; elsewhere: number }) {
@@ -10,6 +11,7 @@ export function ClassHubPage({ unread, waiting, elsewhere }: { unread: number; w
   return (
     <>
       <h1>{role ? 'הכיתה' : (own ?? 'הכיתה')}</h1>
+      <GroveBanner />
       <Tiles>
         {role && (
           <Tile wide href="#/admin" name="ניהול" picture={<Doodle name="atom" />} badge={waiting + elsewhere}>

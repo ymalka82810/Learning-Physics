@@ -1,4 +1,5 @@
 import { braking, phases, run, rush, steady, via, walk, type Line } from '../../src/engine/film/shots'
+import { HEAVY, LIGHT, strength } from '../../src/engine/film/impact'
 import type { Clip, Clips } from './types'
 
 /* מהירות ותאוצה. בכל סרטון: מה שנתון בשאלה נשאר כמו שהוא, ורק מה שהתלמיד ענה משתנה. */
@@ -22,7 +23,7 @@ function trains(n: { distance: number; speedA: number; speedB: number; delayB?: 
   const meet = (n.distance + vb * wait) / (va + vb)
   const red = (t: number) => va * Math.min(t, meet)
   const blue = (t: number) => n.distance - vb * Math.max(0, Math.min(t, meet) - wait)
-  return run(red, T, { who: 'train', name: 'האדומה', others: [{ who: 'train', name: 'הכחולה', x: blue, back: true, same: true }], ...more })
+  return run(red, T, { who: 'train', name: 'האדומה', others: [{ who: 'bluetrain', name: 'הכחולה', x: blue, back: true, same: true }], ...more })
 }
 const closing = (n: { speedA: number; speedB: number }) => n.speedA + n.speedB
 
@@ -218,7 +219,9 @@ export const velocity: Clips = {
     'x₁': (n, a) => reach(steady(2 * ms(n.kmh)), n.r, a, { who: 'train', route: true, say: 'כאן רואים בכמה התקצר המרחק: הדרך של שתי הרכבות יחד.' }),
     'x₂': (n, a) => reach(braking(ms(n.kmh), n.a1), ms(n.kmh) / n.a1, a, { who: 'train' }),
     a: (n, a) => {
-      const [v, gap] = [ms(n.kmh), 397.5]
+      const v = ms(n.kmh)
+      // המרחק ביניהן כשהבחינו בסכנה, כמו בשאלה: שתי דרכי התגובה ושתי דרכי הבלימה
+      const gap = 2 * v * n.r + (v * v) / (2 * n.a1) + (v * v) / (2 * n.a2)
       const way = (decel: number) => (t: number) => (t <= n.r ? v * t : braking(v, decel, v * n.r)(t - n.r))
       const [red, other] = [way(n.a1), way(a)]
       const T = n.r + v / Math.max(1e-9, Math.min(n.a1, a))
@@ -226,7 +229,18 @@ export const velocity: Clips = {
       let hit = 0
       while (hit < T && red(hit) + other(hit) < gap - 0.01) hit += T / 2000
       const until = (t: number) => Math.min(t, hit)
-      return run((t) => red(until(t)), T, { who: 'train', name: 'רכבת א', others: [{ who: 'train', name: 'רכבת ב', x: (t) => gap - other(until(t)), back: true, same: true }] })
+      // המהירות שבה הן מתקרבות ברגע הנגיעה. כשהן רק נעצרות זו מול זו אין התנגשות
+      const speed = (way: (t: number) => number) => (way(hit) - way(hit - 0.01)) / 0.01
+      const impact = speed(red) + speed(other)
+      const crash = hit < T && impact > 1 ? hit : undefined
+      const how = strength(impact) < LIGHT ? 'התנגשות קלה' : strength(impact) < HEAVY ? 'התנגשות' : 'התנגשות חזקה מאוד'
+      // אחרי הפגיעה נשאר זמן לראות אותה
+      const end = crash === undefined ? T : crash + Math.max(2.5, 0.6 * crash)
+      const say =
+        crash !== undefined ? `${how}! עם הבלימה שכתבתם הרכבות לא מספיקות לעצור, ופוגעות זו בזו במהירות של כ־${Math.round(impact * 3.6)} קמ״ש.`
+        : a > n.a2 * 1.01 ? 'הן נעצרו עם רווח ביניהן. בלמתם חזק מהנדרש, ושואלים על התאוטה הקטנה ביותר.'
+        : undefined
+      return run((t) => red(until(t)), end, { who: 'train', name: 'רכבת א', others: [{ who: 'bluetrain', name: 'רכבת ב', x: (t) => gap - other(until(t)), back: true, same: true }], ...(crash !== undefined && { crash, impact }), ...(say && { say, only: true }) })
     },
   },
   'velocity-7-police': {
@@ -263,7 +277,7 @@ export const velocity: Clips = {
   'velocity-2-units': {
     v: (_, a) => run(steady(a), 10, { who: 'person' }),
     'Δx': (n, a) => reach(steady(ms(n.kmh)), n.minutes * 60, a, { who: 'person' }),
-    t: (n, a) => at(steady(ms(n.kmh)), a * 60, { who: 'person', goal: 2400 }),
+    t: (n, a) => at(steady(ms(n.kmh)), a * 60, { who: 'person', goal: ms(n.kmh) * n.after * 60 }),
   },
   'velocity-5-stop': {
     v: (_, a) => run(steady(a), 3, { who: 'motorcycle' }),

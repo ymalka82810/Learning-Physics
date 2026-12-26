@@ -1,6 +1,6 @@
 import { canPaint, items, sourcesOf, specialItems, type Item, type Tier } from '../../content/items'
 import { paints, RANKS_PER_PAINT } from '../../content/paints'
-import { ownsFrame } from './awards'
+import { ownsSpecial } from './awards'
 import { bonuses } from '../../content/understanding/bonus'
 import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
@@ -161,11 +161,25 @@ export function gameState(progress: Record<string, SubtopicProgress>): GameState
   }
 }
 
-/** הסקינים שמוצגים בשאלות: רק כאלה שנבחרו וגם הושגו. */
+/** מה ששמור כשביקשו לראות בשאלות את הציור הרגיל */
+export const PLAIN_LOOK = 'plain'
+
+/**
+ * הסקינים שמוצגים בשאלות, אחד לכל סוג כלי: מה שנבחר וגם הושג, ואם לא בחרו כלום, הסקין שהושג ברמה הגבוהה ביותר.
+ * סקין מיוחד מוצג רק כשבוחרים בו.
+ */
 export function activeSkins(profile: Pick<Profile, 'progress' | 'skins' | 'awards'>): Skins {
   const { skins } = profile
   const tiers = tiersOf(profile)
-  const chosen = [...items, ...specialItems].filter((i) => skins?.[i.kind] === i.id && (i.special ? ownsFrame(profile, i.special) : tiers[i.id]))
+  const owned = [...items, ...specialItems].filter((i) => (i.special ? ownsSpecial(profile, i.special) : tiers[i.id]))
+  const best = [...items].filter((i) => tiers[i.id]).sort((a, b) => tiers[b.id]! - tiers[a.id]!)
+  const chosen = [...new Set(owned.map((i) => i.kind))].flatMap((kind) => {
+    const want = skins?.[kind]
+    if (want === PLAIN_LOOK) return []
+    // בחירה שכבר לא שלהם לא משאירה את הכלי בלי סקין
+    const item = owned.find((i) => i.kind === kind && i.id === want) ?? best.find((i) => i.kind === kind)
+    return item ? [item] : []
+  })
   return Object.fromEntries(
     chosen.map((i) => {
       const paint = canPaint(i) && ownsPaint(profile, skins?.paints?.[i.id]) ? skins?.paints?.[i.id] : undefined

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { chapters } from '../content/story'
 import { skills } from '../content/understanding/skills'
-import { existsSync } from 'node:fs'
-import { allCards, scientists } from '../content/scientists'
+import { existsSync, readdirSync } from 'node:fs'
+import { items } from '../content/items'
+import { allCards, guests, scientists } from '../content/scientists'
 import { findSubtopic } from '../content/topics'
+import { WORLD_KEY } from '../content/worlds'
 import { bonuses } from '../content/understanding/bonus'
-import { awardUpdates, cardKey, cardsLeft, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
+import { awardUpdates, cardKey, cardsLeft, collectionCards, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
 import { gameState, levelOf, levelStart } from '../src/game/rules'
 import { EMPTY } from '../src/practice/mastery'
@@ -104,6 +106,42 @@ describe('קלפי מדענים', () => {
     const items = skills.find((s) => s.id === card.skillId)!.items
     const progress = { [EXTRA_KEY]: items.reduce((p, i) => withAnswer(p, i.id, 0), EMPTY) }
     expect(awardUpdates(undefined, earnedAwards(progress), oldCards(progress))).toEqual({ [cardKey(card)]: true })
+  })
+})
+
+describe('מדענים אורחים', () => {
+  const card = guests[0]!
+  const items = skills.find((s) => s.id === card.skillId)!.items
+  const progress = { [EXTRA_KEY]: items.reduce((p, i) => withAnswer(p, i.id, 1), EMPTY) }
+  it('לא ניתנים עד שהעולם שלהם נבנה, וגם לא נספרים באוסף', () => {
+    expect(hasCard(progress, card)).toBe(false)
+    expect(earnedAwards(progress)).not.toContain(cardKey(card))
+    expect(collectionCards(progress, {})).toEqual(scientists.flatMap((s) => s.cards))
+  })
+  it('מי שכבר קיבל קלף כזה שומר אותו, גם אם המתנה עוד לא נפתחה', () => {
+    for (const opened of [true, false]) {
+      const saved = { [cardKey(card)]: opened }
+      expect(ownsCard({}, saved, card)).toBe(true)
+      expect(collectionCards({}, saved)).toContain(card)
+    }
+  })
+})
+
+describe('ציורים וסיפורים', () => {
+  it('לכל קלף יש סיפור מורחב, ולכל גביע תמונה עומדת לאוסף', () => {
+    for (const card of allCards) expect(card.more.length, card.id).toBeGreaterThan(60)
+    for (const { land } of chapters)
+      for (const gold of ['', '-gold']) expect(existsSync(`public/awards/still/trophy-${land}${gold}.webp`)).toBe(true)
+  })
+  it('לכל גביע יש ציור גדול וסיבוב', () => {
+    const cups = [`world-${WORLD_KEY}`, ...chapters.flatMap(({ land }) => [`trophy-${land}`, `trophy-${land}-gold`])]
+    expect(cups.filter((c) => !existsSync(`public/awards/big/${c}.webp`) || !existsSync(`public/awards/spin/${c}.webp`))).toEqual([])
+  })
+  it('לכל קלף, מדליה וסקין יש גם ציור גדול לפתיחת המתנה', () => {
+    const awards = readdirSync('public/awards').filter((f) => /^(card|medal)-.*\.webp$/.test(f))
+    expect(awards.filter((f) => !existsSync(`public/awards/big/${f}`))).toEqual([])
+    const skins = items.map((item) => Object.values(item.images ?? {})[0]).filter((path) => path !== undefined)
+    expect(skins.filter((path) => !existsSync(`public/${path.replace('skins/', 'skins/big/')}`))).toEqual([])
   })
 })
 

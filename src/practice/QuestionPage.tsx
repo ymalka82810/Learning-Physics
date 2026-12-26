@@ -190,7 +190,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
   /** כמה נקודות ירדו בשאלה הזאת על פתיחת פתרונות, לפני שהיא נגמרה */
   const [result, setResult] = useState<{ won: boolean; solved: number; reward: Reward } | null>(null)
   const [summary, setSummary] = useState(saved.outcomes.length >= ROUND_LENGTH)
-  const [party, setParty] = useState<{ before: GameState; after: GameState } | null>(null)
+  const [party, setParty] = useState<{ before: GameState; after: GameState; title: string } | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const mission = useMemo(() => practiceMission(question.templateId), [question])
   const { parts } = mission.sections!
@@ -222,14 +222,14 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
   )
 
   const progress = session.profile.progress[subtopic.id] ?? EMPTY
-  function finish({ question: section, value, hintUsed, share, solved, outcomes: done, parts: sectionAnswers }: SectionsResult) {
+  function finish({ question: section, correct: lastRight, value, hintUsed, share, solved, outcomes: done, parts: sectionAnswers }: SectionsResult) {
     const before = session.profile.progress
     const won = isWin(share)
     const answered = addResult(progress, { correct: won, difficulty, half: share < 1, share })
     const change = { before: gameState(before), after: gameState({ ...before, [subtopic.id]: answered }) }
     const gained = rewardBetween(change.before, change.after)
     // על כל שאלה יש הודעה קטנה. חגיגה שמורה לעליית רמה ולסקין
-    if (gained.level !== null || gained.items.length > 0 || gained.upgrades.length > 0) setParty(change)
+    if (gained.level !== null || gained.items.length > 0 || gained.upgrades.length > 0) setParty({ ...change, title: lastRight ? 'כל הכבוד!' : 'יש לכם משהו חדש' })
     setSaveError(null)
     setResult({ won, solved, reward: { ...gained, points: change.after.points - change.before.points } })
     setOutcomes([...outcomes, { won, points: gained.points }])
@@ -328,7 +328,7 @@ function Round({ subtopic, difficulty }: { subtopic: Subtopic; difficulty: Diffi
         />
       )}
       {party && (
-        <Celebration title="כל הכבוד!" {...party} closeLabel="להמשיך" onClose={() => setParty(null)} />
+        <Celebration {...party} closeLabel="להמשיך" onClose={() => setParty(null)} />
       )}
     </>
   )

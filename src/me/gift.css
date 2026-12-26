@@ -1,0 +1,70 @@
+/* פתיחת מתנה על מסך מלא. הרקע כהה בכל ערכת צבעים, כדי שהאורות ייראו */
+.giftshow { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: calc(16px + var(--strip)) 16px 20px; border: 0; color: #fff7dd; overscroll-behavior: none; background: radial-gradient(circle at 50% 42%, #2d3f7a, #0b0f24 70%); overflow: clip; }
+/* המסך לא נגלל: לא החלון, ולא האתר שמאחוריו */
+html:has(.giftshow[open]) { overflow: hidden; overscroll-behavior: none; }
+.giftshow[open] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); animation: gs-fade 0.4s; }
+.giftshow > canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.giftshow-card { place-self: stretch center; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; min-height: 0; width: min(100%, 420px); text-align: center; }
+.giftshow h2 { margin: 0; padding-inline: 46px; font-size: min(2rem, 7vw); color: #ffd766; text-shadow: 0 0 18px #ffb300aa; animation: gs-title 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+.giftshow-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; flex: 0 1 360px; width: 100%; min-height: 0; perspective: 900px; }
+.giftshow-stage > * { grid-area: 1 / 1; }
+.giftshow-rays { position: absolute; top: 50%; left: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: repeating-conic-gradient(#ffd76633 0 9deg, transparent 9deg 24deg); -webkit-mask-image: radial-gradient(circle, #000 6%, transparent 36%); mask-image: radial-gradient(circle, #000 6%, transparent 36%); opacity: 0; pointer-events: none; transition: opacity 0.9s; }
+.giftshow:is([data-phase='bursting'], [data-phase='open']) .giftshow-rays { opacity: 1; animation: gs-turn 26s linear infinite; }
+.giftshow-glow { width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, #ffe9a8cc, #ffb30044 45%, transparent 70%); opacity: 0.35; pointer-events: none; animation: gs-pulse 2s ease-in-out infinite; }
+.giftshow[data-phase='charging'] .giftshow-glow { animation: gs-charge 0.8s ease-in forwards; }
+.giftshow:is([data-phase='bursting'], [data-phase='open']) .giftshow-glow { opacity: 0.85; }
+.giftshow-box { z-index: 1; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; }
+.giftshow-box:disabled { opacity: 1; cursor: default; }
+.giftshow-box .gift-box { width: min(260px, 36dvh); height: min(260px, 36dvh); }
+.giftshow[data-phase='charging'] .giftshow-box { animation: gs-shake 0.8s linear forwards; }
+/* המכסה עף, ואז הקופסה הולכת אחורה ונעלמת */
+.giftshow[data-phase='bursting'] .giftshow-box { animation: gs-leave 0.8s cubic-bezier(0.5, 0, 0.8, 0.4) 0.5s forwards; pointer-events: none; }
+.giftshow[data-phase='bursting'] .gift-box { animation: gift-open 0.4s steps(15) forwards; }
+/* והפרס יוצא ממנה קדימה, בסיבוב */
+.giftshow-prize { z-index: 2; display: grid; justify-items: center; width: 100%; animation: gs-come 1.2s cubic-bezier(0.2, 0.75, 0.25, 1) 0.35s backwards; }
+.giftshow-prize :is(.skin-turn, .medal-art, .paint-drop) { animation: gs-spin 1.3s cubic-bezier(0.15, 0.7, 0.25, 1) 0.35s backwards; }
+.giftshow-prize .card-turn { animation: gs-spin 1.3s cubic-bezier(0.15, 0.7, 0.25, 1) 0.35s backwards; }
+.giftshow-prize .trophy-art { width: min(260px, 36dvh); height: min(260px, 36dvh); }
+.giftshow-prize .medal-art { width: min(240px, 34dvh); height: min(240px, 34dvh); }
+.giftshow-prize .skin-turn { width: 290px; max-height: min(240px, 34dvh); object-fit: contain; filter: drop-shadow(0 0 18px #ffe9a8); }
+.giftshow-prize .scientist-card { width: min(230px, 29dvh); filter: drop-shadow(0 0 22px #ffd766aa); }
+.giftshow-prize .offered { width: 100%; margin: 0; }
+.giftshow-prize .offered .scientist-card:only-child { flex-basis: min(200px, 27dvh); width: min(200px, 27dvh); }
+/* הקלף שנבחר מתהפך פעם אחת, מיד */
+.giftshow-prize .picked .card-turn { animation: gs-flip 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+.giftshow-prize .offered .scientist-card { flex: 0 0 min(118px, 28vw); width: min(118px, 28vw); margin: 0; }
+.giftshow-prize:has(.boosts) { align-self: stretch; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.giftshow-prize .boosts { color: var(--ink); width: 100%; max-height: 100%; }
+.giftshow-stars { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.giftshow-stars i { position: absolute; width: 16px; height: 16px; background: #fff3b0; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; animation: gs-twinkle 1.6s ease-in-out infinite; }
+.giftshow-flash { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle, #fff, #fff6 35%, transparent 65%); opacity: 0; pointer-events: none; z-index: 3; }
+.giftshow[data-phase='bursting'] .giftshow-flash { animation: gs-flash 0.8s ease-out 0.15s; }
+.giftshow-footer { flex: none; min-height: 140px; width: 100%; animation: gs-fade 0.5s; }
+.giftshow-footer .actions { justify-content: center; }
+.giftshow-footer .actions > * { flex: 1 1 100%; justify-content: center; }
+.giftshow-hint { font-size: 1.2rem; font-weight: 700; }
+.giftshow-upgrade { z-index: 1; display: grid; justify-items: center; width: 100%; animation: gs-title 0.5s ease-out backwards; }
+.giftshow-upgrade > button { padding: 0; border: 0; background: none; box-shadow: none; color: inherit; cursor: pointer; opacity: 1; }
+.giftshow-upgrade:has(.boosts) { align-self: stretch; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.giftshow-upgrade .boosts { color: var(--ink); width: 100%; max-height: 100%; }
+.upgrade[data-phase='charging'] .giftshow-glow { animation: gs-charge 1.5s ease-in forwards; }
+.upgrade[data-phase='open'] .giftshow-rays { opacity: 1; }
+.upgrade[data-phase='open'] .giftshow-flash { animation: gs-flash 0.8s ease-out; }
+.giftshow-sound { position: fixed; top: calc(10px + var(--strip)); inset-inline-end: 12px; z-index: 4; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 2px solid #fff7dd88; border-radius: 50%; background: #0006; color: inherit; cursor: pointer; }
+.giftshow-sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@keyframes gs-fade { from { opacity: 0; } }
+@keyframes gs-title { from { opacity: 0; transform: scale(0.4); } }
+@keyframes gs-turn { to { transform: rotate(1turn); } }
+@keyframes gs-pulse { 50% { transform: scale(1.12); opacity: 0.55; } }
+@keyframes gs-charge { from { transform: scale(0.8); opacity: 0.3; } to { transform: scale(1.45); opacity: 1; } }
+@keyframes gs-shake { 0%, 100% { transform: none; } 3% { transform: scale(1.1, 0.88); } 8% { transform: rotate(-3deg); } 16% { transform: rotate(3deg); } 26% { transform: rotate(-5deg) scale(1.02); } 36% { transform: rotate(5deg) scale(1.03); } 46% { transform: rotate(-7deg) scale(1.05); } 55% { transform: rotate(7deg) scale(1.06); } 64% { transform: rotate(-9deg) scale(1.08); } 72% { transform: rotate(9deg) scale(1.09); } 80% { transform: rotate(-9deg) scale(1.11); } 88% { transform: rotate(8deg) scale(1.12); } 95% { transform: scale(0.94, 0.9); } }
+@keyframes gs-leave { to { transform: translateY(90px) scale(0.3); opacity: 0; } }
+@keyframes gs-come { from { opacity: 0; transform: translateY(70px) scale(0.08); } 25% { opacity: 1; } 75% { transform: translateY(-8px) scale(1.1); } }
+@keyframes gs-spin { from { transform: rotateY(1080deg); } }
+@keyframes gs-twinkle { 50% { opacity: 1; transform: scale(1.3) rotate(45deg); } }
+@keyframes gs-flip { from { transform: rotateY(180deg) scale(0.6); } }
+@keyframes gs-flash { 25% { opacity: 0.6; transform: scale(1.5); } to { opacity: 0; transform: scale(2); } }
+@media (prefers-reduced-motion: reduce) {
+  .giftshow, .giftshow * { animation: none !important; transition: none !important; }
+}

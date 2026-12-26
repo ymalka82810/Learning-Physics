@@ -1,8 +1,9 @@
-/* הצ'אט מכסה את כל המסך. --view-height ו־--view-top מגיעים מ־ChatPage.tsx, ומשאירים מקום למקלדת */
+/* הצ'אט מכסה את כל המסך. --view-height ו־--view-top מגיעים מ־useKeyboardFit.ts, ומשאירים מקום למקלדת.
+   בלעדיהם הגובה הוא של הדף עצמו */
 .app:has(.chat) nav { display: none; }
 /* הדף שמאחורי הצ'אט לא זז ולא מתרענן בגרירה */
 html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
-.chat { --wall-line: color-mix(in srgb, var(--ink) 17%, transparent); --mine: #ffe08a; --theirs: var(--card); position: fixed; z-index: 2; inset: calc(var(--strip) + var(--view-top, 0px)) 0 auto; height: calc(var(--view-height, 100dvh) - var(--strip)); display: flex; flex-direction: column; background: var(--bg); isolation: isolate; }
+.chat { --wall-line: color-mix(in srgb, var(--ink) 17%, transparent); --mine: #ffe08a; --theirs: var(--card); position: fixed; z-index: 2; inset: calc(var(--strip) + var(--view-top, 0px)) 0 auto; height: calc(var(--view-height, 100%) - var(--strip)); display: flex; flex-direction: column; background: var(--bg); isolation: isolate; }
 :root[data-theme='dark'] .chat { --wall-line: color-mix(in srgb, var(--ink) 19%, transparent); --mine: #4a3a0c; --theirs: #201f1a; }
 :root[data-theme='light'] .chat { --mine: #ffe9ad; }
 .chat svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -14,6 +15,7 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 
 .chat .chat-wall { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; color: var(--wall-line); stroke-width: 1.5; }
 .chat-wall rect { stroke: none; }
+.chat-wall .chat-apples { opacity: 0.3; }
 .chat-wall text { fill: currentColor; stroke: none; font: 500 18px var(--hand); text-anchor: middle; direction: ltr; }
 .chat-wall text.start { text-anchor: start; }
 

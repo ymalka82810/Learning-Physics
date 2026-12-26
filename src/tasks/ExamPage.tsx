@@ -15,6 +15,7 @@ import { onDue, useNow } from './deadline'
 import { loadPaper, saveAnswers, startExam, submitExam } from './examData'
 import { answersOpen, endsAt, examGrade, examState, examVerdict, finalAnswers, itemsFor, slotPoints, withSheet, type Change, type Exam, type Paper, type Sheet } from './exams'
 import { countBoth, headOf, numberOf, placeName } from './parts'
+import { SlotFilm } from './AnswerFilm'
 import { AnswerFields, Feedback, Given, SectionBody, TopBar, useTyped, type Dot } from './Section'
 import { chainOf, recapOf, sectionText, slotsOf, titleOf } from './slots'
 import { helpOff, type Item } from './tasks'
@@ -352,6 +353,7 @@ export function Done({ exam, sheet, items, now, back }: { exam: Exam; sheet: She
                   עניתם: <Given slot={slot} value={answers[slot.id]} />
                 </p>
                 {open && <Feedback slot={slot} value={answers[slot.id]} verdict={examVerdict(items, sheet, slot, exam)} points={slotPoints(items, sheet, slot, exam)} byHand={sheet.marks?.[slot.id] !== undefined} open />}
+                {open && answers[slot.id] !== undefined && <SlotFilm items={items} at={i} slot={slot} value={answers[slot.id]!} />}
               </div>
             ))}
             {open && back === undefined && slots.length > 0 && <HelpButton question={itemHelp('exam', exam.id, i, sheet.version)} />}

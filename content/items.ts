@@ -44,7 +44,7 @@ export interface Item {
   comingWith?: string
   /** קבצים מ־public. איך מכינים אותם: docs/SKINS.md */
   images?: Partial<Record<Variant, string>>
-  /** סקין מיוחד: מזהה המסגרת שמגיעה איתו (content/frames.ts), על סט שלם או על גביע העולם. אין לו רמות */
+  /** סקין מיוחד: מזהה המסגרת שמגיעה איתו (content/frames.ts), על סט שלם או על גביע העולם, או class:N על יעד של המטע הכיתתי. אין לו רמות */
   special?: string
 }
 
@@ -100,6 +100,7 @@ export const specialItems: Item[] = [
   { id: 'galileo-planet', kind: 'ball', name: 'כוכב הלכת של גלילאו', subtopicId: null, special: 'set-galileo', images: { plain: 'skins/galileo-planet.webp' } },
   { id: 'newton-apple', kind: 'ball', name: 'התפוח של ניוטון', subtopicId: null, special: 'set-newton', images: { plain: 'skins/newton-apple.webp' } },
   { id: 'amontons-sled', kind: 'sled', name: 'מזחלת הלבנים של אמונטון', subtopicId: null, special: 'set-amontons', images: { plain: 'skins/amontons-sled.webp' } },
+  { id: 'apple-cart', kind: 'box', name: 'עגלת התפוחים', subtopicId: null, special: 'class:5', images: { plain: 'skins/apple-cart.webp' } },
   { id: 'observatory-express', kind: 'train', name: 'קטר המצפה', subtopicId: null, special: 'world-motion', images: { red: 'skins/observatory-express-red.webp', blue: 'skins/observatory-express-blue.webp' } },
 ]
 

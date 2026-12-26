@@ -2,11 +2,13 @@
 
 הרצה: blender -b -P art/render_awards.py
 או חלק: blender -b -P art/render_awards.py -- trophy-road card-newton
-גביע נשמר כרצועה של FRAMES תמונות זו לצד זו, סיבוב שלם אחד. התמונה הראשונה היא מלפנים.
+מגביע נשמרת תמונה עומדת מלפנים, ועם BIG=1 גם סיבוב שלם אחד כתמונה מונפשת (צריך ffmpeg).
 המתנה היא רצועה של GIFT_FRAMES תמונות: סגורה, ואחריה המכסה עף.
 קלף נשמר בלי כיתוב, והשם והעובדה נכתבים מעליו באתר (src/me/awards.css).
 """
 import math
+import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -22,9 +24,12 @@ from shapes import box, cone, lathe, plate, rod, sphere, torus, tube  # noqa: E4
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "awards"
 # כמו ב־src/me/awards.css
-FRAMES = 24
 CUP = 256
-CARD = (400, 600)
+# BIG=1: אותם ציורים בגדול, ל־public/awards/big, לפתיחת מתנה ולכרטיס הצף. מגביע נשמרים גם סיבוב, ל־public/awards/spin
+BIG = bool(os.environ.get("BIG"))
+if BIG:
+    OUT = OUT / "big"
+CARD = (720, 1080) if BIG else (400, 600)
 FRONT = (0, 0, 0)
 
 
@@ -34,12 +39,20 @@ SILVER = (("#cfd8e3", 1, 0.2), ("#f4f7fb", 1, 0.08))
 GOLD = (("#f2ae22", 1, 0.2), ("#ffd766", 1, 0.08))
 # צבע הפרק, כמו ב־src/story/map.css
 LANDS = {"road": "#23803a", "storm": "#6a3aa8", "snow": "#0b6cb0", "village": "#b84c0a"}
+# grove הוא גביע הכיתה (המטע), שלא שייך לפרק
+COLORS = {**LANDS, "grove": "#2f8f3a"}
 
 
 def emblem(land, main, light):
     """מה שעומד בתוך הגביע, לפי הפרק. מתחיל בגובה 2.5."""
-    color = LANDS[land]
+    color = COLORS[land]
     white, dark = ("#f4f6f7", 0, 0.35), ("#1d2a35", 0.2, 0.5)
+    if land == "grove":  # עץ תפוחים קטן
+        cone((0, 0, 2.75), 0.13, 0.09, 0.55, ("#7a4a22", 0, 0.6))
+        for x, z, r in ((-0.33, 3.15, 0.36), (0.33, 3.15, 0.36), (0, 3.45, 0.46)):
+            sphere((x, 0, z), r, ("#2f8f3a", 0.1, 0.45))
+        for x, z in ((-0.42, 3.05), (0.05, 3.62), (0.44, 3.22), (-0.05, 3.2)):
+            sphere((x, -0.42, z), 0.11, ("#d5331c", 0.2, 0.25))
     if land == "road":  # משאית הציוד
         box((-0.2, 0, 2.9), (0.8, 0.55, 0.55), (color, 0.2, 0.3), 0.06)
         box((0.42, 0, 2.83), (0.4, 0.55, 0.42), light, 0.1)
@@ -75,7 +88,7 @@ def emblem(land, main, light):
 
 def trophy(land, metals):
     main, light = metals
-    color = (LANDS[land], 0.35, 0.3)
+    color = (COLORS[land], 0.35, 0.3)
     # בסיס בצבע הפרק ושתי טבעות
     cone((0, 0, 0.18), 0.92, 0.85, 0.36, color, bevel=0.05)
     cone((0, 0, 0.46), 0.7, 0.62, 0.22, color, bevel=0.04)
@@ -284,7 +297,7 @@ def save(pixels, name, quality):
 
 
 def render_trophy(build, name, size=CUP, middle=2.1, view=4.7):
-    scene = setup(size, size, 32)
+    scene = setup(*((size * 3,) * 2 if BIG else (size, size)), 32)
     studio(scene.world, 0.9)
     sun(50, 30, 2.0)
     sun(65, -55, 1.0)
@@ -296,11 +309,28 @@ def render_trophy(build, name, size=CUP, middle=2.1, view=4.7):
             obj.parent = turn
     aim(scene.camera, (0, 0, middle), (0, -1, 0.24), view)
     with tempfile.TemporaryDirectory() as folder:
-        frames = []
-        for i in range(FRAMES):
-            turn.rotation_euler.z = 2 * math.pi * i / FRAMES
-            frames.append(shoot(folder, f"{name}-{i}"))
-        save(np.concatenate(frames, axis=1), name, 82)
+        if BIG:
+            save(shoot(folder, name), name, 86)
+            spin(scene, turn, folder, name)
+            return
+        # התמונה העומדת לאוסף: קטנה ונטענת מהר. הסיבוב נבנה רק עם BIG=1
+        (OUT / "still").mkdir(exist_ok=True)
+        save(shoot(folder, name), f"still/{name}", 86)
+
+
+def spin(scene, turn, folder, name):
+    """סיבוב אחד שלם, חלק וחד, ל־public/awards/spin. מתנגן פעם אחת ונעצר כשהגביע פונה קדימה."""
+    scene.render.resolution_x = scene.render.resolution_y = SPIN
+    scene.cycles.samples = 24
+    for i in range(SPIN_FRAMES + 1):  # התמונה האחרונה היא שוב הקדמית
+        turn.rotation_euler.z = 2 * math.pi * i / SPIN_FRAMES
+        scene.render.filepath = f"{folder}/spin-{i:03}.png"
+        bpy.ops.render.render(write_still=True)
+    target = OUT.parent / "spin"
+    target.mkdir(exist_ok=True)
+    frames = ["-framerate", str(SPIN_FPS), "-i", f"{folder}/spin-%03d.png"]
+    webp = ["-c:v", "libwebp_anim", "-pix_fmt", "yuva420p", "-quality", "80", "-loop", "1"]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *frames, *webp, str(target / f"{name}.webp")], check=True)
 
 
 def render_card(build, name):
@@ -317,6 +347,7 @@ def render_card(build, name):
 
 def render_flat(build, name, size, middle, view):
     """תמונה אחת מלפנים, במתכת שמנצנצת כמו הגביעים."""
+    size = size * 2 if BIG else size
     scene = setup(size, size, 64)
     studio(scene.world, 0.9)
     sun(50, 30, 2.0)
@@ -331,7 +362,8 @@ def render_flat(build, name, size, middle, view):
 
 # כמו ב־src/me/awards.css. התמונה הראשונה סגורה, והאחרות פתיחה
 GIFT_FRAMES = 16
-GIFT = 384
+GIFT = 512
+SPIN, SPIN_FRAMES, SPIN_FPS = 640, 60, 24
 
 
 def gift():
@@ -399,6 +431,7 @@ JOBS = {
     **{f"frame-{who}": (lambda build, name: render_flat(build, name, 320, 0, 3.0), build) for who, build in PICTURE_FRAMES.items()},
     "world-motion": (lambda build, name: render_trophy(build, name, 320, 1.8, 4.3), world_motion),
     "card-back": (render_card, card_back),
+    "class-cup": (render_trophy, lambda: trophy("grove", GOLD)),
 }
 
 wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else list(JOBS)

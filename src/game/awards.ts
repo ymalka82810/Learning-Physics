@@ -1,4 +1,4 @@
-import { allCards, scientists, type Scientist, type ScientistCard } from '../../content/scientists'
+import { allCards, guests, scientists, type Scientist, type ScientistCard } from '../../content/scientists'
 import { bonuses } from '../../content/understanding/bonus'
 import { skills } from '../../content/understanding/skills'
 import { chapters } from '../../content/story'
@@ -10,7 +10,8 @@ import { earnedFeats, featKey, givesRare } from './feats'
 import { gameState, paintsAt, tiersOf, TOP_TIER } from './rules'
 import { items } from '../../content/items'
 import { achievements } from '../../content/achievements'
-import { GOLD_FRAME, pictureFrames, setFrame, WORLD_FRAME } from '../../content/frames'
+import { goalKey } from '../../content/grove'
+import { GOLD_FRAME, pictureFrames, setFrame, SPROUT_FRAME, TREE_FRAME, WORLD_FRAME } from '../../content/frames'
 
 /*
  * תארים, מסגרות, גביעים, קלפים ורצף. הכול מחושב ממה שכבר שמור, בלי נקודות נוספות,
@@ -119,8 +120,15 @@ export const hasMet = (progress: Progress, { subtopics }: Scientist) =>
     return !!p && (p.answered > 0 || !!p.understood || Object.values(p.stages ?? {}).some((stars) => stars > 0))
   })
 
-/** קלף שמגיע לפי ההתקדמות: הראשון של מדען שפגשו, או על כל השאלות בנושא שלו, כשענו עליהן נכון */
+export const isGuest = (card: ScientistCard) => guests.includes(card)
+
+/** הקלפים שבאוסף: כל הסטים, ושל אורחים רק מה שכבר התקבל */
+export const collectionCards = (progress: Progress, saved: SavedAwards | undefined) =>
+  allCards.filter((card) => !isGuest(card) || ownsCard(progress, saved, card))
+
+/** קלף שמגיע לפי ההתקדמות: הראשון של מדען שפגשו, או על כל השאלות בנושא שלו, כשענו עליהן נכון. אורחים לא מגיעים */
 export function hasCard(progress: Progress, card: ScientistCard) {
+  if (isGuest(card)) return false
   if (card.kind === 'first') return hasMet(progress, scientists.find((s) => s.cards.includes(card))!)
   const skill = skills.find((s) => s.id === card.skillId)
   return !!skill && skill.items.every((i) => solvedItem(progress[EXTRA_KEY], i.id))
@@ -176,14 +184,24 @@ export function drawCards(from: readonly ScientistCard[], count: number, random:
 export function ownsFrame({ progress, awards }: Pick<Profile, 'progress' | 'awards'>, id: string) {
   if (id.startsWith('rank-')) return Number(id.slice(5)) <= frameOf(gameState(progress).level)
   if (!awards || !pictureFrames.some((f) => f.id === id)) return false
+  if (id === SPROUT_FRAME) return goalKey(1) in awards && !(goalKey(3) in awards)
+  if (id === TREE_FRAME) return goalKey(3) in awards
   if (id === WORLD_FRAME) return worldKey in awards
   if (id === GOLD_FRAME) return achievements.some((a) => featKey(a.id, 3) in awards)
   return !!scientists.find((s) => setFrame(s.id) === id)?.cards.every((card) => ownsCard(progress, awards, card))
 }
 
 /** המסגרת שנבחרה, אם היא באמת הושגה. בלעדיה מוצגת המסגרת של הדרגה */
-export const chosenFrame = (profile: Pick<Profile, 'progress' | 'awards' | 'skins'>) =>
-  profile.skins?.frame && ownsFrame(profile, profile.skins.frame) ? profile.skins.frame : undefined
+export const chosenFrame = (profile: Pick<Profile, 'progress' | 'awards' | 'skins'>) => {
+  let frame = profile.skins?.frame
+  // מי שבחר את הנבט מקבל אחרי השדרוג את העץ הפורח
+  if (frame === SPROUT_FRAME && ownsFrame(profile, TREE_FRAME)) frame = TREE_FRAME
+  return frame && ownsFrame(profile, frame) ? frame : undefined
+}
+
+/** סקין מיוחד: מגיע עם מסגרת, או על יעד של המטע הכיתתי (class:N) */
+export const ownsSpecial = (profile: Pick<Profile, 'progress' | 'awards'>, special: string) =>
+  special.startsWith('class:') ? !!profile.awards && special in profile.awards : ownsFrame(profile, special)
 
 /** האם הקלף הזה משלים את הסט של המדען שלו */
 export const completesSet = (progress: Progress, saved: SavedAwards | undefined, card: ScientistCard) => {

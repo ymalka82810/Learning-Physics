@@ -261,7 +261,7 @@ describe('כרטיס בכיתה', () => {
     await assertFails(deleteDoc(at('teacher', 'classes/a/players/dana')))
     await assertSucceeds(deleteDoc(at(OWNER_UID, 'classes/a/players/dana')))
   })
-  it('מורה מוסיף כרטיס לתלמיד שעוד לא נכנס, ולא משנה כרטיס קיים', async () => {
+  it('מורה מוסיף כרטיס לתלמיד שעוד לא נכנס', async () => {
     await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), 'classes/a/players/dana')))
     const mine = (uid: string) => at(uid, 'classes/a/players/dana')
     await assertFails(setDoc(mine('omer'), { ...card('dana'), points: 0 }))
@@ -270,7 +270,17 @@ describe('כרטיס בכיתה', () => {
     await assertFails(setDoc(at('teacher', 'classes/a/players/noa'), card('noa')))
     await assertFails(setDoc(at('head', 'classes/a/players/teacher'), card('teacher')))
     await assertSucceeds(setDoc(mine('teacher'), card('dana')))
-    await assertFails(setDoc(mine('teacher'), { ...card('dana'), points: 5000 }))
+  })
+  it('מורה מעדכן בכרטיס קיים רק נקודות שהתיישנו, ורק של תלמידי הכיתה', async () => {
+    const mine = (uid: string) => at(uid, 'classes/a/players/dana')
+    await assertSucceeds(updateDoc(mine('teacher'), { points: 5000 }))
+    await assertSucceeds(updateDoc(mine('head'), { points: 6000 }))
+    await assertFails(updateDoc(mine('teacher'), { points: -1 }))
+    await assertFails(updateDoc(mine('teacher'), { points: 7000, name: 'other' }))
+    await assertFails(updateDoc(mine('teacher'), { stats: { rate: 50 } }))
+    await assertFails(updateDoc(mine('omer'), { points: 7000 }))
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'users/dana'), { classId: null }))
+    await assertFails(updateDoc(mine('teacher'), { points: 7000 }))
   })
   it('בכרטיס מותרת רק התמונה של החשבון עצמו', async () => {
     const photo = 'https://example.com/dana.png'
@@ -284,6 +294,15 @@ describe('כרטיס בכיתה', () => {
     await assertFails(setDoc(mine, { ...card('dana'), frame: 'x'.repeat(41) }))
     await assertFails(setDoc(mine, { ...card('dana'), frame: { url: 'x' } }))
   })
+  it('בכרטיס מותרים תפוחים, כמספר שלם והגיוני, והמורה מעדכן אותם', async () => {
+    const mine = at('dana', 'classes/a/players/dana')
+    await assertSucceeds(setDoc(mine, { ...card('dana'), apples: 417 }))
+    await assertFails(setDoc(mine, { ...card('dana'), apples: -1 }))
+    await assertFails(setDoc(mine, { ...card('dana'), apples: 'many' }))
+    await assertSucceeds(updateDoc(at('teacher', 'classes/a/players/dana'), { points: 120, apples: 12 }))
+    await assertFails(updateDoc(at('teacher', 'classes/a/players/dana'), { apples: 1.5 }))
+  })
+
   it('מקבלים רק סטטיסטיקות מוכרות ונקודות הגיוניות', async () => {
     const mine = at('dana', 'classes/a/players/dana')
     const stats = { record: { wins: 3, losses: 1 }, rate: 75, streak: 2, items: ['steam-train'] }

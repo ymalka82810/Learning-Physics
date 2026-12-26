@@ -13,6 +13,7 @@ import { Focus } from './focus/Focus'
 import { useMyCard } from './game/card'
 import { ClassHubPage } from './game/ClassHubPage'
 import { ClassPage } from './game/ClassPage'
+import { GrovePage } from './game/GrovePage'
 import { HelpPage } from './help/HelpPage'
 import { HomePage } from './home/HomePage'
 import { GuestInfoPage, infoRoute } from './info/InfoPage'
@@ -185,7 +186,7 @@ function SignedIn() {
     // מיד אחרי ההצטרפות הקישור עוד מוצג לרגע
     page = session.profile.joinCode === normalizeCode(first) ? home : <OtherClassPage />
   else if (needsClass || (area === 'join' && first)) page = <JoinClassPage invite={area === 'join' ? first : undefined} />
-  else if (area === 'class') page = first === 'ranking' ? <ClassPage /> : <ClassHubPage unread={unread} waiting={waiting} elsewhere={elsewhere} />
+  else if (area === 'class') page = first === 'ranking' ? <ClassPage /> : first === 'grove' ? <GrovePage /> : <ClassHubPage unread={unread} waiting={waiting} elsewhere={elsewhere} />
   // למורה אזור משלו: הוא קובע מה פתוח ורואה תוצאות, ולא משחק ומתרגל
   else if (session.role && (area === 'story' || area === 'bonus')) page = <StoryArea />
   else if (session.role && area === 'practice') page = <PracticeArea />

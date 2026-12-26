@@ -266,7 +266,40 @@ def frame_gold():
         sphere((1.07 * x, -0.12, 1.07 * z), 0.065, (("#d5331c", "#1aa9dc")[i % 2], 0.2, 0.08, 0.3))
 
 
+def leaves(count, turn, r, look, y=-0.08):
+    for i, a, x, z in around(count, turn):
+        tilt = a + (0.8 if i % 2 else -0.8)
+        u, v = (math.cos(tilt), math.sin(tilt)), (-math.sin(tilt), math.cos(tilt))
+        plate([(r * x, r * z), (r * x + 0.12 * u[0] + 0.07 * v[0], r * z + 0.12 * u[1] + 0.07 * v[1]), (r * x + 0.27 * u[0], r * z + 0.27 * u[1]), (r * x + 0.12 * u[0] - 0.07 * v[0], r * z + 0.12 * u[1] - 0.07 * v[1])], 0.05, look, y, 0.01)
+
+
+def frame_grove_sprout():
+    """יעד ראשון של המטע: שריג צעיר עם עלים ושני תפוחים."""
+    ring(0.99, 0.05, FOIL)
+    ring(1.11, 0.05, ("#4a9b3c", 0, 0.5))
+    leaves(12, 0.1, 1.11, ("#7fca4f", 0, 0.45))
+    for i, a, x, z in around(2, math.pi * 0.72):
+        apple((1.16 * x, -0.2, 1.16 * z), 0.13)
+
+
+def frame_grove_tree():
+    """אותה מסגרת אחרי שדרוג: עץ פורח."""
+    ring(0.99, 0.05, FOIL)
+    for turn in (0, math.pi):
+        tube([((1.12 + 0.05 * math.sin(7 * a + turn)) * math.cos(a), -0.02 - 0.04 * math.cos(7 * a + turn), (1.12 + 0.05 * math.sin(7 * a + turn)) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 220)], 0.05, ("#7a4a22", 0, 0.6))
+    leaves(26, 0, 1.15, ("#2f9a45", 0, 0.45))
+    leaves(16, 0.19, 1.04, ("#7fca4f", 0, 0.45), -0.12)
+    for i, a, x, z in around(10, 0.3):
+        for k in range(5):
+            b = 2 * math.pi * k / 5
+            sphere((1.22 * x + 0.055 * math.cos(b), -0.18, 1.22 * z + 0.055 * math.sin(b)), 0.045, ("#ffd5e5", 0, 0.5, 0.2))
+        sphere((1.22 * x, -0.22, 1.22 * z), 0.035, ("#ffcc33", 0, 0.4, 0.3))
+    for i, a, x, z in around(5):
+        apple((1.15 * x, -0.24, 1.15 * z), 0.14)
+
+
 PICTURE_FRAMES = {
     "archimedes": frame_archimedes, "pythagoras": frame_pythagoras, "descartes": frame_descartes, "galileo": frame_galileo,
     "newton": frame_newton, "amontons": frame_amontons, "world-motion": frame_world, "gold": frame_gold,
+    "grove-sprout": frame_grove_sprout, "grove-tree": frame_grove_tree,
 }

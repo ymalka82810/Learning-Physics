@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { items, sourcesOf, tierImage } from '../content/items'
 import { findSubtopic } from '../content/topics'
-import { activeSkins, gameState, levelOf, levelStart, rewardBetween, WIN_POINTS } from '../src/game/rules'
+import { activeSkins, gameState, levelOf, levelStart, PLAIN_LOOK, rewardBetween, WIN_POINTS } from '../src/game/rules'
 import { addResult, type Result } from '../src/practice/mastery'
 import type { SubtopicProgress } from '../src/shared/types'
 import { missions, missionTemplate } from '../src/story/story'
@@ -126,9 +126,13 @@ describe('סקינים', () => {
         for (const tier of [1, 2, 3, 4, 5, 6, 7] as const) expect(existsSync(`public/${tierImage(path, tier)}`), tierImage(path, tier)).toBe(true)
     }
   })
-  it('מוצג בשאלות רק סקין שנבחר וגם הושג', () => {
+  it('מוצג בשאלות סקין שהושג, גם בלי לבחור בו, אלא אם ביקשו את הציור הרגיל', () => {
     const progress = { 'velocity-4': play(...Array(5).fill(win('easy'))) }
-    expect(activeSkins({ progress })).toEqual({})
+    expect(activeSkins({ progress: {} })).toEqual({})
+    expect(activeSkins({ progress })).toEqual({ train: { id: 'steam-train', tier: 1 } })
+    expect(activeSkins({ progress, skins: { train: PLAIN_LOOK } })).toEqual({})
+    // בחירה במשהו שלא הושג לא משאירה את הרכבת בלי סקין
+    expect(activeSkins({ progress, skins: { train: 'observatory-express' } })).toEqual({ train: { id: 'steam-train', tier: 1 } })
     const skins = { train: 'steam-train', sled: 'treasure-sled' }
     expect(activeSkins({ progress, skins })).toEqual({ train: { id: 'steam-train', tier: 1 } })
   })

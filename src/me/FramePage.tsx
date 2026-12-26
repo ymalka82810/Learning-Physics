@@ -1,6 +1,6 @@
 import { deleteField, doc, updateDoc } from 'firebase/firestore'
 import { useState } from 'react'
-import { pictureFrames } from '../../content/frames'
+import { pictureFrames, SPROUT_FRAME, TREE_FRAME } from '../../content/frames'
 import { useSession } from '../account/session'
 import { chosenFrame, frameOf, ownsFrame, TITLES } from '../game/awards'
 import { gameState } from '../game/rules'
@@ -37,7 +37,10 @@ export function FramePage() {
       {error && <p className="feedback wrong">{error}</p>}
       <ul className="frame-pick">
         {option({ name: `הדרגה שלי: ${nameOf(rank)}`, how: 'מתחלפת לבד כשעולים בשם', frame: rank, owned: true })}
-        {pictureFrames.map((f) => option({ ...f, art: f.id, owned: ownsFrame(profile, f.id) }))}
+        {pictureFrames
+          // הנבט והעץ הפורח הם אותה מסגרת, לפני ואחרי השדרוג
+          .filter((f) => f.id !== (ownsFrame(profile, TREE_FRAME) ? SPROUT_FRAME : TREE_FRAME))
+          .map((f) => option({ ...f, art: f.id, owned: ownsFrame(profile, f.id) }))}
       </ul>
       {rank > 1 && (
         <>

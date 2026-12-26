@@ -1,0 +1,16 @@
+.grove-banner { display: grid; gap: 4px; margin-block: 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: inherit; text-align: center; text-decoration: none; }
+.grove-picture { position: relative; width: 100%; max-width: 640px; margin-inline: auto; aspect-ratio: 4 / 3; }
+.grove-picture img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.grove-picture img.waiting { filter: brightness(0); opacity: 0.18; }
+.grove-meter { display: block; }
+.grove-next { margin: 0; }
+.grove-goals { display: grid; gap: 8px; padding: 0; list-style: none; }
+.grove-goals li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.grove-goals li > b { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); }
+.grove-goals li[data-done='true'] > b { border-color: #2f8f3a; background: #2f8f3a; color: #fff; }
+.grove-goals li div { display: grid; }
+.grove-goals small { color: var(--soft); }
+/* לפני המעבדה והשמיים אין כלום למעלה, ולכן חותכים משם */
+.grove-picture.low { aspect-ratio: 8 / 5; }
+.grove-picture.low img { object-fit: cover; object-position: bottom; }
+.meter.grove-meter > i { background: #2f8f3a; }

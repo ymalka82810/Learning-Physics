@@ -19,11 +19,12 @@ const setOf = (id: string) => Object.fromEntries(scientists.find((s) => s.id ===
 
 describe('סקינים מיוחדים', () => {
   it('אחד לכל סט ואחד לעולם, עם תמונות, ובלי מזהה כפול', () => {
-    expect(specialItems.map((i) => i.special).sort()).toEqual([...scientists.map((s) => setFrame(s.id)), WORLD_FRAME].sort())
+    // בלי הסקינים של המטע הכיתתי, שמגיעים על יעד ולא על סט
+    expect(specialItems.map((i) => i.special!).filter((s) => !s.startsWith('class:')).sort()).toEqual([...scientists.map((s) => setFrame(s.id)), WORLD_FRAME].sort())
     const ids = [...items, ...specialItems].map((i) => i.id)
     expect(new Set(ids).size).toBe(ids.length)
     for (const item of specialItems) {
-      expect(pictureFrames.some((f) => f.id === item.special)).toBe(true)
+      expect(item.special!.startsWith('class:') || pictureFrames.some((f) => f.id === item.special)).toBe(true)
       expect(findItem(item.id)).toBe(item)
       for (const path of Object.values(item.images!)) {
         expect(imageAt(item, path, 6)).toBe(path)
