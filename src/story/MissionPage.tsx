@@ -245,6 +245,7 @@ function Play({ mission }: { mission: Mission }) {
           stars={{ before: ending.starsBefore, after: ending.stars, max: MAX_STARS }}
           stage={{ difficulty: question.difficulty, ...ending.shares }}
           text={mission.win}
+          story
           actions={onward}
           closeLabel="לראות את הפתרון"
           onClose={() => {

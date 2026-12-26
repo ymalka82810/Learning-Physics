@@ -146,11 +146,16 @@ service cloud.firestore {
             && (!('streak' in stats) || (stats.streak is int && stats.streak >= 0))
             && (!('items' in stats) || (stats.items is list && stats.items.size() <= 100));
         }
+        // תפוחי הסיפור, שנספרים למטע של הכיתה
+        function validApples(data) {
+          return !('apples' in data) || (data.apples is int && data.apples >= 0 && data.apples <= 1000000);
+        }
         allow read: if isMe(uid) || isAdminOf(classId) || (signedIn() && myClass() == classId);
         // מורים לא מופיעים בדירוג, ולכן מורה של הכיתה לא שומר בה כרטיס
         allow create, update: if isMe(uid)
           && myClass() == classId && !managesClass(classId)
-          && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats', 'frame'])
+          && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats', 'frame', 'apples'])
+          && validApples(request.resource.data)
           && (!('frame' in request.resource.data) || shortText(request.resource.data.frame, 40))
           && request.resource.data.name == get(/databases/$(database)/documents/users/$(uid)).data.name
           && (!('photo' in request.resource.data)
@@ -164,7 +169,8 @@ service cloud.firestore {
           && !(exists(/databases/$(database)/documents/roles/$(uid))
             && get(/databases/$(database)/documents/roles/$(uid)).data.role == 'class'
             && classId in managed(get(/databases/$(database)/documents/roles/$(uid)).data))
-          && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats'])
+          && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats', 'apples'])
+          && validApples(request.resource.data)
           && request.resource.data.name == userOf(uid).name
           && (!('photo' in request.resource.data) || request.resource.data.photo == userOf(uid).photo)
           && request.resource.data.points is int
@@ -173,7 +179,8 @@ service cloud.firestore {
         // הניקוד מחושב מההתקדמות, וחוקיו משתנים גם כשהתלמיד לא באתר: המורה מעדכן נקודות שהתיישנו, ורק אותן
         allow update: if isAdminOf(classId)
           && userOf(uid).classId == classId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points', 'apples'])
+          && validApples(request.resource.data)
           && request.resource.data.points is int
           && request.resource.data.points >= 0 && request.resource.data.points <= 1000000000;
         // מנהל האתר מוחק כרטיסים של מורים

@@ -5,6 +5,9 @@ import { useFilming } from '../engine/film/filming'
 import { awardUpdates, earnedAwards, oldCards, streakOf, ticketUpdates, waitingAwards } from '../game/awards'
 import { splashGone } from '../nerdy/splash'
 import { db } from '../shared/firebase'
+import { goalKey, newPrizes } from '../../content/grove'
+import { teachesClass } from '../game/card'
+import { storyApples, useGrove } from '../game/grove'
 import { useRoute } from '../shared/router'
 import { dayOf } from '../study/plan'
 import { GiftDialog } from './Gift'
@@ -12,7 +15,7 @@ import { onOpenGift } from './giftStore'
 import { usePreloadAwards } from './preload'
 
 /** סדר הפתיחה כשמחכות כמה: קודם הפרסים, ואחריהם הבחירות */
-const ORDER = ['skin', 'card', 'ach', 'trophy', 'world', 'paint', 'boost', 'rank', 'pick', 'rare']
+const ORDER = ['skin', 'card', 'ach', 'trophy', 'world', 'class', 'paint', 'boost', 'rank', 'pick', 'rare']
 const order = (key: string) => ORDER.indexOf(key.split(':')[0]!)
 
 /**
@@ -31,17 +34,26 @@ export function NewAward() {
   const tried = useRef(new Set<string>())
   usePreloadAwards()
 
+  // היעדים של המטע הכיתתי שהגעתי אליהם ועוד לא קיבלתי. מורה לא משתתף
+  const { classId } = session.profile
+  const studies = classId && !teachesClass(session.actualRole, classId) ? classId : null
+  const apples = storyApples(progress)
+  const grove = useGrove(studies, { uid, apples })
+  const goals = studies && grove && saved ? newPrizes(grove.total, grove.members, apples, saved).join(' ') : ''
+
   useEffect(() => {
     const prizes = awardUpdates(saved, earned ? earned.split(' ') : [], old)
-    const updates = { ...prizes, ...Object.fromEntries(tickets.split(' ').filter(Boolean).map((key) => [key, false])) }
-    if (!prizes && !tickets) return
+    // על יעד 4 מקבלים גם קלף נדיר, שבוחרים כמו כל קלף נדיר
+    const classPrizes = goals.split(' ').filter(Boolean).flatMap((n) => [goalKey(Number(n)), ...(n === '4' ? ['rare:grove'] : [])])
+    const updates = { ...prizes, ...Object.fromEntries([...tickets.split(' ').filter(Boolean), ...classPrizes].map((key) => [key, false])) }
+    if (!prizes && !tickets && !goals) return
     const keys = Object.keys(updates).filter((key) => !tried.current.has(key))
     if (saved && !keys.length) return
     if (!saved && tried.current.has('')) return
     for (const key of saved ? keys : ['']) tried.current.add(key)
     const change = saved ? Object.fromEntries(keys.map((key) => [`awards.${key}`, updates[key]])) : { awards: updates }
     updateDoc(doc(db, 'users', uid), change).catch((e) => console.warn('awards', e))
-  }, [uid, earned, tickets, saved])
+  }, [uid, earned, tickets, goals, saved])
 
   /** המתנה שעל המסך */
   const [current, setCurrent] = useState<string | null>(null)
@@ -49,7 +61,7 @@ export function NewAward() {
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set())
   const waiting = waitingAwards(progress, saved, skins)
     .filter((key) => !skipped.has(key))
-    .sort((a, b) => order(a) - order(b))
+    .sort((a, b) => order(a) - order(b) || (a.startsWith('class:') ? a.localeCompare(b, 'en', { numeric: true }) : 0))
 
   // קופסה שלחצו עליה באוסף
   useEffect(() => onOpenGift(setCurrent), [])

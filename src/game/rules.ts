@@ -1,6 +1,6 @@
 import { canPaint, items, sourcesOf, specialItems, type Item, type Tier } from '../../content/items'
 import { paints, RANKS_PER_PAINT } from '../../content/paints'
-import { ownsFrame } from './awards'
+import { ownsSpecial } from './awards'
 import { bonuses } from '../../content/understanding/bonus'
 import type { Skins } from '../engine/vehicles'
 import { DIFFICULTIES, type Difficulty } from '../questions/types'
@@ -171,7 +171,7 @@ export const PLAIN_LOOK = 'plain'
 export function activeSkins(profile: Pick<Profile, 'progress' | 'skins' | 'awards'>): Skins {
   const { skins } = profile
   const tiers = tiersOf(profile)
-  const owned = [...items, ...specialItems].filter((i) => (i.special ? ownsFrame(profile, i.special) : tiers[i.id]))
+  const owned = [...items, ...specialItems].filter((i) => (i.special ? ownsSpecial(profile, i.special) : tiers[i.id]))
   const best = [...items].filter((i) => tiers[i.id]).sort((a, b) => tiers[b.id]! - tiers[a.id]!)
   const chosen = [...new Set(owned.map((i) => i.kind))].flatMap((kind) => {
     const want = skins?.[kind]

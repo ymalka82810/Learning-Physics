@@ -294,6 +294,15 @@ describe('כרטיס בכיתה', () => {
     await assertFails(setDoc(mine, { ...card('dana'), frame: 'x'.repeat(41) }))
     await assertFails(setDoc(mine, { ...card('dana'), frame: { url: 'x' } }))
   })
+  it('בכרטיס מותרים תפוחים, כמספר שלם והגיוני, והמורה מעדכן אותם', async () => {
+    const mine = at('dana', 'classes/a/players/dana')
+    await assertSucceeds(setDoc(mine, { ...card('dana'), apples: 417 }))
+    await assertFails(setDoc(mine, { ...card('dana'), apples: -1 }))
+    await assertFails(setDoc(mine, { ...card('dana'), apples: 'many' }))
+    await assertSucceeds(updateDoc(at('teacher', 'classes/a/players/dana'), { points: 120, apples: 12 }))
+    await assertFails(updateDoc(at('teacher', 'classes/a/players/dana'), { apples: 1.5 }))
+  })
+
   it('מקבלים רק סטטיסטיקות מוכרות ונקודות הגיוניות', async () => {
     const mine = at('dana', 'classes/a/players/dana')
     const stats = { record: { wins: 3, losses: 1 }, rate: 75, streak: 2, items: ['steam-train'] }
