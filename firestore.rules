@@ -154,12 +154,17 @@ service cloud.firestore {
         function validApples(data) {
           return !('apples' in data) || (data.apples is int && data.apples >= 0 && data.apples <= 1000000);
         }
+        // כמה המטע כבר צמח. נשמר כדי שלא יירד כשמצטרפים תלמידים
+        function validGrown(data) {
+          return !('grown' in data) || (data.grown is int && data.grown >= 0 && data.grown <= 96);
+        }
         allow read: if isMe(uid) || isAdminOf(classId) || (signedIn() && myClass() == classId);
         // מורים לא מופיעים בדירוג, ולכן מורה של הכיתה לא שומר בה כרטיס
         allow create, update: if isMe(uid)
           && myClass() == classId && !managesClass(classId)
-          && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats', 'frame', 'apples'])
+          && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats', 'frame', 'apples', 'grown'])
           && validApples(request.resource.data)
+          && validGrown(request.resource.data)
           && (!('frame' in request.resource.data) || shortText(request.resource.data.frame, 40))
           && request.resource.data.name == get(/databases/$(database)/documents/users/$(uid)).data.name
           && (!('photo' in request.resource.data)

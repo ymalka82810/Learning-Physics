@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { GOALS, smallPlants, targetOf } from '../../content/grove'
+import { GOALS, targetOf } from '../../content/grove'
 import { useSession } from '../account/session'
 import { Doodle } from '../nerdy/Doodle'
 import { Loading } from '../nerdy/Loading'
@@ -29,7 +29,7 @@ export function GroveTile() {
   const grove = useGrove(classId, me)
   if (!classId) return null
   const done = grove?.done ?? 0
-  const grew = !!grove && (done > seenGoals(uid, classId) || smallPlants(grove.total, grove.members, done) > seenSmall(uid, classId))
+  const grew = !!grove && (done > seenGoals(uid, classId) || grove.small > seenSmall(uid, classId))
   return (
     <Tile wide href="#/class/grove" name="המטע" picture={<Doodle name="apple" />} badge={grew ? 1 : 0}>
       {grew ? 'המטע צמח! בואו לראות' : 'התפוחים של כל הכיתה יחד'}
@@ -71,8 +71,7 @@ function Trophy() {
 
 /** האי שגוררים, ומעליו: כפתור הדירוג, ההתקדמות, והסבר על החלקה שנגעו בה */
 function Island({ uid, classId, grove }: { uid: string; classId: string; grove: Grove }) {
-  const { done } = grove
-  const small = smallPlants(grove.total, grove.members, done)
+  const { done, small } = grove
   // נקבע בכניסה, כדי שסימון ״ראיתי״ לא יעצור את האנימציה באמצע
   const [from] = useState(() => Math.min(seenGoals(uid, classId), done))
   const [smallFrom] = useState(() => Math.min(seenSmall(uid, classId), small))
