@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import { items, specialItems } from '../../content/items'
 import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
-import { allCards } from '../../content/scientists'
-import { chosenFrame, ownedTrophy, ownsCard, streakOf, titleOf, waitingAwards, ownsSpecial, worldKey } from '../game/awards'
+import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, titleOf, waitingAwards, ownsSpecial, worldKey } from '../game/awards'
 import type { MyCard } from '../game/card'
 import { formatPoints, gameState } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
@@ -168,7 +167,7 @@ function Home({ siteWaiting }: { siteWaiting: number }) {
           icon="stats"
           name={story ? 'הגביעים והקלפים' : 'קלפי המדענים'}
           badge={gifts.length - giftSkins - giftMedals}
-          value={`${cups.filter(Boolean).length + allCards.filter((c) => ownsCard(progress, awards, c)).length} מתוך ${cups.length + allCards.length}`}
+          value={`${cups.filter(Boolean).length + collectionCards(progress, awards).filter((c) => ownsCard(progress, awards, c)).length} מתוך ${cups.length + collectionCards(progress, awards).length}`}
         />
         <MenuRow href="#/me/achievements" icon="medal" name="ההישגים שלי" badge={giftMedals} value={medals === 0 ? 'עוד אין' : medals === 1 ? 'מדליה אחת' : `${medals} מדליות`} />
         <MenuRow href="#/me/frame" icon="person" name="המסגרת לתמונה" />

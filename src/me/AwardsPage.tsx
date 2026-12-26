@@ -3,8 +3,8 @@ import { chapters } from '../../content/story'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
 import { WORLD_KEY, WORLDS } from '../../content/worlds'
-import { allCards, guests, scientists, type ScientistCard } from '../../content/scientists'
-import { cardKey, hasCard, hasMet, nextTitle, RANKS_PER_CARD, ownedTrophy, ownsCard, titleOf, trophyKey, worldKey } from '../game/awards'
+import { guests, scientists, type ScientistCard } from '../../content/scientists'
+import { cardKey, hasCard, hasMet, nextTitle, RANKS_PER_CARD, ownedTrophy, collectionCards, isGuest, ownsCard, titleOf, trophyKey, worldKey } from '../game/awards'
 import { gameState } from '../game/rules'
 import type { SubtopicProgress } from '../shared/types'
 import { storyShown } from '../study/plan'
@@ -23,7 +23,7 @@ function whyCard(progress: Record<string, SubtopicProgress>, card: ScientistCard
   if (card.kind === 'first') return `קיבלתם אותו כשהגעתם לנושא של ${card.name}.`
   if (card.kind === 'rare') return 'קלף נדיר. קיבלתם אותו על הישג.'
   const skill = skills.find((s) => s.id === card.skillId)
-  return skill && hasCard(progress, card) ? `קיבלתם אותו על תשובה נכונה בכל השאלות בנושא ״${skill.title}״.` : 'קיבלתם אותו על שלב בונוס או על דרגה.'
+  return skill && (isGuest(card) || hasCard(progress, card)) ? `קיבלתם אותו על תשובה נכונה בכל השאלות בנושא ״${skill.title}״.` : 'קיבלתם אותו על שלב בונוס או על דרגה.'
 }
 
 function howCard(card: ScientistCard) {
@@ -43,6 +43,8 @@ export function AwardsPage() {
   const story = plan !== undefined && storyShown(plan)
   const met = scientists.filter((s) => hasMet(progress, s) || s.cards.some((card) => ownsCard(progress, awards, card)))
   const ahead = scientists.length - met.length
+  const cards = collectionCards(progress, awards)
+  const owned = guests.filter((card) => cards.includes(card))
   const world = !!awards && worldKey in awards
   const [shown, setShown] = useState<Shown | null>(null)
   const classCup = !!awards && goalKey(6) in awards
@@ -153,7 +155,7 @@ export function AwardsPage() {
         </>
       )}
       <h3>
-        קלפי מדענים <small>{count(allCards)} מתוך {allCards.length}</small>
+        קלפי מדענים <small>{count(cards)} מתוך {cards.length}</small>
       </h3>
       <p className="muted">
         מדען מצטרף כשמגיעים לנושא שלו. עוד קלפים מקבלים על שלבי בונוס, על כל {RANKS_PER_CARD === 2 ? 'דרגה שנייה' : `${RANKS_PER_CARD} דרגות`}, ועל{' '}
@@ -173,11 +175,12 @@ export function AwardsPage() {
         </section>
       ))}
       {ahead > 0 && <p className="muted">{ahead === 1 ? 'עוד מדען אחד מחכה' : `עוד ${ahead} מדענים מחכים`} לכם בהמשך הדרך.</p>}
-      <section className="card-set">
-        <h4>מהעולמות הבאים</h4>
-        <p className="muted">קלף על כל נושא בשאלות ההבנה שעונים בו נכון על הכול.</p>
-        <ul className="card-strip" tabIndex={0} aria-label="קלפים מהעולמות הבאים">{guests.map(slot)}</ul>
-      </section>
+      {owned.length > 0 && (
+        <section className="card-set">
+          <h4>מהעולמות הבאים</h4>
+          <ul className="card-strip" tabIndex={0} aria-label="קלפים מהעולמות הבאים">{owned.map(slot)}</ul>
+        </section>
+      )}
       {shown && <Showcase {...shown} onClose={() => setShown(null)} />}
     </>
   )

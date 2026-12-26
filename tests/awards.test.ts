@@ -3,11 +3,11 @@ import { chapters } from '../content/story'
 import { skills } from '../content/understanding/skills'
 import { existsSync, readdirSync } from 'node:fs'
 import { items } from '../content/items'
-import { allCards, scientists } from '../content/scientists'
+import { allCards, guests, scientists } from '../content/scientists'
 import { findSubtopic } from '../content/topics'
 import { WORLD_KEY } from '../content/worlds'
 import { bonuses } from '../content/understanding/bonus'
-import { awardUpdates, cardKey, cardsLeft, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
+import { awardUpdates, cardKey, cardsLeft, collectionCards, completesSet, dayBefore, drawCards, earnedAwards, frameOf, hasCard, nextTitle, oldCards, ownedTrophy, hasMet, isRare, isTicket, ownsCard, streakOf, ticketUpdates, titleOf, trophies, trophyKey, waitingAwards, worldKey, type SavedAwards } from '../src/game/awards'
 import type { Daily, SubtopicProgress } from '../src/shared/types'
 import { gameState, levelOf, levelStart } from '../src/game/rules'
 import { EMPTY } from '../src/practice/mastery'
@@ -106,6 +106,24 @@ describe('קלפי מדענים', () => {
     const items = skills.find((s) => s.id === card.skillId)!.items
     const progress = { [EXTRA_KEY]: items.reduce((p, i) => withAnswer(p, i.id, 0), EMPTY) }
     expect(awardUpdates(undefined, earnedAwards(progress), oldCards(progress))).toEqual({ [cardKey(card)]: true })
+  })
+})
+
+describe('מדענים אורחים', () => {
+  const card = guests[0]!
+  const items = skills.find((s) => s.id === card.skillId)!.items
+  const progress = { [EXTRA_KEY]: items.reduce((p, i) => withAnswer(p, i.id, 1), EMPTY) }
+  it('לא ניתנים עד שהעולם שלהם נבנה, וגם לא נספרים באוסף', () => {
+    expect(hasCard(progress, card)).toBe(false)
+    expect(earnedAwards(progress)).not.toContain(cardKey(card))
+    expect(collectionCards(progress, {})).toEqual(scientists.flatMap((s) => s.cards))
+  })
+  it('מי שכבר קיבל קלף כזה שומר אותו, גם אם המתנה עוד לא נפתחה', () => {
+    for (const opened of [true, false]) {
+      const saved = { [cardKey(card)]: opened }
+      expect(ownsCard({}, saved, card)).toBe(true)
+      expect(collectionCards({}, saved)).toContain(card)
+    }
   })
 })
 
