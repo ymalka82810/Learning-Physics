@@ -4,7 +4,8 @@ import map from '../content/grove-map.json'
 import { frameImage, SPROUT_FRAME, TREE_FRAME } from '../content/frames'
 import { BUILT, GOALS, newPrizes, PER_GOAL, reachedCount, smallPlants, shareOf, targetOf } from '../content/grove'
 import { chosenFrame, ownsFrame, ownsSpecial } from '../src/game/awards'
-import { groveOf, shownGoals } from '../src/game/grove'
+import { fromServer } from '../src/game/card'
+import { groveOf } from '../src/game/grove'
 
 const player = (uid: string, apples?: number) => ({ uid, name: uid, points: 0, stats: {}, ...(apples !== undefined && { apples }) })
 
@@ -51,8 +52,22 @@ describe('המטע הכיתתי', () => {
     expect(newPrizes(1_000_000, 30, 1000, {})).toEqual(GOALS.slice(0, BUILT).map((g) => g.n))
   })
 
-  it('מה שכבר קיבלתי לא נעלם מהציור גם אם הכיתה גדלה', () => {
-    expect(shownGoals(groveOf([player('a', 1)]), { 'class:1': true })).toBe(1)
+  it('תלמיד ומורה של אותה כיתה רואים אותו מטע', () => {
+    const cards = [player('me', 79), player('a', 40), ...['b', 'c', 'd', 'e', 'f', 'g'].map((uid) => player(uid))]
+    const student = groveOf(cards, { uid: 'me', apples: 79 })
+    const teacher = groveOf(cards)
+    expect([student.total, student.members, student.done]).toEqual([teacher.total, teacher.members, teacher.done])
+    expect(teacher.done).toBe(1)
+  })
+
+  it('הכרטיסים נספרים רק אחרי תשובה של השרת, ולא לפי מה שבזיכרון', () => {
+    const seen: number[] = []
+    const listen = fromServer<{ size: number; metadata: { fromCache: boolean } }>((s) => seen.push(s.size))
+    const snapshot = (size: number, fromCache: boolean) => listen({ size, metadata: { fromCache } })
+    snapshot(1, true) // רק הכרטיס שלי
+    snapshot(8, false)
+    snapshot(8, true) // שינוי שלי בלי חיבור
+    expect(seen).toEqual([8, 8])
   })
 
   it('מסגרת הנבט משתדרגת לעץ פורח, גם אצל מי שבחר בה', () => {

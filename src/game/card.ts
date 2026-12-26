@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, onSnapshot, setDoc, type QuerySnapshot } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { readRole, type Session } from '../account/session'
 import { errorText } from '../shared/errors'
@@ -180,6 +180,19 @@ function useStaleCards(uid: string, ownClass: string | null, head: boolean) {
   }, [uid, ownClass, head])
 }
 
+/**
+ * מעביר הלאה רק מהרגע שהשרת ענה. לפני כן Firestore מחזיר את מה שכבר בזיכרון, למשל את הכרטיס שלי בלבד,
+ * ואז כיתה שלמה נראית ככיתה של תלמיד אחד והמטע מגיע ליעדים שלא הגיעו אליהם.
+ * דורש includeMetadataChanges, אחרת תשובה של השרת שזהה לזיכרון לא מגיעה.
+ */
+export function fromServer<S extends { metadata: { fromCache: boolean } }>(next: (snapshot: S) => void) {
+  let synced = false
+  return (snapshot: S) => {
+    synced ||= !snapshot.metadata.fromCache
+    if (synced) next(snapshot)
+  }
+}
+
 /** כל חברי הכיתה, מהגבוה לנמוך בנקודות. */
 export function usePlayers(classId: string | null) {
   const [players, setPlayers] = useState<Player[] | null>(null)
@@ -190,12 +203,14 @@ export function usePlayers(classId: string | null) {
     if (!classId) return
     return onSnapshot(
       collection(db, 'classes', classId, 'players'),
-      (found) =>
+      { includeMetadataChanges: true },
+      fromServer<QuerySnapshot>((found) =>
         setPlayers(
           found.docs
             .map((d) => ({ uid: d.id, ...(d.data() as PlayerCard) }))
             .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'he')),
         ),
+      ),
       (e) => setError(errorText(e)),
     )
   }, [classId])

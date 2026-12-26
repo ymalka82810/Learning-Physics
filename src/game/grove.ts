@@ -1,5 +1,5 @@
 import { chapters } from '../../content/story'
-import { GOALS, goalKey, reachedCount } from '../../content/grove'
+import { reachedCount } from '../../content/grove'
 import type { Profile } from '../shared/types'
 import { chapterApples } from '../story/story'
 import { usePlayers, type Player } from './card'
@@ -10,7 +10,7 @@ export const storyApples = (progress: Profile['progress']) => chapters.reduce((s
 export interface Grove {
   total: number
   members: number
-  /** כמה יעדים עברו */
+  /** כמה יעדים עברו. לפי זה מצוירות התוספות, ולכן כל מי שמסתכל על הכיתה רואה אותו מטע */
   done: number
   /** התלמידים, ממי שאסף הכי הרבה תפוחים */
   ranking: (Player & { apples: number })[]
@@ -38,10 +38,6 @@ export function useGrove(classId: string | null, me?: Me): Grove | null {
   const { players } = usePlayers(classId)
   return players && groveOf(players, me)
 }
-
-/** כמה תוספות מצוירות במטע: לפי הכיתה, ואף פעם לא פחות ממה שכבר קיבלתי */
-export const shownGoals = (grove: Grove, saved: Profile['awards']) =>
-  Math.max(grove.done, ...GOALS.filter((g) => saved && goalKey(g.n) in saved).map((g) => g.n))
 
 /*
  * כמה תוספות כבר ראיתי צומחות, לפי כיתה ומשתמש. נשמר במכשיר: מי שנכנס ממכשיר אחר יראה את הצמיחה שוב.
