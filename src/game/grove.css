@@ -49,19 +49,7 @@
 .grove-ranking .podium { margin-top: 44px; }
 /* בתוך המסך הזה אין סרגל תחתון */
 .grove-ranking .pinned { bottom: 0; }
-/* נבנה מול העיניים: קודם הדוכן עולה, ואחריו השורות אחת אחרי השנייה */
-.grove-ranking[open] .podium li { animation: grove-rise 0.45s 0.15s cubic-bezier(0.3, 0.8, 0.3, 1) backwards; }
-.grove-ranking[open] .podium li[data-place='1'] { animation-delay: 0.45s; }
-.grove-ranking[open] .podium li[data-place='2'] { animation-delay: 0.3s; }
-.grove-ranking[open] .ranks li { animation: grove-rise 0.35s 0.9s ease-out backwards; }
-.grove-ranking[open] .ranks li:nth-child(2) { animation-delay: 0.98s; }
-.grove-ranking[open] .ranks li:nth-child(3) { animation-delay: 1.06s; }
-.grove-ranking[open] .ranks li:nth-child(4) { animation-delay: 1.14s; }
-.grove-ranking[open] .ranks li:nth-child(5) { animation-delay: 1.22s; }
-.grove-ranking[open] .ranks li:nth-child(n + 6) { animation-delay: 1.3s; }
-.grove-ranking[open] .pinned li { animation-delay: 0.6s; }
 @keyframes grove-page { from { opacity: 0; transform: translateY(24px); } }
-@keyframes grove-rise { from { opacity: 0; transform: translateY(46px); } }
 @media (prefers-reduced-motion: reduce) {
-  .grove-ranking[open], .grove-ranking[open] li { animation: none !important; }
+  .grove-ranking[open] { animation: none; }
 }
