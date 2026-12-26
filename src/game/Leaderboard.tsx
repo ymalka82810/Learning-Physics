@@ -49,7 +49,6 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
           const me = p?.uid === user.uid
           return (
             <li key={p?.uid ?? formula} data-place={i + 1} data-me={me} aria-label={p ? undefined : `מקום ${i + 1} פנוי`}>
-              {i === 0 && <Apple />}
               <Orb player={p} />
               <span className="rank">{i + 1}</span>
               <div className="block">
@@ -67,15 +66,18 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
                     ) : (
                       <>
                         <b>{pts(p.points)}</b>
-                        <RankTag level={levelOf(p.points)} />
                         <SharedStats player={p} />
                       </>
                     )}
                   </>
                 )}
-                <i aria-hidden="true" dir="ltr">
-                  <Formula math={formula} />
-                </i>
+                {/* התגית צמודה לנוסחה, בתחתית העמודה */}
+                <div className="foot">
+                  {p && !apples && <RankTag level={levelOf(p.points)} />}
+                  <i aria-hidden="true" dir="ltr">
+                    <Formula math={formula} />
+                  </i>
+                </div>
               </div>
             </li>
           )
@@ -140,16 +142,6 @@ function Orb({ player }: { player?: Player }) {
         ))}
       </svg>
     </span>
-  )
-}
-
-/** במקום כתר: התפוח של ניוטון */
-function Apple() {
-  return (
-    <svg className="crown" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 7C8 4 2 6 3 13c1 6 5 11 9 8 4 3 8-2 9-8 1-7-5-9-9-6z" />
-      <path className="stem" d="M12 7c0-3 1-4 4-5M12 4C10 2 8 2 7 3c1 2 3 2 5 1" />
-    </svg>
   )
 }
 
