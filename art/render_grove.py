@@ -104,18 +104,40 @@ def square(cx, cy, w, d, z0, z1, look, bevel=0.0, round_=0.3):
     return slab(points, z0, z1, look, bevel)
 
 
-def tree(x, y, size, apples=7, blossom=False):
+def tree(x, y, size, apples=9, blossom=False):
     cone((x, y, 0.55 * size), 0.16 * size, 0.1 * size, 1.1 * size, WOOD)
     crown = ((0, 0, 1.45, 0.62), (-0.45, 0, 1.2, 0.45), (0.45, 0, 1.2, 0.45), (0, -0.3, 1.15, 0.45), (0, 0.2, 1.8, 0.4))
     for i, (dx, dy, z, r) in enumerate(crown):
         sphere((x + dx * size, y + dy * size, z * size), r * size, LEAF if i % 2 else LIGHT_LEAF)
-    for i in range(apples):
-        a = i * 2.4
-        sphere((x + 0.62 * size * math.cos(a) * 0.9, y - 0.55 * size - 0.03, (1.05 + 0.75 * ((i * 3) % 7) / 7) * size), 0.1 * size, RED)
+    hang(x, y, size, apples, 0.1 if blossom else 0.155, RED)
     if blossom:
-        for i in range(22):
-            a = i * 2.4
-            sphere((x + 0.7 * size * math.cos(a) * ((i % 4 + 2) / 5), y - 0.62 * size, (0.95 + 1.1 * ((i * 5) % 11) / 11) * size), 0.065 * size, ("#ffd5e5", 0, 0.5, 0.25))
+        hang(x, y, size, 26, 0.07, ("#ffd5e5", 0, 0.5, 0.25), 5)
+
+
+# לאן פונה המצלמה: משם התפוחים צריכים להיראות
+TOWARD = Vector((-H * C, -H * C, S))
+
+
+def hang(x, y, size, count, radius, look, shift=0):
+    """פירות (או פרחים) מפוזרים על הצד של הצמרת שפונה למצלמה, בולטים מהעלים."""
+    crown = [(Vector((dx, dy, z)) * size + Vector((x, y, 0)), r * size)
+             for dx, dy, z, r in ((0, 0, 1.45, 0.62), (-0.45, 0, 1.2, 0.45), (0.45, 0, 1.2, 0.45), (0, -0.3, 1.15, 0.45), (0, 0.2, 1.8, 0.4))]
+    middle = Vector((x, y, 1.42 * size))
+    side = TOWARD.cross(Vector((0, 0, 1))).normalized()
+    up = side.cross(TOWARD).normalized()
+    for i in range(count):
+        # ספירלה על עיגול שרואים מהמצלמה, וכל פרי נדחף החוצה עד פני הצמרת
+        a, rho = (i + shift) * 2.4, 0.78 * size * math.sqrt((i + 0.6) / count)
+        start = middle + side * (rho * math.cos(a)) + up * (rho * math.sin(a) * 0.85)
+        depth = 0.0
+        for center, r in crown:
+            off = start - center
+            along = off.dot(TOWARD)
+            inside = along * along - (off.length_squared - r * r)
+            if inside > 0:
+                depth = max(depth, -along + math.sqrt(inside))
+        if depth:
+            sphere(start + TOWARD * (depth + radius * size * 0.35), radius * size, look)
 
 
 def pine(x=0.0, y=0.0, size=1.0):
@@ -125,11 +147,11 @@ def pine(x=0.0, y=0.0, size=1.0):
 
 
 def round_tree():
-    tree(0, 0, 0.62, 0)
+    tree(0, 0, 0.62, 7)
 
 
 def fruit_tree():
-    tree(0, 0, 0.62, 6)
+    tree(0, 0, 0.7, 11)
 
 
 def bush():
@@ -148,7 +170,7 @@ def flowers(color):
 
 
 SMALL = {
-    "tree": round_tree, "apples": fruit_tree, "pine": lambda: pine(0, 0, 0.85), "bush": bush,
+    "tree": round_tree, "apples": fruit_tree, "young": lambda: tree(0, 0, 0.5, 5), "bush": bush,
     "red": lambda: flowers("#e4463a"), "white": lambda: flowers("#fdf7ff"), "violet": lambda: flowers("#9a6ae0"),
 }
 # בין שני יעדים מופיעים PER_GOAL צמחים, קודם ליד החלקה הבאה
@@ -188,7 +210,7 @@ def spots():
                 u, v = pu + rnd.uniform(-reach, reach), pv + rnd.uniform(-reach, reach) * 0.6
                 if free(u, v):
                     taken.append((u, v))
-                    kind = ["red", "tree", "white", "bush", "apples", "violet", "pine", "tree"][(k + i * 3) % 8]
+                    kind = ["red", "tree", "white", "bush", "apples", "violet", "young", "tree"][(k + i * 3) % 8]
                     out.append((kind, u, v))
                     break
             else:
@@ -278,7 +300,7 @@ def fence():
 
 
 def blossom_tree():
-    tree(0, 0.1, 1.55, 11, True)
+    tree(0, 0.1, 1.55, 14, True)
 
 
 def bench():
@@ -336,7 +358,7 @@ def windmill():
 
 def orchard():
     for x, y, size in ((-0.5, 0.45, 0.6), (0.5, 0.5, 0.55), (-0.45, -0.45, 0.55), (0.5, -0.4, 0.62)):
-        tree(x, y, size, 7)
+        tree(x, y, size, 9)
 
 
 def lab():
@@ -452,9 +474,16 @@ def shoot_layer(name, build, at, turn=-20, scale=1.0):
     }
 
 
+TURN = -25  # הסיבוב של הבניינים, כדי שיפנו למצלמה
+
+
 def platform():
-    square(0, 0, 2.35, 2.35, 0.0, 0.14, ("#efe7d0", 0, 0.8), 0.04, 0.4)
-    square(0, 0, 1.95, 1.95, 0.0, 0.17, GRASS, 0.02, 0.32)
+    """משטח בדיוק בצורה ובכיוון של החלקה הריקה, ומכסה את כל האדמה שלה."""
+    made = [square(0, 0, 2.54, 2.54, 0.0, 0.18, ("#efe7d0", 0, 0.8), 0.03, 0.46),
+            square(0, 0, 2.18, 2.18, 0.0, 0.2, GRASS, 0.02, 0.36)]
+    back = Matrix.Rotation(math.radians(-TURN), 4, "Z")  # מבטל מראש את הסיבוב של הבניין
+    for obj in made:
+        obj.matrix_world = back @ obj.matrix_world
 
 
 BUILDINGS = {
@@ -473,7 +502,7 @@ def building(n):
         before = set(bpy.context.scene.collection.all_objects)
         make()
         bpy.context.view_layer.update()
-        lift = 0.17 - (2.1 * scale if n == 10 else 0)
+        lift = 0.2 - (2.1 * scale if n == 10 else 0)
         move = Matrix.Translation((0, 0, lift)) @ Matrix.Scale(scale, 4) @ Matrix.Translation((dx, dy, 0))
         for obj in set(bpy.context.scene.collection.all_objects) - before:
             obj.matrix_world = move @ obj.matrix_world
@@ -509,7 +538,7 @@ def main():
                 data["small"][kind] = shoot_layer(kind, build, (0, 0, 0), 0)
         else:
             n = int(name)
-            data["goals"][name] = shoot_layer(name, building(n), ground(*PLOTS[n - 1]), -25)
+            data["goals"][name] = shoot_layer(name, building(n), ground(*PLOTS[n - 1]), TURN)
         MAP.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
         print("DONE", name, flush=True)
 
