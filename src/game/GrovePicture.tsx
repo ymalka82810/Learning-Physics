@@ -36,40 +36,43 @@ export function GrovePicture({ done, small, from = done, smallFrom = small, onPi
   const step = Math.min(0.12, 2 / Math.max(1, small - smallFrom))
   const after = fresh > 0 ? fresh * 1.1 + 0.4 : 0.4
   return (
-    <div className="grove-island" style={{ aspectRatio: `${map.width} / ${map.height}` }}>
-      <img className="grove-base" src={src('base')} alt={done ? `במטע: ${GOALS.slice(0, done).map((g) => g.grows).join(', ')}` : 'המטע עוד ריק'} />
-      {map.spots.slice(0, small).map((spot, i) => (
-        <img
-          key={`s${i}`}
-          src={src(spot.kind)}
-          alt=""
-          className={i >= smallFrom ? 'growing' : undefined}
-          style={placed(smallArt[spot.kind]!, spot.x - 50, spot.y - 50, spot.y, i >= smallFrom ? ({ '--delay': `${after + (i - smallFrom) * step}s` } as CSSProperties) : undefined)}
-        />
-      ))}
-      {GOALS.slice(0, done).map(({ n }) => (
-        <img
-          key={n}
-          src={src(n)}
-          alt=""
-          className={n > from ? 'growing' : undefined}
-          style={placed(goalArt[n]!, 0, 0, plotAt(n).y, n > from ? ({ '--delay': `${(n - from - 1) * 1.1 + 0.4}s` } as CSSProperties) : undefined)}
-        />
-      ))}
-      {onPick &&
-        GOALS.map(({ n }) => (
-          <button
-            key={n}
-            type="button"
-            className="grove-plot"
-            data-empty={n > done || undefined}
-            style={{ left: `${plotAt(n).x}%`, top: `${plotAt(n).y}%` }}
-            aria-label={n > done ? `חלקה ${n}, עוד ריקה` : `חלקה ${n}: ${GOALS[n - 1]!.grows}`}
-            onClick={() => onPick(n)}
-          >
-            {n > done && <span aria-hidden="true">{n}</span>}
-          </button>
+    // הריפוד הוא מים, כדי שאפשר יהיה לגרור קצת מעבר לאי
+    <div className="grove-sea">
+      <div className="grove-island" style={{ aspectRatio: `${map.width} / ${map.height}` }}>
+        <img className="grove-base" src={src('base')} alt={done ? `במטע: ${GOALS.slice(0, done).map((g) => g.grows).join(', ')}` : 'המטע עוד ריק'} />
+        {map.spots.slice(0, small).map((spot, i) => (
+          <img
+            key={`s${i}`}
+            src={src(spot.kind)}
+            alt=""
+            className={i >= smallFrom ? 'growing' : undefined}
+            style={placed(smallArt[spot.kind]!, spot.x - 50, spot.y - 50, spot.y, i >= smallFrom ? ({ '--delay': `${after + (i - smallFrom) * step}s` } as CSSProperties) : undefined)}
+          />
         ))}
+        {GOALS.slice(0, done).map(({ n }) => (
+          <img
+            key={n}
+            src={src(n)}
+            alt=""
+            className={n > from ? 'growing' : undefined}
+            style={placed(goalArt[n]!, 0, 0, plotAt(n).y, n > from ? ({ '--delay': `${(n - from - 1) * 1.1 + 0.4}s` } as CSSProperties) : undefined)}
+          />
+        ))}
+        {onPick &&
+          GOALS.map(({ n }) => (
+            <button
+              key={n}
+              type="button"
+              className="grove-plot"
+              data-empty={n > done || undefined}
+              style={{ left: `${plotAt(n).x}%`, top: `${plotAt(n).y}%` }}
+              aria-label={n > done ? `חלקה ${n}, עוד ריקה` : `חלקה ${n}: ${GOALS[n - 1]!.grows}`}
+              onClick={() => onPick(n)}
+            >
+              {n > done && <span aria-hidden="true">{n}</span>}
+            </button>
+          ))}
+      </div>
     </div>
   )
 }
