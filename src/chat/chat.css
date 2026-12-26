@@ -14,6 +14,7 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 
 .chat .chat-wall { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; color: var(--wall-line); stroke-width: 1.5; }
 .chat-wall rect { stroke: none; }
+.chat-wall .chat-apples { opacity: 0.3; }
 .chat-wall text { fill: currentColor; stroke: none; font: 500 18px var(--hand); text-anchor: middle; direction: ltr; }
 .chat-wall text.start { text-anchor: start; }
 

@@ -160,7 +160,32 @@ def observatory_express(color):
     pennant(-2.0, 0, 2.1, 1.1)
 
 
+def apple_cart(_):
+    """עגלת התפוחים: פרס יעד של הכיתה. ארגז עץ על שני גלגלים, מלא תפוחים."""
+    box((0, 0, 0.95), (2.9, 1.2, 0.14), WALNUT)
+    for z in (1.18, 1.45):
+        box((0, -0.62, z), (2.9, 0.08, 0.2), OAK, 0.03)
+        box((0, 0.62, z), (2.9, 0.08, 0.2), OAK, 0.03)
+    for x in (-1.45, 1.45):
+        box((x, 0, 1.3), (0.1, 1.3, 0.55), OAK, 0.03)
+        for y in (-0.62, 0.62):
+            box((x, y, 1.35), (0.14, 0.14, 0.75), WALNUT, 0.03)
+    for row, (z, count, width) in enumerate(((1.55, 8, 2.5), (1.85, 6, 1.9), (2.12, 4, 1.15), (2.36, 2, 0.45))):
+        for i in range(count):
+            x = -width / 2 + width * i / (count - 1)
+            sphere((x, -0.3 if i % 2 == row % 2 else 0.15, z), 0.23, ("#d5331c" if (i + row) % 5 else "#e8b923", 0.15, 0.22))
+    rod((0.1, -0.35, 2.5), (0.14, -0.35, 2.72), 0.03, WALNUT)
+    sphere((0.27, -0.35, 2.68), 0.11, ("#3f9b3a", 0, 0.5))
+    for y in (-0.78, 0.78):
+        wheel(-0.2, y, 0.62, ("#c4321a", 0.2, 0.35))
+        torus((-0.2, y - 0.16 if y < 0 else y + 0.16, 0.62), 0.45, 0.04, RICH)
+    for y in (-0.45, 0.45):
+        rod((1.4, y, 0.95), (2.45, y, 0.75), 0.07, WALNUT)
+    rod((-1.2, -0.5, 0.95), (-1.35, -0.5, 0.05), 0.07, WALNUT)
+
+
 SPECIAL = {
+    "apple-cart": (apple_cart, None),
     "archimedes-ship": (archimedes_ship, None), "pythagoras-lyre": (pythagoras_lyre, None), "descartes-box": (descartes_box, None),
     "galileo-planet": (galileo_planet, None), "newton-apple": (newton_apple, None), "amontons-sled": (amontons_sled, None),
     "observatory-express-red": (observatory_express, "#c4321a"), "observatory-express-blue": (observatory_express, "#0a5cbd"),

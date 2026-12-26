@@ -169,6 +169,7 @@ export function Sections({ mission, run, seed, onAgain }: { mission: Mission; /*
           stars={{ before: ending.starsBefore, after: ending.stars, max: MAX_STARS }}
           stage={{ difficulty, ...ending.shares }}
           text={mission.win}
+          story
           actions={actions}
           closeLabel="לראות את הפתרון"
           onClose={() => {

@@ -37,16 +37,20 @@ function Party(props: {
   text?: string
   /** קונפטי גדול גם בלי רמה או סקין, למשל בסיום פרק */
   grand?: boolean
+  /** שלב בסיפור: התפוחים שלו נספרים למטע של הכיתה */
+  story?: boolean
   /** הכפתורים של ההמשך */
   actions?: ReactNode
   closeLabel: string
   onClose: () => void
 }) {
-  const { title, before, after, stars, stage, text, grand, actions, closeLabel, onClose } = props
+  const { title, before, after, stars, stage, text, grand, story, actions, closeLabel, onClose } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const appleRow = useRef<HTMLDivElement>(null)
-  const { skins } = useSession().profile
+  const { profile, role } = useSession()
+  const { skins } = profile
+  const inClass = !!profile.classId && !role
   const reward = rewardBetween(before, after)
   // עם השדרוגים מגביעי הפרקים. מי שכבר ביהלום לא מקבל הודעה על רמה שלא משנה כלום
   const upgrades = reward.upgrades
@@ -160,6 +164,7 @@ function Party(props: {
               </p>
             </>
           )}
+          {story && inClass && fresh > 0 && <p className="party-grove">{fresh === 1 ? 'הוספתם תפוח אחד' : `הוספתם ${fresh} תפוחים`} למטע</p>}
           {text && <p>{text}</p>}
           {gained > 0 && (
             <p className="party-points">

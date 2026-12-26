@@ -5,6 +5,7 @@ import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
 import type { Profile, Role, SavedRole } from '../shared/types'
 import { chosenFrame } from './awards'
+import { storyApples } from './grove'
 import { gameState } from './rules'
 
 /** הסטטיסטיקות שכל אחד בוחר אם להראות לכיתה */
@@ -25,6 +26,8 @@ export interface PlayerCard {
   /** המסגרת שנבחרה לתמונה. חסרה אצל מי שמשתמש במסגרת של הדרגה */
   frame?: string
   points: number
+  /** תפוחי הסיפור, שנספרים למטע של הכיתה. חסר בכרטיס שנשמר לפני שהיה מטע */
+  apples?: number
   stats: Partial<Stats>
 }
 export interface Player extends PlayerCard {
@@ -45,18 +48,20 @@ export function buildCard(profile: Profile, shown: readonly StatKey[]): PlayerCa
     ...(profile.photo && { photo: profile.photo }),
     ...(frame && { frame }),
     points: game.points,
+    apples: storyApples(profile.progress),
     stats: Object.fromEntries(shown.map((key) => [key, all[key]])),
   }
 }
 
 /** השוואה שלא תלויה בסדר השדות, כי Firestore מחזיר אותם בסדר אחר */
 export function sameCard(a: PlayerCard, b: PlayerCard) {
-  const print = ({ name, photo, frame, points, stats }: PlayerCard) =>
+  const print = ({ name, photo, frame, points, apples, stats }: PlayerCard) =>
     JSON.stringify([
       name,
       photo ?? null,
       frame ?? null,
       points,
+      apples ?? null,
       stats.record ? [stats.record.wins, stats.record.losses] : null,
       stats.rate ?? null,
       stats.streak ?? null,
@@ -65,7 +70,7 @@ export function sameCard(a: PlayerCard, b: PlayerCard) {
   return print(a) === print(b)
 }
 
-/** true כשכללי האבטחה שמרשים תמונה ומסגרת בכרטיס עוד לא פורסמו, ואז שומרים בלעדיהן */
+/** true כשכללי האבטחה שמרשים תמונה, מסגרת ותפוחים בכרטיס עוד לא פורסמו, ואז שומרים בלעדיהן */
 let noExtras = false
 
 const cardRef = (classId: string, uid: string) => doc(db, 'classes', classId, 'players', uid)
@@ -110,12 +115,12 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
 
   function publish(next: PlayerCard) {
     if (!classId) return
-    const { photo, frame, ...plain } = next
+    const { photo, frame, apples, ...plain } = next
     const card = noExtras ? plain : next
     setCard(card)
     // אחרי כישלון לא מנסים שוב לבד, כדי לא להיכנס ללולאה
     setDoc(cardRef(classId, uid), card).catch((e) => {
-      if (!(photo || frame) || noExtras || (e as { code?: string }).code !== 'permission-denied') return setError(errorText(e))
+      if (!(photo || frame || apples !== undefined) || noExtras || (e as { code?: string }).code !== 'permission-denied') return setError(errorText(e))
       noExtras = true
       publish(plain)
     })
@@ -127,6 +132,7 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
     if (noExtras) {
       delete wanted.photo
       delete wanted.frame
+      delete wanted.apples
     }
     if (!card || !sameCard(card, wanted)) publish(wanted)
   }, [classId, card, error, profile])

@@ -3,7 +3,7 @@ import { imageAt, items, KIND_NAMES, specialItems, tierName, type Item, type Tie
 import { findSubtopic } from '../../content/topics'
 import { WORLDS } from '../../content/worlds'
 import { useSession } from '../account/session'
-import { isBoost, ownsFrame, skinKey, waitingAwards } from '../game/awards'
+import { isBoost, ownsSpecial, skinKey, waitingAwards } from '../game/awards'
 import { activeSkins, formatPoints, ITEM_POINTS, SPECIAL_TIER, tiersOf } from '../game/rules'
 import './awards.css'
 import { useGifts } from './Gift'
@@ -70,7 +70,7 @@ export function SkinsPage() {
       <ul className="collection">{items.filter(sourceOf).map((item) => show(item, tiers[item.id] ?? null))}</ul>
       <h2>סקינים מיוחדים</h2>
       <p className="muted">סקין על כל סט קלפים שלם, ואחד על גביע העולם.</p>
-      <ul className="collection">{specialItems.map((item) => show(item, ownsFrame(profile, item.special!) ? SPECIAL_TIER : null))}</ul>
+      <ul className="collection">{specialItems.map((item) => show(item, ownsSpecial(profile, item.special!) ? SPECIAL_TIER : null))}</ul>
       {open && <SkinDialog key={open.id} item={open} onClose={() => setOpen(null)} />}
       {soon.length > 0 && <p className="muted">בקרוב: {soon.map((i) => i.name).join(', ')}.</p>}
     </>

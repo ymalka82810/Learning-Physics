@@ -14,6 +14,7 @@ import { Composer, type About } from './Composer'
 import { useKeyboardFit } from './useKeyboardFit'
 import { markChatSeen, seenAt } from './unread'
 import { Wallpaper } from './Wallpaper'
+import { goalKey } from '../../content/grove'
 import { BackButton } from '../shared/PageHead'
 
 const dayName = (m: Message) => m.at?.toDate().toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }) ?? ''
@@ -74,7 +75,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
           <small>{teacher && uid && className ? `${className}. ${note}` : note}</small>
         </div>
       </header>
-      <Wallpaper />
+      <Wallpaper grove={!teacher && !uid && !!session.profile.awards && goalKey(2) in session.profile.awards} />
       <div className="chat-scroll" ref={list} onScroll={(e) => setFar(e.currentTarget.scrollTop < -400)}>
         <div className="chat-list">
           {more && (

@@ -38,7 +38,9 @@ export function SkinDialog({ item, onClose }: { item: Item; onClose: () => void 
       <SkinView item={item} tier={shown} paint={own} />
       <p>
         {item.special
-          ? item.special === WORLD_FRAME
+          ? item.special.startsWith('class:')
+            ? 'קיבלתם אותו על יעד של המטע הכיתתי.'
+            : item.special === WORLD_FRAME
             ? 'קיבלתם אותו על גביע העולם.'
             : 'קיבלתם אותו על סט קלפים שלם.'
           : `קיבלתם אותו על ${WINS_FOR_ITEM} תשובות נכונות ${sourcesOf(item).length > 1 ? 'בנושאים' : 'בנושא'}: ${sourceNames(item)}.`}

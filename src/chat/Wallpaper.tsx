@@ -8,7 +8,8 @@ const copies = (at: number, size: number) => [at, ...(at < EDGE ? [at + size] : 
 const spread = (x: number, y: number) => copies(x, TILE.width).flatMap((cx) => copies(y, TILE.height).map((cy) => [cx, cy] as const))
 
 /** הרקע של הצ'אט: ציורים ונוסחאות של פיזיקה, בקו דק בצבע של ערכת הנושא. */
-export const Wallpaper = memo(function Wallpaper() {
+/** grove: מי שקיבל את הפרס של היעד השני במטע רואה בצ׳אט הכיתה גם תפוחים */
+export const Wallpaper = memo(function Wallpaper({ grove }: { grove?: boolean }) {
   return (
     <svg className="chat-wall" aria-hidden="true">
       <defs>
@@ -28,9 +29,29 @@ export const Wallpaper = memo(function Wallpaper() {
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill="url(#chat-doodles)" />
+      {grove && (
+        <>
+          <defs>
+            <pattern id="chat-apples" width="190" height="230" patternUnits="userSpaceOnUse">
+              <Apple x={38} y={46} turn={-12} color="#d5331c" />
+              <Apple x={132} y={118} turn={14} color="#7fb52c" />
+              <Apple x={58} y={188} turn={8} color="#e8a317" />
+            </pattern>
+          </defs>
+          <rect className="chat-apples" width="100%" height="100%" fill="url(#chat-apples)" />
+        </>
+      )}
     </svg>
   )
 })
+
+const Apple = ({ x, y, turn, color }: { x: number; y: number; turn: number; color: string }) => (
+  <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+    <path fill={color} stroke="none" d="M0 -8C10 -15 17 -5 14 5C11 15 4 16 0 12C-4 16 -11 15 -14 5C-17 -5 -10 -15 0 -8Z" />
+    <path fill="none" stroke="#7a4a22" strokeWidth="2.5" d="M0 -9Q0 -15 4 -18" />
+    <path fill="#3f9b3a" stroke="none" d="M2 -14Q9 -21 15 -16Q9 -9 2 -14Z" />
+  </g>
+)
 
 function FormulaDrawing({ text, w }: (typeof formulas)[number]) {
   if (typeof text === 'string') return <text y="6">{text}</text>

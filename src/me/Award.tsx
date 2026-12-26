@@ -20,6 +20,8 @@ export const TrophyArt = ({ chapter, trophy, turn, big }: { chapter: number; tro
 
 export const WorldTrophyArt = ({ owned, turn, big }: { owned: boolean; turn?: boolean; big?: boolean }) => <Cup name={`world-${WORLD_KEY}`} owned={owned} turn={turn} big={big} />
 
+export const ClassCupArt = ({ owned, turn, big }: { owned: boolean; turn?: boolean; big?: boolean }) => <Cup name="class-cup" owned={owned} turn={turn} big={big} />
+
 // עומד: תמונה אחת קטנה (still), שנטענת מהר. מסתובב: סיבוב אחד חלק וחד, ובסופו התמונה העומדת
 function Cup({ name, owned, turn, big }: { name: string; owned: boolean; turn?: boolean; big?: boolean }) {
   const spin = useSpin(turn ? name : null)

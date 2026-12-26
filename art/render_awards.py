@@ -39,12 +39,20 @@ SILVER = (("#cfd8e3", 1, 0.2), ("#f4f7fb", 1, 0.08))
 GOLD = (("#f2ae22", 1, 0.2), ("#ffd766", 1, 0.08))
 # צבע הפרק, כמו ב־src/story/map.css
 LANDS = {"road": "#23803a", "storm": "#6a3aa8", "snow": "#0b6cb0", "village": "#b84c0a"}
+# grove הוא גביע הכיתה (המטע), שלא שייך לפרק
+COLORS = {**LANDS, "grove": "#2f8f3a"}
 
 
 def emblem(land, main, light):
     """מה שעומד בתוך הגביע, לפי הפרק. מתחיל בגובה 2.5."""
-    color = LANDS[land]
+    color = COLORS[land]
     white, dark = ("#f4f6f7", 0, 0.35), ("#1d2a35", 0.2, 0.5)
+    if land == "grove":  # עץ תפוחים קטן
+        cone((0, 0, 2.75), 0.13, 0.09, 0.55, ("#7a4a22", 0, 0.6))
+        for x, z, r in ((-0.33, 3.15, 0.36), (0.33, 3.15, 0.36), (0, 3.45, 0.46)):
+            sphere((x, 0, z), r, ("#2f8f3a", 0.1, 0.45))
+        for x, z in ((-0.42, 3.05), (0.05, 3.62), (0.44, 3.22), (-0.05, 3.2)):
+            sphere((x, -0.42, z), 0.11, ("#d5331c", 0.2, 0.25))
     if land == "road":  # משאית הציוד
         box((-0.2, 0, 2.9), (0.8, 0.55, 0.55), (color, 0.2, 0.3), 0.06)
         box((0.42, 0, 2.83), (0.4, 0.55, 0.42), light, 0.1)
@@ -80,7 +88,7 @@ def emblem(land, main, light):
 
 def trophy(land, metals):
     main, light = metals
-    color = (LANDS[land], 0.35, 0.3)
+    color = (COLORS[land], 0.35, 0.3)
     # בסיס בצבע הפרק ושתי טבעות
     cone((0, 0, 0.18), 0.92, 0.85, 0.36, color, bevel=0.05)
     cone((0, 0, 0.46), 0.7, 0.62, 0.22, color, bevel=0.04)
@@ -423,6 +431,7 @@ JOBS = {
     **{f"frame-{who}": (lambda build, name: render_flat(build, name, 320, 0, 3.0), build) for who, build in PICTURE_FRAMES.items()},
     "world-motion": (lambda build, name: render_trophy(build, name, 320, 1.8, 4.3), world_motion),
     "card-back": (render_card, card_back),
+    "class-cup": (render_trophy, lambda: trophy("grove", GOLD)),
 }
 
 wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else list(JOBS)

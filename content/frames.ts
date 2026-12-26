@@ -13,6 +13,9 @@ export interface PictureFrame {
 export const setFrame = (scientistId: string) => `set-${scientistId}`
 export const WORLD_FRAME = `world-${WORLD_KEY}`
 export const GOLD_FRAME = 'gold'
+/** פרסי המטע הכיתתי: הראשונה משתדרגת לשנייה ביעד השלישי */
+export const SPROUT_FRAME = 'grove-sprout'
+export const TREE_FRAME = 'grove-tree'
 
 const LOOK: Record<string, string> = {
   archimedes: 'הגלים של ארכימדס',
@@ -26,6 +29,8 @@ const LOOK: Record<string, string> = {
 export const pictureFrames: PictureFrame[] = [
   ...scientists.map((s) => ({ id: setFrame(s.id), name: LOOK[s.id] ?? s.name, how: `על הסט השלם של ${s.name}` })),
   { id: WORLD_FRAME, name: 'המסילה', how: 'על גביע העולם הראשון' },
+  { id: SPROUT_FRAME, name: 'נבט', how: 'על היעד הראשון של המטע הכיתתי' },
+  { id: TREE_FRAME, name: 'עץ פורח', how: 'על היעד השלישי של המטע הכיתתי' },
   { id: GOLD_FRAME, name: 'שמש הזהב', how: 'על מדליית זהב באחד ההישגים', turns: true },
 ]
 

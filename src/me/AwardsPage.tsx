@@ -9,7 +9,8 @@ import { gameState } from '../game/rules'
 import type { SubtopicProgress } from '../shared/types'
 import { storyShown } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
-import { CardView, HiddenCard, TrophyArt, WorldTrophyArt } from './Award'
+import { goalKey } from '../../content/grove'
+import { CardView, HiddenCard, TrophyArt, WorldTrophyArt, ClassCupArt } from './Award'
 import './awards.css'
 import { useGifts } from './Gift'
 import { Showcase } from './Showcase'
@@ -34,7 +35,7 @@ function howCard(card: ScientistCard) {
 
 /** הגביעים של פרקי הסיפור, קלפי המדענים והדרגה */
 export function AwardsPage() {
-  const { progress, awards } = useSession().profile
+  const { profile: { progress, awards, classId }, role } = useSession()
   const gifts = useGifts()
   const { level } = gameState(progress)
   const next = nextTitle(level)
@@ -44,12 +45,14 @@ export function AwardsPage() {
   const ahead = scientists.length - met.length
   const world = !!awards && worldKey in awards
   const [shown, setShown] = useState<Shown | null>(null)
+  const classCup = !!awards && goalKey(6) in awards
 
   // הסיבובים של הגביעים שכבר שלכם יורדים מראש, כדי שיתחילו מיד כשפותחים
   const spins = chapters.flatMap(({ land }, i) => {
     const trophy = ownedTrophy(progress, awards, i)
     return trophy ? [`trophy-${land}${trophy === 'gold' ? '-gold' : ''}`] : []
   })
+  if (classCup) spins.push('class-cup')
   if (world) spins.push(`world-${WORLD_KEY}`)
   useEffect(() => spins.forEach((name) => void loadSpin(name).catch(console.error)), [spins.join()])
   const show = (label: string, next: Shown, children: ReactNode) => (
@@ -132,6 +135,21 @@ export function AwardsPage() {
               )
             })}
           </ul>
+        </>
+      )}
+      {classId && !role && (
+        <>
+          <h3>גביע הכיתה</h3>
+          <div className="world-trophy">
+            {gifts.waiting(goalKey(6))
+              ? gifts.box(goalKey(6))
+              : show(
+                  'גביע הכיתה',
+                  { title: 'גביע הכיתה', art: <ClassCupArt owned={classCup} turn={classCup} big />, why: <p>{classCup ? 'על היעד השישי של המטע הכיתתי, שהגעתם אליו יחד.' : 'מקבלים אותו ביעד השישי של המטע הכיתתי.'}</p> },
+                  <ClassCupArt owned={classCup} />,
+                )}
+            {!classCup && <small>מחכה ביעד השישי של <a href="#/class/grove">המטע הכיתתי</a></small>}
+          </div>
         </>
       )}
       <h3>
