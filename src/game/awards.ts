@@ -1,4 +1,4 @@
-import { allCards, scientists, type Scientist, type ScientistCard } from '../../content/scientists'
+import { allCards, guests, scientists, type Scientist, type ScientistCard } from '../../content/scientists'
 import { bonuses } from '../../content/understanding/bonus'
 import { skills } from '../../content/understanding/skills'
 import { chapters } from '../../content/story'
@@ -120,8 +120,15 @@ export const hasMet = (progress: Progress, { subtopics }: Scientist) =>
     return !!p && (p.answered > 0 || !!p.understood || Object.values(p.stages ?? {}).some((stars) => stars > 0))
   })
 
-/** קלף שמגיע לפי ההתקדמות: הראשון של מדען שפגשו, או על כל השאלות בנושא שלו, כשענו עליהן נכון */
+export const isGuest = (card: ScientistCard) => guests.includes(card)
+
+/** הקלפים שבאוסף: כל הסטים, ושל אורחים רק מה שכבר התקבל */
+export const collectionCards = (progress: Progress, saved: SavedAwards | undefined) =>
+  allCards.filter((card) => !isGuest(card) || ownsCard(progress, saved, card))
+
+/** קלף שמגיע לפי ההתקדמות: הראשון של מדען שפגשו, או על כל השאלות בנושא שלו, כשענו עליהן נכון. אורחים לא מגיעים */
 export function hasCard(progress: Progress, card: ScientistCard) {
+  if (isGuest(card)) return false
   if (card.kind === 'first') return hasMet(progress, scientists.find((s) => s.cards.includes(card))!)
   const skill = skills.find((s) => s.id === card.skillId)
   return !!skill && skill.items.every((i) => solvedItem(progress[EXTRA_KEY], i.id))
