@@ -1,30 +1,73 @@
 import type { CSSProperties } from 'react'
 import { GOALS } from '../../content/grove'
+import map from '../../content/grove-map.json'
 import './grove.css'
 
-/** מאחור לקדימה: זיקוקים וספינת אוויר בשמיים, אחר כך מה שרחוק במטע, ובסוף מה שקרוב (art/render_grove.py) */
-const BACK_TO_FRONT = [12, 10, 11, 9, 8, 7, 3, 6, 4, 5, 2, 1]
+/** תמונה אחת על האי: המסגרת שלה באחוזים מהאי, והנקודה שממנה היא צומחת באחוזים מעצמה */
+interface Art { x: number; y: number; w: number; h: number; ox: number; oy: number }
 
-/** הנקודה שממנה כל תוספת צומחת, באחוזים מהציור: בדרך כלל הבסיס שלה. לפי public/grove */
-const ROOT: Record<number, [x: number, y: number]> = {
-  1: [50, 85], 2: [50, 90], 3: [50, 68], 4: [27, 76], 5: [74, 79], 6: [19, 68],
-  7: [81, 66], 8: [50, 71], 9: [22, 58], 10: [72, 13], 11: [56, 49], 12: [53, 14],
+const goalArt = map.goals as Record<string, Art>
+const smallArt = map.small as Record<string, Art>
+
+/** המקום של החלקה של יעד n, באחוזים מהאי */
+export const plotAt = (n: number) => map.plots[n - 1]!
+export const spotAt = (i: number) => map.spots[i]!
+
+/** ציורי הצמחים הקטנים נעשו סביב מרכז האי, ולכן מוזזים למקום שלהם */
+const placed = (art: Art, dx: number, dy: number, ground: number, more?: CSSProperties) =>
+  ({ left: `${art.x + dx}%`, top: `${art.y + dy}%`, width: `${art.w}%`, height: `${art.h}%`, zIndex: Math.round(ground * 10), transformOrigin: `${art.ox}% ${art.oy}%`, ...more }) as CSSProperties
+
+interface Props {
+  /** כמה יעדים צמחו, וכמה צמחים קטנים */
+  done: number
+  small: number
+  /** מה שמעל המספרים האלה צומח עכשיו */
+  from?: number
+  smallFrom?: number
+  onPick?: (n: number) => void
 }
 
-/** ציור המטע: הקרקע, וכל מה שכבר צמח. from: מה שמעליו צומח עכשיו, לפי הסדר */
-export function GrovePicture({ done, from = done }: { done: number; from?: number }) {
+/** האי: ים, אדמה וחלקות (art/render_grove.py), ועליו כל מה שכבר צמח */
+export function GrovePicture({ done, small, from = done, smallFrom = small, onPick }: Props) {
+  const fresh = done - from
+  // הקטנים צומחים אחרי הגדולים, וכולם יחד תוך שתי שניות לכל היותר
+  const step = Math.min(0.12, 2 / Math.max(1, small - smallFrom))
+  const after = fresh > 0 ? fresh * 1.1 + 0.4 : 0.4
   return (
-    <div className={done < 9 ? 'grove-picture low' : 'grove-picture'} role="img" aria-label={done ? `במטע: ${GOALS.slice(0, done).map((g) => g.grows).join(', ')}` : 'המטע עוד ריק'}>
-      <img src="grove/base.webp" alt="" />
-      {BACK_TO_FRONT.filter((n) => n <= done).map((n) => (
+    <div className="grove-island" style={{ aspectRatio: `${map.width} / ${map.height}` }}>
+      <img className="grove-base" src="grove/base.webp" alt={done ? `במטע: ${GOALS.slice(0, done).map((g) => g.grows).join(', ')}` : 'המטע עוד ריק'} />
+      {map.spots.slice(0, small).map((spot, i) => (
+        <img
+          key={`s${i}`}
+          src={`grove/${spot.kind}.webp`}
+          alt=""
+          className={i >= smallFrom ? 'growing' : undefined}
+          style={placed(smallArt[spot.kind]!, spot.x - 50, spot.y - 50, spot.y, i >= smallFrom ? ({ '--delay': `${after + (i - smallFrom) * step}s` } as CSSProperties) : undefined)}
+        />
+      ))}
+      {GOALS.slice(0, done).map(({ n }) => (
         <img
           key={n}
           src={`grove/${n}.webp`}
           alt=""
           className={n > from ? 'growing' : undefined}
-          style={n > from ? ({ '--order': n - from - 1, transformOrigin: `${ROOT[n]![0]}% ${ROOT[n]![1]}%` } as CSSProperties) : undefined}
+          style={placed(goalArt[n]!, 0, 0, plotAt(n).y, n > from ? ({ '--delay': `${(n - from - 1) * 1.1 + 0.4}s` } as CSSProperties) : undefined)}
         />
       ))}
+      {onPick &&
+        GOALS.map(({ n }) => (
+          <button
+            key={n}
+            type="button"
+            className="grove-plot"
+            data-empty={n > done || undefined}
+            style={{ left: `${plotAt(n).x}%`, top: `${plotAt(n).y}%` }}
+            aria-label={n > done ? `חלקה ${n}, עוד ריקה` : `חלקה ${n}: ${GOALS[n - 1]!.grows}`}
+            onClick={() => onPick(n)}
+          >
+            {n > done && <span aria-hidden="true">{n}</span>}
+          </button>
+        ))}
     </div>
   )
 }

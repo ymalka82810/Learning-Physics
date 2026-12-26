@@ -40,6 +40,18 @@ export const targetOf = (goal: Goal, members: number) => goal.average * members
 /** כמה יעדים הכיתה עברה, לפי הסדר */
 export const reachedCount = (total: number, members: number) => (members > 0 ? GOALS.filter((goal) => total >= targetOf(goal, members)).length : 0)
 
+/** כמה צמחים קטנים מופיעים בין יעד ליעד (art/render_grove.py) */
+export const PER_GOAL = 8
+
+/** כמה צמחים קטנים יש במטע, כשהוא מצויר עד היעד done: כך מרגישים התקדמות גם בין יעד ליעד */
+export function smallPlants(total: number, members: number, done: number) {
+  const next = GOALS[done]
+  if (!next) return GOALS.length * PER_GOAL
+  const from = done ? targetOf(GOALS[done - 1]!, members) : 0
+  const part = members > 0 ? (total - from) / (targetOf(next, members) - from) : 0
+  return done * PER_GOAL + Math.max(0, Math.min(PER_GOAL - 1, Math.floor(part * PER_GOAL)))
+}
+
 /** הפרסים שמגיעים לתלמיד שתרם mine תפוחים ועוד לא שמורים אצלו */
 export const newPrizes = (total: number, members: number, mine: number, saved: Record<string, boolean>) =>
   GOALS.filter((goal) => goal.n <= BUILT && goal.n <= reachedCount(total, members) && mine >= shareOf(goal) && !(goalKey(goal.n) in saved)).map((goal) => goal.n)

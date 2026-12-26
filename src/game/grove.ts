@@ -61,3 +61,20 @@ export function markSeen(uid: string, classId: string, done: number) {
     // בלי מקום לשמור, הצמיחה תוצג שוב בכניסה הבאה
   }
 }
+
+/* וכך גם לצמחים הקטנים */
+const smallKey = (uid: string, classId: string) => `grove-small/${uid}/${classId}`
+export function seenSmall(uid: string, classId: string) {
+  try {
+    return Number(localStorage.getItem(smallKey(uid, classId))) || 0
+  } catch {
+    return 0
+  }
+}
+export function markSmall(uid: string, classId: string, count: number) {
+  try {
+    localStorage.setItem(smallKey(uid, classId), String(count))
+  } catch {
+    // כמו ביעדים
+  }
+}

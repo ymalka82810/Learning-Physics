@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import map from '../content/grove-map.json'
 import { frameImage, SPROUT_FRAME, TREE_FRAME } from '../content/frames'
-import { BUILT, GOALS, newPrizes, reachedCount, shareOf, targetOf } from '../content/grove'
+import { BUILT, GOALS, newPrizes, PER_GOAL, reachedCount, smallPlants, shareOf, targetOf } from '../content/grove'
 import { chosenFrame, ownsFrame, ownsSpecial } from '../src/game/awards'
 import { groveOf, shownGoals } from '../src/game/grove'
 
@@ -18,6 +19,16 @@ describe('המטע הכיתתי', () => {
     expect(reachedCount(149, 15)).toBe(0)
     expect(reachedCount(150, 15)).toBe(1)
     expect(reachedCount(0, 0)).toBe(0)
+  })
+
+  it('צמחים קטנים מופיעים בהדרגה בין יעד ליעד, ויש מקום לכולם באי', () => {
+    expect([smallPlants(0, 30, 0), smallPlants(150, 30, 0), smallPlants(299, 30, 0), smallPlants(300, 30, 1)]).toEqual([0, 4, 7, 8])
+    expect(smallPlants(0, 0, 0)).toBe(0)
+    // מי שכבר קיבל יעד והכיתה גדלה לא רואה מספר שלילי
+    expect(smallPlants(0, 30, 2)).toBe(2 * PER_GOAL)
+    expect(smallPlants(1_000_000, 30, GOALS.length)).toBe(GOALS.length * PER_GOAL)
+    expect(map.spots).toHaveLength(GOALS.length * PER_GOAL)
+    expect(map.plots).toHaveLength(GOALS.length)
   })
 
   it('הדירוג לפי תפוחים, והתפוחים שלי לפי ההתקדמות העדכנית', () => {
