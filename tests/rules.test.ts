@@ -621,6 +621,16 @@ describe("צ'אט", () => {
     await assertFails(say('dana', ROOM, { ...text('dana'), text: '' }))
     await assertFails(say('dana', ROOM, { ...text('dana'), more: 1 }))
   })
+  it('מתייגים רק בצ\'אט הכיתתי, ו״כולם״ רק מורה', async () => {
+    const tag = (uid: string, mentions: unknown, fromAdmin = false) => ({ ...text(uid, fromAdmin), mentions })
+    await assertSucceeds(say('dana', ROOM, tag('dana', { omer: 'omer', teacher: 'המורה' })))
+    await assertSucceeds(say('teacher', ROOM, tag('teacher', { all: 'כולם' }, true)))
+    await assertFails(say('dana', ROOM, tag('dana', { all: 'כולם' })))
+    await assertFails(say('dana', ROOM, tag('dana', {})))
+    await assertFails(say('dana', ROOM, tag('dana', ['omer'])))
+    await assertFails(say('dana', ROOM, tag('dana', Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`u${i}`, 'x'])))))
+    await assertFails(say('dana', DANA, tag('dana', { teacher: 'המורה' })))
+  })
   it('שיחה פרטית רואים רק התלמיד ומנהלי הכיתה', async () => {
     await assertSucceeds(say('dana', DANA, text('dana')))
     await assertSucceeds(say('teacher', DANA, text('teacher', true)))

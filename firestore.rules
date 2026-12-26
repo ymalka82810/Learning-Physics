@@ -30,9 +30,13 @@ service cloud.firestore {
       return fromAdmin == isAdminOf(classId) || (fromAdmin == false && isHead());
     }
     function validMessage(data, classId, polls) {
-      return data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'kind', 'text', 'size', 'seconds', 'options', 'closed', 'question', 'at', 'reply'])
+      return data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'kind', 'text', 'size', 'seconds', 'options', 'closed', 'question', 'at', 'reply', 'mentions'])
         // על איזו הודעה מגיבים. רק המזהה, כדי שציטוט של הודעה שנמחקה לא יישאר
         && (!('reply' in data) || (data.reply is string && data.reply.matches('^[A-Za-z0-9]{1,40}$')))
+        // תיוג: רק בצ'אט הכיתתי, ו״כולם״ רק מורה. המספר מופיע ב־src/chat/mentions.ts
+        && (!('mentions' in data) || (polls && data.mentions is map
+          && data.mentions.size() > 0 && data.mentions.size() <= 20
+          && (!('all' in data.mentions) || data.fromAdmin)))
         && isMe(data.uid)
         && data.name == userOf(data.uid).name
         && markedRight(data.fromAdmin, classId)

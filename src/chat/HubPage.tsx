@@ -44,7 +44,7 @@ function StudentChats({ classId }: { classId: string }) {
     <>
       <h2 className="menu-group">{name ?? 'הכיתה שלי'}</h2>
       <ul className="list">
-        <MenuRow href={`#/messages/chat/${classId}`} icon="messages" name="כל הכיתה" badge={news.room[classId]} />
+        <MenuRow href={`#/messages/chat/${classId}`} icon="messages" name="כל הכיתה" badge={news.room[classId]} note={news.tagged[classId] ? 'תייגו אותך' : undefined} />
         <PrivateRow
           place={{ classId, uid: user.uid }}
           name="המורה, בפרטי"
@@ -81,7 +81,7 @@ function ClassChats({ info }: { info: ClassInfo }) {
       <h2 className="menu-group">{info.name}</h2>
       {error && <p className="feedback wrong">{error}</p>}
       <ul className="list">
-        <MenuRow href={`#/messages/chat/${info.id}`} icon="messages" name="כל הכיתה" badge={news.room[info.id]} />
+        <MenuRow href={`#/messages/chat/${info.id}`} icon="messages" name="כל הכיתה" badge={news.room[info.id]} note={news.tagged[info.id] ? 'תייגו אותך' : undefined} />
       </ul>
       {threads.length > 0 && (
         <>

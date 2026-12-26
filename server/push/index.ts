@@ -4,7 +4,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@6'
 import postgres from 'npm:postgres@3'
 import webpush from 'npm:web-push@3'
-import { chatNote, decodeFields, dueReminder, isDone, isId, isPushEndpoint, KINDS, newNote, reminderNote, type Fields, type Item, type Note } from './logic.ts'
+import { chatNote, decodeFields, dueReminder, isDone, isTagged, isId, isPushEndpoint, KINDS, newNote, reminderNote, tagNote, type Fields, type Item, type Note } from './logic.ts'
 
 const PROJECT = 'learning-physics-553f7'
 // אותו מזהה כמו ב־src/shared/owner.ts
@@ -231,8 +231,14 @@ async function handle(me: Caller, body: Fields) {
       const rows = await sql`
         select * from physics_push.devices where (class_id = ${classId} or ${classId} = any(teaches)) and uid <> ${me.uid} and 'messages' = any(kinds)`
       const note = chatNote(m, classId, className)
-      await send(rows.filter((r) => r.class_id === classId), { ...note, view: 'student' })
-      return send(rows.filter((r) => r.class_id !== classId), { ...note, view: 'teacher' })
+      // מי שתויג מקבל התראה אחרת, ושאר המכשירים את הרגילה
+      for (const view of ['student', 'teacher'] as const) {
+        const here = rows.filter((r) => (r.class_id === classId) === (view === 'student'))
+        const tagged = here.filter((r) => isTagged(m, r as any, classId))
+        await send(tagged, { ...tagNote(m, note, classId, className), view })
+        await send(here.filter((r) => !tagged.includes(r)), { ...note, view })
+      }
+      return
     }
     case 'inquiry': {
       // פנייה לצוות האתר, או תשובה בתוכה

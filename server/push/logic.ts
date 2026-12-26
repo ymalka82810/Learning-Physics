@@ -81,6 +81,20 @@ export function preview(m: Fields): string {
   return m.kind === 'poll' ? `סקר: ${text}` : text
 }
 
+/** האם המכשיר הזה תויג בהודעה בצ'אט הכיתתי. אותו כלל כמו mentionsMe ב־src/chat/mentions.ts */
+export function isTagged(m: Fields, device: { uid: string; class_id: string | null }, classId: string): boolean {
+  const tags: Fields = m.mentions ?? {}
+  if (device.class_id !== classId) return 'teacher' in tags
+  return Object.hasOwn(tags, device.uid) || Object.hasOwn(tags, 'all')
+}
+
+/** tag נפרד, כדי שההודעות הבאות בצ'אט לא יחליפו את ההתראה על התיוג */
+export const tagNote = (m: Fields, note: Note, classId: string, className: string): Note => ({
+  ...note,
+  title: `תיוג מאת ${m.name}, ${className}`,
+  tag: `mention-${classId}`,
+})
+
 /** student: בשיחה פרטית, התלמיד שהשיחה שלו */
 export function chatNote(m: Fields, classId: string, className: string, student?: string): Note {
   const body = preview(m)

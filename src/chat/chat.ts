@@ -24,6 +24,7 @@ import type { HelpQuestion } from '../help/help'
 import type { Profile, Time } from '../shared/types'
 import { isExpired } from './expiry'
 import { keepFile, type ChatFile } from './files'
+import type { Mentions } from './mentions'
 
 /** צ'אט של כיתה שלמה, או שיחה פרטית של תלמיד אחד עם מנהלי הכיתה */
 export interface ChatPlace {
@@ -42,6 +43,8 @@ interface Common {
   /** המזהה של ההודעה שהגיבו עליה. הציטוט נטען ממנה, ולכן מה שנערך או נמחק לא נשאר בו */
   reply?: string
   edited?: true
+  /** את מי תייגו, בצ'אט הכיתתי בלבד */
+  mentions?: Mentions
   /** עוד לא הגיעה לשרת */
   pending: boolean
 }
@@ -159,7 +162,7 @@ export const isTeacher = ({ role }: Pick<Session, 'role'>, classId: string) =>
   role !== null && (role.role === 'head' || role.classIds.includes(classId))
 
 /** ההודעה מופיעה מיד אצל הכותב, וההבטחה מסתיימת כשהיא נשמרה בשרת. studentName: שם התלמיד בשיחה פרטית. */
-export async function send(session: Session, place: ChatPlace, draft: Draft, studentName: string, reply?: string) {
+export async function send(session: Session, place: ChatPlace, draft: Draft, studentName: string, reply?: string, mentions?: Mentions) {
   const { user, profile } = session
   // לפי מה שמוצג: מנהל האתר שבמצב תלמיד כותב כתלמיד, בלי תג ״מורה״
   const fromAdmin = isTeacher(session, place.classId)
@@ -173,6 +176,7 @@ export async function send(session: Session, place: ChatPlace, draft: Draft, stu
     text: draft.kind === 'voice' ? '' : draft.text.trim(),
     at: serverTimestamp(),
     ...(reply && { reply }),
+    ...(mentions && !place.uid && { mentions }),
   }
   if (draft.kind === 'text') batch.set(ref, message)
   else if (draft.kind === 'image') batch.set(ref, { ...message, size: draft.size })
