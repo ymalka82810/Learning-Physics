@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useSession } from '../account/session'
 import { helpTitle } from '../help/help'
 import { go } from '../shared/router'
 import { chatRoute, filePath, isMine, messagePath, previewText, useQuoted, type ChatPlace, type Message } from './chat'
 import { useFile, useNear } from './files'
+import { mentionsMe, splitMentions } from './mentions'
 import { Poll } from './Poll'
 import { withLinks } from './text'
 import { useSwipe } from './useSwipe'
@@ -46,6 +47,7 @@ export function Bubble(props: {
         className="msg-box"
         id={`msg-${m.id}`}
         data-kind={m.kind}
+        data-tagged={(!mine && !place.uid && mentionsMe(m.mentions, user.uid, teacher)) || undefined}
         tabIndex={0}
         aria-description={selected ? 'מסומנת' : 'Enter פותח פעולות'}
         onClick={select}
@@ -74,7 +76,19 @@ export function Bubble(props: {
             </span>
           </button>
         )}
-        {m.kind === 'poll' ? <Poll message={m} path={messagePath(place, m.id)} teacher={teacher} /> : m.text && <p dir="auto">{withLinks(m.text)}</p>}
+        {m.kind === 'poll' ? <Poll message={m} path={messagePath(place, m.id)} teacher={teacher} /> : m.text && (
+          <p dir="auto">
+            {splitMentions(m.text, m.mentions).map((part, i) =>
+              part.mention ? (
+                <bdi key={i} className="msg-tag">
+                  {part.text}
+                </bdi>
+              ) : (
+                <Fragment key={i}>{withLinks(part.text)}</Fragment>
+              ),
+            )}
+          </p>
+        )}
         <small className="msg-time">
           {m.edited && <span>נערכה</span>}
           {m.at?.toDate().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}

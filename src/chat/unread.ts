@@ -1,10 +1,11 @@
-import { collection, doc, FieldPath, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
+import { collection, doc, FieldPath, limitToLast, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { db } from '../shared/firebase'
 import { isExpired } from './expiry'
 import { siteSeenKey } from '../messages/timeline'
 import type { Profile, Time } from '../shared/types'
+import { mentionsMe } from './mentions'
 import { isFromOtherSide, isTeacher, seenKey, sweepExpired, type ChatPlace, type Message } from './chat'
 
 /** יותר מזה לא סופרים, כדי לא לקרוא מאות הודעות בכל כניסה */
@@ -37,13 +38,15 @@ export const markChatSeen = (uid: string, place: ChatPlace) =>
 export interface ChatNews {
   /** כמה הודעות חדשות בצ'אט של כל כיתה */
   room: Record<string, number>
+  /** הכיתות שבצ'אט שלהן תייגו אותי בהודעה שעוד לא קראתי */
+  tagged: Record<string, boolean>
   /** השיחות הפרטיות שמחכות בכל כיתה, לפי תלמיד */
   waiting: Record<string, string[]>
   /** השיחות הפרטיות בכל כיתה. אצל תלמיד רק שלו */
   threads: Record<string, Thread[]>
   total: number
 }
-const NONE: ChatNews = { room: {}, waiting: {}, threads: {}, total: 0 }
+const NONE: ChatNews = { room: {}, tagged: {}, waiting: {}, threads: {}, total: 0 }
 export const ChatNewsContext = createContext<ChatNews>(NONE)
 export const useChatNews = () => useContext(ChatNewsContext)
 
@@ -65,6 +68,7 @@ export function useAllChatNews(session: Session): ChatNews {
   const { uid } = user
   const classIds = useClassIds(session)
   const [room, setRoom] = useState<Record<string, number>>({})
+  const [tagged, setTagged] = useState<Record<string, boolean>>({})
   const [threads, setThreads] = useState<Record<string, Thread[]>>({})
 
   const seenRooms = classIds.map((id) => `${id}:${isTeacher(session, id)}:${profile.chatSeen?.[id] === null ? 'now' : seenAt(profile.chatSeen, id)}`).join()
@@ -72,9 +76,15 @@ export function useAllChatNews(session: Session): ChatNews {
     const stops = classIds.map((id) => {
       const since = seenAt(profile.chatSeen, id)
       return onSnapshot(
-        query(collection(db, 'classes', id, 'chat'), where('at', '>', new Date(since)), orderBy('at'), limit(MOST)),
-        // תמונה שפגה לא מוצגת בצ'אט, ולכן גם לא נספרת
-        (s) => setRoom((old) => ({ ...old, [id]: s.docs.filter((d) => isFromOtherSide(d.data() as Message, { classId: id }, uid, isTeacher(session, id)) && !isExpired(d.data().kind, d.data().at?.toMillis())).length })),
+        // האחרונות, כדי שתיוג לא ייפול מחוץ למה שנקרא
+        query(collection(db, 'classes', id, 'chat'), where('at', '>', new Date(since)), orderBy('at'), limitToLast(MOST)),
+        (s) => {
+          const teaches = isTeacher(session, id)
+          // תמונה שפגה לא מוצגת בצ'אט, ולכן גם לא נספרת
+          const fresh = s.docs.map((d) => d.data() as Message).filter((m) => isFromOtherSide(m, { classId: id }, uid, teaches) && !isExpired(m.kind, m.at?.toMillis()))
+          setRoom((old) => ({ ...old, [id]: fresh.length }))
+          setTagged((old) => ({ ...old, [id]: fresh.some((m) => mentionsMe(m.mentions, uid, teaches)) }))
+        },
         console.error,
       )
     })
@@ -111,9 +121,10 @@ export function useAllChatNews(session: Session): ChatNews {
   }, [sweepKeys])
 
   // רק הכיתות של עכשיו: אחרי יציאה מכיתה נשארים כאן מספרים ישנים שלה
-  const news: ChatNews = { room: {}, waiting: {}, threads: {}, total: 0 }
+  const news: ChatNews = { room: {}, tagged: {}, waiting: {}, threads: {}, total: 0 }
   for (const id of classIds) {
     news.room[id] = room[id] ?? 0
+    news.tagged[id] = news.room[id] > 0 && !!tagged[id]
     news.threads[id] = threads[id] ?? []
     news.waiting[id] = news.threads[id]
       .filter((t) => isWaiting(t, isTeacher(session, id), seenAt(profile.chatSeen, seenKey({ classId: id, uid: t.uid }))))

@@ -4,6 +4,8 @@ import { errorText } from '../shared/errors'
 import { editMessage, previewText, send, type ChatPlace, type Draft, type Message } from './chat'
 import { shrinkImage } from './files'
 import { Icon } from './Icon'
+import { MentionList } from './MentionList'
+import { insert, stillThere, typing, type Candidate, type Mentions } from './mentions'
 import { canRecord, MAX_SECONDS, startRecording, type Recorder } from './recorder'
 import { showSeconds } from './text'
 
@@ -13,8 +15,8 @@ type Picked = Awaited<ReturnType<typeof shrinkImage>> & { url: string }
 export type About = { to: 'reply' | 'edit'; message: Message }
 
 /** שורת הכתיבה: טקסט, תמונה, הקלטה, ולמורה גם סקר. */
-export function Composer(props: { place: ChatPlace; polls: boolean; studentName: string; ready: boolean; about: About | null; onAboutDone: () => void; onSent: () => void }) {
-  const { place, polls, studentName, ready, about, onAboutDone, onSent } = props
+export function Composer(props: { place: ChatPlace; teacher: boolean; polls: boolean; studentName: string; ready: boolean; about: About | null; onAboutDone: () => void; onSent: () => void }) {
+  const { place, teacher, polls, studentName, ready, about, onAboutDone, onSent } = props
   const editing = about?.to === 'edit' ? about.message : null
   const session = useSession()
   const [text, setText] = useState('')
@@ -27,6 +29,25 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
   const field = useRef<HTMLTextAreaElement>(null)
   const written = useRef(text)
   written.current = text
+  // תיוג, רק בצ'אט הכיתתי: איפה הסמן, את מי כבר בחרו, ומה ברשימה הפתוחה
+  const [caret, setCaret] = useState(0)
+  const chosen = useRef<Mentions>({})
+  const shown = useRef<Candidate[]>([])
+  const [closed, setClosed] = useState<number | null>(null)
+  const tag = !place.uid && !editing ? typing(text, caret) : null
+  const listed = tag !== null && tag.from !== closed
+  if (!listed) shown.current = []
+
+  function mention(who: Candidate) {
+    if (!tag) return
+    const next = insert(text, tag.from, caret, who.name)
+    chosen.current[who.id] = who.name
+    // הבחירה סוגרת את הרשימה, גם כשמה שנכתב אחריה עדיין נראה כמו חיפוש
+    setClosed(tag.from)
+    setText(next.text)
+    setCaret(next.caret)
+    requestAnimationFrame(() => field.current?.setSelectionRange(next.caret, next.caret))
+  }
 
   // בעריכה השדה מתמלא בהודעה, ומה שהתחילו לכתוב לפני כן חוזר בסוף
   useLayoutEffect(() => {
@@ -42,7 +63,8 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
   /** ההודעה מופיעה מיד. אם השליחה נכשלה, undo מחזיר את מה שנכתב. */
   function post(draft: Draft, undo?: () => void) {
     setError(null)
-    send(session, place, draft, studentName, about?.message.id).catch((e: unknown) => {
+    const mentions = draft.kind === 'text' || draft.kind === 'image' ? stillThere(chosen.current, draft.text) : undefined
+    send(session, place, draft, studentName, about?.message.id, mentions).catch((e: unknown) => {
       setError(`ההודעה לא נשלחה. ${errorText(e) ?? ''}`)
       undo?.()
     })
@@ -81,9 +103,14 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
     else return
     setText('')
     setPicked(null)
+    setClosed(null)
   }
 
   function key(e: KeyboardEvent) {
+    if (listed && shown.current.length > 0) {
+      if (e.key === 'Escape') return (e.stopPropagation(), setClosed(tag.from))
+      if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) return (e.preventDefault(), mention(shown.current[0]!))
+    }
     // במחשב Enter שולח ו־Shift+Enter יורד שורה. בטלפון Enter תמיד יורד שורה
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia('(pointer: fine)').matches) return
     e.preventDefault()
@@ -153,6 +180,7 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
           )}
         </div>
       )}
+      {listed && <MentionList classId={place.classId} me={session.user.uid} asTeacher={teacher} query={tag.query} onPick={mention} onShown={(list) => (shown.current = list)} />}
       <form onSubmit={submit}>
         <div className="composer-field">
           <textarea
@@ -163,7 +191,13 @@ export function Composer(props: { place: ChatPlace; polls: boolean; studentName:
             aria-label="הודעה"
             placeholder={picked && !editing ? 'להוסיף כמה מילים' : 'הודעה'}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value)
+              setCaret(e.target.selectionStart)
+              // @ חדש פותח את הרשימה שוב
+              if (typing(e.target.value, e.target.selectionStart)?.from !== closed) setClosed(null)
+            }}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onKeyDown={key}
             onPaste={paste}
           />

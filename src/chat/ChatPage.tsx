@@ -121,6 +121,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
       ) : (
         <Composer
           place={place}
+          teacher={teacher}
           polls={teacher && !uid}
           studentName={teacher ? (student?.name ?? '') : session.profile.name}
           ready={!uid || !teacher || student !== null}

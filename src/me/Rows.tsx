@@ -30,14 +30,14 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
 }
 
 /** שורה בתפריט שפותחת מסך: סמל, שם, ומה יש שם עכשיו */
-export function MenuRow(props: { href: string; icon: keyof typeof ICONS; name: string; value?: ReactNode; badge?: number }) {
-  const { href, icon, name, value, badge = 0 } = props
+export function MenuRow(props: { href: string; icon: keyof typeof ICONS; name: string; value?: ReactNode; badge?: number; /** במקום מספר החדשות */ note?: string }) {
+  const { href, icon, name, value, badge = 0, note } = props
   return (
     <li>
       <a className="menu-row" href={href}>
         <Icon name={icon} />
         <span className="menu-name">{name}</span>
-        {badge > 0 ? <b className="menu-new">{badge === 1 ? 'אחת חדשה' : `${badge} חדשות`}</b> : <small>{value}</small>}
+        {badge > 0 ? <b className="menu-new">{note ?? (badge === 1 ? 'אחת חדשה' : `${badge} חדשות`)}</b> : <small>{value}</small>}
         <span className="menu-go" aria-hidden="true">
           ‹
         </span>

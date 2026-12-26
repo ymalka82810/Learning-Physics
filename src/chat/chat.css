@@ -82,6 +82,13 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 :root[data-theme='dark'] .msg-name[data-color='3'] { color: #d6b3f7; }
 :root[data-theme='dark'] .msg-name[data-color='4'] { color: #ff9f8a; }
 :root[data-theme='dark'] .msg-name[data-color='5'] { color: #86dbe2; }
+/* תיוג: השם מודגש, והודעה שתייגו בה אותי מסומנת */
+.msg-tag { font-weight: 700; color: var(--main); }
+.msg-box[data-tagged] { border: 2px solid var(--main); }
+.mentions { max-height: min(224px, 32dvh); margin-block: 0 7px; padding: 4px; overflow-y: auto; overscroll-behavior: contain; list-style: none; border: 1.5px solid var(--edge); border-radius: 16px; background: var(--card); }
+.mentions button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.mentions li:first-child button { background: color-mix(in srgb, var(--mark) 30%, transparent); }
+.mentions b { color: var(--main); }
 .msg-role { margin-inline-start: 6px; padding: 0 8px; border-radius: 8px; background: var(--mark); color: var(--on-mark); font-size: 0.78rem; }
 .msg-time { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 0.75rem; line-height: 1.4; }
 .msg-time svg { width: 15px; height: 12px; }
