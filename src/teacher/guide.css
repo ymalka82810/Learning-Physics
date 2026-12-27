@@ -1,0 +1,21 @@
+.guide {
+  list-style-position: inside;
+  padding: 0;
+}
+
+.guide li {
+  margin-bottom: 1.5rem;
+}
+
+.guide li p {
+  display: inline;
+}
+
+.guide img {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  margin: 0.5rem auto 0;
+  border: 2px solid currentColor;
+  border-radius: 12px;
+}

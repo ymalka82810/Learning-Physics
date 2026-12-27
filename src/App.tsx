@@ -51,6 +51,7 @@ import { Reminder } from './tasks/Reminder'
 import { ClassExamPage } from './tasks/ExamPage'
 import { TaskPage } from './tasks/TaskPage'
 import { TasksPage } from './tasks/TasksPage'
+import { Guide } from './teacher/Guide'
 import { PracticeArea } from './teacher/PracticeArea'
 import { StoryArea } from './teacher/StoryArea'
 import { TeacherHome } from './teacher/TeacherHome'
@@ -195,6 +196,7 @@ function SignedIn() {
   // למורה אזור משלו: הוא קובע מה פתוח ורואה תוצאות, ולא משחק ומתרגל
   else if (session.role && (area === 'story' || area === 'bonus')) page = <StoryArea />
   else if (session.role && area === 'practice') page = <PracticeArea />
+  else if (session.role && area === 'guide') page = <Guide />
   // מה שהמורה הסתיר לא נפתח גם מקישור ישן
   else if (plan === undefined && (area === 'story' || area === 'bonus' || (area === 'practice' && first === 'daily'))) page = <Loading />
   else if ((area === 'story' || area === 'bonus') && !storyShown(plan!)) page = home
@@ -221,7 +223,7 @@ function SignedIn() {
   else page = home
 
   // לכל המשבצות של אזור כפתור אחד בסרגל
-  const active = area === 'story' || area === 'bonus' || area === 'practice' || area === 'tasks' ? '' : area === 'messages' && first === 'site' ? 'me' : area === 'messages' || area === 'admin' ? 'class' : area
+  const active = area === 'story' || area === 'bonus' || area === 'practice' || area === 'tasks' || area === 'guide' ? '' : area === 'messages' && first === 'site' ? 'me' : area === 'messages' || area === 'admin' ? 'class' : area
 
   // התמונה של המשתמש בסרגל. כשכבר נמצאים באזור שלו, לחיצה עליה מחליפה בין שני המסכים
   const onSettings = !session.role && active === 'me' && first === 'settings'
@@ -245,7 +247,7 @@ function SignedIn() {
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = !(session.role && (area === 'practice' || area === 'tasks')) && area !== 'story' && area !== 'bonus' && area !== 'admin' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first && first !== 'class') && !chatOpen && !helpId
+  const hasNote = !(session.role && (area === 'practice' || area === 'tasks')) && area !== 'story' && area !== 'bonus' && area !== 'admin' && area !== 'guide' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first && first !== 'class') && !chatOpen && !helpId
 
   return (
     <div className="app">
