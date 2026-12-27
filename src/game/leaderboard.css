@@ -1,6 +1,9 @@
 .board { margin-bottom: 16px; }
 .board ol { list-style: none; margin: 0; padding: 0; }
-.board small { display: block; }
+
+/* מספר התפוחים, נגוס בתוך תפוח (BittenApple.tsx). כשהרשת חוסמת את הציור נשארים מספר ומילה */
+.bitten { display: block; flex: none; width: 58px; aspect-ratio: 240 / 264; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.25)); }
+.podium .bitten { width: min(74px, 100%); }
 
 /* הדוכן: ראשון באמצע וגבוה, שני משמאלו ושלישי מימין */
 .podium { display: flex; direction: ltr; align-items: stretch; justify-content: center; gap: 6px; padding-top: 30px; }
@@ -21,7 +24,6 @@
 .podium li[data-place='3'] { padding-top: 46px; }
 .block strong { max-width: 100%; font-family: var(--hand); font-size: 0.85rem; line-height: 1.15; overflow-wrap: anywhere; }
 .block b { font-size: 0.92rem; white-space: nowrap; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.block small { display: inline; font-size: 0.72rem; font-weight: 400; color: var(--ink); }
 .block .foot { display: flex; flex-direction: column; align-items: center; gap: 2px; align-self: stretch; margin-top: auto; padding-top: 2px; }
 .block i { color: var(--soft); font: 500 0.85rem var(--hand); }
 .podium li[data-me='true'] .block { border-color: var(--right); box-shadow: 0 0 0 3px var(--right); }

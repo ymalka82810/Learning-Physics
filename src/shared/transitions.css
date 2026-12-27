@@ -1,6 +1,8 @@
 /* הסרגל התחתון והרצועה של המיקוד נשארים במקום, ורק המסך עצמו מחליק */
 nav { view-transition-name: nav; }
 .focus-strip { view-transition-name: strip; }
+/* מסך שמכסה גם את הסרגל (slide.ts) */
+:root[data-cover] nav { view-transition-name: none; }
 
 /* במעבר בין לשוניות הן נשארות במקומן, והסימון שעליהן ממשיך לרוץ. router.ts מסמן מתי זה המצב */
 :root[data-tabs] .tabs { view-transition-name: tabs; }
