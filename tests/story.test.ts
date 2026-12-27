@@ -159,6 +159,12 @@ describe('שלבים עם סעיפים', () => {
     ['newton-14-constant', [30, 150]],
     ['newton-14-second', [250, 28]],
     ['newton-14-lift', [48, 24]],
+    ['newton-15-board', [2, 7]],
+    ['newton-15-hoist', [20, 5]],
+    ['newton-15-mover', [0.8, 4, 8]],
+    ['newton-15-climb', [5, 180, 2]],
+    ['velocity-7-two-cars', [25, 10]],
+    ['velocity-7-late-start', [8, 8, 8]],
   ])('%s: תשובות ידועות', (id, expected) => {
     const mission = missions.find((m) => m.templateId === id)!
     expected.forEach((answer, i) => expect(sectionQuestion(mission, i).answer).toBeCloseTo(answer, 6))

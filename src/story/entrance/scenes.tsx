@@ -168,6 +168,25 @@ export const scenes: Record<string, Scene> = {
       )
     },
   },
+  // שני תפוחים על אותה גלגלת, הקל עולה מהר יותר
+  'newton-15': {
+    formula: 'ΣF = m · a',
+    draw: (t) => {
+      const fast = moved(0, 40, Math.min(t, 1.8))
+      const slow = fast * 0.4
+      return (
+        <>
+          <Floor />
+          <circle cx={160} cy={44} r={20} />
+          <path d={`M160 4v20M140 44V${150 - fast}M180 44V${150 - slow}`} />
+          <Apple x={140} y={166 - fast} size={1.2} />
+          <Apple x={180} y={172 - slow} size={1.8} />
+          <Arrow x={160} y={24} dy={-18} label="F" />
+          <Newton x={252} arm={-30} />
+        </>
+      )
+    },
+  },
   'newton-10': {
     formula: 'fₛ ≤ μₛ · N',
     draw: (t) => {

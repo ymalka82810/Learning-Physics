@@ -414,6 +414,28 @@ export const newton: Clips = {
     'Δℓ': (n, a) => ({ kind: 'spring', stretch: a, given: ((n.m * (G + n.a)) / n.k) * 100, load: `${n.m} kg` }),
   },
 
+  'newton-15-board': {
+    'a₁': (n, a) => push(n.m, [right(n.mu * n.m * G, 'f'), up(n.m * G, 'N'), weight(n.m)], { a }),
+    'a₂': (n, a) => push(n.M, [right(n.F, `F = ${n2(n.F)} N`), left(n.mu * n.m * G, 'f')], { a }),
+  },
+  'newton-15-hoist': {
+    'a₁': (n, a) => hung(n.m1, n.F / 2, 'T', { look: 'sack', a }),
+    'a₂': (n, a) => hung(n.m2, n.F / 2, 'T', { look: 'sack', a }),
+  },
+  'newton-15-mover': {
+    x: (n, a) => reach(rush(2 * n.d), Math.SQRT2, a, { who: 'box' }),
+    'a₂': (n, a) => hung(n.M, n.M * G - n.M * a, '2T', { a: -a }),
+    'a₁': (n, a) => push(n.m, [right(n.m * a, `T = ${n2(n.m * a)} N`, mine), up(n.m * G, 'N'), weight(n.m)], { look: 'box' }),
+  },
+  'newton-15-climb': {
+    'aₘᵢₙ': (n, a) => {
+      const T = n.m * (G + a)
+      return push(n.M, [up(T, `T = ${n2(T)} N`, mine), up(Math.max(0, n.M * G - T), 'N'), weight(n.M)], { say: T < n.M * G * 0.99 ? 'בתאוצה הזאת המשא עוד לא מתרומם.' : undefined })
+    },
+    T: (n, a) => hung(n.m, a, `T = ${n2(a)} N`, { look: 'worker' }),
+    a: (n, a) => hung(n.M, n.m * (G + n.a), 'T', { a }),
+  },
+
   // שאלות מהתרגול
   'newton-4-push-and-run': {
     a: (n, a) => goes(n.m, [right(n.F)], a),
