@@ -1,5 +1,5 @@
-import { collection, deleteDoc, doc, onSnapshot, setDoc, type QuerySnapshot } from 'firebase/firestore'
-import { useEffect, useState } from 'react'
+import { collection, deleteDoc, doc, getDocsFromServer, onSnapshot, setDoc, type QuerySnapshot } from 'firebase/firestore'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { type Session } from '../account/session'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
@@ -128,8 +128,8 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
     })
   }
 
-  // הכי הרבה שהמטע צמח, לפי כל הכיתה. עד שהכרטיסים נטענו נשאר מה ששמור אצלי
-  const { players } = usePlayers(classId)
+  // הכי הרבה שהמטע צמח, לפי כל הכיתה. כשהכרטיסים לא נטענו נשאר מה ששמור אצלי
+  const players = useSeenPlayers(classId, uid)
   const grown = Math.max(card?.grown ?? 0, players ? groveOf(players, { uid, apples: storyApples(profile.progress) }).small : 0)
   const build = (keys: readonly StatKey[]): PlayerCard => ({ ...buildCard(profile, keys), ...(grown > 0 && { grown }) })
 
@@ -170,6 +170,49 @@ export function fromServer<S extends { metadata: { fromCache: boolean } }>(next:
   }
 }
 
+const toPlayers = (cards: QuerySnapshot): Player[] =>
+  cards.docs.map((d) => ({ uid: d.id, ...(d.data() as PlayerCard) })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'he'))
+
+/*
+ * כל כרטיס בכיתה הוא קריאה מהמכסה היומית, ובכיתה של 60 זה 60 קריאות לכל טעינה. לכן רק מסך שמציג את
+ * כל הכיתה (usePlayers) נשאר מחובר אליה. כל השאר מסתפקים במה שכבר נטען מאז שהאתר נפתח, ואם לא נטען
+ * דבר, קוראים את הכיתה פעם אחת ביום בכל מכשיר.
+ */
+const seen = new Map<string, Player[]>()
+const seenListeners = new Set<() => void>()
+const fetching = new Set<string>()
+
+function publish(classId: string, players: Player[]) {
+  seen.set(classId, players)
+  seenListeners.forEach((notify) => notify())
+  return players
+}
+
+const subscribeSeen = (notify: () => void) => {
+  seenListeners.add(notify)
+  return () => void seenListeners.delete(notify)
+}
+
+/** חברי הכיתה כפי שנטענו לאחרונה מהשרת מאז שהאתר נפתח. null כשעוד לא נטענו, ואז אין להסיק מהם דבר */
+export function useSeenPlayers(classId: string | null, uid: string): Player[] | null {
+  const players = useSyncExternalStore(subscribeSeen, () => (classId ? (seen.get(classId) ?? null) : null))
+  useEffect(() => {
+    if (!classId || seen.has(classId) || fetching.has(classId)) return
+    const key = `class-read:${uid}:${classId}`
+    const today = new Date().toDateString()
+    if (localStorage.getItem(key) === today) return
+    fetching.add(classId)
+    getDocsFromServer(collection(db, 'classes', classId, 'players'))
+      .then((cards) => {
+        publish(classId, toPlayers(cards))
+        localStorage.setItem(key, today)
+      })
+      .catch((e) => console.warn('class', e))
+      .finally(() => fetching.delete(classId))
+  }, [classId, uid])
+  return players
+}
+
 /** כל חברי הכיתה, מהגבוה לנמוך בנקודות. */
 export function usePlayers(classId: string | null) {
   const [found, setFound] = useState<{ classId: string; players: Player[] } | null>(null)
@@ -181,14 +224,7 @@ export function usePlayers(classId: string | null) {
     return onSnapshot(
       collection(db, 'classes', classId, 'players'),
       { includeMetadataChanges: true },
-      fromServer<QuerySnapshot>((cards) =>
-        setFound({
-          classId,
-          players: cards.docs
-            .map((d) => ({ uid: d.id, ...(d.data() as PlayerCard) }))
-            .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'he')),
-        }),
-      ),
+      fromServer<QuerySnapshot>((cards) => setFound({ classId, players: publish(classId, toPlayers(cards)) })),
       (e) => setError(errorText(e)),
     )
   }, [classId])

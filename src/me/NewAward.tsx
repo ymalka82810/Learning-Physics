@@ -7,7 +7,7 @@ import { splashGone } from '../nerdy/splash'
 import { db } from '../shared/firebase'
 import { goalKey, newPrizes } from '../../content/grove'
 import { teachesClass } from '../game/card'
-import { storyApples, useGrove } from '../game/grove'
+import { storyApples, useSeenGrove } from '../game/grove'
 import { useRoute } from '../shared/router'
 import { dayOf } from '../study/plan'
 import { GiftDialog } from './Gift'
@@ -38,7 +38,7 @@ export function NewAward() {
   const { classId } = session.profile
   const studies = classId && !teachesClass(session.actualRole, classId) ? classId : null
   const apples = storyApples(progress)
-  const grove = useGrove(studies, { uid, apples })
+  const grove = useSeenGrove(studies, uid, { uid, apples })
   const goals = studies && grove && saved ? newPrizes(grove.done, apples, saved).join(' ') : ''
 
   useEffect(() => {

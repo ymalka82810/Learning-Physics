@@ -105,4 +105,17 @@ export async function approveRequest(request: JoinRequest) {
   tell({ action: 'approved', uid: request.uid! })
 }
 
+/** כמה אישורים נשלחים יחד. לא בכתיבה אחת, כי לכללי האבטחה יש מכסה לכל כתיבה מרוכזת */
+const TOGETHER = 10
+
+/** מאשר את כולם. מי שנכשל נשאר ברשימת הממתינים, והשאר מאושרים */
+export async function approveAll(requests: readonly JoinRequest[]) {
+  let failed: unknown
+  for (let i = 0; i < requests.length; i += TOGETHER) {
+    const done = await Promise.allSettled(requests.slice(i, i + TOGETHER).map(approveRequest))
+    for (const one of done) if (one.status === 'rejected') failed ??= one.reason
+  }
+  if (failed) throw failed
+}
+
 export const rejectRequest = (request: JoinRequest) => updateDoc(requestRef(request.uid!), { status: 'rejected' })

@@ -2,7 +2,7 @@ import { chapters } from '../../content/story'
 import { PER_GOAL, reachedCount, smallPlants } from '../../content/grove'
 import type { Profile } from '../shared/types'
 import { chapterApples } from '../story/story'
-import { usePlayers, type Player } from './card'
+import { usePlayers, useSeenPlayers, type Player } from './card'
 
 /** תפוחי הסיפור שאספו עד עכשיו. אלה שנספרים למטע */
 export const storyApples = (progress: Profile['progress']) => chapters.reduce((sum, chapter) => sum + chapterApples(progress, chapter), 0)
@@ -39,6 +39,12 @@ export function groveOf(players: readonly Player[], me?: Me): Grove {
 /** המטע של הכיתה, לפי הכרטיסים של התלמידים. מורה לא תורם. null עד שהכרטיסים נטענו */
 export function useGrove(classId: string | null, me?: Me): Grove | null {
   const { players } = usePlayers(classId)
+  return players && groveOf(players, me)
+}
+
+/** כמו useGrove, בלי להתחבר לכל הכיתה: למסכים שלא מציגים את המטע עצמו (useSeenPlayers) */
+export function useSeenGrove(classId: string | null, uid: string, me?: Me): Grove | null {
+  const players = useSeenPlayers(classId, uid)
   return players && groveOf(players, me)
 }
 
