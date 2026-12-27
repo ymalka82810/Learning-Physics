@@ -1,7 +1,7 @@
 /**
  * איפה אפשר להיכנס עם גוגל בלי להיתקע.
  * דף הכניסה של Firebase נופל (״missing initial state״) כשהוא נטען מדומיין אחר מהאתר, או בתוך דפדפן של אפליקציה.
- * לכן authDomain ב־shared/firebase.ts הוא הדומיין של האתר, ונכנסים רק ממנו.
+ * לכן בכתובת הנוכחית authDomain (ב־shared/firebase.ts) הוא הדומיין של האתר, ונכנסים רק ממנה.
  */
 export const HOME_HOST = 'f-equals-ma.web.app'
 
