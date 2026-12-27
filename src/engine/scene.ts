@@ -23,6 +23,8 @@ export interface Tried {
 /** מי ומה מצוירים, כדי שהסרטון שאחרי התשובה יהיה באותו מקום ועם אותן דמויות */
 export interface World {
   who?: ThingName
+  /** חפץ שנמצא לפנינו ולא מגיעים אליו: כמה מקום נשאר אחרי סוף התנועה, כחלק ממה שמצויר */
+  clear?: number
   decor?: (c: CanvasRenderingContext2D, at: Around & { x: (meter: number) => number }) => void
   /** באוויר: גובה היציאה, ממה יוצאים, ומה עוד רואים */
   from?: number
