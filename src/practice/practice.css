@@ -22,9 +22,9 @@ dialog.lesson > article > .actions:last-child { position: sticky; bottom: -16px;
 .app:has(.mistake .ansbar) main { padding-bottom: 120px; }
 
 /* מבחן לדוגמה */
-.exam-topics { border-width: 1px; margin-inline: 0; }
-.exam-topics legend { font-weight: 600; padding-inline: 6px; }
-.exam-topics label.check { display: flex; }
+.exam-topics h3 { margin: 0 0 10px; font-family: var(--hand); font-size: 1.1rem; }
+.exam-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.exam-chips .button { margin: 0; }
 .exam-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 8px 0; background: var(--bg); }
 .exam-bar strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; direction: ltr; }
 .exam-bar strong[data-low='true'] { color: var(--wrong); }
@@ -33,11 +33,13 @@ dialog.lesson > article > .actions:last-child { position: sticky; bottom: -16px;
 .exam-numbers button[data-answered='true'] { background: var(--hint-bg); }
 .exam-numbers button[aria-current] { outline: 3px solid var(--main); }
 
-/* דף נוסחאות: צפוף, כדי לראות הרבה יחד */
-.sheet h2 { margin-top: 0; }
+/* דף נוסחאות: פרק בכל כרטיס, ורק אחד פתוח בכל פעם */
+.sheet { padding-block: 0; }
+.sheet > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; cursor: pointer; list-style: none; font-family: var(--hand); font-size: 1.2rem; font-weight: 700; }
+.sheet[open] { padding-bottom: 14px; }
 .sheet-part { border-top: 1px solid var(--line); padding-top: 4px; }
 .sheet-part h3 { font-size: 0.95rem; margin: 6px 0; }
 .sheet-part h3 a { color: inherit; text-decoration: none; }
 .sheet-math { font-size: 1.3rem; text-align: center; margin: 8px 0 2px; }
 .sheet-part .muted { text-align: center; margin: 0 0 8px; }
-.sheet summary { cursor: pointer; min-height: 42px; align-content: center; }
+.sheet h4 { margin: 10px 0 0; }

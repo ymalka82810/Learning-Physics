@@ -6,6 +6,7 @@ import { availableOf, featCounts, featKey, hiddenKey, medalOf } from '../game/fe
 import { dayOf } from '../study/plan'
 import { MedalArt } from './Award'
 import './awards.css'
+import { Framed } from '../shared/Framed'
 import { useGifts } from './Gift'
 import { Showcase } from './Showcase'
 
@@ -18,8 +19,8 @@ export function AchievementsPage() {
   const counts = featCounts(profile, streakOf(profile.daily, dayOf()))
   return (
     <>
-      <p className="muted">לכל הישג שלוש מדליות. כסף וזהב נותנים גם קלף נדיר, וזהב נותן מסגרת לתמונה.</p>
-      <ul className="feats">
+      <Framed>
+      <ul className="feats grid">
         {achievements.map(({ id, name, what, one, how, targets }) => {
           const medal = medalOf(awards, id)
           const gift = ([3, 2, 1] as const).map((m) => featKey(id, m)).find(gifts.waiting)
@@ -32,7 +33,6 @@ export function AchievementsPage() {
             <div>
               <strong>{name}</strong>
               {medal > 0 && !gift && <small className="feat-medal">מדליית {MEDALS[medal - 1]}</small>}
-              <small>{how}</small>
               {next !== undefined && (
                 <span className="meter">
                   <i style={{ width: `${(now / next) * 100}%` }} />
@@ -71,8 +71,7 @@ export function AchievementsPage() {
         })}
       </ul>
       <h2>הישגים נסתרים</h2>
-      <p className="muted">מגלים אותם רק כשמשיגים אותם. כל אחד נותן קלף נדיר.</p>
-      <ul className="feats">
+      <ul className="feats grid">
         {hiddenAchievements.map(({ id, name, why }) => {
           const key = hiddenKey(id)
           const own = !!awards && key in awards
@@ -101,6 +100,7 @@ export function AchievementsPage() {
           )
         })}
       </ul>
+      </Framed>
       {shown && <Showcase {...shown} onClose={() => setShown(null)} />}
     </>
   )

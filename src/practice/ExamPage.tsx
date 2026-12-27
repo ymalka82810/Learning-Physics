@@ -26,6 +26,7 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import { byTopic, clock, COUNTS, drawExam, examQuestion, examTopics, grade, loadExam, MINUTES, storeExam, timeLeftMs, type Exam } from './exam'
 import { addResult } from './mastery'
 import './practice.css'
+import { Framed } from '../shared/Framed'
 import { Solution } from './QuestionCard'
 import { Ask } from './Words'
 import { saveAnswer } from './save'
@@ -76,27 +77,31 @@ function Setup({ onStart }: { onStart: (exam: Exam) => void }) {
   if (chapters.length === 0) return <p>עוד לא נפתחו נושאים בכיתה.</p>
   return (
     <>
-      <p className="muted">בזמן המבחן אין רמזים, אין נוסחאות ולא רואים אם צדקתם. בסוף תראו את הציון, את הפתרונות ומה כדאי לחזק. אין על המבחן נקודות.</p>
-      <h2>על אילו נושאים?</h2>
-      {chapters.map((chapter) => {
-        const ids = chapter.subtopics.map((s) => s.id)
-        const all = ids.every((id) => chosen.includes(id))
-        return (
-          <fieldset key={chapter.id} className="card exam-topics">
-            <legend>{chapter.title}</legend>
-            <label className="check">
-              <input type="checkbox" checked={all} onChange={(e) => set(ids, e.target.checked)} />
-              <strong>כל הפרק</strong>
-            </label>
-            {chapter.subtopics.map((s) => (
-              <label key={s.id} className="check">
-                <input type="checkbox" checked={chosen.includes(s.id)} onChange={(e) => set([s.id], e.target.checked)} />
-                {s.title}
-              </label>
-            ))}
-          </fieldset>
-        )
-      })}
+      <Framed>
+        <h2>על אילו נושאים?</h2>
+        {chapters.map((chapter) => {
+          const ids = chapter.subtopics.map((s) => s.id)
+          const all = ids.every((id) => chosen.includes(id))
+          return (
+            <section key={chapter.id} className="card exam-topics" role="group" aria-label={chapter.title}>
+              <h3>{chapter.title}</h3>
+              <div className="exam-chips">
+                <button type="button" className="button small" aria-pressed={all} onClick={() => set(ids, !all)}>
+                  כל הפרק
+                </button>
+                {chapter.subtopics.map((s) => {
+                  const on = chosen.includes(s.id)
+                  return (
+                    <button key={s.id} type="button" className="button small" aria-pressed={on} onClick={() => set([s.id], !on)}>
+                      {s.title}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )
+        })}
+      </Framed>
       <Picker label="כמה שאלות" value={count} options={COUNTS.map((n) => ({ value: String(n), name: String(n) }))} onChange={setCount} />
       <Picker label="כמה זמן" value={minutes} options={MINUTES.map((n) => ({ value: String(n), name: `${n} דקות` }))} onChange={setMinutes} />
       <div className="actions">

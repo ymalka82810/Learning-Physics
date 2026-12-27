@@ -144,3 +144,16 @@ ul.feats .medal-art { width: 72px; height: 72px; }
 .stat-share:active { translate: 0 3px; box-shadow: none; }
 .stat-share[aria-pressed='true'] { background: var(--mark); color: var(--on-mark); font-weight: 700; }
 .stat-share .menu-icon { width: 18px; height: 18px; stroke: currentColor; }
+
+/* השבוע האחרון: שלושה מספרים גדולים */
+.week-tiles { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.week-tiles li { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 4px; border: 2px solid var(--edge); border-radius: 16px 12px 18px 11px / 12px 18px 11px 16px; background: var(--card); box-shadow: 0 4px 0 var(--edge); text-align: center; }
+.week-tiles strong { font-family: var(--hand); font-size: 1.5rem; line-height: 1.3; }
+.week-tiles small { color: var(--soft); font-size: 0.75rem; }
+/* ההישגים: שניים בשורה, המדליה למעלה. ההסבר נפתח בנגיעה */
+ul.feats.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+ul.feats.grid > li { flex-direction: column; justify-content: flex-start; text-align: center; padding: 12px 8px; border: 2px solid var(--edge); border-radius: 18px 13px 20px 12px / 13px 20px 12px 18px; box-shadow: 0 5px 0 var(--edge); }
+ul.feats.grid > li > .award-open { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+ul.feats.grid > li > div, ul.feats.grid .award-open > div { width: 100%; }
+ul.feats.grid strong { font-family: var(--hand); }
+@media (min-width: 560px) { ul.feats.grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
