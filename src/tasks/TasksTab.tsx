@@ -1,3 +1,4 @@
+import { Empty, Framed } from '../shared/Framed'
 import { useEffect, useState } from 'react'
 import { useSession } from '../account/session'
 import { lastSeen } from '../admin/activityText'
@@ -64,11 +65,12 @@ function Given({ info, taskId }: { info: ClassInfo; taskId?: string }) {
       <Requests classId={info.id} tasks={tasks} students={students} work={work} />
       <Misses info={info} tasks={tasks} students={students} work={work} />
       {tasks.length === 0 ? (
-        <p className="muted">עוד לא ניתנו מטלות ל{info.name}.</p>
+        <Empty picture="apple">עוד לא ניתנו מטלות ל{info.name}.</Empty>
       ) : (
         <>
+          <Framed>
           <h2>המטלות שניתנו</h2>
-          <ul className="list">
+          <ul className="list cards">
             {tasks.map((t) => (
               <li key={t.id}>
                 <a className="row" href={`#/tasks/class/${info.id}/${t.id}`}>
@@ -87,6 +89,7 @@ function Given({ info, taskId }: { info: ClassInfo; taskId?: string }) {
               </li>
             ))}
           </ul>
+          </Framed>
         </>
       )}
     </>

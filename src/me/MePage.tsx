@@ -68,7 +68,7 @@ export function MePage(props: {
     return (
       <>
         <Header settings={settings ?? false} needsClass={needsClass} />
-        {settings ? <SettingsPage card={card} needsClass={needsClass} siteWaiting={siteWaiting} /> : <Home siteWaiting={siteWaiting} />}
+        {settings ? <SettingsPage needsClass={needsClass} siteWaiting={siteWaiting} /> : <Home siteWaiting={siteWaiting} />}
       </>
     )
 

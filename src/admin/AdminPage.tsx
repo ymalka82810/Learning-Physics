@@ -1,3 +1,4 @@
+import { Framed } from '../shared/Framed'
 import { useState } from 'react'
 import { useWaiting } from '../account/requests'
 import { Loading } from '../nerdy/Loading'
@@ -54,6 +55,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
         label={`ניהול ${info.name}`}
         tabs={tabs.map(([id, name]) => ({ path: `admin/${info.id}/${id}`, name, current: tab === id || (tab === 'student' && id === 'students') }))}
       />
+      <Framed>
       {/* key: מעבר בין כיתות מתחיל כל מסך מחדש, כדי שלא יישאר בו שום דבר מהכיתה הקודמת */}
       {tab === 'student' && item ? (
         <StudentPage key={`${info.id}-${item}`} info={info} uid={item} />
@@ -67,6 +69,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
           <StudentsTab key={`${info.id}-${approved}`} info={info} />
         </>
       )}
+      </Framed>
     </>
   )
 }

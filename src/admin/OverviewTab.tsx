@@ -1,3 +1,4 @@
+import { Empty } from '../shared/Framed'
 import { Loading } from '../nerdy/Loading'
 import { storyShown } from '../study/plan'
 import { useClassPlan } from '../study/useStudyPlan'
@@ -12,15 +13,15 @@ export function OverviewTab({ info }: { info: ClassInfo }) {
   const plan = useClassPlan(info.id)
   if (error) return <p className="feedback wrong">{error}</p>
   if (!students || plan === undefined) return <Loading />
-  if (students.length === 0) return <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>
+  if (students.length === 0) return <Empty picture="house">עוד לא הצטרפו תלמידים ל{info.name}.</Empty>
   const stuck = stuckStudents(students, Date.now(), storyShown(plan))
   const pictures = topicPictures(students)
   const student = (uid: string) => `#/admin/${info.id}/student/${uid}`
   return (
     <>
       <h2>מי צריך עזרה</h2>
-      {stuck.length === 0 && <p className="muted">אף אחד לא נראה תקוע כרגע.</p>}
-      <ul className="list">
+      {stuck.length === 0 && <Empty picture="apple">אף אחד לא נראה תקוע כרגע.</Empty>}
+      <ul className="list cards">
         {stuck.map((s) => (
           <li key={s.uid}>
             <a className="row" href={student(s.uid)}>
@@ -35,7 +36,7 @@ export function OverviewTab({ info }: { info: ClassInfo }) {
         ))}
       </ul>
       <h2>לפי נושא, מהחלש לחזק</h2>
-      {pictures.length === 0 && <p className="muted">אין תרגול עדיין.</p>}
+      {pictures.length === 0 && <Empty picture="graph">אין תרגול עדיין.</Empty>}
       <div className="list">
         {pictures.map((p) => (
           <details key={p.id} className="chapter-fold">
@@ -66,7 +67,6 @@ export function OverviewTab({ info }: { info: ClassInfo }) {
           </details>
         ))}
       </div>
-      <p className="muted">האחוז הוא ההצלחה בעשר התשובות האחרונות של כל תלמיד בנושא.</p>
     </>
   )
 }

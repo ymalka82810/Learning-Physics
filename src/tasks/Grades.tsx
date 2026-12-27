@@ -1,3 +1,4 @@
+import { Empty } from '../shared/Framed'
 import { useState } from 'react'
 import type { ClassInfo } from '../admin/data'
 import { useLoaded } from '../admin/useLoaded'
@@ -44,7 +45,7 @@ export function Grades({ info }: { info: ClassInfo }) {
     localStorage.setItem(keyOf(info.id), JSON.stringify(next))
   }
   if (data.students.length === 0) return <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>
-  if (columns.length === 0) return <p className="muted">עוד לא ניתנו מטלות או מבחנים.</p>
+  if (columns.length === 0) return <Empty picture="podium">עוד לא ניתנו מטלות או מבחנים.</Empty>
   const rows = gradeRows(view, columns, data.students)
   const show = (grade: number | null) => grade ?? '—'
   const titles = totalTitles(view)
