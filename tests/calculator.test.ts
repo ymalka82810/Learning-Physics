@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import { extras } from '../content/extra'
+import { isQuantity } from '../src/calculator/found'
+import { chainItems } from '../src/practice/past'
+import { ownResults } from '../src/tasks/ownResults'
+import { sectionQuestion } from '../src/story/story'
+import { slotsOf } from '../src/tasks/slots'
 import { calculate as solve } from '../src/tasks/calc'
-import { box, EMPTY, erase, fraction, insert, left, linear, right, rowAt, vertical, type Row, type State } from '../src/calculator/editor'
+import { box, converted, EMPTY, erase, fraction, frozen, insert, left, linear, right, rowAt, vertical, whole, type Row, type State } from '../src/calculator/editor'
 import { asFraction } from '../src/calculator/fraction'
 import { linearSystem, quadratic } from '../src/calculator/equations'
 import { ARROWS, KEYS } from '../src/calculator/keys'
-import { forAnswer, shownResult, typed } from '../src/calculator/line'
+import { forAnswer, rounded, shownResult, typed } from '../src/calculator/line'
 
 const value = (text: string) => solve(text)?.value
 
@@ -369,4 +375,60 @@ describe('אלפי תרגילים בתוך שברים ושורשים', () => {
     }
     expect(checked).toBeGreaterThan(6000)
   }, 60_000)
+})
+
+describe('מספר שלם מסעיף קודם', () => {
+  const chip = (n: string, ...after: string[]) => insert(insert(EMPTY, whole(n)), ...after)
+  it('מחושב כיחידה אחת', () => {
+    expect(result(chip('-3', '×', '2'))).toBe(-6)
+    // מספר שלילי בריבוע יוצא חיובי, וספרה ליד המספר לא נדבקת אליו
+    expect(result(box(chip('-3'), 'pow', ['2']))).toBe(9)
+    expect(result(insert(insert(EMPTY, '2'), whole('30')))).toBe(60)
+    expect(result(fraction(chip('30')))).toBeUndefined()
+    expect(result(insert(fraction(chip('30')), '6'))).toBe(5)
+    expect(erase(chip('12.5'))).toEqual(EMPTY)
+  })
+  it('המספר שעל הכפתור הוא המספר שנכנס', () => {
+    for (const n of [10 / 3, -2.675, 0.0012345678, 12345.678901, 20])
+      expect(shownResult(rounded(n))).toBe(shownResult(n))
+    expect(rounded(10 / 3)).toBe(3.3333)
+  })
+  it('היסטוריה: ‏Ans נשמר כמספר שהיה אז', () => {
+    const row = frozen(keys('Ans', '+', '1').row, '7')
+    expect(solve(linear(row, '100'))!.value).toBe(8)
+    const inside = frozen(keys('a/b', 'Ans', '▼', '2').row, '8')
+    expect(solve(linear(inside, '100'))!.value).toBe(4)
+  })
+})
+
+describe('המרה בין קמ״ש למטר לשנייה', () => {
+  const to = (sign: '÷' | '×', state: State) => result(converted(state.row, sign))
+  it('כל התרגיל מומר, לא רק סופו', () => {
+    expect(to('÷', keys('7', '2'))).toBe(20)
+    expect(to('×', keys('2', '0'))).toBe(72)
+    expect(to('÷', keys('5', '0', '+', '2', '2'))).toBe(20)
+    expect(to('×', keys('1', '0', '+', '1', '0'))).toBe(72)
+    // סוגריים שלא נסגרו נסגרים לפני החילוק
+    expect(to('÷', keys('(', '3', '6', '+', '(', '3', '6'))).toBe(20)
+    expect(to('÷', keys('√', '1', '2', '9', '6'))).toBe(10)
+    expect(to('×', keys('a/b', '4', '0', '▼', '2'))).toBe(72)
+  })
+  it('הלוך וחזור מחזיר את אותו מספר', () => {
+    for (let n = 1; n <= 300; n++) {
+      const there = converted([...String(n)], '÷')
+      expect(result(converted(there.row, '×')), String(n)).toBe(n)
+    }
+  })
+})
+
+describe('מה המחשבון מציע מסעיפים קודמים', () => {
+  it('במטלה ובמבחן רק מה שהתלמיד ענה, אף פעם לא התשובה הנכונה', () => {
+    const { mission } = extras.find((e) => e.mission.chain)!
+    const { items } = chainItems(mission, sectionQuestion(mission, 0).numbers)
+    expect(ownResults(items, items.length - 1, {})).toEqual([])
+    const first = slotsOf(items, 0).find((s) => !s.marks && isQuantity(s.choices))!
+    expect(ownResults(items, items.length - 1, { [first.id]: 12345 }).map((f) => f.value)).toEqual([12345])
+    // בסעיף הראשון עוד אין קודמים
+    expect(ownResults(items, 0, { [first.id]: 12345 })).toEqual([])
+  })
 })

@@ -3,6 +3,8 @@ import { findSubtopic } from '../../content/topics'
 import { SceneView } from '../engine/SceneView'
 import { NumberField } from '../play/NumberField'
 import { CalcButton } from '../calculator/CalcButton'
+import { FoundContext } from '../calculator/found'
+import { ownResults } from './ownResults'
 import { Formulas } from '../practice/LessonPage'
 import { Formula, TextWithUnits } from '../questions/Formula'
 import { readAnswer, unitText } from '../questions/unitText'
@@ -124,6 +126,7 @@ export function SectionBody(props: {
   const solved = chain?.solved[chain.index]
   const recap = recapOf(items, at)
   return (
+    <FoundContext.Provider value={ownResults(items, at, answers)}>
     <article className="question section">
       {chain ? (
         <>
@@ -189,6 +192,7 @@ export function SectionBody(props: {
         </details>
       )}
     </article>
+    </FoundContext.Provider>
   )
 }
 

@@ -17,5 +17,8 @@ export function typed(value: number) {
 export const shownResult = (value: number) =>
   value !== 0 && Math.abs(value) < 0.01 ? typed(Number(value.toPrecision(4))).replace('-', '−') : formatNumber(round(value, 4), 4)
 
+/** המספר שנכנס לתרגיל מכפתור של סעיף קודם: בדיוק מה שכתוב על הכפתור */
+export const rounded = (value: number) => (value !== 0 && Math.abs(value) < 0.01 ? Number(value.toPrecision(4)) : round(value, 4))
+
 /** מה שמועתק לשדה התשובה: שתי ספרות אחרי הנקודה, ובמספר קטן מאוד שלוש ספרות משלו, כמו תשובות האתר */
 export const forAnswer = (value: number) => typed(Math.abs(value) < 0.1 ? Number(value.toPrecision(3)) : round(value, 2))
