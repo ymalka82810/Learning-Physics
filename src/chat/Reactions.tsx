@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { QUICK } from './emoji'
 import { EmojiPicker } from './EmojiPicker'
-import { summarize, type Reactions } from './reactions'
+import { summarize, type Reactions } from './reactionData'
 import { Sheet } from './Sheet'
 
 /** השורה שצפה מעל הודעה מסומנת */

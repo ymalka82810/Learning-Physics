@@ -25,7 +25,7 @@ import type { Profile, Time } from '../shared/types'
 import { isExpired, isSweepDue, sweepEvery } from './expiry'
 import { keepFile, type ChatFile } from './files'
 import type { Mentions } from './mentions'
-import { deleteMyReactions, type Reactions } from './reactions'
+import { deleteMyReactions, type Reactions } from './reactionData'
 import { deleteMyReceipts, receiptsPath } from './receipts'
 
 /** צ'אט של כיתה שלמה, או שיחה פרטית של תלמיד אחד עם מנהלי הכיתה */
