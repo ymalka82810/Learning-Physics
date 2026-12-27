@@ -24,6 +24,7 @@ const LOOK: Record<string, string> = {
   galileo: 'הירחים של גלילאו',
   newton: 'ענף התפוחים של ניוטון',
   amontons: 'הלבנים של אמונטון',
+  huygens: 'טבעת השעונים של הויגנס',
 }
 
 export const pictureFrames: PictureFrame[] = [
