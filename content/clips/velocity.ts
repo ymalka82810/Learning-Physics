@@ -215,6 +215,22 @@ export const velocity: Clips = {
       return run(second, T, { who: 'car', name: 'מכונית ב', goal: n.d, others: [{ who: 'car', name: 'מכונית א', x: (t) => first(Math.max(0, t - a)) }] })
     },
   },
+  'velocity-7-two-cars': {
+    d: (n, a) => {
+      const second = rush(n.a2)
+      return reach(rush(n.a1), n.t, second(n.t) + a, { who: 'car', since: second(n.t), others: [{ who: 'car', name: 'ב', x: second }] })
+    },
+    T: (n, a) => run(rush(n.a1), a, { who: 'car', others: [{ who: 'car', name: 'ב', x: rush(n.a2) }] }),
+  },
+  'velocity-7-late-start': {
+    'x₀': (n, a) => reach(rush(n.a1), n.delay, a, { who: 'truck' }),
+    t: (n, a) => run(rush(n.a1), a, { who: 'truck', others: [{ who: 'motorcycle', x: (t) => (t <= n.delay ? 0 : rush(n.a2)(t - n.delay)) }] }),
+    'Δv': (n, a) => {
+      const T = n.delay / (1 - Math.sqrt(n.a1 / n.a2))
+      // המשאית בתאוצה שלה, והאופנוע מגיע באותו רגע למהירות שיוצאת מההפרש שכתבתם
+      return run(rush(n.a1), T, { who: 'truck', others: [{ who: 'motorcycle', x: (t) => (t <= n.delay ? 0 : rush((n.a1 * T + a) / (T - n.delay))(t - n.delay)) }] })
+    },
+  },
   'velocity-7-trains': {
     'x₁': (n, a) => reach(steady(2 * ms(n.kmh)), n.r, a, { who: 'train', route: true, say: 'כאן רואים בכמה התקצר המרחק: הדרך של שתי הרכבות יחד.' }),
     'x₂': (n, a) => reach(braking(ms(n.kmh), n.a1), ms(n.kmh) / n.a1, a, { who: 'train' }),

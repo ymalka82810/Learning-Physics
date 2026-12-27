@@ -5,10 +5,11 @@ import { forceBonus, forcePractice, forceVariants } from './forces'
 import { frictionBonus, frictionPractice, frictionVariants } from './friction'
 import { storyBonus } from './story-bonus'
 import { storyVariants } from './story-variants'
+import { twoAccelerations } from './two-accelerations'
 import { extraVelocity } from './velocity'
 
 /** שאלות שיש רק בתרגול, בלי שלב במפה */
 export const extras = [...extraVelocity, ...fallPractice, ...forcePractice, ...frictionPractice, ...motionPractice, ...forceChains]
 
 /** שאלות בסגנון הספר שהן גם שלב במפה, כולל אתגרי הבונוס */
-export const stageExtras = [...storyVariants, ...storyBonus, ...fallVariants, ...fallBonus, ...forceVariants, ...forceBonus, ...frictionVariants, ...frictionBonus, ...motionStages, ...forceStages]
+export const stageExtras = [...storyVariants, ...storyBonus, ...twoAccelerations, ...fallVariants, ...fallBonus, ...forceVariants, ...forceBonus, ...frictionVariants, ...frictionBonus, ...motionStages, ...forceStages]

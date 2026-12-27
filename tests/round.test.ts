@@ -23,7 +23,7 @@ describe('סבב', () => {
     expect(afterRound('velocity-1', 'easy', 1, all)?.path).toBe('practice/velocity-1/learn')
   })
   it('אחרי הנושא האחרון אין לאן להתקדם', () => {
-    expect(afterRound('newton-13', 'hard', 3, all)).toBeNull()
+    expect(afterRound('newton-15', 'challenge', 3, all)).toBeNull()
   })
 })
 

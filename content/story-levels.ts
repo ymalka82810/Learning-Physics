@@ -211,6 +211,12 @@ export const stageLevels: Record<string, Split> = {
   'newton-14-constant': split(g(2, 'F'), g(3, 'k')),
   'newton-14-second': split(g(3, 'k'), g(4, 'Δℓ')),
   'newton-14-lift': split(g(3, 'F'), g(4, 'Δℓ')),
+  'newton-15-board': split(g(1, 'a₁'), g(2, 'a₂')),
+  'newton-15-hoist': split(g(2, 'T a₁'), g(3, 'a₂')),
+  'newton-15-mover': split(g(3, 'x'), g(3, 'a₂'), g(4, 'a₁')),
+  'newton-15-climb': split(g(3, 'aₘᵢₙ'), g(3, 'T'), g(4, 'a')),
+  'velocity-7-two-cars': split(g(3, 'd'), g(4, 'T')),
+  'velocity-7-late-start': split(g(3, 'x₀'), g(4, 't'), g(4, 'Δv')),
   'newton-1-opposite': split(g(1, 'ΣF'), g(2, 'ΣF₂')),
   'newton-1-three': split(g(2, 'F ΣF'), g(3, 'ΣF₂')),
   'newton-1-corner': withExtra(

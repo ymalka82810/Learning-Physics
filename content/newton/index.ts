@@ -14,6 +14,7 @@ import { stacked } from './11-stacked'
 import { slopeForces } from './12-slope-forces'
 import { multiBody } from './13-multi'
 import { spring } from './14-spring'
+import { differentAccelerations } from './15-different'
 
 /** תת נושא בלי תבניות מוצג באפליקציה כ״בקרוב״. */
 export const newton: Topic = {
@@ -34,5 +35,6 @@ export const newton: Topic = {
     slopeForces,
     connectedBodies,
     multiBody,
+    differentAccelerations,
   ].map(withExtras),
 }
