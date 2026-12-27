@@ -34,6 +34,9 @@ function Areas({ info }: { info: ClassInfo }) {
       <Tile wide href={`#/tasks/class/${info.id}/grades`} name="ציונים" picture={<Doodle name="podium" />}>
         כל המטלות והמבחנים בטבלה אחת
       </Tile>
+      <Tile wide href="#/guide" name="עזרה למורה" picture={<Doodle name="chat" />}>
+        איך מכינים מבחן ורואים תוצאות
+      </Tile>
     </Tiles>
   )
 }
