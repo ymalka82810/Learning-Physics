@@ -110,3 +110,31 @@ describe('הסרטון לפי המספרים של השאלה', () => {
     }
   })
 })
+
+describe('סרטון של בלימה', () => {
+  const shot = (id: string, factor: number) => {
+    const mission = all.find((m) => m.templateId === id)!
+    const q = sectionQuestion(mission, 0, 1)
+    const line = clips[id]!.v!(q.numbers, q.answer * factor)
+    if (line.kind !== 'line') throw new Error('לא תנועה לאורך קו')
+    const speed = (k: number) => (line.x(line.T * k + 1e-4) - line.x(line.T * k)) / 1e-4
+    return { line, speed, n: q.numbers, v: q.answer }
+  }
+
+  it.each(['velocity-5-tree', 'velocity-5-stop'])('%s: בשאלה על המהירות ההתחלתית רואים את הבלימה', (id) => {
+    const { speed, v } = shot(id, 1)
+    expect(speed(0)).toBeCloseTo(v, 1)
+    expect(speed(0.5)).toBeCloseTo(v / 2, 1)
+    expect(speed(1)).toBeCloseTo(0, 1)
+  })
+
+  it('velocity-5-tree: בתשובה הנכונה עוצרים לפני העץ, ובמהירות גדולה מדי מתנגשים בו', () => {
+    const right = shot('velocity-5-tree', 1)
+    expect(right.line.x(right.line.T)).toBeLessThan(right.n.d!)
+    expect(right.line.crash).toBeUndefined()
+    const fast = shot('velocity-5-tree', 3.6)
+    expect(fast.line.x(fast.line.crash!)).toBeCloseTo(fast.n.d!, 6)
+    expect(fast.line.x(fast.line.T)).toBe(fast.n.d)
+    expect(fast.line.impact).toBeGreaterThan(0)
+  })
+})

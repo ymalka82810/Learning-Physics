@@ -42,6 +42,8 @@ export interface Line extends Shared {
   since?: number
   /** מקום שהשאלה נותנת, ומגיעים אליו */
   goal?: number
+  /** מקום שחייב להיכנס לתמונה, בלי סימון משלו. למשל עץ שבנוף */
+  show?: number
   others?: Extra[]
   unit?: string
   /** מדרון. חיובי: עולה ימינה. שלילי: יורד ימינה */
