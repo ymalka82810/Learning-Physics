@@ -29,6 +29,7 @@ import './practice.css'
 import { Solution } from './QuestionCard'
 import { Ask } from './Words'
 import { saveAnswer } from './save'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** הכנה למבחן: בוחרים נושאים, פותרים מול השעון בלי שום עזרה, ובסוף רואים מה לחזק */
 export function ExamPage() {
@@ -249,6 +250,7 @@ function Results({ exam, onAgain }: { exam: Exam; onAgain: () => void }) {
   const { profile } = useSession()
   const skins = useMemo(() => activeSkins(profile), [profile])
   const results = useMemo(() => grade(exam), [exam])
+  const [opened, setOpened] = useState<number | null>(null)
   const right = results.filter((r) => r.correct).length
   const topics = byTopic(results.map((r) => ({ subtopicId: r.drawn.subtopicId, correct: r.correct })))
   const weak = topics.filter((t) => t.right < t.total)
@@ -279,7 +281,7 @@ function Results({ exam, onAgain }: { exam: Exam; onAgain: () => void }) {
       <ul className="list">
         {results.map((r, i) => (
           <li key={i}>
-            <Answered index={i} result={r} g={exam.g} skins={skins} />
+            <Answered index={i} result={r} g={exam.g} skins={skins} open={opened === i} onToggle={() => setOpened(opened === i ? null : i)} />
           </li>
         ))}
       </ul>
@@ -301,17 +303,17 @@ function explain(question: Question, value: number) {
 }
 
 /** g: של המבחן, גם אם מאז שינו אותו בהגדרות */
-function Answered({ index, result, g, skins }: { index: number; result: ReturnType<typeof grade>[number]; g?: number; skins: Skins }) {
-  const [open, setOpen] = useState(false)
+function Answered({ index, result, g, skins, open, onToggle }: { index: number; result: ReturnType<typeof grade>[number]; g?: number; skins: Skins; open: boolean; onToggle: () => void }) {
   const { question, value, correct } = result
   return (
     <>
-      <button className="row plain-row" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className="row plain-row" aria-expanded={open} onClick={onToggle}>
         <span>
           <strong>שאלה {index + 1}</strong>
           <small>{value === null ? 'לא עניתם' : `עניתם ${showAnswer(value)} ${question.unit}`}</small>
         </span>
         <small>{correct ? '✓ נכון' : '✗ לא נכון'}</small>
+        <FoldArrow open={open} />
       </button>
       {open && (
         <div className="mistake">

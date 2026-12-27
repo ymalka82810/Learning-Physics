@@ -1,5 +1,6 @@
 /* חץ בעט כחול, במקום הסימן של הדפדפן */
 summary:has(> .fold-arrow) { display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; }
+/* גם בשורות שנפתחות בלחיצה, וברשימות הבחירה */
 summary:has(> .fold-arrow)::-webkit-details-marker { display: none; }
 .fold-arrow { flex: none; width: 36px; height: 36px; margin-inline-start: auto; overflow: visible; fill: none; stroke: var(--pen); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .fold-ink path { stroke-dasharray: 1 2; }

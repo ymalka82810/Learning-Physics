@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { placeMenu, type Place } from './place'
 import './play.css'
+import { FoldArrow } from '../shared/FoldArrow'
 
 export interface Option<V extends string> {
   value: V
@@ -57,9 +58,7 @@ export function Picker<V extends string>(props: {
           onClick={() => setOpen(!open)}
         >
           <span dir={dir}>{chosen?.name ?? 'בחירה…'}</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
+          <FoldArrow open={open} />
         </button>
         {open && (
           <Menu
