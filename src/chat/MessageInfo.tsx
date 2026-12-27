@@ -1,12 +1,8 @@
 import { useSession } from '../account/session'
-import { useSeenPlayers } from '../game/card'
 import type { Time } from '../shared/types'
 import type { ChatPlace, Message } from './chat'
-import { recipients, useReceipts } from './receipts'
+import { recipients, useClassmates, useReceipts } from './receipts'
 import { Sheet } from './Sheet'
-
-/** מתי התחילו לרשום. על הודעות ישנות מזה הזמנים לא מדויקים */
-export const RECORDED_SINCE = Date.parse('2026-12-27T14:00:00Z')
 
 function when(time: Time | undefined) {
   if (!time) return 'עכשיו'
@@ -20,7 +16,7 @@ export function MessageInfo({ message: m, place, onClose }: { message: Message; 
   const { user } = useSession()
   const receipts = useReceipts(place, true)
   // הרשימה של מי שעוד לא קיבל קיימת רק בצ'אט הכיתתי, ולפי התלמידים שבו
-  const students = useSeenPlayers(place.uid ? null : place.classId, user.uid)
+  const students = useClassmates(place.classId, user.uid, !place.uid)
   const at = m.at?.toMillis() ?? Date.now()
   const all = receipts ? recipients(receipts, place, m, at) : []
   const read = all.filter((p) => p.read !== undefined).sort((a, b) => (a.read?.toMillis() ?? Infinity) - (b.read?.toMillis() ?? Infinity))
@@ -53,8 +49,6 @@ export function MessageInfo({ message: m, place, onClose }: { message: Message; 
           {group('נקראה', read.map((p) => ({ ...p, time: `נקראה ${when(p.read)} · נמסרה ${when(p.got)}` })))}
           {group('נמסרה ועוד לא נקראה', got.map((p) => ({ ...p, time: `נמסרה ${when(p.got)}` })))}
           {waiting.length > 0 && group('עוד לא נמסרה', waiting)}
-          <p className="muted">״נמסרה״: האתר היה פתוח אצלם אחרי שההודעה נשלחה. התראה בלבד, כשהאתר סגור, לא נספרת.</p>
-          {at < RECORDED_SINCE && <p className="muted">ההודעה נשלחה לפני שהתחלנו לרשום, ולכן הזמנים שלה לא מדויקים.</p>}
         </>
       )}
     </Sheet>

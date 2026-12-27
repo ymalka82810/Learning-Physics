@@ -101,7 +101,7 @@ export function SiteChat({ uid, inquiries, admin }: { uid: string; inquiries: In
           <div className="composer-field">
             <textarea rows={1} maxLength={2000} dir="auto" aria-label="הודעה" placeholder="הודעה" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} />
           </div>
-          <button className="composer-main" aria-label="שליחה" disabled={!ready || !text.trim()}>
+          <button className="composer-main" aria-label="שליחה" disabled={!ready || !text.trim()} onMouseDown={(e) => e.preventDefault()}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20 4L3 11l7 3 3 7zM20 4L10 14" />
             </svg>

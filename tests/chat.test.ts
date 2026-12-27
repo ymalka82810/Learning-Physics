@@ -9,7 +9,7 @@ import { intent, mayStart, stretch, THRESHOLD } from '../src/chat/swipe'
 import { splitLinks, showSeconds } from '../src/chat/text'
 import { drawingPlaces, formulaPlaces } from '../src/chat/wallpaperPlaces'
 import { wallOf } from '../src/chat/wall'
-import { emojiOnly } from '../src/chat/emoji'
+import { emojiOnly, searchEmojis, toEntries } from '../src/chat/emoji'
 
 vi.mock('../src/shared/firebase', () => ({ db: {}, auth: {}, LOCAL: false }))
 vi.mock('firebase/firestore', async (original) => ({ ...(await original<object>()), collection: () => ({}) }))
@@ -196,6 +196,15 @@ describe('אימוג\'י בגדול', () => {
   })
 })
 
+describe('בחירת אימוג\'י', () => {
+  it('מפרק את הרשימה ומחפש לפי המילים בעברית', () => {
+    const groups = [{ icon: '🐻', title: 'חיות', list: toEntries('🐻 דוב|🦖 דינוזאור טי רקס|🫥') }]
+    expect(groups[0]!.list.map((e) => e.emoji)).toEqual(['🐻', '🦖', '🫥'])
+    expect(searchEmojis(groups, ' רקס ').map((e) => e.emoji)).toEqual(['🦖'])
+    expect(searchEmojis(groups, 'חתול')).toEqual([])
+  })
+})
+
 describe('מתי נמסרה ונקראה', () => {
   let receipts: typeof import('../src/chat/receipts')
   beforeAll(async () => {
@@ -221,6 +230,14 @@ describe('מתי נמסרה ונקראה', () => {
   it('בשיחה פרטית הודעה של מורה נמדדת רק אצל התלמיד', () => {
     const found = receipts.recipients(all(), { classId: 'a', uid: 'dana' }, { uid: 'other', fromAdmin: true }, 90)
     expect(found.map((p) => p.uid)).toEqual(['dana'])
+  })
+  it('שני ויים כשהגיעה לכולם, וכחולים כשכולם קראו', () => {
+    const found = receipts.seenBy(all(), 180, 'x')
+    expect(receipts.tickOf(found, ['dana', 'omer'])).toBe('got')
+    expect(receipts.tickOf(found, ['dana', 'teacher'])).toBe('read')
+    expect(receipts.tickOf(found, ['dana', 'noa'])).toBeUndefined()
+    expect(receipts.tickOf(found, [])).toBe('read')
+    expect(receipts.tickOf(found, null)).toBeUndefined()
   })
   it('שומר רק את הסימונים האחרונים', () => {
     const keys = Array.from({ length: receipts.KEEP_MARKS }, (_, i) => i + 1)

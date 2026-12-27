@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { MORE, QUICK } from './emoji'
+import { QUICK } from './emoji'
+import { EmojiPicker } from './EmojiPicker'
 import { summarize, type Reactions } from './reactions'
 import { Sheet } from './Sheet'
 
@@ -29,11 +30,7 @@ export function ReactionBar({ mine, onPick }: { mine: string | undefined; onPick
           +
         </button>
       </div>
-      {all && (
-        <Sheet title="בוחרים תגובה" onClose={() => setAll(false)}>
-          <div className="emoji-grid">{MORE.map(button)}</div>
-        </Sheet>
-      )}
+      {all && <EmojiPicker mine={mine} onPick={onPick} onClose={() => setAll(false)} />}
     </div>
   )
 }

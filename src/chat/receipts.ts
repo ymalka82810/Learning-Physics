@@ -1,4 +1,4 @@
-import { deleteField, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteField, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { db } from '../shared/firebase'
@@ -57,6 +57,79 @@ export function seenBy(receipts: Receipts, at: number, sender: string): Seen[] {
 export function recipients(receipts: Receipts, place: ChatPlace, m: { uid: string; fromAdmin: boolean }, at: number) {
   const all = seenBy(receipts, at, m.uid)
   return place.uid && m.fromAdmin ? all.filter((p) => p.uid === place.uid) : all
+}
+
+/**
+ * הסימון ליד ההודעה: שני ויים כשהגיעה לכל מי שצריך, וכחולים כשכולם קראו.
+ * who: מי צריך. רשימה ריקה: מספיק אחד (מורה כלשהו, בשיחה פרטית). null: עוד לא ידוע
+ */
+export function tickOf(found: Seen[], who: string[] | null): 'got' | 'read' | undefined {
+  if (!who) return undefined
+  if (who.length === 0) return found.some((p) => p.read !== undefined) ? 'read' : found.length > 0 ? 'got' : undefined
+  const by = new Map(found.map((p) => [p.uid, p]))
+  if (!who.every((uid) => by.has(uid))) return undefined
+  return who.every((uid) => by.get(uid)!.read !== undefined) ? 'read' : 'got'
+}
+
+export interface Classmate {
+  uid: string
+  name: string
+}
+
+/** תלמידי הכיתה. נטענים פעם ביום ונשמרים במכשיר, כדי לא לקרוא את כל הכיתה בכל כניסה לצ'אט. null: עוד לא */
+export function useClassmates(classId: string, me: string, on: boolean) {
+  const [list, setList] = useState<Classmate[] | null>(null)
+  useEffect(() => {
+    if (!on) return
+    let active = true
+    const key = `classmates:${me}:${classId}`
+    const today = new Date().toDateString()
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { day: string; list: Classmate[] } | null
+      if (saved?.day === today) return setList(saved.list)
+    } catch {
+      // שמירה פגומה: טוענים מחדש
+    }
+    getDocs(collection(db, 'classes', classId, 'players')).then((cards) => {
+      const found = cards.docs.map((c) => ({ uid: c.id, name: String(c.data().name) }))
+      // תשובה מהזיכרון בלי רשת יכולה להיות חלקית, ולכן לא נשמרת
+      if (!cards.metadata.fromCache) localStorage.setItem(key, JSON.stringify({ day: today, list: found }))
+      if (active) setList(found)
+    }, console.warn)
+    return () => {
+      active = false
+    }
+  }, [classId, me, on])
+  return list
+}
+
+/** כל כמה זמן בודקים שוב בצ'אט הכיתתי, כשמחכים לסימון על הודעה טרייה */
+const POLL = 20_000
+
+/**
+ * הסימונים של הצ'אט הכיתתי, בשביל הוויים על ההודעות שלי. לא מאזינים: עם כיתה גדולה כל קריאה של כל אחד
+ * הייתה מורדת אצל כל מי שהצ'אט פתוח לו, וזה היה אוכל את מכסת הקריאות. בודקים בכניסה, ואם fresh גם מדי פעם.
+ */
+export function useCheckedReceipts(place: ChatPlace, on: boolean, fresh: boolean) {
+  const path = receiptsPath(place)
+  const [receipts, setReceipts] = useState<Receipts | null>(null)
+  useEffect(() => {
+    if (!on) return
+    let active = true
+    const load = () => {
+      if (document.hidden) return
+      getDoc(doc(db, path)).then((s) => active && setReceipts((s.data() ?? {}) as Receipts), console.warn)
+    }
+    load()
+    const timer = fresh ? window.setInterval(load, POLL) : 0
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', load)
+    }
+  }, [path, on, fresh])
+  return receipts
 }
 
 /** המפתחות לשמור, ואלה למחוק כדי לא לעבור את KEEP_MARKS */

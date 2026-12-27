@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { useSession } from '../account/session'
 import { errorText } from '../shared/errors'
 import { editMessage, previewText, send, type ChatPlace, type Draft, type Message } from './chat'
@@ -141,6 +141,7 @@ export function Composer(props: { place: ChatPlace; teacher: boolean; polls: boo
     )
 
   const full = text.trim() !== '' || (picked !== null && !editing)
+  const keepKeyboard = (e: MouseEvent) => e.preventDefault()
   return (
     <div className="composer">
       {error && (
@@ -223,8 +224,9 @@ export function Composer(props: { place: ChatPlace; teacher: boolean; polls: boo
             }}
           />
         </div>
+        {/* הלחיצה על שליחה לא לוקחת את הסמן מהשדה, ולכן המקלדת נשארת פתוחה */}
         {full || editing || !canRecord() ? (
-          <button className="composer-main" aria-label={editing ? 'שמירת השינוי' : 'שליחה'} disabled={!full || !ready || preparing}>
+          <button className="composer-main" aria-label={editing ? 'שמירת השינוי' : 'שליחה'} disabled={!full || !ready || preparing} onMouseDown={keepKeyboard}>
             <Icon name="send" />
           </button>
         ) : (
