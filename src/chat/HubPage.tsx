@@ -10,7 +10,8 @@ import { go } from '../shared/router'
 import { TalkRow } from '../messages/TalkRow'
 import { listTime } from '../messages/timeline'
 import { useTeacher } from '../teacher/current'
-import { chatRoute, isTeacher, previewText, useLastMessage, type ChatPlace } from './chat'
+import { chatRoute, isMine, isTeacher, previewText, useLastMessage, type ChatPlace } from './chat'
+import { fromEarlierTeacher } from './handover'
 import { useChatNews, type Thread } from './unread'
 
 /**
@@ -106,7 +107,10 @@ function ClassChats({ info }: { info: ClassInfo }) {
 }
 
 function PrivateRow({ place, name, face, thread, unread, asTeacher }: { place: ChatPlace; name: string; face?: string; thread?: Thread; unread: boolean; asTeacher: boolean }) {
+  const { user } = useSession()
   const last = useLastMessage(place)
-  const preview = last ? `${last.fromAdmin === asTeacher ? 'את/ה: ' : ''}${previewText(last)}` : thread ? '' : 'אפשר לכתוב למורה בפרטי'
-  return <TalkRow href={`#/${chatRoute(place)}`} name={name} face={face} preview={preview} time={thread ? listTime(thread.at?.toDate()) : ''} unread={unread} />
+  // ההודעה האחרונה של מורה קודם: כל השיחה מוסתרת מהמורה של עכשיו, גם התוכן וגם השעה
+  const hidden = asTeacher && !!last && fromEarlierTeacher(last, user.uid)
+  const preview = hidden ? '' : last ? `${isMine(last, user.uid, asTeacher) ? 'את/ה: ' : ''}${previewText(last)}` : thread ? '' : 'אפשר לכתוב למורה בפרטי'
+  return <TalkRow href={`#/${chatRoute(place)}`} name={name} face={face} preview={preview} time={thread && !hidden ? listTime(thread.at?.toDate()) : ''} unread={unread} />
 }
