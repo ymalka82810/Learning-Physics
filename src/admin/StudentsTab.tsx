@@ -3,8 +3,8 @@ import { formatPoints, gameState, type GameState } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import { lastDays, showMinutes, totals, type Totals } from '../study/activity'
-import { dayOf, showDay } from '../study/plan'
-import { lastSeen, MEASURED_FROM, percent } from './activityText'
+import { dayOf } from '../study/plan'
+import { lastSeen, percent } from './activityText'
 import { loadClassStudents, loadDays, type ClassInfo, type Student } from './data'
 import { Tiles } from './Tiles'
 import { useLoaded } from './useLoaded'
@@ -51,7 +51,6 @@ export function StudentsTab({ info }: { info: ClassInfo }) {
           ['הצלחה', percent(sum('correct'), sum('answered'))],
         ]}
       />
-      {from < MEASURED_FROM && <p className="muted">הפעילות נמדדת מ־{showDay(MEASURED_FROM)}. מה שהיה לפני כן מופיע רק בסיכום של כל תלמיד.</p>}
       <h2>התלמידים</h2>
       <Picker label="לסדר לפי" value={order} options={Object.entries(ORDERS).map(([value, { name }]) => ({ value: value as Order, name }))} onChange={setOrder} />
       <ul className="list">

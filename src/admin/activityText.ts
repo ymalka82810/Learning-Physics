@@ -1,9 +1,6 @@
 import type { Time } from '../shared/types'
 import { addDays, dayOf, showDay } from '../study/plan'
 
-/** מהיום הזה נשמרים זמני התרגול */
-export const MEASURED_FROM = '2026-12-23'
-
 /** ״היום, 17:20״ */
 export function lastSeen(at: Time | undefined, now = new Date()) {
   if (!at) return 'אין'
