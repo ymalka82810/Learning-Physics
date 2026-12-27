@@ -31,6 +31,8 @@ const hidesEnd = (step: Step) => (step.asks.some((a) => /^(dt|t|path|x|y|dx|dy)$
 export interface Extra {
   /** נוף וחפצים שהשאלה מזכירה, בציור של תנועה */
   decor?: Parameters<typeof moveScene>[0]['decor']
+  /** החפץ שבנוף נמצא לפנינו, ולא מגיעים אליו בסעיף הזה */
+  ahead?: boolean
   /** ממה נופלים, כשזה לא מצוק. השאלה לא זורקת שוב באמצע, ולכן כל סעיף ממשיך את אותו מעוף ולא מתחיל חדש */
   from?: Parameters<typeof flightScene>[0]['start'] | 'cliff'
 }
@@ -41,7 +43,7 @@ function along(position: (t: number) => number, dt: number, name: Name, step: St
   const places = Array.from({ length: 41 }, (_, i) => at((i / 40) * dt))
   const west = Math.max(0, -Math.min(...places))
   const meters = Math.max(0, ...places)
-  return moveScene({ who: moverOf(lookOf(name)), label: `הדגמה: ${the(name)} בתנועה`, duration: dt, meters: meters || (west ? 0 : 1), west, position: at, marks: false, reveal: hidesEnd(step), decor: extra.decor })
+  return moveScene({ who: moverOf(lookOf(name)), label: `הדגמה: ${the(name)} בתנועה`, duration: dt, meters: meters || (west ? 0 : 1), west, position: at, marks: false, reveal: hidesEnd(step), decor: extra.decor, clear: extra.ahead ? 0.4 : 0 })
 }
 
 /** שני גופים על אותו כביש, מהמקום שבו הם נמצאים בתחילת הקטע */

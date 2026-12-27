@@ -8,7 +8,7 @@ import { backdrop, body, layout, track } from '../circle'
 import { strength } from './impact'
 import { drawElevator, drawStart, FLOORS, groundMarks } from '../scenes'
 import { drawThing, SIZE, type ThingName } from '../things'
-import type { Skins } from '../vehicles'
+import { drawBrakeLight, HAS_BRAKE_LIGHT, isSlowing, type Skins } from '../vehicles'
 import { pushed, type Air, type Line, type Push, type Round, type Spring, type Triangle, type Vectors } from './shots'
 
 /*
@@ -108,7 +108,9 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   const flags = [mine.flag, mine.since].filter((x) => x !== undefined)
   const places = (line: Line) => samples(line.T, line.x)
   const fixed = [0, ...places(truth), ...(truth.show === undefined ? [] : [truth.show]), ...(truth.goal === undefined ? [] : [truth.goal]), ...(truth.flag === undefined ? [] : [truth.flag]), ...(truth.others ?? []).flatMap((o) => samples(truth.T, o.x))]
-  const [low, high] = range(fixed, [...places(mine), ...flags, ...(mine.others ?? []).flatMap((o) => samples(mine.T, o.x))])
+  const [low, top] = range(fixed, [...places(mine), ...flags, ...(mine.others ?? []).flatMap((o) => samples(mine.T, o.x))])
+  // מקום פנוי לפני מה שמחכה בקצה, כדי שלא ייראה שהגענו אליו
+  const high = top + (world.clear ?? 0) * (top - low)
   const length = SIZE[who][0]
   const angle = ((mine.angle ?? 0) * Math.PI) / 180
   // זה מול זה על אותה מסילה: המקום הוא החזית, כדי שבמפגש הם ייגעו ולא יעלו זה על זה
@@ -192,6 +194,7 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
       drawThing(c, who, 0, floor, skins)
     } else if (mine.space) drawThing(c, who, at - 23, floor - 40, skins, 1, Math.PI / 2)
     else drawThing(c, who, at, floor, skins)
+    if (!faded && !line.back && !mine.space && since < 0 && HAS_BRAKE_LIGHT.includes(who) && isSlowing(line.x, t, line.T)) drawBrakeLight(c, at - length / 2, floor)
     c.restore()
     return at
   }

@@ -3,7 +3,7 @@ import { formatNumber as f } from '../questions/engine'
 import { GROUNDS, groundNow } from './ground'
 import { arrow, BLUE, drawLandscape, INK, label, RED, ruler, type Scene, type Tried } from './scene'
 import { drawThing, hasRocketSkin, SIZE, type ThingName } from './things'
-import { BUS_LENGTH, CAR_LENGTH, drawBus, drawCar, drawDrone, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH, type Skins } from './vehicles'
+import { BUS_LENGTH, CAR_LENGTH, drawBus, drawCar, drawDrone, drawPerson, drawSkin, drawSled, drawTrain, drawTruck, TRAIN_LENGTH, TRUCK_LENGTH, type Skins, drawBrakeLight, HAS_BRAKE_LIGHT, isSlowing } from './vehicles'
 
 const verdict = (short: boolean) => (short ? 'שלכם: קצר מדי' : 'שלכם: רחוק מדי')
 
@@ -51,12 +51,15 @@ export function moveScene(input: {
   reveal?: number
   /** false: בלי סרגל מרחק, כשהמקום הוא התשובה */
   marks?: false
+  /** הנוף בקצה נמצא לפנינו, והגוף עוצר לפניו: כמה מקום להשאיר, כחלק מהדרך */
+  clear?: number
   /** היחידות בסרגל, בתווית המהירות ובשעון, כשאינן מטרים ושניות */
   units?: { distance: string; speed: string; time: string }
   /** רכב שני (מאותו סוג, אלא אם כתוב who), שיוצא מאותה נקודה ונוסע בנתיב שמאחור. המהירות שלו לא כתובה, כי היא בדרך כלל התשובה */
   other?: { position: (t: number) => number; names: [mine: string, theirs: string]; who?: 'car' | 'truck' }
 }): Scene {
-  const { who, duration, meters, position, speed, units, reveal = 0.4, other, decor, west = 0, forces } = input
+  const { who, duration, clear = 0, position, speed, units, reveal = 0.4, other, decor, west = 0, forces } = input
+  const meters = input.meters * (1 + clear)
   const length = { car: CAR_LENGTH, truck: TRUCK_LENGTH, bus: BUS_LENGTH, person: 16, sled: 34, train: TRAIN_LENGTH, bike: 40, motorcycle: 46, scooter: 34, crate: 40, box: 40, puck: 30 }[who]
   const room = forces ? 96 : 40
   const fastest = speed ? Math.max(speed(0), speed(duration / 2), speed(duration)) : 0
@@ -129,7 +132,7 @@ export function moveScene(input: {
   ]
   return {
     tries,
-    world: { who, decor },
+    world: { who, decor, ...(clear && { clear }) },
     duration,
     revealUntil: duration * reveal,
     label: input.label,
@@ -164,6 +167,7 @@ export function moveScene(input: {
       if (who === 'sled') drawSled(c, { x, ground, skins })
       if (who === 'train') drawTrain(c, { x, rail: ground, facing: 'right', variant: 'red', skins })
       if (who === 'bike' || who === 'motorcycle' || who === 'scooter' || who === 'crate' || who === 'box' || who === 'puck') drawThing(c, who, x - length / 2, ground, skins)
+      if (HAS_BRAKE_LIGHT.includes(who) && isSlowing(position, t, duration)) drawBrakeLight(c, x - length, ground)
       if (who === 'person') drawPerson(c, { x, ground, stride: position(t) === position(t + 0.01) ? 0 : (t / duration) * 60 })
       if (forces) {
         const acting = forces(t)
