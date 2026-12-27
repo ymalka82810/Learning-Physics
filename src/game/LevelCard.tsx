@@ -6,8 +6,8 @@ export function LevelCard({ game }: { game: GameState }) {
   const friction = useFrictionOpen()
   return (
     <div className="card level-card">
-      <RankTag level={game.level} friction={friction} />
-      <div className="row">
+      <div className="level-top">
+        <RankTag level={game.level} friction={friction} />
         <strong>{pts(game.points)}</strong>
       </div>
       <span className="meter">
