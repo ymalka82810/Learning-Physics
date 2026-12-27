@@ -23,11 +23,6 @@ export function ClassPage() {
     <>
       <PageHead to="class" place="הכיתה" title={className ?? 'הכיתה שלי'} />
       <Leaderboard classId={profile.classId} />
-      <p>
-        <a className="button small" href="#/me/stats">
-          מה הכיתה רואה עליי?
-        </a>
-      </p>
     </>
   )
 }
