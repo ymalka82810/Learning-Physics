@@ -20,4 +20,5 @@
 
 - כל מיזוג ל־`main` מפרסם את האתר מחדש, רק אם כל הבדיקות עברו.
 - שינוי ב־`firestore.rules` מתפרסם לבד אחרי מיזוג ל־`main` (`.github/workflows/rules.yml`). זה דורש הגדרה חד פעמית: לפתוח את [Cloud Shell](https://shell.cloud.google.com/?project=learning-physics-553f7&show=terminal) ולהריץ את הפקודה שבראש [`scripts/setup-rules-publish.sh`](../scripts/setup-rules-publish.sh). לא נוצר מפתח.
+- האתר מתפרסם גם ל־https://f-equals-ma.web.app. ההגדרה החד פעמית: להריץ ב־Cloud Shell את הפקודה שבראש [`scripts/setup-hosting-publish.sh`](../scripts/setup-hosting-publish.sh), לפני מיזוג הפרסום ל־Firebase.
 - לא מעלים למאגר מפתח של חשבון שירות (service account). הפרטים שב־`src/shared/firebase.ts` גלויים ממילא לכל גולש, ומי שמגן על הנתונים הם הכללים.
