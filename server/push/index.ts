@@ -328,14 +328,14 @@ async function handle(me: Caller, body: Fields) {
 }
 
 Deno.serve(async (req) => {
-  const res = await handle(req)
+  const res = await answer(req)
   const origin = req.headers.get('origin') ?? ''
   res.headers.set('Access-Control-Allow-Origin', ORIGINS.includes(origin) ? origin : SITE)
   res.headers.set('Vary', 'Origin')
   return res
 })
 
-async function handle(req: Request): Promise<Response> {
+async function answer(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
   try {
     const body = await req.json()
