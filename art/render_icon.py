@@ -160,8 +160,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or VARIANTS:
         spec = VARIANTS[name]
-        # באנדרואיד נשאר רק העיגול האמצעי, ולכן שם המצלמה רחוקה יותר
-        for suffix, far in (("", 1.0), ("-maskable", 1.2)):
+        # אנדרואיד (סמסונג) מציג רק כשני שלישים מהאמצע, ולכן שם המצלמה רחוקה בהרבה
+        for suffix, far in (("", 1.0), ("-maskable", 1.5)):
             with tempfile.TemporaryDirectory() as folder:
                 figure = render(spec, spec["view"] * far, folder)
             image = backdrop(spec)
