@@ -1,6 +1,6 @@
 import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup, type User } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDocs, query, updateDoc, where, writeBatch, type DocumentReference } from 'firebase/firestore'
-import { deleteMyChat, deleteMyVotes } from '../chat/chat'
+import { deleteMyChat, deleteMyMarks } from '../chat/chat'
 import { forgetPush } from '../push/push'
 import { db, LOCAL } from '../shared/firebase'
 import { deleteMyWork, myExamIds } from '../tasks/data'
@@ -40,7 +40,7 @@ export async function deleteAccount(user: User, classId: string | null, teaching
   const all = new Set([...classIds, ...chatClassIds])
   const examIds = new Map<string, string[]>()
   for (const id of all) {
-    await deleteMyVotes(id, user.uid)
+    await deleteMyMarks(id, user.uid)
     examIds.set(id, await myExamIds(id))
   }
   // הודעות ישנות, ותשובות למטלות ולמבחנים, אפשר למחוק רק מחוץ לכיתה

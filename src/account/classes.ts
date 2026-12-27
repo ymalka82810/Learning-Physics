@@ -1,6 +1,6 @@
 import { deleteDoc, doc, getDoc, updateDoc } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
-import { deleteMyVotes } from '../chat/chat'
+import { deleteMyMarks } from '../chat/chat'
 import { db } from '../shared/firebase'
 import { deleteMyWork, myExamIds } from '../tasks/data'
 
@@ -18,7 +18,7 @@ export async function deleteCard(classId: string, uid: string) {
 
 export async function leaveClass(uid: string, classId: string) {
   // לפני היציאה, כי אחריה כבר אין גישה לסקרים
-  await deleteMyVotes(classId, uid)
+  await deleteMyMarks(classId, uid)
   const examIds = await myExamIds(classId)
   await updateDoc(doc(db, 'users', uid), { classId: null, joinCode: null })
   // אחרי היציאה, כי כל עוד הוא בכיתה האתר יוצר את הכרטיס מחדש

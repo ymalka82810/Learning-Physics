@@ -369,6 +369,39 @@ service cloud.firestore {
 
       // הצ'אט של כל הכיתה
       function inClass() { return isAdminOf(classId) || inMyClass(classId); }
+      // תגובה באימוג'י: כל אחד מוסיף, מחליף ומוחק רק את שלו
+      function reacting(before, after) {
+        let changed = after.diff(before).affectedKeys();
+        let mine = after.get('reactions', {}).diff(before.get('reactions', {})).affectedKeys();
+        return changed.hasOnly(['reactions']) && mine.hasOnly([request.auth.uid])
+          && (!(request.auth.uid in after.get('reactions', {})) || validReaction(after.reactions[request.auth.uid]));
+      }
+      function validReaction(r) {
+        return r is map && r.keys().hasOnly(['emoji', 'name'])
+          && shortText(r.emoji, 16) && r.name == userOf(request.auth.uid).name;
+      }
+      // מתי הודעות הגיעו לכל אחד ונקראו (src/chat/receipts.ts). מסמך לכל שיחה, ובו כל אחד כותב רק את השדה שלו.
+      // room: ‏class לצ'אט הכיתתי, ובשיחה פרטית מזהה התלמיד
+      match /receipts/{room} {
+        function inRoom() { return room == 'class' ? inClass() : (isMe(room) || isAdminOf(classId)); }
+        function myReceipt(data) {
+          return !(request.auth.uid in data)
+            || (data[request.auth.uid].keys().hasOnly(['name', 'got', 'read'])
+              && data[request.auth.uid].name == userOf(request.auth.uid).name
+              && data[request.auth.uid].get('got', {}) is map && data[request.auth.uid].get('got', {}).size() <= 400
+              && data[request.auth.uid].get('read', {}) is map && data[request.auth.uid].get('read', {}).size() <= 400);
+        }
+        allow read: if signedIn() && inRoom();
+        allow create: if signedIn() && inRoom() && request.resource.data.keys().hasOnly([request.auth.uid])
+          && myReceipt(request.resource.data);
+        allow update: if signedIn() && inRoom()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([request.auth.uid])
+          && myReceipt(request.resource.data);
+        // את הרישום של עצמך אפשר למחוק גם אחרי שהוציאו אותך מהכיתה, למשל במחיקת חשבון
+        allow update: if signedIn() && !(request.auth.uid in request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([request.auth.uid]);
+        allow delete: if isAdminOf(classId) || (room != 'class' && isMe(room));
+      }
       match /chat/{messageId} {
         function message() { return get(/databases/$(database)/documents/classes/$(classId)/chat/$(messageId)).data; }
         // את ההודעות של עצמך אפשר למצוא ולמחוק גם אחרי שיצאת מהכיתה, ואז בלי הגבלת זמן: ככה נמחק חשבון
@@ -381,6 +414,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
           && request.resource.data.closed is bool;
         allow update: if inClass() && canEdit(resource.data, request.resource.data);
+        allow update: if inClass() && reacting(resource.data, request.resource.data);
         // אין שרת שמוחק לבד, ולכן מי שבכיתה מוחק את מה שפג
         allow delete: if canRemove(resource.data);
 
@@ -420,6 +454,7 @@ service cloud.firestore {
           allow create: if open() && validMessage(request.resource.data, classId, false);
           function message() { return get(/databases/$(database)/documents/classes/$(classId)/private/$(uid)/chat/$(messageId)).data; }
           allow update: if open() && canEdit(resource.data, request.resource.data);
+          allow update: if open() && reacting(resource.data, request.resource.data);
           // התלמיד מוחק את כל השיחה כשהוא מוחק את החשבון, אחרי שיצא מהכיתה
           function canRemove(m) {
             return isAdminOf(classId) || (isMe(uid) && (stillMine(m) || expired(m) || myClass() != classId));

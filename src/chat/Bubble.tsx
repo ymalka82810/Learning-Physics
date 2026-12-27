@@ -2,11 +2,13 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEv
 import { useSession } from '../account/session'
 import { helpTitle } from '../help/help'
 import { go } from '../shared/router'
+import { emojiOnly } from './emoji'
 import { chatRoute, filePath, isMine, messagePath, previewText, useQuoted, type ChatPlace, type Message } from './chat'
 import { useFile, useNear } from './files'
 import { mentionsMe, splitMentions } from './mentions'
 import { fromEarlierTeacher } from './handover'
 import { Poll } from './Poll'
+import { ReactionBar, ReactionChip } from './Reactions'
 import { withLinks } from './text'
 import { useSwipe } from './useSwipe'
 import { Voice } from './Voice'
@@ -15,7 +17,7 @@ import { Voice } from './Voice'
 const COLORS = 6
 const colorOf = (uid: string) => [...uid].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 7) % COLORS
 
-/** הודעה אחת. לחיצה מסמנת אותה ופותחת את הפעולות בראש המסך, והחלקה אל אמצע המסך מגיבה עליה. */
+/** הודעה אחת. לחיצה מסמנת אותה ופותחת את הפעולות בראש המסך, והחלקה לצד מגיבה עליה. */
 export function Bubble(props: {
   message: Message
   place: ChatPlace
@@ -27,12 +29,19 @@ export function Bubble(props: {
   canReply: boolean
   onSelect: () => void
   onReply: () => void
+  /** null כשאי אפשר להגיב */
+  onReact: ((emoji: string) => void) | null
+  /** בשיחה פרטית: האם ההודעה שלי כבר הגיעה או נקראה */
+  tick: 'got' | 'read' | undefined
 }) {
-  const { message: m, place, teacher, first, selected, quoted, canReply, onSelect, onReply } = props
+  const { message: m, place, teacher, first, selected, quoted, canReply, onSelect, onReply, onReact, tick } = props
   const { user } = useSession()
   const mine = isMine(m, user.uid, teacher)
-  // מה שכתבתי צמוד לשמאל, ולכן אמצע המסך מימינו
-  const swipe = useSwipe(mine ? 1 : -1, canReply, onReply)
+  const reacted = m.reactions?.[user.uid]?.emoji
+  const reactions = Object.keys(m.reactions ?? {}).length
+  // אימוג'י בלבד מוצג בגדול, כמו בוואטסאפ
+  const big = m.kind === 'text' && !m.reply ? emojiOnly(m.text) : 0
+  const swipe = useSwipe(canReply, onReply)
 
   function select(e: MouseEvent | KeyboardEvent) {
     // לחיצה על כפתור או קישור בתוך ההודעה, או סימון טקסט, הם לא סימון של ההודעה
@@ -42,12 +51,13 @@ export function Bubble(props: {
   }
 
   return (
-    <div className="msg" data-mine={mine || undefined} data-first={first || undefined} data-selected={selected || undefined} data-swipe={swipe.on || undefined} data-ready={swipe.ready || undefined} {...swipe.handlers}>
+    <div className="msg" data-reacted={reactions > 0 || undefined} data-mine={mine || undefined} data-first={first || undefined} data-selected={selected || undefined} data-swipe={swipe.on || undefined} data-ready={swipe.ready || undefined} {...swipe.handlers}>
       {swipe.on && <ReplyApple />}
       <div
         className="msg-box"
         id={`msg-${m.id}`}
         data-kind={m.kind}
+        data-emoji={big || undefined}
         data-tagged={(!mine && !place.uid && mentionsMe(m.mentions, user.uid, teacher)) || undefined}
         tabIndex={0}
         aria-description={selected ? 'מסומנת' : 'Enter פותח פעולות'}
@@ -94,12 +104,14 @@ export function Bubble(props: {
           {m.edited && <span>נערכה</span>}
           {m.at?.toDate().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}
           {mine && (
-            <svg viewBox="0 0 16 12" role="img" aria-label={m.pending ? 'נשלחת' : 'נשלחה'}>
-              <path d={m.pending ? 'M8 1a5 5 0 1 0 .1 0M8 3v3l2 1' : 'M3 6l3.5 3.5L13 2.5'} />
+            <svg viewBox="0 0 16 12" role="img" data-tick={tick} aria-label={m.pending ? 'נשלחת' : tick === 'read' ? 'נקראה' : tick === 'got' ? 'נמסרה' : 'נשלחה'}>
+              <path d={m.pending ? 'M8 1a5 5 0 1 0 .1 0M8 3v3l2 1' : tick ? 'M1 6l3.5 3.5L11 2.5M7.5 8.5l1 1L15 2.5' : 'M3 6l3.5 3.5L13 2.5'} />
             </svg>
           )}
         </small>
+        {selected && onReact && <ReactionBar mine={reacted} onPick={onReact} />}
       </div>
+      <ReactionChip reactions={m.reactions} me={user.uid} onRemove={onReact} />
     </div>
   )
 }

@@ -8,8 +8,11 @@ import type { Profile } from '../shared/types'
 import { ActionBar } from './ActionBar'
 import { actionsFor } from './actions'
 import { Bubble } from './Bubble'
-import { isFromOtherSide, isMine, isTeacher, removeMessage, seenKey, sweepExpired, useMessages, type ChatPlace, type Message } from './chat'
+import { isFromOtherSide, isMine, isTeacher, messagePath, removeMessage, seenKey, sweepExpired, useMessages, type ChatPlace, type Message } from './chat'
 import './chat.css'
+import { MessageInfo } from './MessageInfo'
+import { react } from './reactions'
+import { markReceipt, recipients, useReceipts } from './receipts'
 import { Composer, type About } from './Composer'
 import { sinceEarlierTeacher } from './handover'
 import { useKeyboardFit } from './useKeyboardFit'
@@ -41,6 +44,9 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   const [far, setFar] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [about, setAbout] = useState<About | null>(null)
+  const [info, setInfo] = useState<Message | null>(null)
+  // סימוני ✓✓ רק בשיחה פרטית: בצ'אט הכיתתי כל קריאה של כל אחד הייתה מורדת אצל כל מי שהצ'אט פתוח לו
+  const receipts = useReceipts(place, uid !== undefined)
 
   const title = !uid ? (className ?? 'הכיתה') : teacher ? (student?.name ?? '') : 'שיחה עם המורה'
   const note = !uid ? 'כל הכיתה והמורה' : teacher ? `בפרטי. רואים רק התלמיד ומורי הכיתה` : 'בפרטי. רואים רק אתם ומורי הכיתה'
@@ -58,10 +64,19 @@ export function ChatPage({ classId, uid }: ChatPlace) {
     document.getElementById(`msg-${selectedId}`)?.focus({ preventScroll: true })
     setSelectedId(null)
   }
+  const pick = (m: Message, emoji: string) => {
+    setSelectedId(null)
+    react(session, messagePath(place, m.id), emoji, m.reactions?.[session.user.uid]?.emoji).catch(console.error)
+  }
+  const tick = (m: Message) => {
+    if (!uid || !receipts || !m.at) return undefined
+    const others = recipients(receipts, place, m, m.at.toMillis())
+    return others.some((p) => p.read !== undefined) ? ('read' as const) : others.length > 0 ? ('got' as const) : undefined
+  }
 
   return (
     // לחיצה מחוץ להודעות ולבר מבטלת את הסימון
-    <div className="chat" ref={screen} onClick={(e) => selectedId && !(e.target as Element).closest('.msg-box, .chat-actions') && setSelectedId(null)}>
+    <div className="chat" ref={screen} onClick={(e) => selectedId && !(e.target as Element).closest('.msg-box, .chat-actions, dialog') && setSelectedId(null)}>
       <header>
         {selected && (
           <ActionBar
@@ -72,6 +87,8 @@ export function ChatPage({ classId, uid }: ChatPlace) {
             onCopy={() => void navigator.clipboard.writeText(selected.text).then(unselect, console.error)}
             onEdit={() => start('edit', selected)}
             onRemove={() => removeMessage(place, selected)}
+            // פרטי קריאה רואים על מה שכתבתי, כמו בוואטסאפ
+            onInfo={isMine(selected, session.user.uid, teacher) && !selected.pending ? () => (setInfo(selected), setSelectedId(null)) : null}
           />
         )}
         <BackButton to="messages" came />
@@ -109,12 +126,15 @@ export function ChatPage({ classId, uid }: ChatPlace) {
                   canReply={can(m).reply}
                   onSelect={() => setSelectedId(m.id === selectedId ? null : m.id)}
                   onReply={() => start('reply', m)}
+                  onReact={can(m).reply ? (emoji) => pick(m, emoji) : null}
+                  tick={tick(m)}
                 />
               </div>
             )
           })}
         </div>
       </div>
+      {info && <MessageInfo message={info} place={place} onClose={() => setInfo(null)} />}
       {far && (
         <button type="button" className="chat-down" aria-label="להודעה האחרונה" onClick={() => list.current?.scrollTo({ top: 0, behavior: 'smooth' })}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -164,7 +184,8 @@ function useStudent({ uid }: ChatPlace, teacher: boolean) {
 
 /** מסמן שהצ'אט נקרא: כשמוצגת הודעה חדשה של מישהו אחר, וגם ביציאה ובחזרה למסך. */
 function useSeen(place: ChatPlace, messages: Message[] | null, teacher: boolean) {
-  const { user } = useSession()
+  const session = useSession()
+  const { user } = session
   const last = messages?.findLast((m) => isFromOtherSide(m, place, user.uid, teacher))?.at?.toMillis() ?? 0
   const latest = useRef(0)
   latest.current = last
@@ -176,6 +197,7 @@ function useSeen(place: ChatPlace, messages: Message[] | null, teacher: boolean)
     if (latest.current <= Math.max(marked.current, seen.current)) return
     marked.current = latest.current
     markChatSeen(user.uid, place).catch(console.error)
+    markReceipt(session, place, 'read', latest.current)
   }
   // בכל הודעה חדשה שמוצגת, ולא רק ביציאה: מי שסוגר את האתר מתוך הצ'אט לא תמיד מגיע ליציאה
   useEffect(() => {
