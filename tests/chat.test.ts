@@ -8,6 +8,7 @@ import { fromEarlierTeacher, sinceEarlierTeacher } from '../src/chat/handover'
 import { intent, mayStart, stretch, THRESHOLD } from '../src/chat/swipe'
 import { splitLinks, showSeconds } from '../src/chat/text'
 import { drawingPlaces, formulaPlaces } from '../src/chat/wallpaperPlaces'
+import { wallOf } from '../src/chat/wall'
 
 vi.mock('../src/shared/firebase', () => ({ db: {}, auth: {}, LOCAL: false }))
 vi.mock('firebase/firestore', async (original) => ({ ...(await original<object>()), collection: () => ({}) }))
@@ -176,5 +177,14 @@ describe('כל כמה זמן בודקים מה למחוק', () => {
     expect(isSweepDue(10 * day, 11 * day, 1)).toBe(true)
     expect(isSweepDue(10 * day, 16 * day, 7)).toBe(false)
     expect(isSweepDue(10 * day, 17 * day, 7)).toBe(true)
+  })
+})
+
+describe('רקע צ׳אט הכיתה', () => {
+  it('מציג רקע אחד, לפי מה שזכו בו ומה שבחרו', () => {
+    expect(wallOf(undefined, null)).toBe('physics')
+    expect(wallOf({}, 'apples')).toBe('physics')
+    expect(wallOf({ 'class:2': false }, null)).toBe('apples')
+    expect(wallOf({ 'class:2': true }, 'physics')).toBe('physics')
   })
 })

@@ -6,6 +6,7 @@ import { JoinStatus } from '../account/JoinClassPage'
 import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
 import { chatClassIds } from '../chat/chat'
+import { WallRow } from '../chat/WallRow'
 import type { MyCard } from '../game/card'
 import { INFO } from '../info/pages'
 import { G_OPTIONS } from '../physics/dynamics'
@@ -57,6 +58,7 @@ export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; 
       <h2 className="menu-group">תצוגה והתראות</h2>
       <ul className="list">
         <ThemeRow />
+        {studies && <WallRow awards={profile.awards} />}
         <PushRow />
       </ul>
 
