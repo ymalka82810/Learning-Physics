@@ -14,6 +14,7 @@ import { loadAnswers, loadClassStudents, loadDays, type ClassInfo, type SavedAns
 import { Tiles } from './Tiles'
 import { useLoaded } from './useLoaded'
 import { PageHead } from '../shared/PageHead'
+import { FoldArrow } from '../shared/FoldArrow'
 
 const DAYS = 14
 const ANSWERS = 20
@@ -131,6 +132,7 @@ function Answer({ answer: a }: { answer: SavedAnswer }) {
           {a.correct ? '✓ הצלחה' : '✗ ללא הצלחה'}
           {a.hintUsed && ', עם רמז'}
         </small>
+        <FoldArrow />
       </summary>
       {details && (
         <div className="answer-details">

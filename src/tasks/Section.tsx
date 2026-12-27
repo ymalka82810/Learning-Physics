@@ -17,6 +17,7 @@ import type { Item } from './tasks'
 import type { Answers, Verdict } from './marking'
 import '../practice/question.css'
 import './section.css'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /*
  * סעיף אחד כמו שהתלמיד רואה אותו, במטלה ובמבחן: הסיפור, מה שכבר ענה, השאלה ושדות התשובה.
@@ -51,6 +52,7 @@ function Earlier({ items, at, answers, sign }: { items: Item[]; at: number; answ
       <summary className="row">
         <strong>מה עניתם עד עכשיו</strong>
         <small>בשאלה הזאת</small>
+        <FoldArrow />
       </summary>
       <ul className="extras mine">
         {items.slice(head, at).map((_, k) =>
@@ -105,6 +107,7 @@ export function SectionBody(props: {
             <summary className="row">
               <strong>הסיפור והנתונים</strong>
               <small>לחיצה פותחת וסוגרת</small>
+              <FoldArrow />
             </summary>
             <div className="extras">
               <StoryView start={chain.start} g={chain.g} steps={chain.steps} />
@@ -144,13 +147,13 @@ export function SectionBody(props: {
       {children}
       {!noHints && question?.hint && (
         <details className="chapter-fold">
-          <summary className="row">רמז</summary>
+          <summary className="row">רמז<FoldArrow /></summary>
           <p className="extras">{said(question.hint)}</p>
         </details>
       )}
       {lessons.length > 0 && (
         <details className="chapter-fold">
-          <summary className="row">נוסחאות</summary>
+          <summary className="row">נוסחאות<FoldArrow /></summary>
           <div className="extras">
             {lessons.map((subtopic) => (
               <div key={subtopic.id}>
@@ -310,7 +313,7 @@ export function Feedback({ slot, value, verdict, points, open, byHand }: { slot:
       {steps &&
         (exact ? (
           <details>
-            <summary>הדרך המלאה</summary>
+            <summary>הדרך המלאה<FoldArrow /></summary>
             {steps}
           </details>
         ) : (

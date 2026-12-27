@@ -4,6 +4,7 @@ import { useClassPlan } from '../study/useStudyPlan'
 import { loadClassStudents, type ClassInfo } from './data'
 import { stuckStudents, topicPictures } from './overview'
 import { useLoaded } from './useLoaded'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** תמונת מצב של הכיתה: מי תקוע, ובאילו נושאים הכיתה מתקשה */
 export function OverviewTab({ info }: { info: ClassInfo }) {
@@ -50,6 +51,7 @@ export function OverviewTab({ info }: { info: ClassInfo }) {
                 </span>
               </span>
               <strong>{p.rate}%</strong>
+              <FoldArrow />
             </summary>
             <ul>
               {p.weak.length === 0 && <li className="row muted">אין מי שטועה בו הרבה.</li>}

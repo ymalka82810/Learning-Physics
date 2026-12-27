@@ -1,8 +1,6 @@
 /* כל הנושאים: פרק בשורה, ונפתח בלחיצה */
 .chapter-fold + .chapter-fold { border-top: 1px solid var(--line); }
 .chapter-fold > summary { min-height: 56px; }
-.chapter-fold > summary::after { content: '⌄'; flex: none; color: var(--soft); font-size: 1.2rem; line-height: 1; }
-.chapter-fold[open] > summary::after { content: '⌃'; }
 .chapter-fold > summary strong { flex: 1; }
 /* שם ארוך בלי רווחים לא מרחיב את המסך */
 .chapter-fold.row strong, .chapter-fold > summary strong { min-width: 0; overflow-wrap: anywhere; }

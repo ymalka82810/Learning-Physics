@@ -2,12 +2,9 @@
 .guide-intro { margin-bottom: 18px; }
 
 .guide-part { margin-bottom: 18px; border: 2px solid var(--edge); border-radius: 18px 13px 20px 12px / 13px 20px 12px 18px; background: var(--card); box-shadow: 0 5px 0 var(--edge); }
-.guide-part > summary { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 14px; list-style: none; cursor: pointer; }
-.guide-part > summary::-webkit-details-marker { display: none; }
+.guide-part > summary { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 14px; cursor: pointer; }
 .guide-part > summary .doodle { flex: none; width: 68px; }
 .guide-part > summary strong { padding: 0 12px; border-radius: 14px 9px 15px 10px; background: var(--mark); color: var(--on-mark); font-family: var(--hand); font-size: 1.2rem; line-height: 1.6; }
-.guide-part > summary::after { content: '⌄'; margin-inline-start: auto; font-size: 1.5rem; line-height: 1; }
-.guide-part[open] > summary::after { content: '⌃'; }
 
 .guide { list-style: none; margin: 0; padding: 0 14px; }
 .guide li { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: start; padding: 16px 0; border-top: 2px dashed var(--line); }

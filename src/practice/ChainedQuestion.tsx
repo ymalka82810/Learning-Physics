@@ -25,6 +25,7 @@ import { Formulas } from './LessonPage'
 import { MenuIcon, QuestionMenu } from './QuestionMenu'
 import { isHalf, NEW_ATTEMPT, TRIES, type Attempt, type Outcome } from './round'
 import type { SectionedProps } from './SectionedQuestion'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** מה קרה לתשובה אחת בסעיף */
 interface Result {
@@ -165,6 +166,7 @@ export function ChainedQuestion(props: SectionedProps) {
         <summary className="row">
           <strong>הסיפור והנתונים</strong>
           <small>לחיצה פותחת וסוגרת</small>
+          <FoldArrow />
         </summary>
         <div className="extras">
           <p className="ask">

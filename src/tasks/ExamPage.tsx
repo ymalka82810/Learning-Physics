@@ -21,6 +21,7 @@ import { chainOf, recapOf, sectionText, slotsOf, titleOf } from './slots'
 import { helpOff, type Item } from './tasks'
 import './builder.css'
 import './tasks.css'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** תלמיד במבחן: פתיח, שאלות עם שעון, ובסוף ציון */
 export function ClassExamPage({ examId }: { examId: string }) {
@@ -335,6 +336,7 @@ export function Done({ exam, sheet, items, now, back }: { exam: Exam; sheet: She
               <details className="chapter-fold">
                 <summary className="row">
                   <strong>הסיפור והנתונים</strong>
+                  <FoldArrow />
                 </summary>
                 <div className="extras">
                   <StoryView start={chain.start} g={chain.g} steps={chain.steps} />

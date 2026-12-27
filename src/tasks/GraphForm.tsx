@@ -6,6 +6,7 @@ import { parseAnswer } from '../questions/engine'
 import { TextWithUnits } from '../questions/Formula'
 import { GRAPH_KINDS, graphProblem, MAX_POINTS, quantityName, taskGraphScene, unitOf, type GraphKind, type TaskGraph } from './graph'
 import { problemClass } from './problemClass'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** מה שכתוב בטופס, גם כשזה עוד לא מספר */
 export interface GraphDraft {
@@ -104,6 +105,7 @@ export function GraphForm({ draft, onChange, fixed }: { draft: GraphDraft; onCha
           <summary className="row">
             <strong>טווחי הצירים</strong>
             <small>{draft.tMax || draft.min || draft.max ? 'לפי מה שבחרתם' : 'לפי הנקודות'}</small>
+            <FoldArrow />
           </summary>
           <div className="ranges">
             {range('tMax', 'זמן עד')}

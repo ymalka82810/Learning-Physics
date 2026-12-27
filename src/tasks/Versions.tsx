@@ -6,6 +6,7 @@ import { groupsOf, isPart, numberOf } from './parts'
 import { chainProblem } from './slots'
 import type { Item } from './tasks'
 import { numbersOf, setNumber, versionNote, type Num as Number_ } from './makeVersions'
+import { FoldArrow } from '../shared/FoldArrow'
 
 export const versionName = (n: number) => (n === 0 ? 'גרסה 1: המספרים שלכם' : `גרסה ${n + 1}`)
 export const brokenVersion = (list: Item[][]) => list.findIndex((items) => items.some((_, i) => chainProblem(items, i)))
@@ -42,6 +43,7 @@ function Version({ name, items, onChange }: { name: string; items: Item[]; onCha
       <summary className="row">
         <strong>{name}</strong>
         <small>{bad ? 'יש סעיף שלא אפשרי' : 'השאלות והתשובות'}</small>
+        <FoldArrow />
       </summary>
       <div className="extras">
         <ol className="list">
@@ -53,7 +55,7 @@ function Version({ name, items, onChange }: { name: string; items: Item[]; onCha
         </ol>
         {onChange && (
           <details>
-            <summary>לשנות מספרים בגרסה הזאת</summary>
+            <summary>לשנות מספרים בגרסה הזאת<FoldArrow /></summary>
             <Numbers items={items} onChange={onChange} />
           </details>
         )}

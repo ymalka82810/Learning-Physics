@@ -23,6 +23,7 @@ import { StartBuilding } from './Builder'
 import { countBoth, isPart, numberOf } from './parts'
 import { helpOff } from './tasks'
 import './tasks.css'
+import { FoldArrow } from '../shared/FoldArrow'
 
 const when = (exam: Exam) =>
   [
@@ -141,6 +142,7 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
                 <small>
                   {exam.versions && `גרסה ${(sheet.version ?? 0) + 1}, `}ציון {examGrade(itemsFor(paper, sheet), sheet, exam)}
                 </small>
+                <FoldArrow />
               </summary>
               <div className="extras">
                 <StudentAnswers
@@ -217,6 +219,7 @@ function Extend({ info, exam, onSaved }: { info: ClassInfo; exam: Exam; onSaved:
     <details className="chapter-fold">
       <summary className="row">
         <strong>להאריך זמן או מועד</strong>
+        <FoldArrow />
       </summary>
       <section className="card">
         <Picker label="כמה זמן למבחן" value={minutes} options={MINUTES.map((m) => ({ value: String(m), name: `${m} דקות` }))} onChange={setMinutes} />

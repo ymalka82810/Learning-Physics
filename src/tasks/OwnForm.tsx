@@ -16,6 +16,7 @@ import { newId } from './parts'
 import { ImageField } from './ImageField'
 import type { OwnItem } from './tasks'
 import { problemClass } from './problemClass'
+import { FoldArrow } from '../shared/FoldArrow'
 
 const LAW_OPTIONS: Option<string>[] = LAWS.map((l) => ({ value: l.id, name: l.name, group: l.group }))
 
@@ -306,6 +307,7 @@ export function OwnForm(props: {
         <summary className="row">
           <strong>{source === 'graph' ? 'תמונה או שרטוט' : 'תמונה, שרטוט או גרף'}</strong>
           <small>לא חובה</small>
+          <FoldArrow />
         </summary>
         <div className="extras">
           <ImageField image={image} onChange={setImage} onBusy={setUploading} />

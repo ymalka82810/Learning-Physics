@@ -32,6 +32,7 @@ import { OwnForm } from './OwnForm'
 import { describe, groupsOf, isPart, numberOf, placeName, relink, sourcesBefore, stemOf } from './parts'
 import { helpOff, isDone, isOpened, type Item, type LawItem, type Miss, type OwnItem, type Task, type Work } from './tasks'
 import './tasks.css'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** המטלות, המבחנים והציונים של כיתה, למורה. item הוא החלק בכתובת אחרי הכיתה */
 export function TasksTab({ info, item, path }: { info: ClassInfo; item?: string; path: string[] }) {
@@ -115,6 +116,7 @@ function Misses({ info, tasks, students, work }: { info: ClassInfo; tasks: Task[
       <summary className="row">
         <strong>תשובות לא נכונות</strong>
         <small>{fresh > 0 ? fresh === 1 ? 'אחת חדשה' : `${fresh} חדשות` : all.length}</small>
+        <FoldArrow />
       </summary>
       <ul>
         {all.slice(0, SHOWN).map(({ student, task, miss }) => (
@@ -236,6 +238,7 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
                   {(mine.rounds?.length ?? 0) > 1 && 'תוקנה, '}
                   {done ? `${rightCount(task, mine)} מתוך ${task.items.length} נכונות` : `נענו ${answeredCount(task, mine)} מתוך ${task.items.length}`}
                 </small>
+                <FoldArrow />
               </summary>
               <div className="extras">
                 {(mine.rounds?.length ?? 0) > 1 && (
