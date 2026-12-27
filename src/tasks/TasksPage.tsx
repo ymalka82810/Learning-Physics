@@ -1,3 +1,4 @@
+import { Empty } from '../shared/Framed'
 import { useEffect, useState } from 'react'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
@@ -69,7 +70,7 @@ function Student({ tasks, work }: { tasks: Task[]; work: Record<string, Work> })
   const done = tasks.filter((t) => isDone(t, work[t.id]))
   return (
     <>
-      {open.length === 0 && <p>אין מטלות שמחכות לכם. מטלה חדשה מהמורה תופיע כאן.</p>}
+      {open.length === 0 && <Empty picture="apple">אין מטלות שמחכות לכם.</Empty>}
       {open.map((t) => {
         const answered = answeredCount(t, work[t.id])
         return (
@@ -149,7 +150,7 @@ function MyExams({ exams, sheets }: { exams: Exam[]; sheets: Record<string, Shee
         (e) => console.warn('paper', e),
       )
   }, [classId, done.map((e) => `${e.id}${JSON.stringify(sheets[e.id]?.marks)}`).join()])
-  if (exams.length === 0) return <p>אין מבחנים כרגע. מבחן חדש מהמורה יופיע כאן.</p>
+  if (exams.length === 0) return <Empty picture="pendulum">אין מבחנים כרגע.</Empty>
   const says = (exam: Exam) => {
     const state = examState(exam, sheets[exam.id], now)
     if (state === 'done') return papers[exam.id] === undefined ? 'הוגש' : `ציון ${papers[exam.id]}`

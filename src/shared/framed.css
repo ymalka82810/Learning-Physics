@@ -1,0 +1,7 @@
+.framed-page :is(.card, .list, .bars), .empty-page { border: 2px solid var(--edge); border-radius: 18px 13px 20px 12px / 13px 20px 12px 18px; background: var(--card); box-shadow: 0 5px 0 var(--edge); }
+.framed-page :is(.card, .list, .bars) { margin-bottom: 18px; }
+.framed-page .list { overflow: hidden; }
+.framed-page h2 { font-family: var(--hand); font-size: 1.3rem; }
+.empty-page { display: grid; justify-items: center; gap: 10px; padding: 28px 18px; margin-block: 12px 22px; text-align: center; }
+.empty-page .doodle { width: 150px; }
+.empty-page p { margin: 0; font-family: var(--hand); font-size: 1.1rem; text-wrap: balance; }

@@ -23,6 +23,7 @@ import { EXTRA_KEY } from '../understanding/logic'
 import { saveProgress } from './save'
 import { loadMyAnswers } from './history'
 import './practice.css'
+import { Empty, Framed } from '../shared/Framed'
 import { QuestionCard, Solution } from './QuestionCard'
 import { partLetter } from '../story/story'
 import { allMistakes, rebuild, sectionContext, type Mistake } from './review'
@@ -48,10 +49,10 @@ export function MistakesPage() {
       <PageHead to="practice" place="תרגול" title="הטעויות שלי" />
       {error && <p className="feedback wrong">{error}</p>}
       {!list && !error && <Loading />}
-      {list?.length === 0 && <p className="ask">אין כאן טעויות. שאלה שלא תצליחו תופיע כאן, עם מה שעניתם והפתרון.</p>}
+      {list?.length === 0 && <Empty picture="apple">אין כאן טעויות. מה שלא תצליחו יחכה כאן.</Empty>}
       {list && list.length > 0 && (
         <>
-          <p className="muted">מהחדשה לישנה. פותחים טעות כדי לראות אותה.</p>
+          <Framed>
           <ul className="list">
             {list.map((m) => (
               <li key={m.key}>
@@ -69,6 +70,7 @@ export function MistakesPage() {
               </li>
             ))}
           </ul>
+          </Framed>
         </>
       )}
     </>
