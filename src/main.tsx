@@ -14,6 +14,7 @@ import { startPush } from './push/push'
 import { startGravity } from './shared/gravity'
 import { startKeyboardRoom } from './shared/keyboardRoom'
 import { startRouter } from './shared/router'
+import { ScreenWait } from './shared/screenReady'
 import { startTheme } from './shared/theme'
 
 startRouter()
@@ -29,5 +30,6 @@ window.addEventListener('load', preloadSkins)
 createRoot(document.getElementById('root')!).render(
   <SessionProvider>
     <App />
+    <ScreenWait />
   </SessionProvider>,
 )
