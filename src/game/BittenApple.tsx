@@ -41,7 +41,7 @@ export function BittenApple({ count }: { count: number }) {
   if (!bites || look === 'blocked') return <b>{formatPoints(count)} תפוחים</b>
   const atlas = <image href={URL} width={art.atlasWidth} height={art.atlasHeight} />
   return (
-    <svg className="bitten" viewBox={`0 0 ${art.width} ${art.height}`} role="img" aria-label={`${formatPoints(count)} תפוחים`}>
+    <svg className="bitten" data-loading={look === 'loading' || undefined} viewBox={`0 0 ${art.width} ${art.height}`} role="img" aria-label={`${formatPoints(count)} תפוחים`}>
       {look === 'ready' && (
         <>
           <svg width={art.width} height={art.height} viewBox={`0 0 ${art.width} ${art.height}`}>
