@@ -1,4 +1,4 @@
-"""אייקון האתר: ניוטון מלהטט בתפוחים. ארבע הצעות לבחירה.
+"""אייקון האתר: ניוטון מלהטט בתפוחים. ארבע הצעות, ונבחרה night.
 
 הרצה: python art/render_icon.py <תיקיית יעד> [שם הצעה]   (עם החבילות bpy, numpy, pillow)
 לכל הצעה: name.png בגודל 1024, ו־name-maskable.png עם שוליים לאנדרואיד.
@@ -14,8 +14,8 @@ from mathutils import Vector
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from people import apple, newton_figure  # noqa: E402
-from shapes import sphere  # noqa: E402
+from people import newton_figure  # noqa: E402
+from shapes import linear, material, sphere, tube  # noqa: E402
 
 SIZE = 1024
 # כל הצעה: מקום הידיים, התפוחים (x, z, רדיוס), מרכז התמונה, גובה החלון, ורקע
@@ -35,6 +35,64 @@ VARIANTS = {
     "paper": dict(BIG, back=("#fff6bd", "#fbe57a"), lines=True, dots="#0d2438"),
     "green": dict(BIG, back=("#7fce5f", "#1f7a3a"), dots="#ffffff"),
 }
+
+
+def juicy(center, radius):
+    """תפוח ולא עגבנייה: רחב למעלה, צר למטה, שקע עמוק עם עוקץ ארוך, ולחי צהובה."""
+    profile = [(0.0, -0.74), (0.16, -0.82), (0.34, -0.9), (0.54, -0.82), (0.74, -0.56), (0.9, -0.22), (0.99, 0.16),
+               (0.97, 0.48), (0.84, 0.74), (0.62, 0.9), (0.4, 0.92), (0.2, 0.8), (0.08, 0.66), (0.0, 0.62)]
+    # מעגלים את הקו בין הנקודות, שלא יראו פינות
+    pts = [np.array(q) for q in [profile[0], *profile, profile[-1]]]
+    profile = [
+        tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3))
+        for a, b, c, d in zip(pts, pts[1:], pts[2:], pts[3:])
+        for t in (0, 0.25, 0.5, 0.75)
+    ] + [profile[-1]]
+    steps = 96
+    verts, faces, colors = [], [], []
+    red, yellow = np.array(linear("#cf1620")), np.array(linear("#f4c430"))
+    for r, z in profile:
+        for i in range(steps):
+            a = 2 * math.pi * i / steps
+            # חמש בליטות עדינות, בולטות יותר למטה
+            lobe = 1 + 0.035 * math.cos(5 * a) * max(0.0, 0.3 - z)
+            p = Vector((r * lobe * math.cos(a), r * lobe * math.sin(a), z))
+            verts.append(p * radius)
+            blush = max(0.0, 1 - (p - Vector((-0.6, -0.75, -0.3))).length / 1.05)
+            streak = 0.12 * max(0.0, math.sin(a * 19 + 3 * z)) * (blush > 0)
+            colors.append(red + (yellow - red) * min(1.0, max(0.0, blush * 1.15 - streak)))
+    for row in range(len(profile) - 1):
+        for i in range(steps):
+            a, b = row * steps + i, row * steps + (i + 1) % steps
+            faces.append((a, b, b + steps, a + steps))
+    mesh = bpy.data.meshes.new("apple")
+    mesh.from_pydata(verts, [], faces)
+    mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
+    paint = mesh.color_attributes.new("skin", "FLOAT_COLOR", "POINT")
+    for i, c in enumerate(colors):
+        paint.data[i].color = (*c, 1)
+    mat = material("#cf1620", 0.0, 0.28).copy()
+    shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    attr = mat.node_tree.nodes.new("ShaderNodeAttribute")
+    attr.attribute_name = "skin"
+    mat.node_tree.links.new(attr.outputs["Color"], shader.inputs["Base Color"])
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new("apple", mesh)
+    obj.location = center
+    bpy.context.scene.collection.objects.link(obj)
+    c = Vector(center)
+    tube([c + Vector(p) * radius for p in ((0, 0, 0.6), (0.03, -0.02, 0.95), (0.12, -0.03, 1.22), (0.24, -0.03, 1.4))], radius * 0.075, ("#5a3418", 0, 0.7))
+    # עלה מחודד מצד ימין של העוקץ
+    base, way, side = Vector((0.08, -0.05, 1.05)), Vector((0.85, 0, 0.3)).normalized(), Vector((-0.33, 0, 0.94))
+    edge = [(t, 0.25 * math.sin(math.pi * t) ** 0.9 * (1 - 0.35 * t)) for t in np.linspace(0, 1, 14)]
+    outline = [base + way * t * 0.95 + side * w for t, w in edge] + [base + way * t * 0.95 - side * w for t, w in edge[-2:0:-1]]
+    leaf = bpy.data.meshes.new("leaf")
+    leaf.from_pydata([p * radius for p in outline], [], [tuple(range(len(outline)))])
+    leaf.materials.append(material("#4cae3a", 0.0, 0.45))
+    obj = bpy.data.objects.new("leaf", leaf)
+    obj.location = c
+    bpy.context.scene.collection.objects.link(obj)
+    tube([c + (base + way * t * 0.95 + Vector((0, -0.02, 0))) * radius for t in (0, 0.45, 0.85)], radius * 0.02, ("#2f7d27", 0, 0.6))
 
 
 def trail(apples, hands, color):
@@ -69,7 +127,7 @@ def render(spec, view, folder):
         scene.collection.objects.link(light)
     newton_figure(*spec["hands"])
     for x, z, r in spec["apples"]:
-        apple((x, -0.45 if z < 2 else -0.1, z), r)
+        juicy((x, -0.45 if z < 2 else -0.1, z), r)
     if spec["trail"]:
         trail(spec["apples"], spec["hands"], spec["dots"])
     bpy.ops.object.camera_add()
