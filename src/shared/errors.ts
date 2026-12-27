@@ -5,6 +5,10 @@ export function errorText(error: unknown): string | null {
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return null
+    case 'site/moved':
+      return 'האתר עבר לכתובת f-equals-ma.web.app. נכנסים אליו שם, ומוחקים את החשבון משם.'
+    case 'auth/web-storage-unsupported':
+      return 'הדפדפן חוסם שמירת מידע, למשל בגלישה פרטית. פתחו את האתר בחלון רגיל.'
     case 'auth/popup-blocked':
       return 'הדפדפן חסם את חלון הכניסה. אפשרו חלונות קופצים לאתר ונסו שוב.'
     case 'auth/unauthorized-domain':
