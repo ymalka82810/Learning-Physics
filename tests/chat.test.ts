@@ -9,6 +9,7 @@ import { intent, mayStart, stretch, THRESHOLD } from '../src/chat/swipe'
 import { splitLinks, showSeconds } from '../src/chat/text'
 import { drawingPlaces, formulaPlaces } from '../src/chat/wallpaperPlaces'
 import { wallOf } from '../src/chat/wall'
+import { emojiOnly } from '../src/chat/emoji'
 
 vi.mock('../src/shared/firebase', () => ({ db: {}, auth: {}, LOCAL: false }))
 vi.mock('firebase/firestore', async (original) => ({ ...(await original<object>()), collection: () => ({}) }))
@@ -114,13 +115,12 @@ describe('פעולות על הודעה', () => {
 })
 
 describe('החלקה לתגובה', () => {
-  it('רק אל אמצע המסך, וגלילה מנצחת', () => {
-    expect(intent(4, 3, 1)).toBe(null)
-    expect(intent(20, 5, 1)).toBe('swipe')
-    expect(intent(-20, 5, 1)).toBe('other')
-    expect(intent(-20, 5, -1)).toBe('swipe')
-    expect(intent(20, 18, 1)).toBe('other')
-    expect(intent(0, 30, -1)).toBe('other')
+  it('לשני הצדדים, וגלילה מנצחת', () => {
+    expect(intent(4, 3)).toBe(null)
+    expect(intent(20, 5)).toBe('swipe')
+    expect(intent(-20, 5)).toBe('swipe')
+    expect(intent(20, 18)).toBe('other')
+    expect(intent(0, 30)).toBe('other')
   })
   it('ההתנגדות גדלה, ולא חוזרים לצד השני', () => {
     expect(stretch(-30)).toBe(0)
@@ -186,5 +186,44 @@ describe('רקע צ׳אט הכיתה', () => {
     expect(wallOf({}, 'apples')).toBe('physics')
     expect(wallOf({ 'class:2': false }, null)).toBe('apples')
     expect(wallOf({ 'class:2': true }, 'physics')).toBe('physics')
+  })
+})
+
+describe('אימוג\'י בגדול', () => {
+  it('רק הודעה שכולה עד שלושה אימוג\'ים', () => {
+    expect(['👍', ' ❤️ ', '🙏🏽', '👨‍🔬', '🇮🇱', '😂😂😂'].map(emojiOnly)).toEqual([1, 1, 1, 1, 1, 3])
+    expect(['', 'טוב 👍', '5', 'F=ma', '😂😂😂😂'].map(emojiOnly)).toEqual([0, 0, 0, 0, 0])
+  })
+})
+
+describe('מתי נמסרה ונקראה', () => {
+  let receipts: typeof import('../src/chat/receipts')
+  beforeAll(async () => {
+    receipts = await import('../src/chat/receipts')
+  })
+  const at = (ms: number) => ({ toMillis: () => ms }) as never
+  const all = () => ({
+    dana: { name: 'dana', got: { 100: at(110) }, read: { 100: at(150), 300: at(320) } },
+    omer: { name: 'omer', got: { 200: at(210) } },
+    teacher: { name: 'teacher', read: { 200: at(230) } },
+  })
+  it('הזמן הוא של הסימון הראשון שכיסה את ההודעה', () => {
+    const [dana] = receipts.seenBy(all(), 90, 'teacher')
+    expect([dana!.got!.toMillis(), dana!.read!.toMillis()]).toEqual([110, 150])
+    expect(receipts.seenBy(all(), 250, 'teacher').map((p) => [p.uid, p.read!.toMillis()])).toEqual([['dana', 320]])
+    expect(receipts.seenBy(all(), 400, 'teacher')).toEqual([])
+  })
+  it('מי שרק קיבל לא נספר כקורא, ומי שקרא בלי סימון קודם קיבל כשקרא', () => {
+    const found = receipts.seenBy(all(), 180, 'x')
+    expect(found.find((p) => p.uid === 'omer')!.read).toBeUndefined()
+    expect(found.find((p) => p.uid === 'teacher')!.got!.toMillis()).toBe(230)
+  })
+  it('בשיחה פרטית הודעה של מורה נמדדת רק אצל התלמיד', () => {
+    const found = receipts.recipients(all(), { classId: 'a', uid: 'dana' }, { uid: 'other', fromAdmin: true }, 90)
+    expect(found.map((p) => p.uid)).toEqual(['dana'])
+  })
+  it('שומר רק את הסימונים האחרונים', () => {
+    const keys = Array.from({ length: receipts.KEEP_MARKS }, (_, i) => i + 1)
+    expect(receipts.addKey(keys, 99).drop).toEqual([1])
   })
 })
