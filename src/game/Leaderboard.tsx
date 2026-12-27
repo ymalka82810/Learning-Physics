@@ -14,7 +14,7 @@ import { levelOf, pts } from './rules'
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
 
 /** הנוסחה שעל כל מקום בדוכן, מהראשון לשלישי */
-const FORMULAS = ['E=mc²', 'F=m·a', 'v = Δx / t']
+const FORMULAS = ['E=mc²', 'F=m·a', 'Δx=v·t']
 
 /**
  * לוח המובילים: שלושת הראשונים על דוכן, והשאר ברשימה. התמונה של כל אחד בתוך כדור בדולח,

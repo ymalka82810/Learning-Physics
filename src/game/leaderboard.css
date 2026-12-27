@@ -36,6 +36,8 @@
 .orb .glass::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse 45% 28% at 34% 20%, rgb(255 255 255 / 0.9), transparent 70%), radial-gradient(circle at 50% 45%, transparent 55%, rgb(120 190 240 / 0.45) 78%, rgb(10 50 90 / 0.65)); }
 .orb svg { position: absolute; inset: -4%; width: 108%; height: 108%; overflow: visible; fill: none; stroke: color-mix(in srgb, var(--pen) 55%, transparent); stroke-width: 1.1; pointer-events: none; animation: orbit 14s linear infinite; }
 .orb svg circle { fill: var(--wrong); stroke: none; }
+/* על מסגרת המסלולים יוצאים מעבר לה, באותו מראה */
+.orb:is(:has(.frame-art), [data-frame]:not([data-frame='0'])) svg { inset: -18%; width: 136%; height: 136%; }
 @keyframes orbit { to { transform: rotate(1turn); } }
 /* מחוץ למסך לא מציירים אותם בכלל (Leaderboard.tsx) */
 .orb[data-away] svg { display: none; }
@@ -83,6 +85,8 @@
 .player-card::backdrop { background: rgb(0 0 0 / 0.55); }
 .player-card > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 16px; }
 .player-card .orb { width: 112px; }
+/* האלקטרונים שמחוץ למסגרת צריכים מקום, שלא יעברו על השם */
+.player-card .orb:is(:has(.frame-art), [data-frame]:not([data-frame='0'])) { margin-block: 4px 12px; }
 .player-card h2, .player-card h3, .player-card p { margin: 0; }
 .player-card h2 { font-family: var(--hand); overflow-wrap: anywhere; }
 .player-card h3 { font-size: 0.95rem; }
