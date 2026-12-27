@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSessionState } from '../account/session'
 import { Calculator } from './Calculator'
 
-/** כפתור המחשבון שליד תשובה. בינתיים רק בחשבון של מנהל האתר, עד שיחליט לפתוח לתלמידים */
+/** כפתור המחשבון שליד תשובה. בינתיים רק אצל מנהלי האתר, עד שיוחאי יחליט לפתוח לתלמידים */
 export function CalcButton({ onCopy }: { onCopy?: (text: string) => void }) {
   const session = useSessionState()
   const [open, setOpen] = useState(false)
@@ -11,7 +11,7 @@ export function CalcButton({ onCopy }: { onCopy?: (text: string) => void }) {
   useEffect(() => {
     if (open) button.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [open])
-  if (session.status !== 'in' || !session.head) return null
+  if (session.status !== 'in' || !session.owner) return null
   return (
     <>
       <button ref={button} type="button" className="button small calc-open" aria-expanded={open} onClick={() => setOpen(!open)}>
