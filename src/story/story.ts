@@ -33,7 +33,7 @@ export function starsOf(progress: Progress, { subtopicId, templateId }: Mission)
 }
 
 /** תת נושאים שנוספו למפה אחרי שאנשים כבר התקדמו בה */
-const ADDED = new Set(['units-1', 'fall-1', 'fall-2', 'fall-3', 'newton-10', 'newton-11', 'newton-12', 'newton-13', 'math-1', 'math-2', 'fall-4', 'newton-14', 'newton-15'])
+const ADDED = new Set(['units-1', 'fall-1', 'fall-2', 'fall-3', 'newton-10', 'newton-11', 'newton-12', 'newton-13', 'math-1', 'math-2', 'fall-4', 'newton-14', 'newton-15', 'circle-1', 'circle-2', 'circle-3', 'circle-4', 'circle-5'])
 
 /** שלבים בודדים שנוספו לתת נושאים קיימים */
 export const ADDED_STAGES = new Set(stageExtras.map((e) => e.template.id))

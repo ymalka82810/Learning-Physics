@@ -38,7 +38,7 @@ FRONT = (0, 0, 0)
 SILVER = (("#cfd8e3", 1, 0.2), ("#f4f7fb", 1, 0.08))
 GOLD = (("#f2ae22", 1, 0.2), ("#ffd766", 1, 0.08))
 # צבע הפרק, כמו ב־src/story/map.css
-LANDS = {"road": "#23803a", "storm": "#6a3aa8", "snow": "#0b6cb0", "village": "#b84c0a"}
+LANDS = {"road": "#23803a", "storm": "#6a3aa8", "snow": "#0b6cb0", "village": "#b84c0a", "fair": "#b01e68"}
 # grove הוא גביע הכיתה (המטע), שלא שייך לפרק
 COLORS = {**LANDS, "grove": "#2f8f3a"}
 

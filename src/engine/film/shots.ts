@@ -154,7 +154,27 @@ export interface Plain {
   say?: string
 }
 
-export type Shot = Line | Air | Push | Triangle | Vectors | Spring | Plain
+/**
+ * תנועה מעגלית. s היא הדרך לאורך המסלול. r הוא רדיוס המסלול שיוצא לפי התשובה:
+ * כוח חלש מדי נותן מסלול רחב יותר, כוח חזק מדי צר יותר, ובלי כוח בכלל ממשיכים ישר.
+ */
+export interface Round extends Shared {
+  kind: 'circle'
+  R: number
+  s: (t: number) => number
+  T: number
+  r?: number
+  /** הרגע שבו מפסיקים להחזיק (החוט נקרע, מחליקים), ומשם ממשיכים ישר */
+  off?: number
+  /** דגל על המסלול, לפי הדרך עד אליו */
+  mark?: number
+  vertical?: boolean
+  from?: number
+  who?: ThingName
+  link?: 'rope' | 'arm' | 'road'
+}
+
+export type Shot = Round | Line | Air | Push | Triangle | Vectors | Spring | Plain
 
 /** מהירות קבועה */
 export const steady = (v: number, x0 = 0) => (t: number) => x0 + v * t
@@ -205,6 +225,7 @@ export const run = (x: (t: number) => number, T: number, more: With<Line> = {}):
 /** הולכים בדרך x, ועוצרים כשעברו way מטרים */
 export const walk = (x: (t: number) => number, T: number, way: number, more: With<Line> = {}): Line => run(x, timeOfWay(x, T, way), { route: true, ...more })
 export const fly = (at: Air['at'], T: number, more: With<Air> = {}): Air => ({ kind: 'air', at, T, ...more })
+export const round = (R: number, s: Round['s'], T: number, more: With<Round> = {}): Round => ({ kind: 'circle', R, s, T, ...more })
 export const push = (m: number, forces: Pull[], more: With<Push> = {}): Push => ({ kind: 'push', m, forces, ...more })
 export const plain = (say?: string): Plain => ({ kind: 'plain', ...(say && { say }) })
 

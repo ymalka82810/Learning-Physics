@@ -27,6 +27,7 @@ const LANDS: Record<Chapter['land'], DoodleName[]> = {
   storm: ['trees', 'truck'],
   snow: ['mountain', 'trees'],
   village: ['house', 'mountain'],
+  fair: ['pendulum', 'parabola'],
 }
 const FORMULAS = ['v = Δx / Δt', 'Δx = v · t', 'v = v₀ + a·t', 'v² = v₀² + 2a·Δx', 'ΣF = m·a', 'W = m·g', 'F₁₂ = −F₂₁', 'f = μ·N', 'E = m·c²']
 

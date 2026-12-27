@@ -7,6 +7,7 @@
 .map [data-land='storm'] { --land: #9468ea; --stage: #6a3aa8; }
 .map [data-land='snow'] { --land: #45b2f5; --stage: #0b6cb0; }
 .map [data-land='village'] { --land: #f58a3c; --stage: #b84c0a; }
+.map [data-land='fair'] { --land: #f27ab2; --stage: #b01e68; }
 .land { position: absolute; inset-inline: 0; background: linear-gradient(to top, color-mix(in srgb, var(--land) 66%, transparent), color-mix(in srgb, var(--land) 46%, transparent)); }
 .chapter { position: absolute; bottom: 30px; left: 50%; display: grid; justify-items: center; gap: 8px; width: min(100% - 32px, 360px); transform: translateX(-50%); z-index: 1; }
 .gate { margin: 0; padding: 6px 12px; border: 2px dashed var(--ink); border-radius: 8px; background: var(--card); font-family: var(--hand); font-size: 0.92rem; line-height: 1.4; text-align: center; }

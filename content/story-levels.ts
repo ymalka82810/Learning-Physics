@@ -65,6 +65,26 @@ const at = (n: Rocket) => n.v0 * n.t - (G * n.t ** 2) / 2
 const toGround = (n: Rocket) => (n.t * G < n.v0 ? 2 * top(n) - at(n) : at(n))
 
 export const stageLevels: Record<string, Split> = {
+  'circle-1-turns': split(g(1, 'T'), g(2, 'f')),
+  'circle-1-speed': split(g(2, 's'), g(3, 'v')),
+  'circle-1-horses': split(g(3, 'ω'), g(4, 'Δv')),
+  'circle-1-disc': split(g(3, 'ω'), g(4, 't')),
+  'circle-2-accel': split(g(1, 'aᵣ'), g(2, 'aᵣ₂')),
+  'circle-2-force': split(g(2, 'aᵣ'), g(3, 'T')),
+  'circle-2-period': split(g(3, 'ω'), g(4, 'T')),
+  'circle-2-snap': split(g(3, 'v'), g(4, 'f')),
+  'circle-3-curve': split(g(1, 'aᵣ'), g(2, 'f')),
+  'circle-3-grip': split(g(2, 'aₘₐₓ'), g(3, 'v')),
+  'circle-3-swing': split(g(3, 'R'), g(3, 'v'), g(4, 'T')),
+  'circle-3-bank': split(g(3, 'aᵣ'), g(4, 'v')),
+  'circle-4-alpha': split(g(1, 'α'), g(2, 'ω')),
+  'circle-4-angle': split(g(2, 'ω'), g(3, 'θ')),
+  'circle-4-total': split(g(3, 'aᵣ'), g(4, 'a')),
+  'circle-4-limit': split(g(3, 'aᵣ'), g(4, 'v'), g(4, 't')),
+  'circle-5-dip': split(g(1, 'aᵣ'), g(2, 'N')),
+  'circle-5-crest': split(g(2, 'aᵣ'), g(3, 'N')),
+  'circle-5-bucket': split(g(3, 'aᵣ'), g(4, 'T')),
+  'circle-5-loop': split(g(3, 'N₁'), g(4, 'N₂'), g(4, 'ΔN')),
   'units-1-distance': split(g(1, 'm'), g(2, 'left')),
   'units-1-speed': split(g(2, 'v Δx'), g(3, 'v₂')),
   'units-1-trip': withExtra(

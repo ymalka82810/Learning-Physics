@@ -8,13 +8,14 @@ import { extras } from '../extra'
 import { missions, missionTemplate } from '../../src/story/story'
 import { solve } from '../../src/tasks/chain/engine'
 import { chainShot } from './chain'
+import { circle } from './circle'
 import { fall } from './fall'
 import { math } from './math'
 import { newton } from './newton'
 import type { Clips } from './types'
 import { velocity } from './velocity'
 
-export const clips: Clips = { ...velocity, ...fall, ...newton, ...math }
+export const clips: Clips = { ...velocity, ...fall, ...newton, ...math, ...circle }
 
 const missionOf = (templateId: string) => missions.find((m) => m.templateId === templateId) ?? extras.find((e) => e.mission.templateId === templateId)?.mission
 
