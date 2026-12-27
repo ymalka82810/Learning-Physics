@@ -1,3 +1,5 @@
+import { Doodle } from '../nerdy/Doodle'
+import { Empty, Framed } from '../shared/Framed'
 import { claimOldClass } from '../account/classRequests'
 import { useSession } from '../account/session'
 import { percent } from '../admin/activityText'
@@ -17,13 +19,18 @@ export function SiteClass({ classId }: { classId: string }) {
   const found = data?.classes.find((c) => c.info.id === classId)
   const summary = found?.summary
   return (
-    <>
+    <Framed>
       <PageHead to="" place="ניהול האתר" title={found?.info.name ?? 'כיתה'} />
       {error && <p className="feedback wrong">{error}</p>}
       {!data && !error && <Loading />}
       {data && !found && <p>הכיתה הזאת כבר לא קיימת.</p>}
-      {found?.info.teacher && <p>מורה: {found.info.teacher}</p>}
-      {found && !summary && <p className="muted">המספרים יופיעו אחרי שמורה הכיתה ייכנס לאתר.</p>}
+      {found?.info.teacher && (
+        <div className="card picture-pick">
+          <Doodle name="house" />
+          <p className="teacher-name">מורה: {found.info.teacher}</p>
+        </div>
+      )}
+      {found && !summary && <Empty picture="pendulum">המספרים יופיעו אחרי שמורה הכיתה ייכנס לאתר.</Empty>}
       {summary && (
         <Tiles
           items={[
@@ -42,6 +49,6 @@ export function SiteClass({ classId }: { classId: string }) {
           </Confirm>
         </div>
       )}
-    </>
+    </Framed>
   )
 }

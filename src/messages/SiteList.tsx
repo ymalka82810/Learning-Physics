@@ -1,3 +1,4 @@
+import { Empty, Framed } from '../shared/Framed'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
 import type { Inquiry } from '../shared/types'
@@ -14,9 +15,10 @@ export function SiteList({ inbox }: { inbox: Inquiry[] | null }) {
   const replies = useReplies((inbox ?? []).map((i) => i.id))
   if (!inbox) return <Loading />
   const talks = people(inbox, replies, profile.chatSeen)
-  if (talks.length === 0) return <p className="muted">עוד אין פניות.</p>
+  if (talks.length === 0) return <Empty picture="apple">עוד אין פניות.</Empty>
   return (
-    <ul className="list">
+    <Framed>
+    <ul className="list cards">
       {talks.map((t) => {
         const last = timeline(
           inbox.filter((i) => i.uid === t.uid),
@@ -34,5 +36,6 @@ export function SiteList({ inbox }: { inbox: Inquiry[] | null }) {
         )
       })}
     </ul>
+    </Framed>
   )
 }
