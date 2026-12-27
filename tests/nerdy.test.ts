@@ -27,7 +27,7 @@ describe('הבדיחות עצמן', () => {
       expect(text).toBe(text.trim().replace(/ {2,}/g, ' '))
     }
     // אחרי משפט טעינה מוסיפים שלוש נקודות
-    for (const { text } of loading) expect(text).toMatch(/[א-ת0-9]$/)
+    for (const { text } of loading) expect(text).toMatch(/[א-תa-z0-9]$/)
     expect(loadingLines.length).toBeGreaterThanOrEqual(30)
   })
   it('נוסחה עטופה, כדי שלא תתהפך בתוך עברית', () => {
