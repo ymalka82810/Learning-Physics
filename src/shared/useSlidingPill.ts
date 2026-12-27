@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { useAsking } from './leaveGuard'
 import { ease, tabAt, type Span } from './pill'
 
 /** כמה מותר להתרחק מהסרגל לפני שהבחירה מתבטלת */
@@ -90,9 +91,11 @@ export function useSlidingPill<T extends HTMLElement>({ current, shape, pick, la
     run(all[current] ? shape(all[current]) : null, jump)
   }
 
+  // מעבר שנעצר באזהרת יציאה לא מחליף את current, ולכן מחזירים את הסימון כשהאזהרה נפתחת
+  const stopped = useAsking() !== null
   useLayoutEffect(() => {
     if (!touching.current) rest()
-  }, [current, labels])
+  }, [current, labels, stopped])
 
   useEffect(() => {
     const observer = new ResizeObserver(() => !touching.current && rest(true))
