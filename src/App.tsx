@@ -96,7 +96,7 @@ export function App() {
   const info = infoRoute(route)
   return (
     <>
-      {area === 'try' ? <TryPage back={invite ? `join/${invite}` : ''} /> : !out ? state.view === 'site' ? <SiteApp route={currentRoute(route)} /> : <SignedIn /> : info ? <GuestInfoPage {...info} /> : <WelcomePage />}
+      {area === 'try' ? <TryPage back={invite ? `join/${invite}` : ''} /> : !out ? state.view === 'site' ? <SiteApp route={currentRoute(route)} /> : <SignedIn key={state.user.uid} /> : info ? <GuestInfoPage {...info} /> : <WelcomePage />}
       {/* הכניסה עם גוגל נפתחת בחלון אחר וסוגרת את המסך המלא, ולכן מציעים שוב אחריה.
           מי שהגיע מקישור הזמנה נכנס קודם, בלי שום דבר בדרך */}
       {!(out && area === 'join') && <Focus key={out ? 'out' : 'in'} />}

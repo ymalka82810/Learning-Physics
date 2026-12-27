@@ -9,7 +9,8 @@ import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'fir
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { auth, db, LOCAL } from '../shared/firebase'
 import { errorText } from '../shared/errors'
-import { DEMO_CLASS, OWNER_UID } from '../shared/owner'
+import { liveDemo } from '../demo/sim'
+import { DEMO_CLASS, DEMO_STUDENT, DEMO_TEACHER, OWNER_UID } from '../shared/owner'
 import type { Profile, Role, SavedRole } from '../shared/types'
 import { useChoice, viewOf, type View } from '../shared/view'
 
@@ -81,12 +82,6 @@ async function ensureProfile(user: User) {
   })
 }
 
-/** הכיתה לדוגמה נוצרת בפעם הראשונה שמנהל האתר בודק את מצב המורה או התלמיד */
-async function openDemoClass(teacher: string) {
-  const ref = doc(db, 'classes', DEMO_CLASS)
-  if (!(await getDoc(ref)).exists()) await setDoc(ref, { name: 'כיתה לדוגמה', teacher, createdAt: serverTimestamp() })
-}
-
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -95,13 +90,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const choice = useChoice()
   const owner = user?.uid === OWNER_UID
   const { view, demo } = viewOf(owner, !!role, choice)
-  // בכיתה לדוגמה רק מה שמוצג משתנה. הפרופיל השמור לא
-  const shown = useMemo(() => (demo && profile ? { ...profile, classId: DEMO_CLASS, joinCode: null } : profile), [profile, demo])
-  const demoRole = useMemo<Role>(() => ({ role: 'class', classIds: [DEMO_CLASS] }), [])
-  useEffect(() => {
-    if (demo && profile) openDemoClass(profile.name).catch((e) => console.warn('demo', e))
-  }, [demo, !!profile])
-
   useEffect(
     () =>
       onAuthStateChanged(auth, (next) => {
@@ -136,12 +124,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [user])
 
+  // בכיתה לדוגמה מנהל האתר הוא משתמש אחר, עם אותם שם ותמונה: ההישגים שם לא שלו
+  const persona = demo ? (view === 'teacher' ? DEMO_TEACHER : DEMO_STUDENT) : null
+  const [played, setPlayed] = useState<{ uid: string; profile: Profile } | null>(null)
+  const demoRole = useMemo<Role>(() => ({ role: 'class', classIds: [DEMO_CLASS] }), [])
+  const demoUser = useMemo(() => (user && persona ? ({ ...user, uid: persona } as User) : null), [user, persona])
+  useEffect(() => {
+    setPlayed(null)
+    if (!persona) return
+    return onSnapshot(
+      doc(db, 'users', persona),
+      (s) => s.exists() && setPlayed({ uid: persona, profile: s.data() as Profile }),
+      (e) => setError(errorText(e)),
+    )
+  }, [persona])
+  // כל עוד בודקים, הכיתה לדוגמה ממשיכה לחיות
+  useEffect(() => {
+    if (!demo || !user || !profile) return
+    const live = () => liveDemo(profile, user.uid).catch((e) => console.warn('demo', e))
+    live()
+    const timer = setInterval(live, 60_000)
+    return () => clearInterval(timer)
+  }, [demo, user, profile?.name, profile?.photo])
+
   let state: State = { status: 'loading' }
   if (error) state = { status: 'error', message: error }
   else if (user === null) state = { status: 'out' }
-  else if (user && shown && role !== undefined) {
+  else if (user && profile && role !== undefined) {
     const actualRole = demo ? (view === 'teacher' ? demoRole : null) : role
-    state = { status: 'in', user, profile: shown, view, owner, demo, role: view === 'teacher' ? actualRole : null, actualRole }
+    const shared = { status: 'in' as const, view, owner, demo, role: view === 'teacher' ? actualRole : null, actualRole }
+    if (!demo) state = { ...shared, user, profile }
+    else if (demoUser && played?.uid === persona) state = { ...shared, user: demoUser, profile: played.profile }
   }
 
   return <SessionContext value={state}>{children}</SessionContext>

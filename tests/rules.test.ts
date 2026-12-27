@@ -1145,3 +1145,36 @@ describe('מחיקת כיתה', () => {
     }
   })
 })
+
+describe('משתמשי הדוגמה', () => {
+  const persona = (uid: string, classId: string | null) => ({ ...profile(uid, classId), email: 'demo@example.com', createdAt: new Date(0), lastActive: serverTimestamp() })
+  beforeEach(async () => {
+    const db = as(OWNER_UID)
+    await setDoc(doc(db, 'classes/demo'), { name: 'כיתה לדוגמה', teacher: 'x', createdAt: serverTimestamp() })
+    await setDoc(doc(db, 'users/demo-student'), persona('demo-student', 'demo'))
+  })
+  it('מנהל האתר משחק בשמם: התקדמות, תשובות, ימים, צ׳אט ומצב הכיתה', async () => {
+    const db = as(OWNER_UID)
+    await assertSucceeds(updateDoc(doc(db, 'users/demo-student'), { progress: {}, lastActive: serverTimestamp() }))
+    await assertSucceeds(addDoc(collection(db, 'users/demo-student/answers'), answer()))
+    // תשובה שהועתקה מהחשבון האמיתי, עם המועד שלה. בחשבון אמיתי אי אפשר
+    await assertSucceeds(addDoc(collection(db, 'users/demo-student/answers'), { ...answer(), at: new Date(0) }))
+    await assertFails(addDoc(collection(db, `users/${OWNER_UID}/answers`), { ...answer(), at: new Date(0) }))
+    await assertSucceeds(setDoc(doc(db, 'users/demo-student/days/2027-01-01'), { hours: {} }))
+    await assertSucceeds(setDoc(doc(db, 'classes/demo/players/demo-student'), { name: 'demo-student', points: 0, stats: {} }))
+    await assertSucceeds(addDoc(collection(db, 'classes/demo/chat'), { uid: 'demo-student', name: 'demo-student', fromAdmin: false, kind: 'text', text: 'שלום', at: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db, 'classes/demo/sim/state'), { through: '2027-01-01' }))
+    await assertSucceeds(getDocs(query(collection(db, 'users'), where('classId', 'in', ['demo']))))
+  })
+  it('אף אחד אחר לא רואה את הכיתה לדוגמה ולא כותב בה', async () => {
+    for (const uid of ['dana', 'teacher']) {
+      for (const path of ['users/demo-student', 'classes/demo', 'classes/demo/sim/state']) await assertFails(getDoc(doc(as(uid), path)))
+      await assertFails(setDoc(doc(as(uid), 'users/demo-other'), persona('demo-other', 'demo')))
+      await assertFails(updateDoc(doc(as(uid), 'users/demo-student'), { progress: {} }))
+    }
+  })
+  it('משתמש דוגמה לא נמצא בכיתה אמיתית', async () => {
+    await assertFails(setDoc(doc(as(OWNER_UID), 'users/demo-x'), persona('demo-x', 'a')))
+    await assertFails(updateDoc(doc(as(OWNER_UID), 'users/demo-student'), { classId: 'a', joinCode: 'CODEAAAA' }))
+  })
+})
