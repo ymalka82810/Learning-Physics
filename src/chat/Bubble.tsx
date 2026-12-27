@@ -5,6 +5,7 @@ import { go } from '../shared/router'
 import { chatRoute, filePath, isMine, messagePath, previewText, useQuoted, type ChatPlace, type Message } from './chat'
 import { useFile, useNear } from './files'
 import { mentionsMe, splitMentions } from './mentions'
+import { fromEarlierTeacher } from './handover'
 import { Poll } from './Poll'
 import { withLinks } from './text'
 import { useSwipe } from './useSwipe'
@@ -61,7 +62,7 @@ export function Bubble(props: {
         )}
         {/* בשיחה פרטית יכולים לענות כמה מנהלים, ולכן התלמיד רואה מי */}
         {!mine && first && place.uid && m.fromAdmin && <strong className="msg-name">{m.name}</strong>}
-        {m.reply && <Quote path={messagePath(place, m.reply)} known={quoted} />}
+        {m.reply && <Quote path={messagePath(place, m.reply)} known={quoted} hideFrom={teacher && place.uid ? user.uid : undefined} />}
         {m.kind === 'image' && <Picture path={filePath(place, m.id)} size={m.size} from={m.name} />}
         {m.kind === 'voice' && <Voice path={filePath(place, m.id)} seconds={m.seconds} />}
         {/* כפתור ולא קישור, כדי שלא תהיה כתובת להעתיק למקום אחר */}
@@ -104,8 +105,10 @@ export function Bubble(props: {
 }
 
 /** מה שהגיבו עליו. לחיצה קופצת אליו, אם הוא על המסך. */
-function Quote({ path, known }: { path: string; known: Message | undefined }) {
-  const m = useQuoted(path, known)
+function Quote({ path, known, hideFrom }: { path: string; known: Message | undefined; hideFrom: string | undefined }) {
+  const found = useQuoted(path, known)
+  // ציטוט לא מחזיר למסך הודעה של מורה קודם, ונראה כמו הודעה שנמחקה
+  const m = found && hideFrom && fromEarlierTeacher(found, hideFrom) ? null : found
   function jump() {
     const box = document.getElementById(`msg-${m!.id}`)
     box?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })

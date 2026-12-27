@@ -4,6 +4,7 @@ import { isExpired, KEEP_DAYS } from '../src/chat/expiry'
 import { readFileSync } from 'node:fs'
 import { actionsFor, DELETE_MINUTES, EDIT_MINUTES } from '../src/chat/actions'
 import type { Message } from '../src/chat/chat'
+import { fromEarlierTeacher, sinceEarlierTeacher } from '../src/chat/handover'
 import { intent, mayStart, stretch, THRESHOLD } from '../src/chat/swipe'
 import { splitLinks, showSeconds } from '../src/chat/text'
 import { drawingPlaces, formulaPlaces } from '../src/chat/wallpaperPlaces'
@@ -137,5 +138,27 @@ describe('הרקע', () => {
     expect(Object.keys(doodles).filter((id) => !drawn.has(id))).toEqual([])
     expect([...drawn].filter((id) => !(id in doodles) && !(id in fillers))).toEqual([])
     expect(new Set(formulaPlaces.map(([i]) => i)).size).toBe(formulas.length)
+  })
+})
+
+describe('החלפת מורה', () => {
+  const by = (uid: string, fromAdmin: boolean) => ({ uid, fromAdmin })
+  // מי שהיה מורה, ואחר כך תלמיד באותה כיתה, כתב גם לעצמו
+  const thread = [by('old', false), by('old', true), by('old', false), by('old', true), by('old', false), by('new', true)]
+
+  it('המורה החדש רואה רק את מה שאחרי ההודעה האחרונה של המורה הקודם', () => {
+    expect(sinceEarlierTeacher(thread, 'new')).toEqual([by('old', false), by('new', true)])
+  })
+  it('שיחה בלי מורה קודם לא משתנה', () => {
+    const own = [by('dana', false), by('new', true), by('dana', false)]
+    expect(sinceEarlierTeacher(own, 'new')).toEqual(own)
+    expect(sinceEarlierTeacher([], 'new')).toEqual([])
+  })
+  it('שיחה שנגמרת בהודעה של המורה הקודם מוסתרת כולה', () => {
+    expect(sinceEarlierTeacher(thread.slice(0, 4), 'new')).toEqual([])
+    expect(fromEarlierTeacher(thread[3]!, 'new')).toBe(true)
+  })
+  it('הודעה של תלמיד היא לא של מורה קודם, גם אם מי שכתב היה פעם מורה', () => {
+    expect(fromEarlierTeacher(by('old', false), 'new')).toBe(false)
   })
 })

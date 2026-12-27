@@ -11,6 +11,7 @@ import { Bubble } from './Bubble'
 import { isFromOtherSide, isMine, isTeacher, removeMessage, seenKey, sweepExpired, useMessages, type ChatPlace, type Message } from './chat'
 import './chat.css'
 import { Composer, type About } from './Composer'
+import { sinceEarlierTeacher } from './handover'
 import { useKeyboardFit } from './useKeyboardFit'
 import { markChatSeen, seenAt } from './unread'
 import { Wallpaper } from './Wallpaper'
@@ -26,7 +27,11 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   const teacher = isTeacher(session, classId)
   const className = useClassName(classId)
   const student = useStudent(place, teacher)
-  const { messages, error, more } = useMessages(place)
+  const room = useMessages(place)
+  const { error } = room
+  const messages = room.messages && uid && teacher ? sinceEarlierTeacher(room.messages, session.user.uid) : room.messages
+  // כשמשהו הוסתר, כל מה שלפניו מוסתר גם הוא, ואין מה לטעון אחורה
+  const more = messages?.length === room.messages?.length ? room.more : null
   const screen = useKeyboardFit()
   const [seenBefore] = useState(() => seenAt(session.profile.chatSeen, seenKey(place)))
   useSeen(place, messages, teacher)
