@@ -669,7 +669,8 @@ def shoot_layer(name, build, at, turn=-20, scale=1.0):
     alpha = image.getchannel("A").point(lambda a: 0 if a <= 14 else (a - 14) * 255 // 241)  # בלי שאריות צל חלשות
     image.putalpha(alpha)
     left, top, right, bottom = alpha.getbbox()
-    image.crop((left, top, right, bottom)).save(OUT / f"{name}.webp", quality=84, method=6)
+    # בלי דחיסה מאבדת: בטלפון, webp שקוף בדחיסה כזאת צויר לפעמים על ריבוע לבן
+    image.crop((left, top, right, bottom)).save(OUT / f"{name}.webp", lossless=True, method=6)
     foot = world_to_camera_view(scene, scene.camera, Vector(at))
     pct = lambda value: round(value * 100, 3)
     return {
