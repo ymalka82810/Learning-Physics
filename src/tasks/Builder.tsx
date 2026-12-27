@@ -39,6 +39,7 @@ import { brokenVersion, versionName, Versions } from './Versions'
 import { makeVersions } from './makeVersions'
 import './builder.css'
 import { problemClass } from './problemClass'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** הכניסה להכנה, מרשימת המטלות או המבחנים. אומרת כשיש משהו שהתחילו ולא שלחו */
 export function StartBuilding({ info, exam = false }: { info: ClassInfo; exam?: boolean }) {
@@ -212,6 +213,7 @@ export function Builder({ info, exam = false, path }: { info: ClassInfo; exam?: 
         <summary className="row">
           <strong>ההתחלה</strong>
           <small className="cut">{start.story || topic.name}</small>
+          <FoldArrow />
         </summary>
         <div className="extras">
           <StoryView start={start} g={itemG} />
@@ -639,6 +641,7 @@ function Folded({ stem }: { stem: Stem }) {
       <summary className="row">
         <strong>הפתיח</strong>
         <small className="cut">{stem.text || 'שרטוט או גרף'}</small>
+        <FoldArrow />
       </summary>
       <div className="extras">
         <StemView stem={stem} />

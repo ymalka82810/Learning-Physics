@@ -1,6 +1,7 @@
 import { Doodle, type DoodleName } from '../nerdy/Doodle'
 import { PageHead } from '../shared/PageHead'
 import './guide.css'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /**
  * עזרה למורה: איך בונים מבחן, שולחים ורואים תוצאות. התמונות ב־public/guide צולמו מהאתר עם כיתה לדוגמה,
@@ -62,6 +63,7 @@ export function Guide() {
           <summary>
             <Doodle name={part.doodle} />
             <strong>{part.title}</strong>
+            <FoldArrow />
           </summary>
           <ol className="guide">
             {part.steps.map((step) => (

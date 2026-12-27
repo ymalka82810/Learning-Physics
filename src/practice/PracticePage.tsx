@@ -12,6 +12,7 @@ import { useNow } from '../tasks/deadline'
 import { weakSubtopics } from './weak'
 import { dailyState } from './daily'
 import { mastery } from './mastery'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** אילו פרקים פתוחים ברשימה. נשמר כל עוד האתר פתוח, כדי שחזרה מנושא לא תסגור אותם */
 const unfolded = new Set<string>()
@@ -105,6 +106,7 @@ export function PracticePage() {
               <summary className="row">
                 <strong>{topic.title}</strong>
                 <small>{ready.length === 1 ? 'נושא אחד' : `${ready.length} נושאים`}</small>
+                <FoldArrow />
               </summary>
               <ul>
                 {ready.map((s) => {

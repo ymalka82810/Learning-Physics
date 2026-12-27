@@ -6,6 +6,7 @@ import { dayOf, isStudied } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { formulaSheet } from './formula-sheet'
 import './practice.css'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** דף נוסחאות אחד לכל החומר, בסימונים של הכיתה */
 export function FormulasPage() {
@@ -36,7 +37,7 @@ export function FormulasPage() {
             </div>
           ))}
           <details>
-            <summary>מה כל סימן אומר</summary>
+            <summary>מה כל סימן אומר<FoldArrow /></summary>
             <ul>
               {topic.symbols.map((s) => (
                 <li key={s.sign}>

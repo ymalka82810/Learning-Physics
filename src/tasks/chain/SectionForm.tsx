@@ -10,6 +10,7 @@ import { topicOf } from './topics'
 import { graphKind } from './topics/graphs'
 import type { Answer, AskDef, Start, State, Step, Topic, WhatIf } from './types'
 import { AnswerList, Cards, Live, Main, Num, pointAt, Say, Toggle, useLive } from './ui'
+import { FoldArrow } from '../../shared/FoldArrow'
 
 export type StepKind = Step['type']
 export const kindTitle: Record<StepKind, string> = { ask: 'שואלים', change: 'משהו משתנה', whatif: 'מה אם' }
@@ -446,7 +447,7 @@ function Group({ title, folded, open, children }: { title: string; folded?: bool
   if (folded)
     return (
       <details className="ask-group" open={open || undefined}>
-        <summary>{title}</summary>
+        <summary>{title}<FoldArrow /></summary>
         {chips}
       </details>
     )

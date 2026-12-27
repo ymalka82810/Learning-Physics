@@ -28,6 +28,7 @@ import { partLetter } from '../story/story'
 import { allMistakes, rebuild, sectionContext, type Mistake } from './review'
 import { NEW_ATTEMPT, type Attempt } from './round'
 import { Ask, Words } from './Words'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** כמה תשובות אחורה מחפשים טעויות */
 const ANSWERS = 150
@@ -62,7 +63,7 @@ export function MistakesPage() {
                       {m.part !== undefined && `, סעיף ${partLetter(m.question.templateId, m.part, true)}`}
                     </small>
                   </span>
-                  <span aria-hidden="true">{open === m.key ? '⌃' : '⌄'}</span>
+                  <FoldArrow open={open === m.key} />
                 </button>
                 {open === m.key && <One mistake={m} skins={skins} />}
               </li>

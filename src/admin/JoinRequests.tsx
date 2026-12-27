@@ -3,6 +3,7 @@ import { approveRequest, rejectRequest, useRequests } from '../account/requests'
 import { Confirm } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
 import type { JoinRequest } from '../shared/types'
+import { FoldArrow } from '../shared/FoldArrow'
 
 /** מי שפתח את קישור ההזמנה של הכיתה ומחכה לאישור, ומי שנדחה. */
 export function JoinRequests({ classId, onApproved }: { classId: string; onApproved: () => void }) {
@@ -41,7 +42,7 @@ export function JoinRequests({ classId, onApproved }: { classId: string; onAppro
       ))}
       {rejected.length > 0 && (
         <details>
-          <summary>נדחו ({rejected.length})</summary>
+          <summary>נדחו ({rejected.length})<FoldArrow /></summary>
           <ul className="list">
             {rejected.map((r) => (
               <li key={r.uid} className="row">
