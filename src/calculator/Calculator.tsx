@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { calculate } from '../tasks/calc'
 import { EMPTY, insert, isNumber, linear, type State } from './editor'
-import { KEYS, TYPED, type Key } from './keys'
+import { ARROWS, KEYS, TYPED, type Key } from './keys'
 import { forAnswer, typed } from './line'
 import { solutionOf, type Mode } from './Solution'
 import { Value } from './Value'
@@ -155,7 +155,7 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
             if (e.key === 'Escape') return onClose()
             if (e.ctrlKey || e.metaKey || e.altKey) return
             const label = TYPED[e.key] ?? (e.key === ',' ? '.' : e.key)
-            const key = KEYS.find((k) => k.label === label)
+            const key = [...ARROWS, ...KEYS].find((k) => k.label === label)
             if (!key) return
             // Enter לא שולח את התשובה של השאלה שמסביב
             e.preventDefault()
@@ -216,6 +216,13 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
           )}
         </div>
         <div className="calc-keys" dir="ltr">
+          <div className="calc-arrows" role="group" aria-label="חיצים">
+            {ARROWS.map((key) => (
+              <button type="button" key={key.name} data-key={key.label} aria-label={key.name} onClick={() => press(key)}>
+                {key.label}
+              </button>
+            ))}
+          </div>
           {KEYS.map((key) => {
             const now = (shift && key.shift) || key
             return (
