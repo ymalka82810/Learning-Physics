@@ -62,7 +62,9 @@ export function Guide() {
         <details key={part.title} className="guide-part">
           <summary>
             <Doodle name={part.doodle} />
-            <strong>{part.title}</strong>
+            <strong>
+              <span>{part.title}</span>
+            </strong>
             <FoldArrow />
           </summary>
           <ol className="guide">
