@@ -5,3 +5,9 @@
 .site-text small { color: var(--soft); }
 .site-row[data-unread] .site-text small { color: inherit; font-weight: 700; }
 .site-meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--soft); }
+/* בתוך עמוד בסגנון האתר: עיגול צהוב ושם בכתב יד */
+.framed-page .site-row { padding-block: 12px; }
+.framed-page .site-face { border-width: 2px; background: var(--mark); color: var(--on-mark); font-family: var(--hand); }
+.framed-page .site-text strong { font-family: var(--hand); font-size: 1.15rem; }
+.framed-page .list.cards .menu-row { min-height: 62px; }
+.framed-page .list.cards .menu-name { font-family: var(--hand); font-weight: 700; font-size: 1.15rem; }

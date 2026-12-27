@@ -3,6 +3,7 @@ import { useLoaded } from '../admin/useLoaded'
 import { useClassName } from '../account/classes'
 import { useSession } from '../account/session'
 import { MenuRow } from '../me/Rows'
+import { Empty, Framed } from '../shared/Framed'
 import { PageHead } from '../shared/PageHead'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
@@ -24,18 +25,18 @@ export function HubPage({ oldNews, oldUnread }: { oldNews: number; oldUnread: nu
   // כיתה שלומדים בה ולא מנהלים אותה
   const own = profile.classId && !role?.classIds.includes(profile.classId) ? profile.classId : null
   return (
-    <>
+    <Framed>
       <PageHead to="class" place="הכיתה" title="הודעות" />
       {own && <StudentChats classId={own} />}
       {role && <TeacherChats />}
-      {!own && !role && <p className="muted">הצ'אט נפתח כשמצטרפים לכיתה.</p>}
+      {!own && !role && <Empty picture="house">הצ'אט נפתח כשמצטרפים לכיתה.</Empty>}
       {(own || role || oldNews > 0) && (
-        <ul className="list">
+        <ul className="list cards">
           {(own || role) && <WallRow />}
           {oldNews > 0 && <MenuRow href="#/messages/old" icon="messages" name="הודעות ישנות לכיתה" badge={oldUnread} />}
         </ul>
       )}
-    </>
+    </Framed>
   )
 }
 
@@ -46,7 +47,7 @@ function StudentChats({ classId }: { classId: string }) {
   return (
     <>
       <h2 className="menu-group">{name ?? 'הכיתה שלי'}</h2>
-      <ul className="list">
+      <ul className="list cards">
         <MenuRow href={`#/messages/chat/${classId}`} icon="messages" name="כל הכיתה" badge={news.room[classId]} note={news.tagged[classId] ? 'תייגו אותך' : undefined} />
         <PrivateRow
           place={{ classId, uid: user.uid }}
@@ -83,13 +84,13 @@ function ClassChats({ info }: { info: ClassInfo }) {
     <>
       <h2 className="menu-group">{info.name}</h2>
       {error && <p className="feedback wrong">{error}</p>}
-      <ul className="list">
+      <ul className="list cards">
         <MenuRow href={`#/messages/chat/${info.id}`} icon="messages" name="כל הכיתה" badge={news.room[info.id]} note={news.tagged[info.id] ? 'תייגו אותך' : undefined} />
       </ul>
       {threads.length > 0 && (
         <>
           <h2 className="menu-group">שיחות פרטיות</h2>
-          <ul className="list">
+          <ul className="list cards">
             {threads.map((t) => (
               <PrivateRow key={t.uid} place={{ classId: info.id, uid: t.uid }} name={t.name} thread={t} unread={waiting.includes(t.uid)} asTeacher />
             ))}
