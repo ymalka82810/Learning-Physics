@@ -4,6 +4,7 @@ import { useWaiting } from '../account/requests'
 import { Loading } from '../nerdy/Loading'
 import { Tabs } from '../shared/Tabs'
 import { DEMO_CLASS } from '../shared/owner'
+import { refreshSummary } from '../site/summary'
 import type { Role } from '../shared/types'
 import './admin.css'
 import { ClassSettings } from './ClassSettings'
@@ -65,7 +66,10 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
         <ClassSettings key={info.id} info={info} onReplace={(action) => run(action)} />
       ) : (
         <>
-          <JoinRequests key={info.id} classId={info.id} onApproved={() => setApproved((n) => n + 1)} />
+          <JoinRequests key={info.id} classId={info.id} onApproved={() => {
+            setApproved((n) => n + 1)
+            refreshSummary(info.id)
+          }} />
           <StudentsTab key={`${info.id}-${approved}`} info={info} />
         </>
       )}

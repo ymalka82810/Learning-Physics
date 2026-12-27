@@ -13,6 +13,7 @@ import { chooseView } from '../shared/view'
 import { SiteClass } from './SiteClass'
 import { SiteHome } from './SiteHome'
 import { SiteSettings } from './SiteSettings'
+import { useClassSummaries } from './summary'
 
 /**
  * האתר של מנהל האתר: סטטיסטיקות, הכיתות והפניות. נפרד לגמרי מהמסכים של מורה ושל תלמיד,
@@ -24,6 +25,8 @@ export function SiteApp({ route }: { route: string[] }) {
   // הכרטיס שלו בכיתה שהוא לומד בה מתעדכן גם מכאן
   useMyCard(session)
   usePushRefresh()
+  // מנהל אתר שגם מלמד כיתה: המספרים שלה מתעדכנים גם מכאן
+  useClassSummaries(session.actualRole)
   const { profile } = session
   const unread = people(inbox ?? [], {}, profile.chatSeen).filter((p) => p.unread).length
   // קישורים מלפני שלפניות היה אזור משלהן
