@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { findSubtopic } from '../../content/topics'
 import { SceneView } from '../engine/SceneView'
 import { NumberField } from '../play/NumberField'
+import { CalcButton } from '../calculator/CalcButton'
 import { Formulas } from '../practice/LessonPage'
 import { Formula, TextWithUnits } from '../questions/Formula'
 import { readAnswer, unitText } from '../questions/unitText'
@@ -242,6 +243,7 @@ function Field({ slot, typed, set, who, locked }: { slot: Slot; typed: Typed; se
               <Say own text={`${c.label}${slot.unit === '°' ? '°' : slot.unit ? ` ${slot.unit}` : ''}`} />
             </button>
           ))}
+          {!other && !locked && <CalcButton />}
           {slot.other && (
             <button type="button" className="button" aria-pressed={other} onClick={() => set(slot.id, null, { other: !other })}>
               אחר
@@ -260,6 +262,7 @@ function Field({ slot, typed, set, who, locked }: { slot: Slot; typed: Typed; se
               <TextWithUnits text={unitText(slot.unit)} />
             </span>
           )}
+          {!locked && <CalcButton onCopy={(text) => set(slot.id, readAnswer(text, slot.unit), { text, other })} />}
         </div>
       )}
       {unread && (
