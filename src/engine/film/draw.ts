@@ -107,7 +107,7 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
   const bodies = [mine, ...(real ? [real] : [])]
   const flags = [mine.flag, mine.since].filter((x) => x !== undefined)
   const places = (line: Line) => samples(line.T, line.x)
-  const fixed = [0, ...places(truth), ...(truth.goal === undefined ? [] : [truth.goal]), ...(truth.flag === undefined ? [] : [truth.flag]), ...(truth.others ?? []).flatMap((o) => samples(truth.T, o.x))]
+  const fixed = [0, ...places(truth), ...(truth.show === undefined ? [] : [truth.show]), ...(truth.goal === undefined ? [] : [truth.goal]), ...(truth.flag === undefined ? [] : [truth.flag]), ...(truth.others ?? []).flatMap((o) => samples(truth.T, o.x))]
   const [low, high] = range(fixed, [...places(mine), ...flags, ...(mine.others ?? []).flatMap((o) => samples(mine.T, o.x))])
   const length = SIZE[who][0]
   const angle = ((mine.angle ?? 0) * Math.PI) / 180

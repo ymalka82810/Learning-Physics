@@ -29,6 +29,25 @@ const closing = (n: { speedA: number; speedB: number }) => n.speedA + n.speedB
 
 const meetAt: Clip = (n, a) => trains(n, a / n.speedA, 1, { flag: a })
 
+/** בלימה לפני העץ, מהמהירות שכתבו ובתאוטה הנתונה. מי שלא מספיק לעצור מתנגש בו */
+function beforeTree(n: { kmh: number; a: number; d: number }, a: number) {
+  const [v, real] = [Math.max(0, a), ms(n.kmh)]
+  const way = braking(v, n.a)
+  const more = { who: 'car', show: n.d } as const
+  if ((v * v) / (2 * n.a) <= n.d) {
+    const say =
+      Math.abs(v - real) <= 0.01 * real ? undefined
+      : `לפי התשובה שלכם המכונית נעצרת ${v > real ? 'קרוב יותר לעץ' : 'רחוק יותר מהעץ'} ממה שקורה באמת.`
+    return run(way, v / n.a, { ...more, ...(say && { say, only: true }) })
+  }
+  const impact = Math.sqrt(v * v - 2 * n.a * n.d)
+  const crash = (v - impact) / n.a
+  return run((t) => (t < crash ? way(t) : n.d), crash + Math.max(2.5, 0.6 * crash), {
+    ...more, crash, impact, only: true,
+    say: `לפי התשובה שלכם המכונית לא מספיקה לעצור, ומתנגשת בעץ במהירות של כ־${Math.round(impact * 3.6)} קמ״ש.`,
+  })
+}
+
 const path = (there: number) => (t: number) => (t <= there ? t : 2 * there - t)
 
 export const velocity: Clips = {
@@ -132,8 +151,8 @@ export const velocity: Clips = {
     'Δx': (n, a) => reach(rush(n.a, n.v0), n.t, a, { who: 'car' }),
   },
   'velocity-5-tree': {
-    v: (_, a) => run(steady(a), 3, { who: 'car' }),
-    t: (n, a) => at(braking(ms(n.kmh), n.a), a, { who: 'car' }),
+    v: (n, a) => beforeTree(n, a),
+    t: (n, a) => at(braking(ms(n.kmh), n.a), a, { who: 'car', show: n.d }),
     x: (n, a) => run(braking(ms(n.kmh), n.a), ms(n.kmh) / n.a, { who: 'car', since: n.d - a, flag: n.d, say: 'הקו האדום הוא המרחק שכתבתם, עד העץ.' }),
   },
   'velocity-5-two-stages': {
@@ -296,7 +315,8 @@ export const velocity: Clips = {
     t: (n, a) => at(steady(ms(n.kmh)), a * 60, { who: 'person', goal: ms(n.kmh) * n.after * 60 }),
   },
   'velocity-5-stop': {
-    v: (_, a) => run(steady(a), 3, { who: 'motorcycle' }),
+    // הזמן עד העצירה נתון, ולכן רק המהירות משתנה לפי התשובה
+    v: (n, a) => run(braking(Math.max(0, a), Math.max(0, a) / n.t), n.t, { who: 'motorcycle' }),
     a: (n, a) => run(braking(ms(n.kmh), a), ms(n.kmh) / Math.max(a, 1e-9), { who: 'motorcycle' }),
     'Δx': (n, a) => reach(braking(ms(n.kmh), ms(n.kmh) / n.t), n.t, a, { who: 'motorcycle' }),
   },
