@@ -112,14 +112,29 @@ def tree(x, y, size, apples=9, blossom=False):
         sphere((x + dx * size, y + dy * size, z * size), r * size, LEAF if i % 2 else LIGHT_LEAF)
     hang(x, y, size, apples, 0.1 if blossom else 0.155, RED)
     if blossom:
-        hang(x, y, size, 26, 0.07, ("#ffd5e5", 0, 0.5, 0.25), 5)
+        hang(x, y, size, 24, 0.07, ("#ffd5e5", 0, 0.5, 0.25), 5, flower=True)
 
 
 # לאן פונה המצלמה: משם התפוחים צריכים להיראות
 TOWARD = Vector((-H * C, -H * C, S))
 
 
-def hang(x, y, size, count, radius, look, shift=0):
+def bloom(center, radius, look, side, up):
+    """פרח של חמישה עלי כותרת במישור של side ו־up, עם מרכז צהוב."""
+    face = side.cross(up).normalized()
+    if face.dot(TOWARD) < 0:
+        face = -face
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + 0.3
+        way = side * math.cos(a) + up * math.sin(a)
+        petal = sphere(center + way * radius * 0.72, radius * 0.62, look)
+        petal.rotation_mode = "QUATERNION"
+        petal.rotation_quaternion = face.to_track_quat("Z", "Y")
+        petal.scale = (1, 1, 0.4)
+    sphere(center + face * radius * 0.25, radius * 0.4, ("#ffc21f", 0, 0.5, 0.3))
+
+
+def hang(x, y, size, count, radius, look, shift=0, flower=False):
     """פירות (או פרחים) מפוזרים על הצד של הצמרת שפונה למצלמה, בולטים מהעלים."""
     crown = [(Vector((dx, dy, z)) * size + Vector((x, y, 0)), r * size)
              for dx, dy, z, r in ((0, 0, 1.45, 0.62), (-0.45, 0, 1.2, 0.45), (0.45, 0, 1.2, 0.45), (0, -0.3, 1.15, 0.45), (0, 0.2, 1.8, 0.4))]
@@ -138,7 +153,11 @@ def hang(x, y, size, count, radius, look, shift=0):
             if inside > 0:
                 depth = max(depth, -along + math.sqrt(inside))
         if depth:
-            sphere(start + TOWARD * (depth + radius * size * 0.35), radius * size, look)
+            at = start + TOWARD * (depth + radius * size * 0.35)
+            if flower:
+                bloom(at, radius * size * 1.25, look, side, up)
+            else:
+                sphere(at, radius * size, look)
 
 
 def pine(x=0.0, y=0.0, size=1.0):
@@ -162,12 +181,16 @@ def bush():
 
 def flowers(color):
     rnd = random.Random(color)
-    sphere((0, 0, 0.02), 0.38, ("#5ea632", 0, 0.9), (1, 1, 0.25))
-    for _ in range(13):
-        a, r = rnd.uniform(0, 6.3), rnd.uniform(0, 0.33)
-        x, y = r * math.cos(a), r * math.sin(a)
-        sphere((x, y, 0.15), 0.075, (color, 0, 0.6, 0.15))
-        sphere((x, y, 0.21), 0.028, ("#ffd21f", 0, 0.6, 0.3))
+    sphere((0, 0, 0.02), 0.38, ("#5ea632", 0, 0.9), (1, 1, 0.18))
+    look = (color, 0, 0.6, 0.15)
+    flat_x, flat_y = Vector((H, -H, 0)), Vector((H, H, 0.35)).normalized()
+    for i in range(7):
+        a, r = i * 2.4, 0.3 * math.sqrt((i + 0.4) / 7)
+        x, y, z = r * math.cos(a), r * math.sin(a), rnd.uniform(0.17, 0.27)
+        rod((x, y, 0.02), (x, y, z), 0.016, ("#3f8f2f", 0, 0.7))
+        leaf = sphere((x + 0.05, y - 0.03, 0.09), 0.06, LIGHT_LEAF)
+        leaf.scale = (1.3, 0.6, 0.35)
+        bloom(Vector((x, y, z)), 0.085, look, flat_x, flat_y)
 
 
 SMALL = {
@@ -178,11 +201,16 @@ SMALL = {
 PER_GOAL = 8
 
 
+PINES = ((-4.8, -6.36), (-4.9, -1.0), (4.8, -2.34), (4.9, 3.02), (-4.7, 4.36), (1.1, 8.85), (-0.9, 8.95), (3.5, -8.55))
+TALL = ("tree", "apples", "young")
+GAP, GAP_TREES = 0.62, 1.0
+
+
 def spots():
     """מקומות לצמחים הקטנים: על הדשא, לא על חלקה, בריכה או שביל, ולא אחד על השני."""
     rnd, taken, out = random.Random(3), [], []
 
-    def free(u, v):
+    def free(u, v, kind):
         x, y, _ = ground(u, v)
         if abs(u) > 4.9 or v < -8.9 or v > 8.9:
             return False
@@ -202,16 +230,22 @@ def spots():
                 t = k / 10
                 if math.hypot(u - u0 - (u1 - u0) * t, (v - v0 - (v1 - v0) * t - math.sin(t * math.pi) * 0.45) / S) < 0.45:
                     return False
-        return all(math.hypot(u - a, (v - b) / S) > 0.62 for a, b in taken)
+        for a, b in PINES:
+            px, py, _z = ground(a, b)
+            if math.hypot(x - px - 0.25, y - py + 0.1) < 0.85:
+                return False
+        # שני עצים צריכים יותר מקום זה מזה, כדי שהצמרות לא ייכנסו זו בזו
+        tall = kind in TALL
+        return all(math.hypot(u - a, (v - b) / S) > (GAP_TREES if tall and other in TALL else GAP) for a, b, other in taken)
 
     for i, (pu, pv) in enumerate(PLOTS):
         for k in range(PER_GOAL):
-            for tries in range(4000):
+            kind = ["red", "tree", "white", "bush", "apples", "violet", "young", "tree"][(k + i * 3) % 8]
+            for tries in range(6000):
                 reach = 3.0 + tries / 500
                 u, v = pu + rnd.uniform(-reach, reach), pv + rnd.uniform(-reach, reach) * 0.6
-                if free(u, v):
-                    taken.append((u, v))
-                    kind = ["red", "tree", "white", "bush", "apples", "violet", "young", "tree"][(k + i * 3) % 8]
+                if free(u, v, kind):
+                    taken.append((u, v, kind))
                     out.append((kind, u, v))
                     break
             else:
@@ -274,6 +308,25 @@ def boat(x, y):
     plate([(x, water + 1.75), (x + 0.3, water + 1.66), (x, water + 1.57)], 0.02, RED, y + 0.15, 0)  # דגלון
 
 
+def pond(x, y, w, d, rnd):
+    """בריכה עגולה ולא סדירה, עם שפת חול, עלי נופר ופרח."""
+    wobble = [rnd.uniform(0.86, 1.14) for _ in range(8)]
+    points = [(math.cos(i * math.pi / 4) * w * 0.55 * wobble[i], math.sin(i * math.pi / 4) * d * 0.55 * wobble[i]) for i in range(8)]
+
+    def shape(grow, z, look, dx=0.0, dy=0.0):
+        slab([(x + dx + p.x * grow, y + dy + p.y * grow) for p in smooth(points, 5)], -0.2, z, look, 0.008)
+
+    shape(1.3, 0.025, SAND)
+    shape(1.0, 0.04, SEA)
+    shape(0.55, 0.043, SHALLOW, -0.08, -0.08)
+    for k, (px, py) in enumerate(((-0.24, 0.12), (0.2, -0.2), (0.27, 0.18))):
+        sphere((x + px * w, y + py * d, 0.048), 0.13 - 0.02 * k, LEAF, (1, 1, 0.1))
+    for k in range(6):
+        a = k * math.pi / 3
+        sphere((x - 0.24 * w + 0.045 * math.cos(a), y + 0.12 * d + 0.045 * math.sin(a), 0.08), 0.035, ("#ff9fc4", 0, 0.5, 0.2))
+    sphere((x - 0.24 * w, y + 0.12 * d, 0.1), 0.028, GOLD)
+
+
 def base():
     slab([(-60, -60), (60, -60), (60, 60), (-60, 60)], -1.2, -0.7, SEA)
     coast(0.85, -1.0, -0.66, SHALLOW)
@@ -286,11 +339,10 @@ def base():
         u, v = rnd.uniform(-5.2, 5.2), rnd.uniform(-8.6, 8.4)
         x, y, _z = ground(u, v)
         cone((x, y, 0.03), 0.05, 0.0, 0.12, ("#79b535", 0, 0.9), bevel=0)
+    rnd_pond = random.Random(5)
     for u, v, w, d in PONDS:
         x, y, _ = ground(u, v)
-        square(x, y, w + 0.34, d + 0.34, -0.2, 0.025, SAND, 0.01, 0.4)
-        square(x, y, w, d, -0.2, 0.04, SEA, 0.01, 0.3)
-        square(x - 0.12, y - 0.12, w * 0.55, d * 0.55, -0.2, 0.043, SHALLOW, 0, 0.2)
+        pond(x, y, w, d, rnd_pond)
     # שביל אבנים מחלקה לחלקה. על הדשא האבן מונחת עליו, על החול היא נמוכה יותר כדי שלא תרחף
     grass = [ground(u * (1 - 0.42 / 6.2), v * (1 - 0.42 / 9.8))[:2] for u, v in (p[:2] for p in smooth(COAST))]
     stops = [(0.0, -9.5)] + PLOTS
@@ -324,7 +376,7 @@ def base():
         for dx, dy, r in ((0, 0, 0.46), (0.52, -0.18, 0.29), (-0.42, -0.25, 0.22)):
             sphere((x + dx, y + dy, -0.71), r * 1.35, FOAM, (1, 1, 0.04))  # קצף סביב הסלע
             rock((x + dx, y + dy, -0.7 + r * 0.35), r, ("#7d7a72" if r > 0.3 else "#94897a", 0, 0.9), stones)
-    for u, v in ((-4.8, -6.36), (-4.9, -1.0), (4.8, -2.34), (4.9, 3.02), (-4.7, 4.36), (1.1, 8.85), (-0.9, 8.95), (3.5, -8.55)):
+    for u, v in PINES:
         x, y, _ = ground(u, v)
         pine(x, y, 0.75)
         pine(x + 0.5, y - 0.2, 0.55)
@@ -350,8 +402,12 @@ def fence():
     for i in range(5):
         sphere((0.05 * math.sin(i * 2), -0.8 + i * 0.36, 0.02), 0.19, STONE, (1.2, 0.85, 0.2))
     for x, color in ((-0.52, "#e4463a"), (0.52, "#9a6ae0")):
-        for k in range(8):
-            sphere((x + 0.14 * (k % 2), -0.5 + 0.14 * k, 0.12), 0.09, (color, 0, 0.6))
+        flat_x, flat_y = Vector((H, -H, 0)), Vector((H, H, 0.35)).normalized()
+        for k in range(6):
+            at = Vector((x - 0.07 + 0.14 * (k % 2), -0.5 + 0.2 * k, 0.19 + 0.04 * (k % 3)))
+            rod((at.x, at.y, 0.0), at, 0.018, ("#3f8f2f", 0, 0.7))
+            sphere((at.x + 0.05, at.y - 0.03, 0.07), 0.07, LIGHT_LEAF, (1.3, 0.6, 0.35))
+            bloom(at, 0.1, (color, 0, 0.6, 0.15), flat_x, flat_y)
 
 
 def blossom_tree():
@@ -364,15 +420,36 @@ def bench():
     box((x, y + 0.28, 0.78), (1.6, 0.1, 0.34), WOOD)
     for dx in (-0.68, 0.68):
         box((x + dx, y, 0.2), (0.1, 0.45, 0.4), DARK)
-    # ניוטון יושב, עם תפוח ביד
-    cx = x - 0.2
-    cone((cx, y, 0.78), 0.34, 0.2, 0.65, ("#2456b8", 0, 0.5))
-    sphere((cx, y - 0.02, 1.35), 0.27, ("#f2c79a", 0, 0.6))
-    for dx, z, r in ((-0.25, 1.38, 0.14), (0.25, 1.38, 0.14), (-0.28, 1.2, 0.12), (0.28, 1.2, 0.12), (0, 1.6, 0.2)):
-        sphere((cx + dx, y + 0.05, z), r, ("#cfd3d8", 0, 0.7))
-    for dx in (-0.09, 0.09):
-        sphere((cx + dx, y - 0.27, 1.38), 0.03, ("#1d2a35", 0, 0.4))
-    apple((cx + 0.45, y - 0.25, 0.85), 0.15)
+    sitting_newton(x - 0.15, y)
+
+
+def sitting_newton(x, y):
+    """ניוטון יושב על הספסל: רגליים מקופלות, ידיים ותפוח."""
+    coat, skin, wig = ("#2456b8", 0, 0.5), ("#f2c79a", 0, 0.6), ("#e4e8ee", 0, 0.75)
+    pants, shoe = ("#3a3f55", 0, 0.7), ("#2a1a10", 0, 0.45)
+    cone((x, y + 0.05, 0.83), 0.3, 0.19, 0.66, coat, bevel=0.08)
+    sphere((x, y + 0.05, 1.14), 0.21, coat, (1.2, 0.9, 0.7))
+    for side in (-1, 1):
+        knee = (x + side * 0.17, y - 0.42, 0.52)
+        rod((x + side * 0.14, y, 0.55), knee, 0.095, pants)
+        sphere(knee, 0.1, pants)
+        rod(knee, (x + side * 0.18, y - 0.46, 0.1), 0.075, wig)
+        sphere((x + side * 0.18, y - 0.54, 0.09), 0.11, shoe, (1, 1.4, 0.65))
+        shoulder, hand = (x + side * 0.24, y, 1.12), (x + side * 0.12, y - 0.34, 0.8)
+        rod(shoulder, hand, 0.075, coat)
+        sphere(shoulder, 0.09, coat)
+        sphere(hand, 0.08, skin)
+    head = Vector((x, y, 1.46))
+    sphere(head, 0.29, skin)
+    sphere(head + Vector((0, 0.07, 0.08)), 0.3, wig)
+    for side in (-1, 1):
+        for dy, dz, r in ((-0.02, -0.06, 0.13), (0.02, -0.21, 0.11)):
+            sphere(head + Vector((side * 0.27, dy, dz)), r, wig)
+        sphere(head + Vector((side * 0.1, -0.268, 0.02)), 0.033, shoe)
+        sphere(head + Vector((side * 0.17, -0.232, -0.07)), 0.042, ("#e8867a", 0, 0.7), (1, 0.45, 0.7))
+    sphere(head + Vector((0, -0.29, -0.04)), 0.045, ("#e5a57c", 0, 0.6))
+    tube([head + Vector((a, -0.265 + 0.5 * a * a, -0.13 + 2.2 * a * a)) for a in np.linspace(-0.08, 0.08, 9)], 0.012, shoe)
+    apple((x, y - 0.42, 0.9), 0.14)
 
 
 def cart():
@@ -423,40 +500,113 @@ def lab():
     box((x - 0.3, y - 0.57, 0.38), (0.34, 0.05, 0.75), DARK)
     box((x + 0.32, y - 0.57, 0.7), (0.38, 0.05, 0.36), ("#ffd86b", 0, 0.3, 1.2))
     rod((x + 0.3, y, 1.6), (x + 0.3, y, 2.1), 0.12, STONE)
-    for i, r in enumerate((0.14, 0.19, 0.24)):
-        sphere((x + 0.36 + i * 0.16, y, 2.3 + i * 0.27), r, ("#e8eef5", 0, 0.9))
+    smoke = ("#eef2f7", 0, 0.95, 0.08)
+    for cx, cz, r in ((0.34, 2.22, 0.1), (0.47, 2.44, 0.15), (0.7, 2.68, 0.19)):
+        for dx, dz, k in ((0, 0, 1), (-0.8, -0.15, 0.62), (0.75, 0.05, 0.68), (0.1, 0.72, 0.6)):
+            sphere((x + cx + dx * r, y, cz + dz * r), r * k, smoke)
 
 
 def airship():
-    x, y, z = 2.5, 1.6, 4.3
-    sphere((x, y, z), 0.55, ("#e86a2e", 0.3, 0.3), (2.1, 1, 1))
-    for dx in (-0.55, 0.0, 0.55):
-        torus((x + dx, y, z), 0.55 * math.sqrt(1 - (dx / 1.17) ** 2), 0.025, GOLD, (0, math.pi / 2, 0))
-    for dz in (-0.35, 0.35):
-        plate([(x - 0.95, z), (x - 1.45, z + dz * 1.4), (x - 1.35, z)], 0.06, ("#c4321a", 0.2, 0.3), y)
-    box((x, y, z - 0.72), (0.8, 0.4, 0.26), WOOD, 0.1)
-    for dx in (-0.3, 0.3):
-        rod((x + dx, y, z - 0.6), (x + dx * 1.4, y, z - 0.45), 0.02, DARK)
+    """צפלין קשור לתורן עגינה, עם סנפירים, תא נוסעים ומדחף."""
+    z, middle = 2.15, 0.12
+    body, red = ("#e86a2e", 0.25, 0.32), ("#c4321a", 0.2, 0.32)
+    length, fat = 1.05, 0.46
+
+    def girth(t):
+        """רדיוס הגוף במקום t, מ־1- בזנב עד 1 בחרטום."""
+        return fat * math.sqrt(max(0.0, 1 - t * t)) * (1 - 0.12 * max(0.0, -t))
+
+    hull = lathe([(float(girth(t)), float(t) * length) for t in np.linspace(-1, 1, 33)], body, (middle, 0, z))
+    hull.rotation_euler = (0, math.pi / 2, 0)
+    for t in (-0.45, 0.0, 0.45):
+        torus((middle + t * length, 0, z), girth(t), 0.02, GOLD, (0, math.pi / 2, 0))
+    tail = middle - length
+    for dy, dz in ((0, 1), (0, -1), (-1, 0), (1, 0)):
+        verts = [(tail + 0.5, dy * 0.2, z + dz * 0.2), (tail + 0.2, dy * 0.56, z + dz * 0.56),
+                 (tail - 0.04, dy * 0.56, z + dz * 0.56), (tail + 0.02, dy * 0.06, z + dz * 0.06)]
+        mesh = bpy.data.meshes.new("fin")
+        mesh.from_pydata(verts, [], [(0, 1, 2, 3)])
+        mesh.materials.append(material(*red))
+        fin = bpy.data.objects.new("fin", mesh)
+        bpy.context.collection.objects.link(fin)
+        solid = fin.modifiers.new("solid", "SOLIDIFY")
+        solid.thickness, solid.offset = 0.035, 0
+    box((middle + 0.05, 0, z - 0.62), (0.72, 0.32, 0.22), WOOD, 0.09)
+    for dx in (-0.16, 0.05, 0.26):
+        box((middle + 0.05 + dx, -0.163, z - 0.6), (0.11, 0.015, 0.09), ("#ffe58a", 0, 0.3, 0.9), 0.01)
+    for dx in (-0.22, 0.22):
+        rod((middle + 0.05 + dx, 0, z - 0.55), (middle + 0.05 + dx, 0, z - 0.3), 0.02, DARK)
+    back = middle + 0.05 - 0.45
+    rod((back, 0, z - 0.62), (back + 0.1, 0, z - 0.62), 0.03, DARK)
+    for dz in (-0.12, 0.12):
+        sphere((back - 0.01, 0, z - 0.62 + dz), 0.1, ("#cfd6de", 0.6, 0.3), (0.12, 0.45, 1.2))
+    sphere((back - 0.02, 0, z - 0.62), 0.045, GOLD)
+    # התורן לפני החרטום, וחבל קצר אליו
+    mast = 1.3
+    for dx, dy in ((-0.2, -0.2), (-0.2, 0.2), (0.2, 0.0)):
+        rod((mast + dx, dy, 0.02), (mast, 0, z - 0.05), 0.035, STONE)
+    for h in (0.55, 1.15):
+        torus((mast, 0, h), 0.2 * (1 - h / z), 0.02, DARK)
+    sphere((mast, 0, z), 0.08, GOLD)
+    rod((middle + length - 0.02, 0, z), (mast, 0, z), 0.018, DARK)
 
 
 def observatory():
     x, y = 0.55, 3.7
     cone((x, y, 0.65), 0.8, 0.75, 1.3, WHITE)
     torus((x, y, 1.3), 0.77, 0.07, GOLD)
-    sphere((x, y, 1.3), 0.73, ("#1f3f86", 0.4, 0.25), (1, 1, 1.0))
-    rod((x + 0.15, y - 0.3, 1.8), (x + 0.95, y - 0.6, 2.5), 0.13, GOLD)
+    sphere((x, y, 1.3), 0.73, ("#1f3f86", 0.4, 0.25))
+    # חריץ בכיפה, ומתוכו הטלסקופ
+    way = Vector((0.72, -0.34, 0.6)).normalized()
+    flat = Vector((way.x, way.y, 0)).normalized()
+    across = Vector((-flat.y, flat.x, 0))
+    middle = Vector((x, y, 1.3))
+
+    def arc(off, radius):
+        reach = math.sqrt(radius ** 2 - off * off)
+        return [middle + across * off + (flat * math.cos(a) + Vector((0, 0, 1)) * math.sin(a)) * reach for a in np.linspace(0.12, 1.75, 20)]
+
+    for off in (-0.13, -0.065, 0.0, 0.065, 0.13):
+        tube(arc(off, 0.73), 0.04, ("#0d1430", 0, 0.8))
+    for off in (-0.18, 0.18):
+        tube(arc(off, 0.745), 0.026, GOLD)
+
+    def aimed(obj):
+        obj.rotation_mode = "QUATERNION"
+        obj.rotation_quaternion = way.to_track_quat("Z", "Y")
+        return obj
+
+    rod(middle + way * 0.55, middle + way * 1.12, 0.14, GOLD)
+    rod(middle + way * 1.1, middle + way * 1.36, 0.18, ("#e9edf3", 0.3, 0.35))
+    for d, r in ((1.11, 0.165), (1.36, 0.18)):
+        aimed(torus(middle + way * d, r, 0.025, DARK))
+    aimed(sphere(middle + way * 1.36, 0.15, ("#8fd8ff", 0.2, 0.05, 0.25))).scale = (1, 1, 0.2)
     box((x, y - 0.77, 0.4), (0.36, 0.08, 0.7), DARK)
+    sphere((x + 0.1, y - 0.82, 0.38), 0.035, GOLD)
 
 
 def fireworks():
+    """פיצוצים של שובלי אור דקים שמתעבים כלפי חוץ, עם ניצוצות."""
     side, up = Vector((0.9, -0.44, 0)).normalized(), Vector((0, 0, 1))
-    for at, r, color in ((Vector((-0.6, 0, 2.3)), 0.72, "#ff5c87"), (Vector((0.65, 0, 2.9)), 0.6, "#ffb400"), (Vector((0.5, 0, 1.6)), 0.45, "#2f9be8")):
-        for i in range(14):
-            a = 2 * math.pi * i / 14
-            way = side * math.cos(a) + up * math.sin(a)
-            rod(at + way * r * 0.3, at + way * r, 0.045, (color, 0, 0.4, 0.6))
-            sphere(at + way * r, 0.1, (color, 0, 0.3, 0.7))
-        sphere(at, 0.1, GOLD)
+    rnd = random.Random(9)
+    pale = ("#fff3b0", 0, 0.3, 1.6)
+    for at, r, color in ((Vector((-0.55, 0, 2.3)), 0.7, "#ff3f7c"), (Vector((0.68, 0, 2.95)), 0.58, "#ffb000"), (Vector((0.55, 0, 1.55)), 0.42, "#1f8fe8")):
+        glow = (color, 0, 0.4, 0.9)
+        for ring, a0, a1, fat in ((0, 0.42, 1.0, 0.038), (1, 0.18, 0.55, 0.022)):
+            for i in range(14):
+                a = 2 * math.pi * (i + 0.5 * ring) / 14 + rnd.uniform(-0.06, 0.06)
+                way = side * math.cos(a) + up * math.sin(a)
+                reach = r * a1 * rnd.uniform(0.9, 1.08)
+                tail, head = at + way * r * a0, at + way * reach - up * 0.1 * r * a1 * a1
+                direction = head - tail
+                streak = cone((tail + head) / 2, 0.004, fat, direction.length, glow, bevel=0)
+                streak.rotation_mode = "QUATERNION"
+                streak.rotation_quaternion = direction.to_track_quat("Z", "Y")
+                sphere(head, fat, glow)
+                if ring == 0 and i % 2 == 0:
+                    sphere(at + way * r * 1.22 - up * 0.14 * r, 0.028, pale)
+        for dx, dz in ((0, 0), (0.08, 0.05), (-0.06, 0.07), (0.02, -0.08)):
+            sphere(at + side * dx + up * dz, 0.045, pale)
 
 
 def camera_setup(samples):
@@ -464,7 +614,7 @@ def camera_setup(samples):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = samples
-    scene.cycles.use_denoising = False
+    scene.cycles.use_denoising = True
     scene.render.film_transparent = True
     scene.view_settings.view_transform = "Standard"
     scene.render.resolution_x, scene.render.resolution_y = WIDTH, HEIGHT
@@ -497,7 +647,7 @@ def render(scene):
 
 def shoot_layer(name, build, at, turn=-20, scale=1.0):
     """תוספת אחת במקום שלה, עם הצל שלה, חתוכה. מחזירה את המסגרת באחוזים מהתמונה."""
-    scene = camera_setup(24)
+    scene = camera_setup(96)
     build()
     move = Matrix.Translation(Vector(at)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Scale(scale, 4)
     bpy.context.view_layer.update()
@@ -545,7 +695,7 @@ BUILDINGS = {
     1: (sprout, (0, 2.6), 1.5), 2: (fence, (0, 0), 1.0), 3: (blossom_tree, (0, -0.1), 0.95),
     4: (bench, (2.6, 1.3), 1.05), 5: (cart, (-2.45, 1.5), 1.05), 6: (podium, (3.3, -0.4), 1.15),
     7: (windmill, (-3.3, -0.7), 0.92), 8: (orchard, (0, 0), 1.0), 9: (lab, (3.1, -2.1), 1.05),
-    10: (airship, (-2.5, -1.6), 0.82), 11: (observatory, (-0.55, -3.7), 1.1), 12: (fireworks, (0, 0), 1.0),
+    10: (airship, (0, 0), 0.84), 11: (observatory, (-0.55, -3.7), 1.1), 12: (fireworks, (0, 0), 1.0),
 }
 
 
@@ -557,12 +707,9 @@ def building(n):
         before = set(bpy.context.scene.collection.all_objects)
         make()
         bpy.context.view_layer.update()
-        lift = 0.2 - (2.1 * scale if n == 10 else 0)
-        move = Matrix.Translation((0, 0, lift)) @ Matrix.Scale(scale, 4) @ Matrix.Translation((dx, dy, 0))
+        move = Matrix.Translation((0, 0, 0.2)) @ Matrix.Scale(scale, 4) @ Matrix.Translation((dx, dy, 0))
         for obj in set(bpy.context.scene.collection.all_objects) - before:
             obj.matrix_world = move @ obj.matrix_world
-        if n == 10:  # עמוד עגינה לספינה
-            rod((0, 0, 0.1), (0, 0, 1.45), 0.07, DARK)
         if n == 12:  # משגרי הזיקוקים
             for x, y, color in ((-0.5, 0.2, "#ff6f91"), (0.1, -0.3, "#ffd21f"), (0.55, 0.3, "#5cc4f0")):
                 cone((x, y, 0.45), 0.17, 0.17, 0.6, (color, 0, 0.4))
@@ -585,7 +732,7 @@ def main():
     data["spots"] = [{"kind": kind, **place(u, v)} for kind, u, v in spots()]
     for name in wanted:
         if name == "base":
-            scene = camera_setup(24)
+            scene = camera_setup(64)
             base()
             render(scene).convert("RGB").save(OUT / "base.webp", quality=82, method=6)
         elif name == "small":
