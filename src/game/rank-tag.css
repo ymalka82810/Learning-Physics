@@ -12,7 +12,7 @@
 .level-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .level-top .rank-tag { flex: 0 1 200px; min-width: 0; }
 .level-top strong { white-space: nowrap; }
-.level-card .meter { margin-top: 0; }
+.level-card .meter { margin-top: 8px; }
 /* המעבר מהתגית הישנה לחדשה (Morph) */
 .party-level .morph { width: 100%; max-width: 290px; height: 200px; margin-top: 4px; }
 .party-level .morph .rank-tag { max-width: 280px; }
