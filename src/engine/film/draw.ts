@@ -4,11 +4,12 @@ import { arrow, BLUE, drawLandscape, INK, label, RED, ruler } from '../scene'
 import type { World } from '../scene'
 import { explosion, wreck } from './crash'
 import { thud } from './results'
+import { backdrop, body, layout, track } from '../circle'
 import { strength } from './impact'
 import { drawElevator, drawStart, FLOORS, groundMarks } from '../scenes'
 import { drawThing, SIZE, type ThingName } from '../things'
 import type { Skins } from '../vehicles'
-import { pushed, type Air, type Line, type Push, type Spring, type Triangle, type Vectors } from './shots'
+import { pushed, type Air, type Line, type Push, type Round, type Spring, type Triangle, type Vectors } from './shots'
 
 /*
  * הציור של כל סוג סרטון. mine הוא מה שקורה לפי התשובה, ו־real מה שקורה באמת (null כשזה אותו דבר).
@@ -447,6 +448,63 @@ export function drawPush(c: C, { w, h, t, skins }: View, { mine, real, world }: 
     const power = inside(Math.abs(slides ? own.along : own.up) / 10, 0.1, 1)
     explosion(c, slides ? x + (Math.sign(own.along) * SIZE[look][0]) / 2 : x, slides ? ground : falls ? cy + room : cy - room, w, h, Math.min(1, t - hit), power)
   }
+}
+
+/** המקום והכיוון ברגע t, ביחידות של רדיוס המעגל האמיתי, סביב מרכזו */
+function onPath(shot: Round, t: number): { x: number; y: number; angle: number } {
+  const from = shot.from ?? -Math.PI / 2
+  const k = Math.max(0, finite((shot.r ?? shot.R) / shot.R))
+  const straight = shot.r === Infinity || shot.off === 0
+  const held = straight ? 0 : Math.min(t, shot.off ?? t)
+  const ring = straight ? 1 : Math.max(k, 0.05)
+  const angle = from + shot.s(held) / (ring * shot.R)
+  // מעגל ברדיוס אחר, שמשיק למעגל האמיתי בנקודת ההתחלה
+  const x = (1 - ring) * Math.cos(from) + ring * Math.cos(angle)
+  const y = (1 - ring) * Math.sin(from) + ring * Math.sin(angle)
+  const beyond = (shot.s(t) - shot.s(held)) / shot.R
+  return { x: x - beyond * Math.sin(angle), y: y + beyond * Math.cos(angle), angle }
+}
+
+export function drawRound(c: C, { w, h, t, skins }: View, { mine, real, world }: Look<Round>) {
+  const vertical = mine.vertical ?? false
+  backdrop(c, w, h, vertical)
+  const at = layout(w, h, vertical)
+  const truth = real ?? mine
+  track(c, at, truth.link)
+  const who = mine.who ?? world.who ?? 'ball'
+  const place = (x: number, y: number) => [at.x + at.radius * inside(x, -8, 8), at.y - at.radius * inside(y, -8, 8)] as const
+  if (mine.mark !== undefined) {
+    const a = (mine.from ?? -Math.PI / 2) + mine.mark / mine.R
+    c.strokeStyle = MINE
+    c.lineWidth = 3
+    c.beginPath()
+    c.moveTo(...place(0.82 * Math.cos(a), 0.82 * Math.sin(a)))
+    c.lineTo(...place(1.18 * Math.cos(a), 1.18 * Math.sin(a)))
+    c.stroke()
+  }
+  const show = (shot: Round, ghost: boolean) => {
+    const until = Math.min(t, shot.T)
+    dashed(c, Array.from({ length: 61 }, (_, i) => onPath(shot, (until * i) / 60)).map((p) => place(p.x, p.y)), ghost ? INK : MINE, ghost ? 1.5 : 2.5)
+    const p = onPath(shot, until)
+    const [x, y] = place(p.x, p.y)
+    c.save()
+    if (ghost) c.globalAlpha = FADED
+    if (shot.link && shot.link !== 'road' && shot.r !== Infinity && until < (shot.off ?? Infinity)) {
+      const k = (shot.r ?? shot.R) / shot.R
+      const from = shot.from ?? -Math.PI / 2
+      c.strokeStyle = INK
+      c.lineWidth = 1.8
+      c.beginPath()
+      c.moveTo(...place((1 - k) * Math.cos(from), (1 - k) * Math.sin(from)))
+      c.lineTo(x, y)
+      c.stroke()
+    }
+    body(c, who, inside(x, 10, w - 10), inside(y, 10, h - 10), p.angle, skins)
+    c.restore()
+    if (ghost) tag(c, 'באמת', x, y - 18, w)
+  }
+  if (real) show(real, true)
+  show(mine, false)
 }
 
 export function drawTriangle(c: C, { w, h, t, skins }: View, { mine }: Look<Triangle>) {

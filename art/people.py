@@ -693,10 +693,92 @@ def amontons_telegraph():
         sphere((-1.05 + 1.75 * t, 0.35, 1.95 + 0.85 * math.sin(math.pi * t)), 0.04, ("#fff4b8", 0, 0.3, 1.2))
 
 
+def huygens_figure(left=REST[0], right=REST[1]):
+    coat, hair = ("#1f4f66", 0, 0.5), ("#6b4426", 0, 0.7)
+    body(coat, long=True)
+    smile()
+    # צווארון לבן רחב, שיער ארוך וגלי ושפם דק
+    plate([(-0.24, 1.3), (0.24, 1.3), (0.16, 1.02), (-0.16, 1.02)], 0.06, WHITE, -0.34)
+    cap(hair, 0.15, 0.13)
+    clumps(hair, [(s * x, y, z, r) for s in (-1, 1) for x, y, z, r in ((0.26, -0.12, 0.42, 0.17), (0.47, -0.02, 0.22, 0.17), (0.54, 0.02, -0.02, 0.18), (0.55, 0.06, -0.27, 0.19), (0.5, 0.08, -0.52, 0.18))])
+    for side in (-1, 1):
+        rod(head_at(0, -0.49, -0.14), head_at(side * 0.14, -0.45, -0.17), 0.022, hair)
+    arm(-1, left, coat)
+    arm(1, right, coat)
+
+
+def pendulum_clock(x, z, size=1.0, swing=0.3, y=-0.45):
+    """שעון מטוטלת: תיבת עץ, לוח שעה ומטוטלת. z הוא מקום התלייה."""
+    box((x, y, z - 0.22 * size), (0.52 * size, 0.26, 0.44 * size), DARK_WOOD, 0.03)
+    clock((x, z - 0.2 * size), 0.17 * size, 3, y - 0.16)
+    end = (x + 0.75 * size * math.sin(swing), y - 0.1, z - 0.42 * size - 0.75 * size * math.cos(swing))
+    rod((x, y - 0.1, z - 0.42 * size), end, 0.02, STEEL)
+    sphere(end, 0.11 * size, FOIL, (1, 0.45, 1))
+
+
+def huygens():
+    huygens_figure(right=(0.55, -0.4, 1.35))
+    pendulum_clock(0.95, 1.95, 1.1)
+
+
+def huygens_force():
+    huygens_figure(right=(0.45, -0.4, 1.55))
+    center = (0.9, -0.45, 1.95)
+    torus(center, 0.5, 0.012, FOIL, (math.pi / 2, 0, 0))
+    ball = (0.9 + 0.5 * math.cos(0.5), -0.45, 1.95 + 0.5 * math.sin(0.5))
+    rod((0.45, -0.4, 1.55), center, 0.02, DARK_WOOD)
+    rod(center, ball, 0.015, ROPE)
+    sphere(ball, 0.14, RED)
+    arrow((ball[0], ball[2]), (ball[0] - 0.3, ball[2] + 0.54), 0.03, BLUE, -0.55)
+
+
+def huygens_saturn():
+    huygens_figure((-0.55, -0.35, 1.0), (0.5, -0.35, 1.0))
+    rod((-0.7, -0.45, 0.85), (-0.2, -0.45, 1.3), 0.075, FOIL)
+    sphere((0.78, -0.45, 2.3), 0.3, ("#e8c27a", 0, 0.5))
+    torus((0.78, -0.45, 2.3), 0.48, 0.045, ("#c9a15c", 0.3, 0.3), (0.35, -0.3, 0))
+    sphere((1.22, -0.45, 1.75), 0.08, ("#f6f2e4", 0, 0.4, 0.25))
+
+
+def huygens_lute():
+    huygens_figure((-0.35, -0.55, 0.95), (0.4, -0.55, 0.9))
+    sphere((-0.12, -0.55, 0.75), 0.32, ("#c98a4a", 0, 0.4), (1.15, 0.45, 0.95))
+    sphere((-0.12, -0.71, 0.75), 0.09, DARK, (1, 0.3, 1))
+    rod((0.1, -0.62, 0.86), (0.75, -0.62, 1.3), 0.06, DARK_WOOD)
+    for dz in (-0.04, 0.04):
+        rod((-0.3, -0.75, 0.68 + dz), (0.72, -0.7, 1.3 + dz), 0.006, WHITE)
+    for x, z in ((0.85, 1.85), (1.15, 2.2)):
+        sphere((x, -0.45, z), 0.09, WHITE, (1.3, 1, 0.9))
+        rod((x + 0.09, -0.45, z), (x + 0.09, -0.45, z + 0.34), 0.018, WHITE)
+
+
+def huygens_worlds():
+    huygens_figure((-0.5, -0.4, 0.95), (0.55, -0.4, 1.1))
+    box((-0.55, -0.55, 1.05), (0.45, 0.14, 0.55), BLUE, 0.03)
+    for x, z, r, look in ((0.95, 2.35, 0.24, ("#3aa0e0", 0.1, 0.3)), (1.15, 1.6, 0.17, RED), (-1.05, 2.3, 0.2, ("#e8c27a", 0, 0.5))):
+        sphere((x, -0.3, z), r, look)
+    sphere((0.95, -0.55, 2.4), 0.09, GREEN, (1.2, 0.3, 0.8))
+    for x, z in ((-1.2, 1.7), (0.45, 2.85), (1.35, 2.85)):
+        sphere((x, -0.3, z), 0.035, ("#fff4b8", 0, 0.3, 1.2))
+
+
+def huygens_clocks():
+    huygens_figure((-0.5, -0.4, 0.95), (0.5, -0.4, 0.95))
+    box((0, -0.2, 2.75), (2.7, 0.14, 0.14), WOOD, 0.02)
+    pendulum_clock(-0.95, 2.7, 0.85, -0.4, -0.3)
+    pendulum_clock(0.95, 2.7, 0.85, 0.4, -0.3)
+
+
 # שם הקובץ (art ב־content/scientists.ts) בלי ההתחלה card-, ואיתו הציור וצבע הרקע של הקלף
 CARDS = {
     "newton": (newton, "#8cc4f2"),
     "hooke": (hooke, "#9fdcae"),
+    "huygens": (huygens, "#a9d4e6"),
+    "huygens-force": (huygens_force, "#f6dfa0"),
+    "huygens-saturn": (huygens_saturn, "#2d3a6b"),
+    "huygens-lute": (huygens_lute, "#c9b6e8"),
+    "huygens-worlds": (huygens_worlds, "#33407c"),
+    "huygens-clocks": (huygens_clocks, "#b9d3a4"),
     "archimedes": (archimedes, "#8fd8d2"),
     "pythagoras": (pythagoras, "#c3e39a"),
     "kepler": (kepler, "#2c3566"),

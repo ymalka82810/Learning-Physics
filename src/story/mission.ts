@@ -71,7 +71,7 @@ export interface Chapter {
   /** מה קרה ולמה יוצאים, בשני משפטים. מוצג במפה מתחת לציור */
   happened: string
   /** הנוף של הפרק במפה */
-  land: 'road' | 'storm' | 'snow' | 'village'
+  land: 'road' | 'storm' | 'snow' | 'village' | 'fair'
   missions: Mission[]
 }
 

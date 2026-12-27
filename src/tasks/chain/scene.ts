@@ -1,3 +1,4 @@
+import { around, circleScene } from '../../engine/circle'
 import { arrow, BLUE, drawLandscape, INK, label, type Scene } from '../../engine/scene'
 import { flightScene, forcesScene, moveScene, pulleyScene, stackScene, type Force } from '../../engine/scenes'
 import { drawThing, type ThingName } from '../../engine/things'
@@ -196,6 +197,15 @@ function build(start: Start, step: Step, solved: Solved, extra: Extra): Scene | 
       }
       return dt > 0 ? along(place, dt, name!, step, extra) : null
     }
+    case 'circle': {
+      // s.v ו־s.a הם של תחילת הקטע, והמקום הוא הדרך לאורך המעגל
+      const shown = dt > 0 ? dt : (2 * Math.PI * s.R!) / Math.max(1, s.v!)
+      const along = dt > 0 || s.v! > 0 ? (t: number) => s.v! * t + (s.a! * t * t) / 2 : () => 0
+      const scene = circleScene({ label: `הדגמה: ${the(name!)} במסלול מעגלי`, R: s.R!, s: along, who: moverOf(lookOf(name)), duration: Math.min(8, shown) })
+      return { ...scene, revealUntil: scene.duration * hidesEnd(step) }
+    }
+    case 'circle-vertical':
+      return circleScene({ label: `הדגמה: ${the(name!)} במעגל אנכי`, R: s.R!, s: around(s.v!), vertical: true, who: 'cart', duration: Math.min(8, (2 * Math.PI * s.R!) / Math.max(1, s.v!)) })
     case 'meet':
       return dt > 0 ? pair(names, s, dt, step) : null
     case 'vertical':

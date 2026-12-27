@@ -298,7 +298,20 @@ def frame_grove_tree():
         apple((1.15 * x, -0.24, 1.15 * z), 0.14)
 
 
+def frame_huygens():
+    ring(0.99, 0.05, FOIL)
+    ring(1.14, 0.09, ("#1f4f66", 0.3, 0.3))
+    for i, a, x, z in around(12, 0.26):
+        rod((1.06 * x, -0.14, 1.06 * z), (1.22 * x, -0.14, 1.22 * z), 0.022, WHITE)
+    sphere((0, -0.15, 1.22), 0.2, ("#e8c27a", 0, 0.5))
+    torus((0, -0.15, 1.22), 0.32, 0.03, ("#c9a15c", 0.3, 0.3), (0.5, -0.3, 0))
+    for side in (-1, 1):  # שתי מטוטלות בתחתית, בכיוונים הפוכים
+        rod((side * 0.25, -0.2, -0.98), (side * 0.55, -0.2, -1.25), 0.025, FOIL)
+        sphere((side * 0.57, -0.2, -1.27), 0.13, FOIL, (1, 0.5, 1))
+
+
 PICTURE_FRAMES = {
+    "huygens": frame_huygens,
     "archimedes": frame_archimedes, "pythagoras": frame_pythagoras, "descartes": frame_descartes, "galileo": frame_galileo,
     "newton": frame_newton, "amontons": frame_amontons, "world-motion": frame_world, "gold": frame_gold,
     "grove-sprout": frame_grove_sprout, "grove-tree": frame_grove_tree,

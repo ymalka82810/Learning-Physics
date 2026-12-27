@@ -184,7 +184,27 @@ def apple_cart(_):
     rod((-1.2, -0.5, 0.95), (-1.35, -0.5, 0.05), 0.07, WALNUT)
 
 
+def huygens_clock(_):
+    """שעון המטוטלת הראשון, בתיבה שעומדת על הרצפה."""
+    box((0, 0, 1.45), (1.7, 0.9, 2.9), WALNUT, 0.08)
+    for z, wide in ((0.12, 2.0), (2.92, 2.0)):
+        box((0, 0, z), (wide, 1.05, 0.24), OAK, 0.04)
+    plate([(-1.0, 3.02), (1.0, 3.02), (0, 3.55)], 0.9, OAK, 0, 0.05)
+    cylinder((0, -0.5, 2.25), 0.52, 0.08, RICH, "y")
+    cylinder((0, -0.55, 2.25), 0.42, 0.06, CREAM, "y")
+    for i in range(12):
+        a = math.pi * i / 6
+        sphere((0.33 * math.sin(a), -0.6, 2.25 + 0.33 * math.cos(a)), 0.03, (INK, 0, 0.3))
+    rod((0, -0.62, 2.25), (0, -0.62, 2.55), 0.028, DARK)
+    rod((0, -0.62, 2.25), (0.22, -0.62, 2.14), 0.036, DARK)
+    box((0, -0.45, 0.95), (1.15, 0.06, 1.35), ("#17285e", 0.4, 0.2), 0.03)
+    rod((0, -0.53, 1.6), (0.3, -0.53, 0.7), 0.035, STEEL)
+    sphere((0.33, -0.55, 0.62), 0.2, RICH)
+    star(0, 3.2, 0.16, RICH, -0.48)
+
+
 SPECIAL = {
+    "huygens-clock": (huygens_clock, None),
     "apple-cart": (apple_cart, None),
     "archimedes-ship": (archimedes_ship, None), "pythagoras-lyre": (pythagoras_lyre, None), "descartes-box": (descartes_box, None),
     "galileo-planet": (galileo_planet, None), "newton-apple": (newton_apple, None), "amontons-sled": (amontons_sled, None),

@@ -630,4 +630,120 @@ export const scenes: Record<string, Scene> = {
       )
     },
   },
+  // שני תפוחים על אותה דיסקה: אותה ω, ומי שרחוק פי שניים מהיר פי שניים
+  'circle-1': {
+    formula: 'v = ω · R',
+    draw: (t) => {
+      const angle = 2.2 * t
+      const [sin, cos] = [Math.sin(angle), Math.cos(angle)]
+      return (
+        <>
+          <circle className="paper" cx={160} cy={102} r={76} />
+          <circle className="dashed" cx={160} cy={102} r={38} />
+          <circle className="ink" cx={160} cy={102} r={3} />
+          <path d={`M160 102L${160 + 76 * cos} ${102 - 76 * sin}`} />
+          {[38, 76].map((r) => (
+            <g key={r}>
+              <Apple x={160 + r * cos} y={102 - r * sin} />
+              <Arrow x={160 + r * cos} y={102 - r * sin} dx={-0.6 * r * sin} dy={-0.6 * r * cos} color="blue" label="v" />
+            </g>
+          ))}
+          <Newton x={40} y={190} size={1.1} arm={-30} />
+        </>
+      )
+    },
+  },
+  // תפוח על חוט מסתובב, ואז החוט נקרע והוא ממשיך ישר, לפי המשיק
+  'circle-2': {
+    formula: 'aᵣ = v² / R',
+    draw: (t) => {
+      const [R, omega, snap] = [58, 3, 2]
+      const angle = -Math.PI / 2 + omega * (Math.min(t, snap) - snap)
+      const on = t < snap
+      const x = 130 + R * Math.cos(angle) + (on ? 0 : R * omega * (t - snap))
+      const y = 104 - R * Math.sin(angle)
+      return (
+        <>
+          <circle className="dashed" cx={130} cy={104} r={R} />
+          <Newton x={130} y={132} size={1} arm={-70} />
+          {on ? <path d={`M130 104L${x} ${y}`} /> : <path d={`M130 104l${R * 0.5 * Math.cos(angle + 1)} ${-R * 0.5 * Math.sin(angle + 1)}`} />}
+          <Apple x={x} y={y} />
+          {on && <Arrow x={x} y={y} dx={-30 * Math.cos(angle)} dy={30 * Math.sin(angle)} label="aᵣ" />}
+          {!on && <Arrow x={x} y={y} dx={40} color="blue" label="v" />}
+        </>
+      )
+    },
+  },
+  // מטוטלת קונית: ככל שהתפוח מסתובב מהר יותר, החוט נפתח יותר
+  'circle-3': {
+    formula: 'tan θ = v² / (g · R)',
+    draw: (t) => {
+      const [length, theta] = [112, 0.15 + 0.6 * part(t, 0, 2.2)]
+      const omega = Math.sqrt(400 / (length * Math.cos(theta)))
+      const R = length * Math.sin(theta)
+      const height = 24 + length * Math.cos(theta)
+      const x = 160 + R * Math.cos(2 * omega * t)
+      const y = height + 0.25 * R * Math.sin(2 * omega * t)
+      return (
+        <>
+          <path d="M100 24h120M112 24l8-9M142 24l8-9M172 24l8-9M202 24l8-9" />
+          <ellipse className="dashed" cx={160} cy={height} rx={R} ry={R / 4} />
+          <path className="dashed" d={`M160 24V${height}`} />
+          <path d={`M160 24L${x} ${y}`} />
+          <Apple x={x} y={y} size={1.2} />
+          <Label x={172} y={62}>θ</Label>
+          <Newton x={52} y={188} size={1.2} arm={-40} />
+        </>
+      )
+    },
+  },
+  // תפוח שמאיץ על מעגל: רכיב למרכז שגדל, ורכיב משיקי קבוע
+  'circle-4': {
+    formula: 'a = √(aᵣ² + aₜ²)',
+    draw: (t) => {
+      const [R, alpha, start] = [60, 0.9, 0.6]
+      const omega = start + alpha * t
+      const angle = -Math.PI / 2 + start * t + (alpha * t * t) / 2
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+      const x = 150 + R * cos
+      const y = 102 - R * sin
+      const inward = 5 * omega * omega
+      const along = 22
+      return (
+        <>
+          <circle className="dashed" cx={150} cy={102} r={R} />
+          <circle className="ink" cx={150} cy={102} r={3} />
+          <Apple x={x} y={y} />
+          <Arrow x={x} y={y} dx={-inward * cos} dy={inward * sin} color="blue" label="aᵣ" />
+          <Arrow x={x} y={y} dx={-along * sin} dy={-along * cos} color="green" label="aₜ" />
+          <Arrow x={x} y={y} dx={-inward * cos - along * sin} dy={inward * sin - along * cos} label="a" />
+          <Newton x={272} y={188} size={1.1} left arm={-30} />
+        </>
+      )
+    },
+  },
+  // תפוח בלולאה: בראש הוא כמעט לא נשען, ובתחתית הוא הכי מהיר
+  'circle-5': {
+    formula: 'v꜀ = √(g · R)',
+    draw: (t) => {
+      // הזווית נמדדת מראש הלולאה, והמהירות שם היא בדיוק הקריטית
+      const [R, g, dt] = [62, 400, 0.005]
+      let angle = -2.6
+      for (let s = 0; s < t; s += dt) angle += (Math.sqrt(g * R + 2 * g * R * (1 - Math.cos(angle))) / R) * dt
+      const x = 160 + (R - 9) * Math.sin(angle)
+      const y = 98 - (R - 9) * Math.cos(angle)
+      return (
+        <>
+          <Floor />
+          <circle cx={160} cy={98} r={R} />
+          <circle className="ink" cx={160} cy={98} r={3} />
+          <path className="dashed" d="M160 98V36" />
+          <Label x={172} y={76}>R</Label>
+          <Apple x={x} y={y} />
+          <Label x={160} y={24}>v꜀</Label>
+          <Newton x={44} arm={-50} />
+        </>
+      )
+    },
+  },
 }

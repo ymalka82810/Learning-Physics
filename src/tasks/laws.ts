@@ -36,6 +36,14 @@ const f: Quantity = { sign: 'f', name: 'כוח החיכוך', unit: 'N', positiv
 const mu: Quantity = { sign: 'μ', name: 'מקדם החיכוך', unit: '', positive: true }
 const angle: Quantity = { sign: 'θ', name: 'זווית המדרון', unit: '°', positive: true }
 
+const R: Quantity = { sign: 'R', name: 'רדיוס המסלול', unit: 'm', positive: true }
+const aR: Quantity = { sign: 'aᵣ', name: 'התאוצה הצנטריפטלית', unit: 'm/s²', positive: true }
+const speed: Quantity = { ...v, positive: true }
+const period: Quantity = { sign: 'T\u2060', name: 'זמן המחזור', unit: 's', positive: true }
+const freq: Quantity = { sign: 'f\u2060', name: 'התדירות', unit: 'Hz', positive: true }
+const omega: Quantity = { sign: 'ω', name: 'המהירות הזוויתית', unit: 'rad/s', positive: true }
+
+const CIRCLE = 'תנועה מעגלית'
 const MOTION = 'תנועה'
 const FALL = 'נפילה וזריקה'
 const FORCE = 'כוחות'
@@ -109,10 +117,22 @@ export const LAWS: Law[] = [
     quantities: [{ ...a, positive: true }, g, angle, mu],
     find: { a: 'g · (sin θ − μ · cos θ)' },
   },
+  { id: 'circle-frequency', group: CIRCLE, name: 'זמן מחזור ותדירות', quantities: [period, freq], find: { 'f\u2060': '1 / T\u2060', 'T\u2060': '1 / f\u2060' } },
+  { id: 'circle-speed', group: CIRCLE, name: 'מהירות קווית וזמן מחזור', quantities: [speed, R, period], find: { v: '(2 · π · R) / T\u2060', R: '(v · T\u2060) / (2 · π)', 'T\u2060': '(2 · π · R) / v' } },
+  { id: 'circle-omega', group: CIRCLE, name: 'מהירות זוויתית ומהירות קווית', quantities: [speed, omega, R], find: { v: 'ω · R', ω: 'v / R', R: 'v / ω' } },
+  { id: 'circle-accel', group: CIRCLE, name: 'תאוצה צנטריפטלית', quantities: [aR, speed, R], find: { 'aᵣ': 'v² / R', v: '√(aᵣ · R)', R: 'v² / aᵣ' } },
+  {
+    id: 'circle-force',
+    group: CIRCLE,
+    name: 'שקול הכוחות אל המרכז',
+    quantities: [{ ...F, sign: 'ΣF\u2060', name: 'שקול הכוחות אל המרכז', positive: true }, m, speed, R],
+    find: { 'ΣF\u2060': '(m · v²) / R', m: '(ΣF\u2060 · R) / v²', v: '√((ΣF\u2060 · R) / m)', R: '(m · v²) / ΣF\u2060' },
+  },
+  { id: 'circle-grip', group: CIRCLE, name: 'המהירות המרבית בסיבוב, בלי להחליק', quantities: [speed, mu, g, R], find: { v: '√(μ · g · R)', R: 'v² / (μ · g)', μ: 'v² / (g · R)' } },
 ]
 
 /** היחידה במילים, ליד התשובה בתוך משפט בעברית */
-const IN_WORDS: Record<string, string> = { m: 'מטר', s: 'שניות', 'm/s': 'מטר לשנייה', 'm/s²': 'מטר לשנייה בריבוע', kg: 'קילוגרם', N: 'ניוטון' }
+const IN_WORDS: Record<string, string> = { Hz: 'הרץ', 'rad/s': 'רדיאן לשנייה', m: 'מטר', s: 'שניות', 'm/s': 'מטר לשנייה', 'm/s²': 'מטר לשנייה בריבוע', kg: 'קילוגרם', N: 'ניוטון' }
 export const unitInWords = (q: Pick<Quantity, 'unit'>) => IN_WORDS[q.unit] ?? q.unit
 
 export const lawOf = (id: string) => LAWS.find((l) => l.id === id)

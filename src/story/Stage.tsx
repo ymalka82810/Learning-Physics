@@ -115,6 +115,7 @@ const EXTRAS: Record<Chapter['land'], (keyof typeof extras)[]> = {
   storm: ['cloud', 'umbrella', 'spring'],
   snow: ['snow', 'woolly', 'electron'],
   village: ['chimney', 'bulb', 'balloon'],
+  fair: ['balloon', 'propeller', 'spring'],
 }
 
 /** שני שלבים מקבלים עיטור והשלישי נשאר חלק. place הוא המקום של השלב בתוך הפרק. */

@@ -1,9 +1,9 @@
 import { withGround } from '../ground'
 import type { Scene, World } from '../scene'
 import { withSky } from '../sky'
-import { clock, drawAir, drawLine, drawPush, drawSpring, drawTriangle, drawVectors, type Look, type View } from './draw'
+import { clock, drawAir, drawRound, drawLine, drawPush, drawSpring, drawTriangle, drawVectors, type Look, type View } from './draw'
 import { LEVEL_TEXT, levelOf, miss, stamp, type Level } from './results'
-import { pushed, type Air, type Line, type Push, type Shot, type Spring } from './shots'
+import { pushed, type Air, type Line, type Push, type Round, type Shot, type Spring } from './shots'
 
 /** סרטון מוכן: מצויר במסך מלא, מההתחלה עד הסוף */
 export interface Film {
@@ -35,6 +35,11 @@ export function differs(mine: Shot, real: Shot): boolean {
     const others = (mine.others ?? []).some((o, i) => !real.others?.[i] || apart(o.x, real.others[i].x))
     return far(mine.T, real.T, real.T) || far(mine.flag ?? 0, real.flag ?? 0, size) || far(mine.since ?? 0, real.since ?? 0, size) || apart(mine.x, real.x) || others
   }
+  if (mine.kind === 'circle' && real.kind === 'circle') {
+    const [a, b] = [mine.r ?? mine.R, real.r ?? real.R]
+    const moved = [0.25, 0.5, 0.75, 1].some((k) => far(mine.s(mine.T * k), real.s(real.T * k), real.s(real.T)))
+    return (a !== b && far(a, b, b)) || far(mine.T, real.T, real.T) || far(mine.mark ?? 0, real.mark ?? 0, real.R) || far(mine.off ?? 0, real.off ?? 0, real.T) || moved
+  }
   if (mine.kind === 'air' && real.kind === 'air') {
     const at = (shot: Air, k: number) => shot.at(shot.T * k)
     const size = Math.max(...[0.25, 0.5, 0.75, 1].map((k) => Math.hypot(at(real, k)[0], at(real, k)[1])))
@@ -61,6 +66,12 @@ export function saying(mine: Shot, real: Shot, correct: boolean): string {
   const own = mine.say ? `${mine.say} ` : ''
   if (mine.only && mine.say) return mine.say
   if (!differs(mine, real)) return mine.say ?? 'גם לפי התשובה שלכם זה נראה אותו דבר, אבל המספר עוד לא מדויק.'
+  if (mine.kind === 'circle' && real.kind === 'circle') {
+    const [a, b] = [mine.r ?? mine.R, real.r ?? real.R]
+    if (a !== b && far(a, b, b)) return own + (a > b ? 'לפי התשובה שלכם המסלול רחב מדי, ויוצאים מהמעגל.' : 'לפי התשובה שלכם המסלול צר מדי, ונכנסים אל תוך המעגל.')
+    if (mine.mark !== undefined && real.mark !== undefined && far(mine.mark, real.mark, real.mark)) return own + `הדגל האדום הוא התשובה שלכם. הוא ${mine.mark > real.mark ? 'רחוק' : 'קרוב'} מדי.`
+    return own + `לפי התשובה שלכם מתקדמים ${more(mine.s(mine.T) > real.s(real.T))} ממה שקורה באמת.`
+  }
   if ((mine.kind === 'line' && real.kind === 'line') || (mine.kind === 'air' && real.kind === 'air')) {
     if (mine.kind === 'air' && real.kind === 'air' && mine.height !== undefined && real.height !== undefined && far(mine.height, real.height, Math.abs(real.height)))
       return own + `הקו האדום הוא הגובה שלכם, והוא ${mine.height > real.height ? 'גבוה' : 'נמוך'} מדי.`
@@ -94,7 +105,7 @@ export function saying(mine: Shot, real: Shot, correct: boolean): string {
   return own + `לפי התשובה שלכם הקפיץ נמתח ${more(spring.stretch > spring.given)} מהנדרש${spring.stretch >= spring.given * 1.35 ? ', ונקרע' : ''}.`
 }
 
-const capped = <K extends Line | Air>(mine: K, real: K): K => {
+const capped = <K extends Line | Air | Round>(mine: K, real: K): K => {
   const T = Number.isFinite(mine.T) ? Math.max(0, mine.T) : 0
   return { ...mine, T: Math.min(T, Math.max(real.T * LONGEST, 1e-6)) }
 }
@@ -142,8 +153,9 @@ function build(input: Parameters<typeof makeFilm>[0]): Film {
     }
   if (mine.kind === 'line') mine = capped(mine, truth.kind === 'line' ? truth : mine)
   if (mine.kind === 'air') mine = capped(mine, truth.kind === 'air' ? truth : mine)
+  if (mine.kind === 'circle') mine = capped(mine, truth.kind === 'circle' ? truth : mine)
   const real = differs(mine, truth) ? truth : null
-  const timed = mine.kind === 'line' || mine.kind === 'air'
+  const timed = mine.kind === 'line' || mine.kind === 'air' || mine.kind === 'circle'
   const event = timed ? Math.max((mine as Line).T, ((real ?? mine) as Line).T) : mine.kind === 'push' ? 4 : 3.6
   // אחרי נחיתה במקום הלא נכון נשאר זמן לראות אותה
   const duration = mine.kind === 'air' && level ? event * 1.25 : event
@@ -159,6 +171,7 @@ function build(input: Parameters<typeof makeFilm>[0]): Film {
       c.save()
       if (mine.kind === 'line') drawLine(c, view, look as Look<Line>)
       if (mine.kind === 'air') drawAir(c, view, look as Look<Air>)
+      if (mine.kind === 'circle') drawRound(c, view, look as Look<Round>)
       if (mine.kind === 'push') drawPush(c, view, look as Look<Push>)
       if (mine.kind === 'triangle') drawTriangle(c, view, look as Look<typeof mine>)
       if (mine.kind === 'vectors') drawVectors(c, view, look as Look<typeof mine>)

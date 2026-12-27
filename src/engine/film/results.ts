@@ -1,5 +1,5 @@
 import { INK, label } from '../scene'
-import { pushed, type Line, type Shot } from './shots'
+import { pushed, type Line, type Round, type Shot } from './shots'
 
 /*
  * כמה רחוקה התשובה ממה שקורה באמת, בשלוש רמות. אותה מידה לכל סוגי הסרטונים,
@@ -13,6 +13,12 @@ const share = (gap: number, size: number) => Math.abs(gap) / Math.max(Math.abs(s
 
 /** הפער כחלק מהגודל של מה שקורה באמת */
 export function miss(mine: Shot, real: Shot): number {
+  if (mine.kind === 'circle' && real.kind === 'circle') {
+    const radius = (x: Round) => x.r ?? x.R
+    if (share(radius(mine) - radius(real), radius(real)) > 0.004) return Math.min(10, share(radius(mine) - radius(real), radius(real)))
+    if (mine.mark !== undefined && real.mark !== undefined && share(mine.mark - real.mark, real.mark) > 0.004) return share(mine.mark - real.mark, real.mark)
+    return share(mine.s(mine.T) - real.s(real.T), real.s(real.T))
+  }
   if (mine.kind === 'line' && real.kind === 'line') {
     if (mine.flag !== undefined && real.flag !== undefined) {
       const length = (s: Line) => s.flag! - (s.since ?? 0)

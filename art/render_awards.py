@@ -38,7 +38,7 @@ FRONT = (0, 0, 0)
 SILVER = (("#cfd8e3", 1, 0.2), ("#f4f7fb", 1, 0.08))
 GOLD = (("#f2ae22", 1, 0.2), ("#ffd766", 1, 0.08))
 # צבע הפרק, כמו ב־src/story/map.css
-LANDS = {"road": "#23803a", "storm": "#6a3aa8", "snow": "#0b6cb0", "village": "#b84c0a"}
+LANDS = {"road": "#23803a", "storm": "#6a3aa8", "snow": "#0b6cb0", "village": "#b84c0a", "fair": "#b01e68"}
 # grove הוא גביע הכיתה (המטע), שלא שייך לפרק
 COLORS = {**LANDS, "grove": "#2f8f3a"}
 
@@ -86,6 +86,21 @@ def emblem(land, main, light):
             box((0.19, y, 2.87), (0.22, 0.03, 0.22), ("#ffd86b", 0, 0.3, 1.2), 0.01)
 
 
+    if land == "fair":  # גלגל ענק
+        hub = Vector((0, 0, 3.15))
+        rim = ("#ffd23c", 0.6, 0.25)
+        torus(tuple(hub), 0.62, 0.05, rim, (math.pi / 2, 0, 0))
+        torus(tuple(hub), 0.3, 0.025, light, (math.pi / 2, 0, 0))
+        for i in range(8):
+            a = math.pi * i / 4 + math.pi / 8
+            end = hub + Vector((math.cos(a), 0, math.sin(a))) * 0.62
+            rod(hub, end, 0.025, white)
+            sphere(end + Vector((0, -0.08, 0)), 0.12, (("#d5331c", "#0a5cbd", "#3f9b3a", "#f0a020")[i % 4], 0.3, 0.25))
+        sphere(tuple(hub), 0.11, rim)
+        for side in (-1, 1):
+            rod(hub, (side * 0.42, 0, 2.4), 0.05, (color, 0.4, 0.3))
+
+
 def trophy(land, metals):
     main, light = metals
     color = (COLORS[land], 0.35, 0.3)
@@ -125,7 +140,8 @@ def world_motion():
     torus((0, 0, 0.4), 1.38, 0.06, light)
     cone((0, 0, 0.6), 1.2, 1.05, 0.4, main, bevel=0.05)
     for i, color in enumerate(LANDS.values()):
-        for a in (math.pi * i / 4 + math.pi / 8, math.pi * i / 4 + math.pi * 9 / 8):
+        step = math.pi / len(LANDS)
+        for a in (step * i + step / 2, step * i + step / 2 + math.pi):
             sphere((1.13 * math.cos(a), 1.13 * math.sin(a), 0.6), 0.17, (color, 0.2, 0.12, 0.25))
     cone((0, 0, 1.4), 0.82, 0.78, 1.2, wall, bevel=0.03)
     for z in (0.86, 1.95):

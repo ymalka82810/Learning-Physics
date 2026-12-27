@@ -57,6 +57,18 @@ const pictures: Record<Chapter['land'], ReactNode> = {
       <path className="flakes" d="M30 14v8M26 18h8M236 20v8M232 24h8M262 48v8M258 52h8M190 38v8M186 42h8" />
     </>
   ),
+  // גלגל ענק, דגלים ובית
+  fair: (
+    <>
+      <path d="M0 92h280" />
+      <circle cx="96" cy="48" r="34" />
+      <path d="M96 14v68M62 48h68M72 24l48 48M120 24L72 72M96 48L76 92M96 48l20 44" />
+      <path className="lamp" d="M96 10a5 5 0 1 0 .1 0M58 44a5 5 0 1 0 .1 0M134 44a5 5 0 1 0 .1 0M96 78a5 5 0 1 0 .1 0" />
+      {house(206, 92)}
+      <path d="M150 18q44 16 118 0" />
+      <path className="roof" d="M164 23l5 12 6-10zM194 27l4 12 7-11zM226 26l5 12 6-13z" />
+    </>
+  ),
   // בתי הכפר, פנס, וארגז שיורד ברמפה
   village: (
     <>

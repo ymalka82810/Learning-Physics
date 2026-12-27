@@ -58,10 +58,11 @@ describe('סימונים', () => {
           if (math && /^T\b.* s$/.test(math)) expect(inNotation(math, chosen), mission.templateId).not.toContain('Fₜ')
   })
   it('הזווית נכתבת בפתרונות תמיד θ, ולכן מקבלת את הסימון של הכיתה', () => {
+    // α עם התו הבלתי נראה היא תאוצה זוויתית, ולא זווית
     for (const { templateId } of missions.filter((m) => hasSections(m.templateId))) {
       const mission = practiceMission(templateId)
       for (let i = 0; i < mission.sections!.parts.length; i++)
-        for (const { math } of sectionQuestion(mission, i, 1).solution) expect(math ?? '', templateId).not.toMatch(/[αβφ]/)
+        for (const { math } of sectionQuestion(mission, i, 1).solution) expect(math ?? '', templateId).not.toMatch(/[αβφ](?!\u2060)/)
     }
   })
   it.each(subtopics.map((s) => [s.id, s] as const))('%s: בכל בחירה, לכל גודל סימון אחר', (_, { lesson }) => {
