@@ -1,3 +1,5 @@
+import { Doodle } from '../nerdy/Doodle'
+import { Empty, Framed } from '../shared/Framed'
 import { useState } from 'react'
 import { loadClassStudents, type ClassInfo } from '../admin/data'
 import { useLoaded } from '../admin/useLoaded'
@@ -20,7 +22,11 @@ const SHOW = [
 export function StoryArea() {
   return (
     <TeacherArea title="סיפור">
-      {(info) => <Story key={info.id} info={info} />}
+      {(info) => (
+        <Framed>
+          <Story key={info.id} info={info} />
+        </Framed>
+      )}
     </TeacherArea>
   )
 }
@@ -33,7 +39,10 @@ function Story({ info }: { info: ClassInfo }) {
   const shown = storyShown(plan)
   return (
     <>
-      <Picker label="הסיפור בכיתה הזאת" value={shown ? 'shown' : 'hidden'} options={[...SHOW]} onChange={(next) => (next === 'hidden' && shown ? setHiding(true) : save({ 'plan.story': next === 'shown' }))} />
+      <div className="card picture-pick">
+        <Doodle name="mountain" />
+        <Picker label="הסיפור בכיתה הזאת" value={shown ? 'shown' : 'hidden'} options={[...SHOW]} onChange={(next) => (next === 'hidden' && shown ? setHiding(true) : save({ 'plan.story': next === 'shown' }))} />
+      </div>
       {hiding && (
         <Warning title="להסתיר את הסיפור?" action="כן, להסתיר" onConfirm={async () => save({ 'plan.story': false })} onClose={() => setHiding(false)}>
           <p>הוא ייעלם מיד אצל תלמידי {info.name}, גם אצל מי שבאמצע שלב. ההתקדמות נשמרת ותחזור אם תציגו אותו.</p>
@@ -44,7 +53,6 @@ function Story({ info }: { info: ClassInfo }) {
           {error}
         </p>
       )}
-      <p className="muted">{shown ? 'התלמידים מתקדמים בסיפור לפי הסדר, כל אחד בקצב שלו.' : 'התלמידים לא רואים שיש סיפור. מה שכבר השיגו בו נשמר, ויחזור אם תציגו אותו.'}</p>
       {shown && <Reached info={info} />}
     </>
   )
@@ -58,8 +66,8 @@ function Reached({ info }: { info: ClassInfo }) {
   return (
     <>
       <h2>לאן הגיעו</h2>
-      {students.length === 0 && <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>}
-      <ul className="list">
+      {students.length === 0 && <Empty picture="house">עוד לא הצטרפו תלמידים ל{info.name}.</Empty>}
+      <ul className="list cards">
         {students.map((s) => {
           const mission = currentMission(s.progress)
           return (

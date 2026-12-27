@@ -1,3 +1,4 @@
+import { Empty } from '../shared/Framed'
 import { titleOf } from '../game/awards'
 import { useState } from 'react'
 import { findSubtopic } from '../../content/topics'
@@ -59,7 +60,7 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
 
       <h2>פעילות בשבועיים האחרונים</h2>
       {recent.minutes === 0 && recent.answered === 0 ? (
-        <p>לא נרשם תרגול בשבועיים האחרונים.</p>
+        <Empty picture="pendulum">לא נרשם תרגול בשבועיים האחרונים.</Empty>
       ) : (
         <>
           <p>
@@ -92,7 +93,7 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
       )}
 
       <h2>לפי נושא</h2>
-      {topics.length === 0 && <p className="muted">אין תרגול עדיין.</p>}
+      {topics.length === 0 && <Empty picture="graph">אין תרגול עדיין.</Empty>}
       <ul className="list">
         {topics.map(([id, p]) => (
           <li key={id} className="row">
@@ -105,7 +106,6 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
       </ul>
 
       {answers.length > 0 && <h2>התשובות האחרונות</h2>}
-      {answers.length > 0 && <p className="muted">לחיצה על תשובה מראה את השאלה ומה נענה.</p>}
       <div className="list">
         {answers.map((a) => (
           <Answer key={a.id} answer={a} />

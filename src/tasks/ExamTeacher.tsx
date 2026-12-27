@@ -1,3 +1,4 @@
+import { Empty, Framed } from '../shared/Framed'
 import { useState } from 'react'
 import { lastSeen } from '../admin/activityText'
 import type { ClassInfo } from '../admin/data'
@@ -42,8 +43,9 @@ export function ExamsList({ info }: { info: ClassInfo }) {
   return (
     <>
       <StartBuilding info={info} exam />
-      {data.exams.length === 0 && <p className="muted">עוד לא ניתנו מבחנים ל{info.name}.</p>}
-      <ul className="list">
+      {data.exams.length === 0 && <Empty picture="pendulum">עוד לא ניתנו מבחנים ל{info.name}.</Empty>}
+      <Framed>
+      <ul className="list cards">
         {data.exams.map((exam) => (
           <li key={exam.id}>
             <a className="row" href={`#/tasks/class/${info.id}/exam-${exam.id}`}>
@@ -56,6 +58,7 @@ export function ExamsList({ info }: { info: ClassInfo }) {
           </li>
         ))}
       </ul>
+      </Framed>
     </>
   )
 }

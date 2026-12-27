@@ -1,3 +1,4 @@
+import { Doodle } from '../nerdy/Doodle'
 import { useState } from 'react'
 import { useSession } from '../account/session'
 import { Confirm } from '../shared/Confirm'
@@ -58,8 +59,8 @@ function Invite({ info, onReplace }: { info: ClassInfo; onReplace: () => Promise
   return (
     <>
       <h2>הזמנת תלמידים</h2>
-      <div className="card">
-        <p className="muted">מי שפותח את הקישור מבקש להצטרף, ונכנס לכיתה רק אחרי אישור בעמוד ״תלמידים״.</p>
+      <div className="card invite">
+        <Doodle name="house" />
         <div className="actions">
           {code && (
             <button className="button primary" onClick={() => share().catch(console.error)}>

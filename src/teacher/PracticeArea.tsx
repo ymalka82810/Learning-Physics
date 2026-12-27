@@ -1,3 +1,5 @@
+import { Doodle } from '../nerdy/Doodle'
+import { Framed } from '../shared/Framed'
 import { deleteField } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { topics } from '../../content/topics'
@@ -25,7 +27,11 @@ const DAILY = [
 export function PracticeArea() {
   return (
     <TeacherArea title="תרגול">
-      {(info) => <Plan key={info.id} info={info} />}
+      {(info) => (
+        <Framed>
+          <Plan key={info.id} info={info} />
+        </Framed>
+      )}
     </TeacherArea>
   )
 }
@@ -45,8 +51,11 @@ function Plan({ info }: { info: ClassInfo }) {
   const on = plan?.on ?? false
   return (
     <>
-      <Picker label="חזרה יומית" value={dailyShown(plan) ? 'on' : 'off'} options={[...DAILY]} onChange={(next) => save({ 'plan.daily': next === 'on' })} />
-      <Picker label="מה פתוח בתרגול" value={on ? 'plan' : 'all'} options={[...MODES]} onChange={(mode) => (mode === 'plan') !== on && (mode === 'plan' ? setNarrowing(true) : turn(false))} />
+      <div className="card picture-pick">
+        <Doodle name="graph" />
+        <Picker label="חזרה יומית" value={dailyShown(plan) ? 'on' : 'off'} options={[...DAILY]} onChange={(next) => save({ 'plan.daily': next === 'on' })} />
+        <Picker label="מה פתוח בתרגול" value={on ? 'plan' : 'all'} options={[...MODES]} onChange={(mode) => (mode === 'plan') !== on && (mode === 'plan' ? setNarrowing(true) : turn(false))} />
+      </div>
       {narrowing && (
         <Warning title="לעבור לציר לימוד?" action="כן, לעבור" onConfirm={async () => turn(true)} onClose={() => setNarrowing(false)}>
           <p>נושאים שלא פתוחים בציר ייעלמו מיד מהתרגול של תלמידי {info.name}. ההתקדמות שלהם בהם נשמרת.</p>
@@ -57,11 +66,6 @@ function Plan({ info }: { info: ClassInfo }) {
           {error}
         </p>
       )}
-      <p className="muted">
-        {on
-          ? 'התלמידים רואים רק מה שפתוח כאן. נושא סגור, או כזה שייפתח בתאריך, לא מופיע אצלם בכלל. כל שינוי נשמר מיד.'
-          : 'כל הנושאים פתוחים לכיתה הזאת. בציר לימוד אפשר לסגור מה שעוד לא למדתם, או לקבוע מתי ייפתח.'}
-      </p>
       {plan && on && topics.map((topic) => {
         const ready = topic.subtopics.filter((s) => s.templates.length > 0)
         return (

@@ -7,7 +7,6 @@ import { LeaveClass } from '../account/LeaveClass'
 import { useSession } from '../account/session'
 import { chatClassIds } from '../chat/chat'
 import { WallRow } from '../chat/WallRow'
-import type { MyCard } from '../game/card'
 import { INFO } from '../info/pages'
 import { G_OPTIONS } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
@@ -45,7 +44,7 @@ export function ThemeRow() {
 }
 
 /** מסך ההגדרות: בחירה קצרה נעשית בשורה עצמה, וכל השאר נפתח בעמוד משלו */
-export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; needsClass?: boolean; siteWaiting: number }) {
+export function SettingsPage({ needsClass, siteWaiting }: { needsClass?: boolean; siteWaiting: number }) {
   const notation = currentNotation()
   const [gravity, setGravity] = useGravity()
   const { profile, role, demo } = useSession()
@@ -88,7 +87,6 @@ export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; 
         {!needsClass && studies && (
           <>
             <MenuRow href="#/me/class" icon="class" name={role ? 'הכיתה שאני לומד בה' : 'הכיתה שלי'} value={profile.classId ? (className ?? 'טוען…') : 'לא בכיתה'} />
-            {profile.classId && <MenuRow href="#/me/stats" icon="eye" name="מה הכיתה רואה עליי" value={card.shown.length === 0 ? 'שם ונקודות' : `ועוד ${card.shown.length}`} />}
           </>
         )}
         {!demo && <MenuRow href="#/me/new-class" icon="class" name={role ? 'פתיחת כיתה נוספת' : 'מורים: פתיחת כיתה'} />}
