@@ -43,7 +43,6 @@ export function NewClassPage() {
       ) : (
         <form className="card" onSubmit={submit}>
           {request && <p>הבקשה לפתוח את הכיתה ״{request.className}״ לא אושרה. אפשר לשלוח בקשה חדשה.</p>}
-          <p className="muted">פתיחת כיתה היא למורים. שולחים בקשה למנהל האתר, ואחרי האישור אתם המורים שלה. מנהל האתר רואה על הכיתה רק מספרים כלליים, ולא על תלמידים.</p>
           <label>
             שם הכיתה
             <input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
