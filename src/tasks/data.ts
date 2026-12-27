@@ -119,7 +119,7 @@ export interface MyTasks {
 
 /** מי שמנהל את הכיתה נותן בה מטלות, ולא מקבל אותן */
 export const teaches = ({ role }: Pick<Session, 'role'>, classId: string) =>
-  role?.role === 'head' || (role?.role === 'class' && role.classIds.includes(classId))
+  !!role?.classIds.includes(classId)
 
 /** המטלות של התלמיד, מתעדכנות בזמן אמת. undefined עד שהן נטענות, ו־null למי שלא מקבל מטלות */
 export function useMyTasks(session: Session): MyTasks | null | undefined {

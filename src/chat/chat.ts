@@ -159,7 +159,7 @@ export const isFromOtherSide = (m: Pick<Message, 'uid' | 'fromAdmin'>, place: Ch
 
 /** מנהל של הכיתה הזאת. בשיחה פרטית זה גם מה שמבדיל בין שני הצדדים. */
 export const isTeacher = ({ role }: Pick<Session, 'role'>, classId: string) =>
-  role !== null && (role.role === 'head' || role.classIds.includes(classId))
+  role !== null && role.classIds.includes(classId)
 
 /** ההודעה מופיעה מיד אצל הכותב, וההבטחה מסתיימת כשהיא נשמרה בשרת. studentName: שם התלמיד בשיחה פרטית. */
 export async function send(session: Session, place: ChatPlace, draft: Draft, studentName: string, reply?: string, mentions?: Mentions) {

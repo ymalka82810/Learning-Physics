@@ -6,19 +6,23 @@ import {
   type User,
 } from 'firebase/auth'
 import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { auth, db, LOCAL } from '../shared/firebase'
 import { errorText } from '../shared/errors'
-import { OWNER_UID } from '../shared/owner'
+import { DEMO_CLASS, OWNER_UID } from '../shared/owner'
 import type { Profile, Role, SavedRole } from '../shared/types'
-import { useChosenView, viewOf, type View } from '../shared/view'
+import { useChoice, viewOf, type View } from '../shared/view'
 
 export interface Session {
   user: User
   profile: Profile
   /** איזה אתר מוצג: של מנהל האתר, של מורה או של תלמיד */
   view: View
-  /** התפקיד בכיתות, לפי מה שמוצג. null אצל תלמיד, וגם אצל מנהל האתר כשהוא לא במצב מורה */
+  /** מנהל האתר. זה לא עושה אותו מורה של שום כיתה */
+  owner: boolean
+  /** מנהל האתר שבודק את מצב המורה או התלמיד, בכיתה לדוגמה */
+  demo: boolean
+  /** התפקיד בכיתות, לפי מה שמוצג. null אצל תלמיד, וגם אצל מנהל האתר כשהוא במצב ניהול */
   role: Role | null
   /** התפקיד האמיתי, למה שנשמר, נשלח או נמחק. לפיו בודקים כללי האבטחה */
   actualRole: Role | null
@@ -26,11 +30,8 @@ export interface Session {
 
 type State = { status: 'loading' } | { status: 'out' } | { status: 'error'; message: string } | ({ status: 'in' } & Session)
 
-const OWNER_ROLE: Role = { role: 'head' }
-
 export function readRole(saved: SavedRole | undefined): Role | null {
-  if (!saved) return null
-  if (saved.role === 'head') return OWNER_ROLE
+  if (saved?.role !== 'class') return null
   const classIds = saved.classIds ?? (saved.classId ? [saved.classId] : [])
   return classIds.length > 0 ? { role: 'class', classIds } : null
 }
@@ -80,12 +81,26 @@ async function ensureProfile(user: User) {
   })
 }
 
+/** הכיתה לדוגמה נוצרת בפעם הראשונה שמנהל האתר בודק את מצב המורה או התלמיד */
+async function openDemoClass(teacher: string) {
+  const ref = doc(db, 'classes', DEMO_CLASS)
+  if (!(await getDoc(ref)).exists()) await setDoc(ref, { name: 'כיתה לדוגמה', teacher, createdAt: serverTimestamp() })
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [role, setRole] = useState<Role | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
-  const chosen = useChosenView()
+  const choice = useChoice()
+  const owner = user?.uid === OWNER_UID
+  const { view, demo } = viewOf(owner, !!role, choice)
+  // בכיתה לדוגמה רק מה שמוצג משתנה. הפרופיל השמור לא
+  const shown = useMemo(() => (demo && profile ? { ...profile, classId: DEMO_CLASS, joinCode: null } : profile), [profile, demo])
+  const demoRole = useMemo<Role>(() => ({ role: 'class', classIds: [DEMO_CLASS] }), [])
+  useEffect(() => {
+    if (demo && profile) openDemoClass(profile.name).catch((e) => console.warn('demo', e))
+  }, [demo, !!profile])
 
   useEffect(
     () =>
@@ -124,10 +139,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   let state: State = { status: 'loading' }
   if (error) state = { status: 'error', message: error }
   else if (user === null) state = { status: 'out' }
-  else if (user && profile && role !== undefined) {
-    const actualRole = user.uid === OWNER_UID ? OWNER_ROLE : role
-    const view = viewOf(actualRole, chosen)
-    state = { status: 'in', user, profile, view, role: view === 'teacher' ? actualRole : null, actualRole }
+  else if (user && shown && role !== undefined) {
+    const actualRole = demo ? (view === 'teacher' ? demoRole : null) : role
+    state = { status: 'in', user, profile: shown, view, owner, demo, role: view === 'teacher' ? actualRole : null, actualRole }
   }
 
   return <SessionContext value={state}>{children}</SessionContext>

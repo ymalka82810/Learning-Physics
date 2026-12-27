@@ -15,6 +15,7 @@ export function JoinClassPage({ invite }: { invite?: string }) {
       <JoinStatus key={invite} invite={invite} />
       <ul className="list">
         <MenuRow href="#/messages/site" icon="weak" name="פנייה לצוות האתר" />
+        <MenuRow href="#/me/new-class" icon="class" name="מורים: בקשה לפתוח כיתה" />
         <MenuRow href={`#/try${invite ? `/${invite}` : ''}`} icon="apple" name="לנסות את השלב הראשון" />
         <MenuRow href="#/me/settings" icon="person" name="הגדרות וחשבון" />
       </ul>

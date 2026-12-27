@@ -81,8 +81,7 @@ export function MePage(props: {
   else if (page === 'notation') content = <NotationPage />
   else if (page === 'notifications') content = <PushPage />
   else if (page === 'class') content = <MyClassPage />
-  // רק מנהל ראשי פותח כיתות
-  else if (page === 'new-class') content = role?.role === 'head' ? <NewClassPage /> : <AccountPage />
+  else if (page === 'new-class') content = <NewClassPage />
   else if (isInfo(page)) content = <InfoText page={page} />
   else content = <AccountPage />
 

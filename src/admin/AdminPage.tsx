@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useWaiting } from '../account/requests'
 import { Loading } from '../nerdy/Loading'
 import { Tabs } from '../shared/Tabs'
+import { DEMO_CLASS } from '../shared/owner'
 import type { Role } from '../shared/types'
 import './admin.css'
 import { ClassSettings } from './ClassSettings'
@@ -28,7 +29,6 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
   const current = useTeacher().info
   if (error && !classes) return <p className="feedback wrong">{error}</p>
   if (!classes) return <Loading />
-  const head = role.role === 'head'
   // הכיתה שבכתובת, ובלעדיה (או אם כבר אין כזאת) זו שכתובה בראש המסך
   const info = classes.find((c) => c.id === wanted) ?? classes.find((c) => c.id === current?.id) ?? classes[0]
   if (!info)
@@ -36,14 +36,16 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
       <>
         <PageHead to="class" place="הכיתה" title="ניהול" />
         {error && <p className="feedback wrong">{error}</p>}
-        <p>{head ? 'עוד אין כיתות. פותחים כיתה באזור שלי.' : 'אין כיתה שאתם מלמדים.'}</p>
+        <p>אין כיתה שאתם מלמדים. מבקשים לפתוח כיתה בהגדרות.</p>
       </>
     )
 
+  // לכיתה לדוגמה אין הזמנות ואין מה למחוק
+  const settings = info.id !== DEMO_CLASS
   const tabs = [
     ['students', count(info.id) > 0 ? `תלמידים (${count(info.id)})` : 'תלמידים'],
     ['overview', 'תמונת מצב'],
-    ...(head ? [['settings', 'הגדרות הכיתה']] : []),
+    ...(settings ? [['settings', 'הגדרות הכיתה']] : []),
   ] as [string, string][]
   return (
     <>
@@ -57,7 +59,7 @@ export function AdminPage({ role, path }: { role: Role; path: string[] }) {
         <StudentPage key={`${info.id}-${item}`} info={info} uid={item} />
       ) : tab === 'overview' ? (
         <OverviewTab key={info.id} info={info} />
-      ) : tab === 'settings' && head ? (
+      ) : tab === 'settings' && settings ? (
         <ClassSettings key={info.id} info={info} onReplace={(action) => run(action)} />
       ) : (
         <>

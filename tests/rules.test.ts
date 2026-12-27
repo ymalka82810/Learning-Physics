@@ -74,7 +74,8 @@ beforeAll(async () => {
 })
 afterAll(() => env.cleanup())
 
-// dana ו־omer בכיתה א׳, noa בכיתה ב׳, new עוד לא הצטרף. teacher מנהל את כיתה א׳, head מנהל ראשי.
+// dana ו־omer בכיתה א׳, noa בכיתה ב׳, new עוד לא הצטרף. teacher מורה של כיתה א׳, head מורה של שתי הכיתות.
+// מנהל האתר הוא OWNER_UID, ואין לו שום תפקיד בכיתה
 beforeEach(async () => {
   await env.clearFirestore()
   await env.withSecurityRulesDisabled(async (context) => {
@@ -90,7 +91,7 @@ beforeEach(async () => {
       setDoc(doc(db, 'users/new'), profile('new')),
       setDoc(doc(db, 'users/head'), profile('head')),
       setDoc(doc(db, 'users/teacher'), profile('teacher', 'a', 'CODEAAAA')),
-      setDoc(doc(db, 'roles/head'), { role: 'head' }),
+      setDoc(doc(db, 'roles/head'), { role: 'class', classIds: ['a', 'b'] }),
       setDoc(doc(db, 'roles/teacher'), { role: 'class', classId: 'a' }),
       setDoc(doc(db, 'users/dana/answers/1'), { ...answer(), at: new Date(0) }),
       setDoc(doc(db, 'inquiries/dana1'), { ...inquiry('dana', 'a'), createdAt: new Date(0), updatedAt: new Date(0) }),
@@ -110,13 +111,14 @@ describe('פרטי משתמשים', () => {
     await assertFails(getDocs(collection(as('omer'), 'users')))
     await assertFails(getDocs(collection(as('omer'), 'users/dana/answers')))
   })
-  it('מנהל כיתה רואה רק את הכיתה שלו, ומנהל ראשי רואה הכול', async () => {
+  it('מורה רואה רק את הכיתות שלו', async () => {
     const users = (uid: string) => collection(as(uid), 'users')
     await assertSucceeds(getDocs(query(users('teacher'), where('classId', '==', 'a'))))
     await assertFails(getDocs(query(users('teacher'), where('classId', '==', 'b'))))
     await assertFails(getDocs(users('teacher')))
     await assertFails(getDoc(doc(as('teacher'), 'users/noa')))
-    await assertSucceeds(getDocs(users('head')))
+    await assertSucceeds(getDocs(query(users('head'), where('classId', 'in', ['a', 'b']))))
+    await assertFails(getDocs(users('head')))
     await assertSucceeds(getDocs(collection(as('teacher'), 'users/dana/answers')))
     await assertFails(getDocs(collection(as('teacher'), 'users/noa/answers')))
   })
@@ -178,7 +180,8 @@ describe('הצטרפות לכיתה', () => {
     await setDoc(mine(), ask())
     const all = (uid: string) => collection(as(uid), 'joinRequests')
     await assertSucceeds(getDocs(query(all('teacher'), where('classId', 'in', ['a']))))
-    await assertSucceeds(getDocs(all('head')))
+    await assertSucceeds(getDocs(query(all('head'), where('classId', 'in', ['a', 'b']))))
+    await assertFails(getDocs(all('head')))
     await assertFails(getDocs(all('teacher')))
     await assertFails(getDocs(query(all('dana'), where('classId', 'in', ['a']))))
     await assertFails(getDoc(doc(as('dana'), 'joinRequests/new')))
@@ -234,9 +237,9 @@ describe('כרטיס בכיתה', () => {
     env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'classes/a/players/dana'), card('dana'))),
   )
   it('רק הכיתה והמנהלים שלה רואים', async () => {
-    for (const uid of ['omer', 'teacher', 'head', OWNER_UID])
+    for (const uid of ['omer', 'teacher', 'head'])
       await assertSucceeds(getDocs(collection(as(uid), 'classes/a/players')))
-    for (const uid of ['noa', 'new']) await assertFails(getDocs(collection(as(uid), 'classes/a/players')))
+    for (const uid of ['noa', 'new', OWNER_UID]) await assertFails(getDocs(collection(as(uid), 'classes/a/players')))
     await assertFails(getDoc(doc(anonymous(), 'classes/a/players/dana')))
   })
   it('כל אחד כותב ומוחק רק את הכרטיס שלו, בכיתה שלו ובשם שלו', async () => {
@@ -257,9 +260,10 @@ describe('כרטיס בכיתה', () => {
     await assertSucceeds(setDoc(at(OWNER_UID, `classes/a/players/${OWNER_UID}`), card(OWNER_UID)))
     await assertFails(setDoc(at(OWNER_UID, `classes/b/players/${OWNER_UID}`), card(OWNER_UID)))
   })
-  it('המנהל הראשי מוחק כרטיס של מורה שנשמר קודם', async () => {
-    await assertFails(deleteDoc(at('teacher', 'classes/a/players/dana')))
-    await assertSucceeds(deleteDoc(at(OWNER_UID, 'classes/a/players/dana')))
+  it('את כרטיס התלמיד מוחקים הוא או המורה, ולא מנהל האתר', async () => {
+    await assertFails(deleteDoc(at(OWNER_UID, 'classes/a/players/dana')))
+    await assertFails(deleteDoc(at('omer', 'classes/a/players/dana')))
+    await assertSucceeds(deleteDoc(at('teacher', 'classes/a/players/dana')))
   })
   it('מורה מוסיף כרטיס לתלמיד שעוד לא נכנס', async () => {
     await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), 'classes/a/players/dana')))
@@ -318,38 +322,126 @@ describe('כרטיס בכיתה', () => {
   })
 })
 
-describe('תפקידים וכיתות', () => {
-  it('אף אחד לא יכול למנות את עצמו', async () => {
-    await assertFails(setDoc(doc(as('dana'), 'roles/dana'), { role: 'head' }))
-    await assertFails(setDoc(doc(as('teacher'), 'roles/teacher'), { role: 'head' }))
-    await assertFails(setDoc(doc(as('teacher'), 'roles/dana'), { role: 'class', classIds: ['a'] }))
+const request = (uid: string, className = 'כיתה ג') => ({ className, name: uid, email: email(uid), photo: null, status: 'waiting', at: serverTimestamp() })
+
+/** מה שקורה בלחיצה על ״אישור״ אצל מנהל האתר */
+function approve(uid: string, classId: string, classIds = [classId], by = OWNER_UID) {
+  const db = as(by)
+  const batch = writeBatch(db)
+  batch.set(doc(db, `classes/${classId}`), { name: 'כיתה ג', teacher: uid, createdAt: serverTimestamp() })
+  batch.set(doc(db, `classCodes/CODE-${classId}-X`), { classId, className: 'כיתה ג' })
+  batch.set(doc(db, `roles/${uid}`), { role: 'class', classIds })
+  batch.delete(doc(db, `classRequests/${uid}`))
+  return batch.commit()
+}
+const ask = (uid: string) => setDoc(doc(as(uid), `classRequests/${uid}`), request(uid))
+
+describe('פתיחת כיתה', () => {
+  it('כל אחד מבקש בשם עצמו, ורק הוא ומנהל האתר רואים', async () => {
+    await assertFails(setDoc(doc(as('dana'), 'classRequests/omer'), request('omer')))
+    await assertFails(setDoc(doc(as('dana'), 'classRequests/dana'), { ...request('dana'), name: 'אחר' }))
+    await assertSucceeds(ask('dana'))
+    await assertSucceeds(getDoc(doc(as('dana'), 'classRequests/dana')))
+    await assertSucceeds(getDocs(collection(as(OWNER_UID), 'classRequests')))
+    for (const uid of ['omer', 'teacher']) await assertFails(getDoc(doc(as(uid), 'classRequests/dana')))
+    await assertFails(updateDoc(doc(as('dana'), 'classRequests/dana'), { status: 'rejected' }))
+    await assertSucceeds(updateDoc(doc(as(OWNER_UID), 'classRequests/dana'), { status: 'rejected' }))
   })
-  it('מנהל ראשי ממנה אחרים ופותח כיתה עם קוד', async () => {
-    const db = as('head')
-    await assertSucceeds(setDoc(doc(db, 'roles/dana'), { role: 'head' }))
-    await assertSucceeds(deleteDoc(doc(db, 'roles/dana')))
-    const batch = writeBatch(db)
-    batch.set(doc(db, 'classes/c'), { name: 'כיתה ג', createdAt: serverTimestamp() })
-    batch.set(doc(db, 'classCodes/CODECCCC'), { classId: 'c', className: 'כיתה ג' })
-    await assertSucceeds(batch.commit())
-    await assertSucceeds(getDocs(collection(db, 'classCodes')))
+  it('אף אחד לא ממנה את עצמו, ורק מנהל האתר פותח כיתה', async () => {
+    await ask('dana')
+    await assertFails(setDoc(doc(as('dana'), 'roles/dana'), { role: 'class', classIds: ['a'] }))
+    await assertFails(approve('dana', 'c', ['c'], 'dana'))
+    await assertFails(approve('dana', 'c', ['c'], 'teacher'))
+    await assertFails(setDoc(doc(as('teacher'), 'classes/c'), { name: 'כיתה ג', teacher: 'x', createdAt: serverTimestamp() }))
   })
-  it('אחרים לא פותחים כיתה', async () => {
-    for (const uid of ['dana', 'teacher'])
-      await assertFails(setDoc(doc(as(uid), 'classes/c'), { name: 'כיתה ג', createdAt: serverTimestamp() }))
+  it('אחרי אישור המבקש הוא המורה, ומנהל האתר לא רואה את הכיתה מבפנים', async () => {
+    await ask('new')
+    await assertSucceeds(approve('new', 'c'))
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/pupil'), profile('pupil', 'c', 'CODE-c-X')))
+    await assertSucceeds(getDocs(query(collection(as('new'), 'users'), where('classId', '==', 'c'))))
+    await assertSucceeds(getDocs(query(collection(as('new'), 'classCodes'), where('classId', '==', 'c'))))
+    await assertFails(getDocs(query(collection(as(OWNER_UID), 'users'), where('classId', '==', 'c'))))
+    await assertFails(getDoc(doc(as(OWNER_UID), 'users/pupil')))
+  })
+  it('מורה שמבקש כיתה נוספת מקבל אותה בלי לאבד את הקודמת', async () => {
+    await ask('teacher')
+    await assertFails(approve('teacher', 'c', ['c']))
+    await assertSucceeds(approve('teacher', 'c', ['a', 'c']))
+  })
+  it('באישור לא מצרפים כיתה קיימת, ולא בלי בקשה', async () => {
+    await assertFails(approve('dana', 'c'))
+    await ask('dana')
+    await assertFails(setDoc(doc(as(OWNER_UID), 'roles/dana'), { role: 'class', classIds: ['a'] }))
+    await assertFails(approve('dana', 'c', ['c', 'a']))
+    await assertFails(approve('dana', 'demo'))
   })
 })
 
-describe('המנהל הראשי של האתר', () => {
-  it('מנהל גם בלי מסמך תפקיד: רואה תלמידים, פותח כיתה ורואה פניות', async () => {
-    const db = as(OWNER_UID)
-    await assertSucceeds(setDoc(doc(db, `users/${OWNER_UID}`), profile(OWNER_UID)))
-    await assertSucceeds(getDocs(collection(db, 'users')))
-    await assertSucceeds(getDocs(collection(db, 'inquiries')))
-    const batch = writeBatch(db)
-    batch.set(doc(db, 'classes/c'), { name: 'כיתה ג', createdAt: serverTimestamp() })
-    batch.set(doc(db, 'classCodes/CODECCCC'), { classId: 'c', className: 'כיתה ג' })
-    await assertSucceeds(batch.commit())
+describe('מנהל האתר', () => {
+  const owner = () => as(OWNER_UID)
+  /** כיתה שנפתחה אחרי שהתחילו לבקש, עם מורה, תלמידים ותוכן */
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore()
+      await setDoc(doc(db, 'classes/n'), { name: 'חדשה', teacher: 'teacher', createdAt: new Date('2027-01-05') })
+      await setDoc(doc(db, 'users/pupil'), profile('pupil', 'n', 'X'))
+      await setDoc(doc(db, 'users/pupil/answers/1'), { ...answer(), at: new Date(0) })
+      await setDoc(doc(db, 'classes/n/players/pupil'), { name: 'pupil', points: 1, stats: {} })
+      await setDoc(doc(db, 'classes/n/taskResults/pupil'), { tasks: {}, last: 't' })
+      await setDoc(doc(db, 'classes/n/private/pupil/chat/1'), { uid: 'pupil', text: 'שלום', at: new Date(0) })
+      await setDoc(doc(db, 'classes/n/chat/1'), { uid: 'pupil', text: 'שלום', at: new Date(0) })
+      await setDoc(doc(db, 'classes/n/exams/e/sheets/pupil'), { answers: {} })
+    })
+  })
+  const hidden = ['users/pupil', 'users/pupil/answers/1', 'classes/n/players/pupil', 'classes/n/taskResults/pupil', 'classes/n/private/pupil/chat/1', 'classes/n/chat/1', 'classes/n/exams/e/sheets/pupil']
+
+  it('לא קורא שום דבר על תלמיד', async () => {
+    for (const path of hidden) await assertFails(getDoc(doc(owner(), path)))
+    await assertFails(getDocs(collection(owner(), 'users')))
+    await assertFails(getDocs(collection(owner(), 'joinRequests')))
+    await assertFails(getDocs(collection(owner(), 'classCodes')))
+    await assertSucceeds(getDocs(collection(owner(), 'classes')))
+    await assertSucceeds(getDocs(collection(owner(), 'roles')))
+    await assertSucceeds(getDocs(collection(owner(), 'inquiries')))
+  })
+  it('לא נעשה מורה של כיתה קיימת, לא משנה אותה ולא מוחק אותה', async () => {
+    await assertFails(setDoc(doc(owner(), `roles/${OWNER_UID}`), { role: 'class', classIds: ['n'] }))
+    await setDoc(doc(owner(), `users/${OWNER_UID}`), profile(OWNER_UID))
+    await ask(OWNER_UID)
+    await assertFails(setDoc(doc(owner(), `roles/${OWNER_UID}`), { role: 'class', classIds: ['n'] }))
+    await assertFails(deleteDoc(doc(owner(), 'classes/n')))
+    await assertFails(setDoc(doc(owner(), 'classes/n'), { name: 'אחרת', teacher: 'x', createdAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(owner(), 'classCodes/OWNERCODE'), { classId: 'n', className: 'חדשה' }))
+    await assertFails(updateDoc(doc(owner(), 'users/pupil'), { classId: null, joinCode: null }))
+    await assertFails(deleteDoc(doc(owner(), 'roles/teacher')))
+  })
+  it('כיתה ישנה בלי מורה: אפשר להיות המורה שלה', async () => {
+    await assertSucceeds(setDoc(doc(owner(), `roles/${OWNER_UID}`), { role: 'class', classIds: ['b'] }))
+    await assertSucceeds(getDocs(query(collection(owner(), 'users'), where('classId', '==', 'b'))))
+    await assertFails(setDoc(doc(owner(), `roles/${OWNER_UID}`), { role: 'class', classIds: ['b', 'n'] }))
+  })
+  it('רואה את המספרים של כל כיתה, ורק המורה כותב אותם', async () => {
+    const stats = { students: 3, active: 2, answered: 10, correct: 7, at: serverTimestamp() }
+    const summary = (uid: string) => doc(as(uid), 'classes/a/summary/stats')
+    await assertSucceeds(setDoc(summary('teacher'), stats))
+    await assertFails(setDoc(summary('teacher'), { ...stats, students: 2 }))
+    await assertSucceeds(setDoc(summary('teacher'), { ...stats, students: 2, answered: 0, correct: 0 }))
+    await assertFails(setDoc(summary('teacher'), { ...stats, names: ['dana'] }))
+    await assertSucceeds(getDoc(summary(OWNER_UID)))
+    await assertFails(setDoc(summary(OWNER_UID), stats))
+    await assertFails(getDoc(summary('dana')))
+    await assertFails(setDoc(summary('dana'), stats))
+  })
+  it('בכיתה לדוגמה הוא גם מורה וגם תלמיד, ורק הוא', async () => {
+    const db = owner()
+    await setDoc(doc(db, `users/${OWNER_UID}`), profile(OWNER_UID))
+    await assertSucceeds(setDoc(doc(db, 'classes/demo'), { name: 'כיתה לדוגמה', teacher: 'x', createdAt: serverTimestamp() }))
+    const say = (fromAdmin: boolean) => addDoc(collection(db, 'classes/demo/chat'), { uid: OWNER_UID, name: OWNER_UID, fromAdmin, kind: 'text', text: 'שלום', at: serverTimestamp() })
+    await assertSucceeds(say(true))
+    await assertSucceeds(say(false))
+    await assertSucceeds(setDoc(doc(db, `classes/demo/players/${OWNER_UID}`), { name: OWNER_UID, points: 0, stats: {} }))
+    await assertSucceeds(getDocs(query(collection(db, 'users'), where('classId', 'in', ['demo']))))
+    await assertFails(getDoc(doc(as('dana'), 'classes/demo')))
   })
 })
 
@@ -381,7 +473,8 @@ describe('פניות', () => {
     await assertFails(getDoc(doc(as('omer'), 'inquiries/dana1')))
     await assertFails(getDocs(query(collection(as('teacher'), 'inquiries'), where('classId', '==', 'a'))))
     await assertFails(getDoc(doc(as('teacher'), 'inquiries/dana1')))
-    await assertSucceeds(getDocs(collection(as('head'), 'inquiries')))
+    await assertSucceeds(getDocs(collection(as(OWNER_UID), 'inquiries')))
+    await assertFails(getDocs(collection(as('head'), 'inquiries')))
   })
   it('תלמיד לא מסמן פנייה כנענתה ולא מתחזה למנהל', async () => {
     const reply = { uid: 'dana', name: 'dana', text: 'שלום', at: serverTimestamp() }
@@ -392,9 +485,9 @@ describe('פניות', () => {
     await assertSucceeds(addDoc(replies('dana'), { ...reply, fromAdmin: false }))
     await assertFails(addDoc(replies('omer'), { ...reply, uid: 'omer', fromAdmin: false }))
     await assertFails(addDoc(replies('teacher'), { ...reply, uid: 'teacher', fromAdmin: true }))
-    await assertSucceeds(addDoc(replies('head'), { ...reply, uid: 'head', fromAdmin: true }))
-    await assertSucceeds(updateDoc(doc(as('head'), 'inquiries/dana1'), { status: 'answered', ownerSeen: false }))
-    await assertFails(updateDoc(doc(as('head'), 'inquiries/dana1'), { text: 'שיניתי' }))
+    await assertSucceeds(addDoc(replies(OWNER_UID), { ...reply, uid: OWNER_UID, fromAdmin: true }))
+    await assertSucceeds(updateDoc(doc(as(OWNER_UID), 'inquiries/dana1'), { status: 'answered', ownerSeen: false }))
+    await assertFails(updateDoc(doc(as(OWNER_UID), 'inquiries/dana1'), { text: 'שיניתי' }))
   })
 })
 
@@ -459,7 +552,7 @@ describe('מנהלים והודעות', () => {
     await assertSucceeds(of('dana', 'a'))
     await assertSucceeds(of('teacher', 'a'))
     await assertFails(of('noa', 'a'))
-    await assertSucceeds(getDocs(collection(as('head'), 'news')))
+    await assertFails(getDocs(collection(as(OWNER_UID), 'news')))
     await assertFails(deleteDoc(doc(as('dana'), 'news/1')))
     await assertSucceeds(deleteDoc(doc(as('teacher'), 'news/1')))
     await assertSucceeds(updateDoc(doc(as('dana'), 'users/dana'), { newsSeen: serverTimestamp() }))
@@ -520,7 +613,7 @@ describe('ציר לימוד', () => {
 
 describe('מנהל של כמה כיתות', () => {
   const of = (uid: string, name: string, classIds: string[]) => getDocs(query(collection(as(uid), name), where('classId', 'in', classIds)))
-  beforeEach(() => assertSucceeds(setDoc(doc(as('head'), 'roles/new'), { role: 'class', classIds: ['a', 'b'] })))
+  beforeEach(() => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'roles/new'), { role: 'class', classIds: ['a', 'b'] })))
   it('רואה את כל הכיתות שלו, ורק אותן', async () => {
     for (const name of ['users', 'news']) await assertSucceeds(of('new', name, ['a', 'b']))
     await assertFails(of('new', 'inquiries', ['a', 'b']))
@@ -540,17 +633,17 @@ describe('מנהל של כמה כיתות', () => {
     await assertFails(setDoc(doc(as('new'), 'roles/new'), { role: 'class', classIds: ['a', 'b', 'c'] }))
   })
   it('מנהל כיתה אחת שלומד בכיתה אחרת קורא את ההודעות של שתיהן', async () => {
-    await assertSucceeds(setDoc(doc(as('head'), 'roles/noa'), { role: 'class', classIds: ['a'] }))
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'roles/noa'), { role: 'class', classIds: ['a'] }))
     await assertSucceeds(of('noa', 'news', ['a', 'b']))
     await assertFails(getDoc(doc(as('noa'), 'classes/c')))
   })
-  it('אחרי ביטול המינוי הגישה נסגרת', async () => {
-    await assertSucceeds(deleteDoc(doc(as('head'), 'roles/new')))
+  it('מוריד מהרשימה שלו כיתה, ולא מוסיף', async () => {
+    const mine = doc(as('new'), 'roles/new')
+    await assertFails(setDoc(mine, { role: 'class', classIds: ['a', 'c'] }))
+    await assertSucceeds(setDoc(mine, { role: 'class', classIds: ['a'] }))
+    await assertFails(of('new', 'users', ['b']))
+    await assertSucceeds(deleteDoc(mine))
     await assertFails(of('new', 'users', ['a']))
-  })
-  it('מינוי חייב להיות תקין', async () => {
-    await assertFails(setDoc(doc(as('head'), 'roles/dana'), { role: 'class', classIds: [] }))
-    await assertFails(setDoc(doc(as('head'), 'roles/dana'), { role: 'class', classIds: 'a' }))
   })
 })
 
@@ -577,14 +670,12 @@ describe('פעילות יומית', () => {
 })
 
 describe("צ'אט", () => {
-  it('מנהל האתר יכול לכתוב גם כתלמיד, ותלמיד לא יכול להתחזות למורה', async () => {
+  it('מורה כותב כמורה, ותלמיד לא יכול להתחזות', async () => {
     const say = (uid: string, path: string, fromAdmin: boolean) =>
       addDoc(collection(as(uid), path), { uid, name: uid, fromAdmin, kind: 'text', text: 'שלום', at: serverTimestamp() })
-    await assertSucceeds(say('head', 'classes/a/chat', false))
     await assertSucceeds(say('head', 'classes/a/chat', true))
-    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'users/head'), { classId: 'a' }))
-    await assertSucceeds(setDoc(doc(as('head'), 'classes/a/private/head'), { name: 'head', fromAdmin: false, at: serverTimestamp() }))
-    await assertSucceeds(say('head', 'classes/a/private/head/chat', false))
+    await assertFails(say('head', 'classes/a/chat', false))
+    await assertFails(say(OWNER_UID, 'classes/a/chat', false))
     await assertFails(say('dana', 'classes/a/chat', true))
     await assertFails(say('teacher', 'classes/a/chat', false))
   })
@@ -863,7 +954,7 @@ describe('מטלות', () => {
     await assertFails(getDocs(collection(as('omer'), 'classes/a/taskResults')))
     await assertSucceeds(getDocs(collection(as('teacher'), 'classes/a/taskResults')))
     await assertFails(getDocs(collection(as('teacher'), 'classes/b/taskResults')))
-    await assertFails(deleteDoc(results('teacher', 'dana')))
+    await assertFails(deleteDoc(results(OWNER_UID, 'dana')))
     // בתוך הכיתה אי אפשר למחוק ציון ולענות שוב
     await assertFails(deleteDoc(results('dana', 'dana')))
     await updateDoc(doc(as('dana'), 'users/dana'), { classId: null, joinCode: null })
@@ -1032,24 +1123,25 @@ describe('מבחנים וציונים', () => {
 describe('מחיקת כיתה', () => {
   const emptied = { classId: null, joinCode: null }
 
-  it('רק מנהל ראשי מוציא תלמיד מהכיתה ומוחק אותה', async () => {
-    await assertFails(updateDoc(doc(as('teacher'), 'users/dana'), emptied))
+  it('רק מורה הכיתה מוציא ממנה תלמיד ומוחק אותה', async () => {
+    await assertFails(updateDoc(doc(as(OWNER_UID), 'users/dana'), emptied))
     await assertFails(updateDoc(doc(as('omer'), 'users/dana'), emptied))
-    await assertFails(deleteDoc(doc(as('teacher'), 'classes/a')))
-    await assertFails(updateDoc(doc(as('head'), 'users/dana'), { ...emptied, name: 'אחר' }))
-    await assertSucceeds(updateDoc(doc(as('head'), 'users/dana'), emptied))
-    await assertSucceeds(deleteDoc(doc(as('head'), 'classes/a')))
+    await assertFails(deleteDoc(doc(as(OWNER_UID), 'classes/a')))
+    await assertFails(updateDoc(doc(as('teacher'), 'users/noa'), emptied))
+    await assertFails(updateDoc(doc(as('teacher'), 'users/dana'), { ...emptied, name: 'אחר' }))
+    await assertSucceeds(updateDoc(doc(as('teacher'), 'users/dana'), emptied))
+    await assertSucceeds(deleteDoc(doc(as('teacher'), 'classes/a')))
   })
 
-  it('מנהל ראשי מוחק תשובות ושיחה פרטית של תלמיד, ומורה לא', async () => {
+  it('מורה הכיתה מוחק תשובות ושיחה פרטית של תלמיד, ומנהל האתר לא', async () => {
     await env.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore()
       await setDoc(doc(db, 'classes/a/taskResults/dana'), { tasks: {}, last: 't' })
       await setDoc(doc(db, 'classes/a/private/dana'), { name: 'dana', fromAdmin: false, at: new Date(0) })
     })
     for (const path of ['classes/a/taskResults/dana', 'classes/a/private/dana']) {
-      await assertFails(deleteDoc(doc(as('teacher'), path)))
-      await assertSucceeds(deleteDoc(doc(as('head'), path)))
+      await assertFails(deleteDoc(doc(as(OWNER_UID), path)))
+      await assertSucceeds(deleteDoc(doc(as('teacher'), path)))
     }
   })
 })

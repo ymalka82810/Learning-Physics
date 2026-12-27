@@ -29,7 +29,7 @@ export async function askToJoin(uid: string, profile: Profile, role: Role | null
   const found = await getDoc(doc(db, 'classCodes', code))
   if (!found.exists()) return 'invalid'
   const { classId, className } = found.data() as { classId: string; className: string }
-  if (role && (role.role === 'head' || role.classIds.includes(classId))) {
+  if (role?.classIds.includes(classId)) {
     await updateDoc(doc(db, 'users', uid), { classId, joinCode: code })
     return 'joined'
   }
@@ -73,13 +73,13 @@ export function useMyRequest(uid: string) {
 /** כל הבקשות לכיתות שמנהלים, מהישנה לחדשה. למי שלא מנהל אין. */
 export function useJoinRequests(role: Role | null) {
   const [requests, setRequests] = useState<JoinRequest[]>([])
-  const key = role ? (role.role === 'head' ? 'head' : role.classIds.join()) : ''
+  const key = role ? role.classIds.join() : ''
   useEffect(() => {
     setRequests([])
     if (!role) return
     const all = collection(db, 'joinRequests')
     return onSnapshot(
-      role.role === 'head' ? all : query(all, where('classId', 'in', role.classIds)),
+      query(all, where('classId', 'in', role.classIds)),
       (found) =>
         setRequests(
           found.docs

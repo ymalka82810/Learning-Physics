@@ -52,13 +52,6 @@ export const useChatNews = () => useContext(ChatNewsContext)
 
 /** הכיתות שהמשתמש מנהל או שייך אליהן */
 export function useClassIds({ role, profile }: Session) {
-  const [all, setAll] = useState<string[]>([])
-  const head = role?.role === 'head'
-  useEffect(() => {
-    if (!head) return
-    return onSnapshot(collection(db, 'classes'), (s) => setAll(s.docs.map((d) => d.id)), console.error)
-  }, [head])
-  if (head) return all
   return [...new Set([...(role?.role === 'class' ? role.classIds : []), ...(profile.classId ? [profile.classId] : [])])].sort()
 }
 

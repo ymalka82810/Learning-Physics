@@ -23,7 +23,7 @@ const FORMULAS = ['E=mc²', 'F=m·a', 'v = Δx / t']
 export function Leaderboard({ classId }: { classId: string }) {
   const { players, error } = usePlayers(classId)
   const { actualRole } = useSession()
-  const manages = actualRole?.role === 'head' || teachesClass(actualRole, classId)
+  const manages = teachesClass(actualRole, classId)
   useEffect(() => {
     // כישלון כאן לא פוגע בלוח עצמו
     if (manages) syncCards(classId).catch((e) => console.warn('card', e))

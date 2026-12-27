@@ -17,7 +17,7 @@ import { NOTATION, QUANTITIES, type Quantity } from '../questions/notation'
 import { Confirm } from '../shared/Confirm'
 import { auth } from '../shared/firebase'
 import { useGravity } from '../shared/gravity'
-import { chooseView, type View } from '../shared/view'
+import { chooseView, useChoice, type Choice } from '../shared/view'
 import { teachesClass } from '../game/card'
 import { currentNotation } from '../shared/notation'
 import { chooseClass, useTeacher } from '../teacher/current'
@@ -47,7 +47,7 @@ export function ThemeRow() {
 export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; needsClass?: boolean; siteWaiting: number }) {
   const notation = currentNotation()
   const [gravity, setGravity] = useGravity()
-  const { profile, role } = useSession()
+  const { profile, role, demo } = useSession()
   const className = useClassName(profile.classId)
   // למורה אין ציונים, נקודות או כרטיס בכיתה. רק מורה של כיתה שגם לומד אצל מורה אחר רואה כאן את הכיתה ההיא
   const studies = !role || (role.role === 'class' && profile.classId !== null && !teachesClass(role, profile.classId))
@@ -82,14 +82,15 @@ export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; 
 
       <h2 className="menu-group">{needsClass ? 'חשבון' : 'כיתה וחשבון'}</h2>
       <ul className="list">
-        {!needsClass && role && <TeacherClassRows head={role.role === 'head'} />}
+        {!needsClass && role && <TeacherClassRows />}
         {!needsClass && studies && (
           <>
             <MenuRow href="#/me/class" icon="class" name={role ? 'הכיתה שאני לומד בה' : 'הכיתה שלי'} value={profile.classId ? (className ?? 'טוען…') : 'לא בכיתה'} />
             {profile.classId && <MenuRow href="#/me/stats" icon="eye" name="מה הכיתה רואה עליי" value={card.shown.length === 0 ? 'שם ונקודות' : `ועוד ${card.shown.length}`} />}
           </>
         )}
-        <MenuRow href="#/me/account" icon="account" name={role ? 'יציאה מהחשבון' : 'יציאה ומחיקת חשבון'} />
+        {!demo && <MenuRow href="#/me/new-class" icon="class" name={role ? 'פתיחת כיתה נוספת' : 'מורים: פתיחת כיתה'} />}
+        <MenuRow href="#/me/account" icon="account" name={role || demo ? 'יציאה מהחשבון' : 'יציאה ומחיקת חשבון'} />
       </ul>
 
       <h2 className="menu-group">על האתר</h2>
@@ -103,8 +104,8 @@ export function SettingsPage({ card, needsClass, siteWaiting }: { card: MyCard; 
   )
 }
 
-/** הכיתה שהמורה עובד איתה, ופתיחת כיתה נוספת. רק מנהל ראשי פותח כיתות */
-function TeacherClassRows({ head }: { head: boolean }) {
+/** הכיתה שהמורה עובד איתה */
+function TeacherClassRows() {
   const { classes, info } = useTeacher()
   return (
     <>
@@ -119,21 +120,24 @@ function TeacherClassRows({ head }: { head: boolean }) {
           )}
         </li>
       )}
-      {head && <MenuRow href="#/me/new-class" icon="class" name={classes?.length === 0 ? 'פתיחת כיתה' : 'פתיחת כיתה נוספת'} />}
     </>
   )
 }
 
-const VIEWS: { value: View; name: string }[] = [
+const VIEWS: { value: Choice; name: string }[] = [
   { value: 'site', name: 'מנהל אתר' },
-  { value: 'teacher', name: 'מורה' },
-  { value: 'student', name: 'תלמיד' },
+  { value: 'own', name: 'החשבון שלי' },
+  { value: 'teacher', name: 'מורה לדוגמה' },
+  { value: 'student', name: 'תלמיד לדוגמה' },
 ]
 
-/** רק למנהל האתר: לעבור בין הניהול שלו לבין מה שמורה או תלמיד רואים */
+/** רק למנהל האתר: הניהול, החשבון שלו כמו כל אחד, או מורה ותלמיד בכיתה לדוגמה */
 export function ViewSwitch() {
-  const { view, profile, actualRole } = useSession()
-  if (actualRole?.role !== 'head') return null
+  const { owner, demo, view } = useSession()
+  const choice = useChoice()
+  if (!owner) return null
+  // משתמש במצב מנהל אתר יכול לעבור לבדיקות, ומהן או מהחשבון שלו רק חוזרים אליו
+  const options = VIEWS.filter((v) => view === 'site' || demo || v.value === 'site' || v.value === 'own')
   return (
     <>
       <h2 className="menu-group">מנהל האתר</h2>
@@ -144,13 +148,13 @@ export function ViewSwitch() {
             התפקיד שמוצג
             <small>
               {view === 'site'
-                ? 'מורה ותלמיד הם לבדיקה: כך רואים את האתר כמוהם'
-                : view === 'student' && !profile.classId
-                  ? 'מצב בדיקה. מטלות וצ׳אט יופיעו אחרי שתצטרף לכיתה בקישור ההזמנה שלה'
-                  : 'מצב בדיקה. הפניות והסטטיסטיקות של האתר נמצאות אצל מנהל אתר'}
+                ? 'מורה ותלמיד לדוגמה הם לבדיקה, בכיתה בלי תלמידים אמיתיים'
+                : demo
+                  ? 'בדיקה בכיתה לדוגמה. אין כאן תלמידים אמיתיים'
+                  : 'האתר לפי הכיתות שלכם, כמו כל משתמש'}
             </small>
           </span>
-          <Picker bare label="התפקיד שמוצג" value={view} options={VIEWS} onChange={chooseView} />
+          <Picker bare label="התפקיד שמוצג" value={choice} options={options} onChange={chooseView} />
         </li>
       </ul>
     </>
@@ -209,19 +213,19 @@ function Signs({ onPick }: { onPick?: (quantity: Quantity, sign: string) => void
 }
 
 export function MyClassPage() {
-  const { profile } = useSession()
+  const { profile, demo } = useSession()
   const className = useClassName(profile.classId)
   if (!profile.classId) return <JoinStatus />
   return (
     <div className="card row">
       <span>{className ?? 'טוען…'}</span>
-      <LeaveClass />
+      {!demo && <LeaveClass />}
     </div>
   )
 }
 
 export function AccountPage() {
-  const { user, profile, actualRole } = useSession()
+  const { user, profile, actualRole, demo } = useSession()
   return (
     <>
       <p className="muted">
@@ -231,16 +235,17 @@ export function AccountPage() {
         <Confirm label="יציאה מהחשבון" title="לצאת מהחשבון?" action="כן, לצאת" onConfirm={() => signOutPush().then(() => signOut(auth))}>
           <p>הכול נשמר. כדי להמשיך לשחק תצטרכו להיכנס שוב עם גוגל.</p>
         </Confirm>
-        <Confirm
+        {/* בכיתה לדוגמה מוצג פרופיל אחר מהשמור, ולכן לא מוחקים משם */}
+        {!demo && <Confirm
           label="מחיקת החשבון"
           className="button delete"
           title="למחוק את החשבון לתמיד?"
           action="כן, למחוק הכול"
-          onConfirm={() => deleteAccount(user, profile.classId, actualRole !== null, chatClassIds(profile))}
+          onConfirm={() => deleteAccount(user, profile.classId, actualRole?.classIds ?? null, chatClassIds(profile))}
         >
           <p>הנקודות, התפוחים, הסקינים, התשובות והשיחות שלך יימחקו, ואי אפשר לשחזר אותם.</p>
           <p>ייתכן שגוגל תבקש להיכנס שוב לפני המחיקה.</p>
-        </Confirm>
+        </Confirm>}
       </div>
     </>
   )

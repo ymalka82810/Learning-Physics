@@ -6,28 +6,30 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
     function rolePath() { return /databases/$(database)/documents/roles/$(request.auth.uid); }
-    // המנהל הראשי של האתר. אותו מזהה מופיע ב־src/shared/owner.ts
+    // מנהל האתר. אותו מזהה מופיע ב־src/shared/owner.ts
+    // הוא לא מורה של שום כיתה מעצם היותו מנהל האתר, ולא רואה תלמידים, תשובות או שיחות
     function isOwner() { return signedIn() && request.auth.uid == 'dsNEizPqjicg4XM1rO87buVsMOH3'; }
-    function isHead() {
-      return isOwner() || (signedIn() && exists(rolePath()) && get(rolePath()).data.role == 'head');
-    }
     // classId הוא מהגרסה שבה למנהל הייתה כיתה אחת
     function managed(role) { return role.get('classIds', [role.get('classId', '')]); }
     function managesClass(classId) {
       return signedIn() && classId != null && exists(rolePath())
         && get(rolePath()).data.role == 'class' && classId in managed(get(rolePath()).data);
     }
-    function isAdminOf(classId) { return isHead() || managesClass(classId); }
+    // כיתה לדוגמה, בלי תלמידים אמיתיים: בה מנהל האתר בודק את מצבי המורה והתלמיד. אותו מזהה ב־src/shared/owner.ts
+    function isDemo(classId) { return classId == 'demo' && isOwner(); }
+    function isAdminOf(classId) { return isDemo(classId) || managesClass(classId); }
     function isAdmin() { return isOwner() || (signedIn() && exists(rolePath())); }
     function myClass() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.classId;
     }
     function userOf(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
+    function inMyClass(classId) { return isDemo(classId) || (signedIn() && myClass() == classId); }
+    function studiesIn(uid, classId) { return (uid == request.auth.uid && isDemo(classId)) || userOf(uid).classId == classId; }
 
     // הצ'אט: אותם כללים לצ'אט הכיתתי ולשיחה פרטית. polls: האם מותר כאן סקר
-    // מורה מסומן כמורה ותלמיד כתלמיד. מנהל האתר יכול לכתוב גם כתלמיד, במצב תלמיד
+    // מורה מסומן כמורה ותלמיד כתלמיד. בכיתה לדוגמה מנהל האתר כותב בשני התפקידים
     function markedRight(fromAdmin, classId) {
-      return fromAdmin == isAdminOf(classId) || (fromAdmin == false && isHead());
+      return fromAdmin == isAdminOf(classId) || (fromAdmin == false && isDemo(classId));
     }
     function validMessage(data, classId, polls) {
       return data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'kind', 'text', 'size', 'seconds', 'options', 'closed', 'question', 'at', 'reply', 'mentions'])
@@ -99,20 +101,68 @@ service cloud.firestore {
 
     function shortText(value, max) { return value is string && value.size() > 0 && value.size() <= max; }
 
-    // תפקידים נוספים, מלבד המנהל הראשי של האתר
+    // מי מלמד איזו כיתה. מורה נעשים רק של כיתה חדשה, שביקשו לפתוח ומנהל האתר אישר.
+    // כך אף אחד, גם לא מנהל האתר, לא מוסיף את עצמו לכיתה של מישהו אחר
     match /roles/{uid} {
-      allow read: if isMe(uid) || isHead();
-      allow create, update: if isHead() && uid != request.auth.uid
-        && request.resource.data.keys().hasOnly(['role', 'classIds'])
-        && (request.resource.data.role == 'head'
-          || (request.resource.data.role == 'class' && request.resource.data.classIds is list
-            && request.resource.data.classIds.size() > 0 && request.resource.data.classIds.size() <= 30));
-      allow delete: if isMe(uid) || isHead();
+      function taught() { return resource == null || resource.data.role != 'class' ? [] : managed(resource.data); }
+      function added() { return request.resource.data.classIds.removeAll(taught()); }
+      function addsOne() {
+        return request.resource.data.keys().hasOnly(['role', 'classIds']) && request.resource.data.role == 'class'
+          && request.resource.data.classIds is list && request.resource.data.classIds.size() <= 30
+          && taught().removeAll(request.resource.data.classIds).size() == 0
+          && added().size() == 1 && added()[0] != 'demo';
+      }
+      function classPath() { return /databases/$(database)/documents/classes/$(added()[0]); }
+      allow read: if isMe(uid) || isOwner();
+      // אישור בקשה לפתוח כיתה: הכיתה נוצרת באותה פעולה
+      allow create, update: if isOwner() && addsOne()
+        && exists(/databases/$(database)/documents/classRequests/$(uid))
+        && !exists(classPath()) && existsAfter(classPath());
+      // כיתות שנפתחו לפני שהיו בקשות, ועוד אין להן מורה. אותו תאריך מופיע ב־src/shared/owner.ts
+      allow create, update: if isOwner() && isMe(uid) && addsOne()
+        && get(classPath()).data.createdAt < timestamp.value(1798369200000);
+      // מורה שמחק כיתה מוריד אותה מהרשימה שלו
+      allow update: if isMe(uid) && resource.data.role == 'class'
+        && request.resource.data.keys().hasOnly(['role', 'classIds']) && request.resource.data.role == 'class'
+        && request.resource.data.classIds is list && request.resource.data.classIds.size() > 0
+        && request.resource.data.classIds.removeAll(managed(resource.data)).size() == 0;
+      allow delete: if isMe(uid);
+    }
+
+    // בקשה לפתוח כיתה, אחת לכל משתמש. רק מי שביקש ומנהל האתר רואים אותה
+    match /classRequests/{uid} {
+      function valid(data) {
+        return data.keys().hasOnly(['className', 'name', 'email', 'photo', 'status', 'at'])
+          && shortText(data.className, 60) && data.status == 'waiting' && data.at == request.time
+          && data.name == userOf(uid).name && data.email == request.auth.token.email
+          && data.photo == userOf(uid).photo;
+      }
+      allow read: if isMe(uid) || isOwner();
+      allow create, update: if isMe(uid) && valid(request.resource.data);
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'rejected';
+      allow delete: if isMe(uid) || isOwner();
     }
 
     match /classes/{classId} {
-      allow get: if isAdminOf(classId) || (signedIn() && myClass() == classId);
-      allow list: if isHead();
+      allow get: if isOwner() || isAdminOf(classId) || inMyClass(classId);
+      allow list: if isOwner();
+
+      // הדבר היחיד שמנהל האתר רואה על התלמידים: מספרים של הכיתה כולה, שהאתר של המורה מחשב.
+      // בכיתה של פחות משלושה תלמידים אין אחוזי הצלחה, כי הם היו מגלים על תלמיד מסוים
+      match /summary/{summaryId} {
+        allow read: if isOwner() || managesClass(classId);
+        allow create, update: if managesClass(classId) && summaryId == 'stats'
+          && request.resource.data.keys().hasOnly(['students', 'active', 'answered', 'correct', 'at'])
+          && request.resource.data.students is int && request.resource.data.active is int
+          && request.resource.data.answered is int && request.resource.data.correct is int
+          && (request.resource.data.students >= 3
+            || (request.resource.data.answered == 0 && request.resource.data.correct == 0))
+          && request.resource.data.at == request.time;
+        allow delete: if managesClass(classId);
+      }
+
       // מה המורה פתח לכיתה: ציר הלימוד, ואם הסיפור והחזרה היומית מוצגים
       function validPlan(data) {
         return !('plan' in data) || (data.plan is map
@@ -128,14 +178,15 @@ service cloud.firestore {
           && data.notation.keys().hasOnly(['displacement', 'start', 'average', 'time', 'net', 'weight', 'normal', 'friction', 'tension', 'angle', 'second'])
           && data.notation.values().join('').size() <= 60);
       }
-      // מחיקת כיתה. את מה שבתוכה האתר מוחק לפני כן
-      allow delete: if isHead();
-      allow create, update: if isHead()
-        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'plan', 'notation'])
-        && shortText(request.resource.data.name, 60)
-        && validPlan(request.resource.data) && validNotation(request.resource.data);
-      // מנהל כיתה משנה בכיתה שלו רק את הציר ואת הסימונים
-      allow update: if managesClass(classId)
+      // רק מורה הכיתה מוחק אותה, אחרי שהאתר מחק את מה שבתוכה
+      allow delete: if managesClass(classId);
+      // מנהל האתר פותח כיתה כשהוא מאשר בקשה, ולא משנה אותה אחר כך
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'teacher'])
+        && shortText(request.resource.data.name, 60) && shortText(request.resource.data.teacher, 120)
+        && request.resource.data.createdAt == request.time;
+      // מורה משנה בכיתה שלו רק את הציר ואת הסימונים
+      allow update: if isAdminOf(classId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'notation'])
         && validPlan(request.resource.data) && validNotation(request.resource.data);
 
@@ -158,10 +209,10 @@ service cloud.firestore {
         function validGrown(data) {
           return !('grown' in data) || (data.grown is int && data.grown >= 0 && data.grown <= 96);
         }
-        allow read: if isMe(uid) || isAdminOf(classId) || (signedIn() && myClass() == classId);
+        allow read: if isMe(uid) || isAdminOf(classId) || inMyClass(classId);
         // מורים לא מופיעים בדירוג, ולכן מורה של הכיתה לא שומר בה כרטיס
         allow create, update: if isMe(uid)
-          && myClass() == classId && !managesClass(classId)
+          && inMyClass(classId) && !managesClass(classId)
           && request.resource.data.keys().hasOnly(['name', 'photo', 'points', 'stats', 'frame', 'apples', 'grown'])
           && validApples(request.resource.data)
           && validGrown(request.resource.data)
@@ -174,7 +225,7 @@ service cloud.firestore {
           && validStats(request.resource.data.stats);
         // מי שאושר ועוד לא נכנס מאז: המורה מוסיף לו כרטיס, בלי סטטיסטיקות, ולא משנה כרטיס קיים
         allow create: if isAdminOf(classId)
-          && userOf(uid).classId == classId
+          && studiesIn(uid, classId)
           && !(exists(/databases/$(database)/documents/roles/$(uid))
             && get(/databases/$(database)/documents/roles/$(uid)).data.role == 'class'
             && classId in managed(get(/databases/$(database)/documents/roles/$(uid)).data))
@@ -187,13 +238,13 @@ service cloud.firestore {
           && request.resource.data.stats == {};
         // הניקוד מחושב מההתקדמות, וחוקיו משתנים גם כשהתלמיד לא באתר: המורה מעדכן נקודות שהתיישנו, ורק אותן
         allow update: if isAdminOf(classId)
-          && userOf(uid).classId == classId
+          && studiesIn(uid, classId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points', 'apples'])
           && validApples(request.resource.data)
           && request.resource.data.points is int
           && request.resource.data.points >= 0 && request.resource.data.points <= 1000000000;
-        // מנהל האתר מוחק כרטיסים של מורים
-        allow delete: if isMe(uid) || isHead();
+        // המורה מוחק את הכרטיסים כשהוא מוחק את הכיתה
+        allow delete: if isMe(uid) || isAdminOf(classId);
       }
 
       // מטלות שהמורה נותן. לא משתנות אחרי השליחה, כדי שכולם יענו על אותן שאלות
@@ -202,7 +253,7 @@ service cloud.firestore {
         return data.get('carried', 'deduct') == 'deduct' && data.get('tolerance', 1) is number && data.get('tolerance', 1) > 0 && data.get('tolerance', 1) <= 10;
       }
       match /tasks/{taskId} {
-        allow read: if isAdminOf(classId) || (signedIn() && myClass() == classId);
+        allow read: if isAdminOf(classId) || inMyClass(classId);
         allow create: if isAdminOf(classId)
           && request.resource.data.keys().hasOnly(['title', 'items', 'due', 'opens', 'createdAt', 'noHints', 'noFormulas', 'askFirst', 'carried', 'tolerance'])
           && request.resource.data.get('askFirst', true) == true && validScoring(request.resource.data)
@@ -241,7 +292,7 @@ service cloud.firestore {
             && optionalTime(data.opens) && optionalTime(data.due)
             && data.get('noHints', true) == true && data.get('noFormulas', true) == true;
         }
-        allow read: if isAdminOf(classId) || (signedIn() && myClass() == classId);
+        allow read: if isAdminOf(classId) || inMyClass(classId);
         allow create: if isAdminOf(classId) && validExam(request.resource.data)
           && request.resource.data.createdAt == request.time;
         allow update: if isAdminOf(classId) && validExam(request.resource.data)
@@ -250,7 +301,7 @@ service cloud.firestore {
 
         match /paper/items {
           allow read: if isAdminOf(classId)
-            || (signedIn() && myClass() == classId
+            || (inMyClass(classId)
               && exists(/databases/$(database)/documents/classes/$(classId)/exams/$(examId)/sheets/$(request.auth.uid)));
           allow create: if isAdminOf(classId)
             && request.resource.data.keys().hasOnly(['items', 'versions'])
@@ -263,7 +314,7 @@ service cloud.firestore {
         // דף התשובות של תלמיד אחד. רק הוא והמורה קוראים אותו. זמן ההתחלה נקבע בשרת, ואחרי ההגשה או סוף הזמן אין שינוי
         match /sheets/{uid} {
           allow read: if isMe(uid) || isAdminOf(classId);
-          allow create: if isMe(uid) && myClass() == classId
+          allow create: if isMe(uid) && inMyClass(classId)
             && request.resource.data.keys().hasOnly(['startedAt', 'answers', 'version'])
             && request.resource.data.get('version', 0) is int
             && request.resource.data.get('version', 0) >= 0 && request.resource.data.get('version', 0) < exam().get('versions', 1)
@@ -271,7 +322,7 @@ service cloud.firestore {
             && request.resource.data.answers == {}
             && (exam().opens == null || request.time >= exam().opens)
             && (exam().due == null || request.time < exam().due);
-          allow update: if isMe(uid) && myClass() == classId
+          allow update: if isMe(uid) && inMyClass(classId)
             && !('submittedAt' in resource.data)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answers', 'submittedAt', 'frozen'])
             && request.resource.data.answers is map && request.resource.data.answers.size() <= 400
@@ -296,7 +347,7 @@ service cloud.firestore {
         function opensOf(taskId) { return get(/databases/$(database)/documents/classes/$(classId)/tasks/$(taskId)).data.get('opens', null); }
         allow read: if isMe(uid) || isAdminOf(classId);
         // כל שמירה משנה מטלה אחת, זו שכתובה ב־last, ורק עד שהזמן שלה נגמר. שתי דקות נוספות לשעון שלא מדויק
-        allow create, update: if isMe(uid) && myClass() == classId
+        allow create, update: if isMe(uid) && inMyClass(classId)
           && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['tasks', 'last'])
           && shortText(request.resource.data.last, 80)
           && request.resource.data.tasks is map && request.resource.data.tasks.size() <= 1000
@@ -307,11 +358,11 @@ service cloud.firestore {
         allow update: if isAdminOf(classId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marks', 'replies']);
         // רק אחרי שיצאו מהכיתה, כדי שאי אפשר יהיה למחוק ציון ולענות שוב
-        allow delete: if (isMe(uid) && myClass() != classId) || isHead();
+        allow delete: if (isMe(uid) && myClass() != classId) || isAdminOf(classId);
       }
 
       // הצ'אט של כל הכיתה
-      function inClass() { return isAdminOf(classId) || (signedIn() && myClass() == classId); }
+      function inClass() { return isAdminOf(classId) || inMyClass(classId); }
       match /chat/{messageId} {
         function message() { return get(/databases/$(database)/documents/classes/$(classId)/chat/$(messageId)).data; }
         // את ההודעות של עצמך אפשר למצוא ולמחוק גם אחרי שיצאת מהכיתה, ואז בלי הגבלת זמן: ככה נמחק חשבון
@@ -348,7 +399,7 @@ service cloud.firestore {
       // שיחה פרטית: תלמיד אחד מול מנהלי הכיתה. אף תלמיד אחר לא רואה אותה
       match /private/{uid} {
         function mine() { return isMe(uid) || isAdminOf(classId); }
-        function open() { return mine() && userOf(uid).classId == classId; }
+        function open() { return mine() && studiesIn(uid, classId); }
         allow read: if mine();
         // רק מי כתב אחרון ומתי, בלי התוכן, כדי לסמן מה מחכה
         allow create, update: if open()
@@ -356,7 +407,7 @@ service cloud.firestore {
           && request.resource.data.name == userOf(uid).name
           && markedRight(request.resource.data.fromAdmin, classId)
           && request.resource.data.at == request.time;
-        allow delete: if isMe(uid) || isHead();
+        allow delete: if isMe(uid) || isAdminOf(classId);
 
         match /chat/{messageId} {
           allow read: if mine();
@@ -382,11 +433,13 @@ service cloud.firestore {
     match /classCodes/{code} {
       allow get: if signedIn();
       allow list: if isAdminOf(resource.data.classId);
-      allow create: if isHead()
+      allow create: if (isAdminOf(request.resource.data.classId)
+          // כיתה שנפתחת עכשיו, באישור בקשה
+          || (isOwner() && !exists(/databases/$(database)/documents/classes/$(request.resource.data.classId))))
         && code.size() >= 6
         && request.resource.data.keys().hasOnly(['classId', 'className'])
         && existsAfter(/databases/$(database)/documents/classes/$(request.resource.data.classId));
-      allow delete: if isHead();
+      allow delete: if isAdminOf(resource.data.classId);
     }
 
     // בקשה להצטרף לכיתה, אחת לכל משתמש. רק מי שביקש ומנהלי אותה כיתה רואים אותה
@@ -462,8 +515,8 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/joinRequests/$(uid))
         && request.resource.data.classId == joinRequest().classId
         && request.resource.data.joinCode == joinRequest().code;
-      // כשמוחקים כיתה, מנהל ראשי מוציא ממנה את התלמידים, ולא נוגע בשום דבר אחר
-      allow update: if isHead()
+      // כשמוחקים כיתה, המורה מוציא ממנה את התלמידים, ולא נוגע בשום דבר אחר
+      allow update: if signedIn() && isAdminOf(resource.data.classId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['classId', 'joinCode'])
         && request.resource.data.classId == null && request.resource.data.joinCode == null;
       allow delete: if isMe(uid);
@@ -514,13 +567,13 @@ service cloud.firestore {
       function changesOnly(keys) {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
       }
-      // פניות לצוות האתר (המנהל הראשי). נפרדות מהכיתה: מורה של כיתה לא רואה אותן
+      // פניות לצוות האתר (מנהל האתר). נפרדות מהכיתה: מורה של כיתה לא רואה אותן
       allow read: if signedIn()
-        && (resource.data.uid == request.auth.uid || isHead());
+        && (resource.data.uid == request.auth.uid || isOwner());
       // כל מי שנכנס יכול לפנות, בלי קשר לתפקיד שלו בכיתה
       allow create: if isMe(request.resource.data.uid)
         && request.resource.data.keys().hasOnly(['uid', 'name', 'classId', 'type', 'text', 'status', 'ownerSeen', 'question', 'device', 'createdAt', 'updatedAt'])
-        && request.resource.data.classId == myClass()
+        && (request.resource.data.classId == myClass() || isDemo(request.resource.data.classId))
         && request.resource.data.type in ['mistake', 'physics', 'bug', 'idea']
         && shortText(request.resource.data.text, 2000)
         && shortText(request.resource.data.name, 120)
@@ -528,20 +581,20 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && changesOnly(['status', 'ownerSeen', 'updatedAt'])
         && request.resource.data.status in ['new', 'working', 'answered']
-        && (isHead()
+        && (isOwner()
           || (resource.data.uid == request.auth.uid
             && (request.resource.data.status == resource.data.status || request.resource.data.status == 'new')));
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
 
       match /replies/{replyId} {
         function inquiry() { return get(/databases/$(database)/documents/inquiries/$(inquiryId)).data; }
-        allow read: if signedIn() && (inquiry().uid == request.auth.uid || isHead());
+        allow read: if signedIn() && (inquiry().uid == request.auth.uid || isOwner());
         allow create: if isMe(request.resource.data.uid)
           && request.resource.data.keys().hasOnly(['uid', 'name', 'fromAdmin', 'text', 'at'])
           && shortText(request.resource.data.text, 2000)
           && shortText(request.resource.data.name, 120)
           && request.resource.data.at == request.time
-          && ((request.resource.data.fromAdmin == true && isHead())
+          && ((request.resource.data.fromAdmin == true && isOwner())
             || (request.resource.data.fromAdmin == false && inquiry().uid == request.auth.uid));
         allow delete: if signedIn() && inquiry().uid == request.auth.uid;
       }
