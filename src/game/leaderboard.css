@@ -37,6 +37,8 @@
 .orb svg { position: absolute; inset: -4%; width: 108%; height: 108%; overflow: visible; fill: none; stroke: color-mix(in srgb, var(--pen) 55%, transparent); stroke-width: 1.1; pointer-events: none; animation: orbit 14s linear infinite; }
 .orb svg circle { fill: var(--wrong); stroke: none; }
 @keyframes orbit { to { transform: rotate(1turn); } }
+/* מחוץ למסך לא מציירים אותם בכלל (Leaderboard.tsx) */
+.orb[data-away] svg { display: none; }
 
 /* מקום רביעי והלאה */
 .ranks { display: grid; gap: 8px; }
