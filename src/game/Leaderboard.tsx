@@ -14,7 +14,7 @@ import { levelOf, pts } from './rules'
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
 
 /** הנוסחה שעל כל מקום בדוכן, מהראשון לשלישי */
-const FORMULAS = ['E=mc²', 'F=m·a', 'v = Δx / t']
+const FORMULAS = ['E=mc²', 'F=m·a', 'Δx=v·t']
 
 /**
  * לוח המובילים: שלושת הראשונים על דוכן, והשאר ברשימה. התמונה של כל אחד בתוך כדור בדולח,
@@ -156,6 +156,8 @@ function Orb({ player }: { player?: Player }) {
       <svg viewBox="0 0 100 100">
         {[0, 60, 120].map((angle, i) => (
           <g key={angle} transform={`rotate(${angle} 50 50)`}>
+            {/* שוליים בהירים מתחת לקו, נראים רק כשיש מסגרת */}
+            <ellipse className="halo" cx="50" cy="50" rx="48" ry="17" />
             <ellipse cx="50" cy="50" rx="48" ry="17" />
             <circle r="3.6">
               <animateMotion dur={`${2.6 + i * 0.7}s`} repeatCount="indefinite" path="M2 50a48 17 0 1 0 96 0a48 17 0 1 0 -96 0" />
