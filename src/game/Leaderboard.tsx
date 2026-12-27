@@ -128,10 +128,26 @@ function Row({ player, place, me, apples, widest, onOpen, copy }: { player: Play
   )
 }
 
+/** כל אלקטרון שמסתובב עולה למעבד גם כשהוא מחוץ למסך, ובכיתה של 60 זה מתקע טלפון חלש. לכן הם זזים רק בשורות שרואים */
+let watcher: IntersectionObserver | undefined
+function stillWhenAway(orb: HTMLElement) {
+  if (typeof IntersectionObserver === 'undefined') return
+  watcher ??= new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) target.toggleAttribute('data-away', !isIntersecting)
+    },
+    { rootMargin: '100px' },
+  )
+  watcher.observe(orb)
+  return () => watcher?.unobserve(orb)
+}
+
 /** כדור בדולח עם התמונה. מי שאין לו תמונה מקבל את האות הראשונה של השם, ובמקום פנוי הכדור ריק. */
 function Orb({ player }: { player?: Player }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => stillWhenAway(ref.current!), [])
   return (
-    <span className="orb" aria-hidden="true" data-frame={player && rankFrame(player.frame, levelOf(player.points))}>
+    <span ref={ref} className="orb" aria-hidden="true" data-frame={player && rankFrame(player.frame, levelOf(player.points))}>
       <span className="glass">
         {player?.name.slice(0, 1)}
         {player?.photo && <img src={player.photo} alt="" referrerPolicy="no-referrer" />}
