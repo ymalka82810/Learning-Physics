@@ -1,21 +1,12 @@
-import { Icon } from '../me/Rows'
-import { Picker } from '../play/Picker'
-import { hasApples, useWall, type Wall } from './wall'
+import { useSession } from '../account/session'
+import { isStudent } from '../game/card'
+import { MenuRow } from '../me/Rows'
+import { useWall, WALLS } from './wall'
 
-const WALLS: { value: Wall; name: string }[] = [
-  { value: 'physics', name: 'פיזיקה' },
-  { value: 'apples', name: 'תפוחים' },
-]
-
-/** שורה בהגדרות. מופיעה רק למי שיש לו יותר מרקע אחד */
-export function WallRow({ awards }: { awards?: Record<string, boolean> }) {
-  const [wall, setWall] = useWall(awards)
-  if (!hasApples(awards)) return null
-  return (
-    <li className="menu-pick">
-      <Icon name="theme" />
-      <span className="menu-name">רקע לצ׳אט הכיתה</span>
-      <Picker bare label="רקע לצ׳אט הכיתה" value={wall} options={WALLS} onChange={setWall} />
-    </li>
-  )
+/** שורה שפותחת את עמוד הרקעים, בהגדרות ובעמוד ההודעות */
+export function WallRow() {
+  const { profile, role } = useSession()
+  const [wall] = useWall(profile.awards)
+  const used = isStudent(role, profile) ? wall : 'physics'
+  return <MenuRow href="#/me/wall" icon="wall" name="רקע לצ׳אט" value={WALLS.find((w) => w.id === used)!.name} />
 }

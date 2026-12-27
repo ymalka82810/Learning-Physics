@@ -9,6 +9,7 @@ import { intent, mayStart, stretch, THRESHOLD } from '../src/chat/swipe'
 import { splitLinks, showSeconds } from '../src/chat/text'
 import { drawingPlaces, formulaPlaces } from '../src/chat/wallpaperPlaces'
 import { wallOf } from '../src/chat/wall'
+import { isStudent } from '../src/game/card'
 import { emojiOnly, searchEmojis, toEntries } from '../src/chat/emoji'
 
 vi.mock('../src/shared/firebase', () => ({ db: {}, auth: {}, LOCAL: false }))
@@ -186,6 +187,16 @@ describe('רקע צ׳אט הכיתה', () => {
     expect(wallOf({}, 'apples')).toBe('physics')
     expect(wallOf({ 'class:2': false }, null)).toBe('apples')
     expect(wallOf({ 'class:2': true }, 'physics')).toBe('physics')
+  })
+})
+
+describe('מי בוחר רקע לצ\'אט', () => {
+  it('תלמיד, או מורה שגם לומד בכיתה של מורה אחר', () => {
+    const teacher = { role: 'class' as const, classIds: ['a'] }
+    expect(isStudent(null, { classId: null })).toBe(true)
+    expect(isStudent(teacher, { classId: null })).toBe(false)
+    expect(isStudent(teacher, { classId: 'a' })).toBe(false)
+    expect(isStudent(teacher, { classId: 'b' })).toBe(true)
   })
 })
 

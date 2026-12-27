@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { RankTag } from '../game/RankTag'
 import { items, specialItems } from '../../content/items'
 import { useSession } from '../account/session'
+import { WallPage } from '../chat/WallPage'
 import { chapters } from '../../content/story'
 import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, waitingAwards, ownsSpecial, worldKey, isTicket } from '../game/awards'
 import { medalCount } from '../game/feats'
@@ -39,6 +40,7 @@ const SUB = {
   achievements: ['ההישגים שלי', 'me'],
   frame: ['המסגרת לתמונה', 'me'],
   notifications: ['התראות', 'me/settings'],
+  wall: ['רקע לצ׳אט', 'me/settings'],
   notation: ['סימונים בנוסחאות', 'me/settings'],
   class: ['הכיתה שלי', 'me/settings'],
   account: ['החשבון', 'me/settings'],
@@ -81,6 +83,7 @@ export function MePage(props: {
   else if (page === 'cards') content = <AwardsPage part="cards" />
   else if (page === 'achievements') content = <AchievementsPage />
   else if (page === 'frame') content = <FramePage />
+  else if (page === 'wall') content = <WallPage />
   else if (page === 'notation') content = <NotationPage />
   else if (page === 'notifications') content = <PushPage />
   else if (page === 'class') content = <MyClassPage />
