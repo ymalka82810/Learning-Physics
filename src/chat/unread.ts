@@ -97,7 +97,7 @@ export function useAllChatNews(session: Session): ChatNews {
     return () => stops.forEach((stop) => stop())
   }, [uid, rooms])
 
-  // פעם ביום בכל מכשיר: מוחקים תמונות והקלטות שפגו, גם בשיחות שלא פותחים
+  // מוחקים תמונות והקלטות שפגו, גם בשיחות שלא פותחים. כל כמה זמן: sweepEvery
   const places = classIds
     .flatMap((id) => [
       ...(profile.classId === id || isTeacher(session, id) ? [{ classId: id }] : []),
@@ -105,12 +105,7 @@ export function useAllChatNews(session: Session): ChatNews {
     ])
   const sweepKeys = places.map(seenKey).join()
   useEffect(() => {
-    for (const place of places) {
-      const key = `swept:${seenKey(place)}`
-      const today = new Date().toDateString()
-      if (localStorage.getItem(key) === today) continue
-      sweepExpired(place).then(() => localStorage.setItem(key, today), console.warn)
-    }
+    for (const place of places) sweepExpired(place, isTeacher(session, place.classId)).catch(console.warn)
   }, [sweepKeys])
 
   // רק הכיתות של עכשיו: אחרי יציאה מכיתה נשארים כאן מספרים ישנים שלה
