@@ -91,7 +91,7 @@ function contentsOf(award: string) {
       art: <CardView card={card} big />,
       name: `קלף ${card.name}`,
       why: met ? 'הגעתם לנושא שלו. עוד ארבעה קלפים שלו מחכים לכם' : skill ? `על כל שאלות ההבנה בנושא ״${skill.title}״` : '',
-      page: '#/me/awards',
+      page: '#/me/cards',
     }
   }
   if (kind === 'ach') {

@@ -34,8 +34,8 @@ function howCard(card: ScientistCard) {
   return `מקבלים אותו על שלב בונוס או על דרגה${skill ? `, או על תשובה נכונה בכל השאלות בנושא ״${skill.title}״` : ''}.`
 }
 
-/** הגביעים של פרקי הסיפור, קלפי המדענים והדרגה */
-export function AwardsPage() {
+/** שני עמודים: הגביעים (עם הדרגה), וקלפי המדענים */
+export function AwardsPage({ part }: { part: 'cups' | 'cards' }) {
   const { profile: { progress, awards, classId }, role } = useSession()
   const gifts = useGifts()
   const { level } = gameState(progress)
@@ -80,110 +80,118 @@ export function AwardsPage() {
   const count = (cards: readonly ScientistCard[]) => cards.filter((card) => ownsCard(progress, awards, card)).length
   return (
     <>
-      <div className="rank-tag-line">
-        הדרגה שלכם:
-        <RankTag level={level} friction={friction} />
-        {next && `אחרי רמה 5 תקבלו את השם ״${next[1]}״, תגית בצורה חדשה ומסגרת חדשה.`}
-      </div>
-      <h2>{WORLDS[0]}</h2>
-      {story && (
+      {part === 'cups' && (
         <>
-          <h3>גביע העולם</h3>
-          <div className="world-trophy">
-            {gifts.waiting(worldKey)
-              ? gifts.box(worldKey)
-              : show(
-                  'גביע העולם',
-                  { title: 'גביע העולם', art: <WorldTrophyArt owned={world} turn={world} big />, why: <p>{world ? `יש לכם גביע בכל הפרקים של ״${WORLDS[0]}״.` : 'מקבלים אותו כשיש גביע בכל הפרקים של העולם.'}</p> },
-                  <WorldTrophyArt owned={world} />,
-                )}
-            {!world && <small>מחכה למי שיש לו גביע בכל הפרקים</small>}
+          <div className="rank-tag-line">
+            הדרגה שלכם:
+            <RankTag level={level} friction={friction} />
+            {next && `אחרי רמה 5 תקבלו את השם ״${next[1]}״, תגית בצורה חדשה ומסגרת חדשה.`}
           </div>
-          <h3>גביעי פרקים</h3>
-          <p className="muted">תפוח בכל שלבי הפרק נותן גביע, ושלושה תפוחים בכולם הופכים אותו לזהב.</p>
-          <ul className="awards">
-            {chapters.map((chapter, i) => {
-              const trophy = ownedTrophy(progress, awards, i)
-              // מתנת הזהב קודמת, כי היא הגביע שמוצג אחר כך
-              const gift = [trophyKey(i, 'gold'), trophyKey(i, 'done')].find(gifts.waiting)
-              const name = trophy === 'gold' ? 'גביע זהב' : trophy === 'done' ? 'גביע' : 'עוד לא שלכם'
-              const why = trophy === 'gold' ? 'על שלושה תפוחים בכל שלבי הפרק.' : trophy === 'done' ? 'על תפוח בכל שלבי הפרק. שלושה תפוחים בכולם יהפכו אותו לזהב.' : 'מקבלים אותו על תפוח בכל שלבי הפרק.'
-              return (
-                <li key={chapter.title} data-trophy={trophy ?? 'none'}>
-                  {gift ? (
-                    <>
-                      {gifts.box(gift)}
-                      <strong>{chapter.title}</strong>
-                    </>
-                  ) : (
-                    show(
-                      `${chapter.title}: ${name}`,
-                      {
-                        title: trophy ? name : 'הגביע שמחכה',
-                        art: <TrophyArt chapter={i} trophy={trophy} turn={!!trophy} big />,
-                        why: (
+          <h2>{WORLDS[0]}</h2>
+          {story && (
+            <>
+              <h3>גביע העולם</h3>
+              <div className="world-trophy">
+                {gifts.waiting(worldKey)
+                  ? gifts.box(worldKey)
+                  : show(
+                      'גביע העולם',
+                      { title: 'גביע העולם', art: <WorldTrophyArt owned={world} turn={world} big />, why: <p>{world ? `יש לכם גביע בכל הפרקים של ״${WORLDS[0]}״.` : 'מקבלים אותו כשיש גביע בכל הפרקים של העולם.'}</p> },
+                      <WorldTrophyArt owned={world} />,
+                    )}
+                {!world && <small>מחכה למי שיש לו גביע בכל הפרקים</small>}
+              </div>
+              <h3>גביעי פרקים</h3>
+              <p className="muted">תפוח בכל שלבי הפרק נותן גביע, ושלושה תפוחים בכולם הופכים אותו לזהב.</p>
+              <ul className="awards me-cups">
+                {chapters.map((chapter, i) => {
+                  const trophy = ownedTrophy(progress, awards, i)
+                  // מתנת הזהב קודמת, כי היא הגביע שמוצג אחר כך
+                  const gift = [trophyKey(i, 'gold'), trophyKey(i, 'done')].find(gifts.waiting)
+                  const name = trophy === 'gold' ? 'גביע זהב' : trophy === 'done' ? 'גביע' : 'עוד לא שלכם'
+                  const why = trophy === 'gold' ? 'על שלושה תפוחים בכל שלבי הפרק.' : trophy === 'done' ? 'על תפוח בכל שלבי הפרק. שלושה תפוחים בכולם יהפכו אותו לזהב.' : 'מקבלים אותו על תפוח בכל שלבי הפרק.'
+                  return (
+                    <li key={chapter.title} data-trophy={trophy ?? 'none'}>
+                      {gift ? (
+                        <>
+                          {gifts.box(gift)}
+                          <strong>{chapter.title}</strong>
+                        </>
+                      ) : (
+                        show(
+                          `${chapter.title}: ${name}`,
+                          {
+                            title: trophy ? name : 'הגביע שמחכה',
+                            art: <TrophyArt chapter={i} trophy={trophy} turn={!!trophy} big />,
+                            why: (
+                              <>
+                                <p>
+                                  <strong>{chapter.title}</strong>
+                                </p>
+                                <p>{why}</p>
+                              </>
+                            ),
+                          },
                           <>
-                            <p>
-                              <strong>{chapter.title}</strong>
-                            </p>
-                            <p>{why}</p>
-                          </>
-                        ),
-                      },
-                      <>
-                        <TrophyArt chapter={i} trophy={trophy} />
-                        <strong>{chapter.title}</strong>
-                        <small>{name}</small>
-                      </>,
-                    )
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+                            <TrophyArt chapter={i} trophy={trophy} />
+                            <strong>{chapter.title}</strong>
+                            <small>{name}</small>
+                          </>,
+                        )
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+          {classId && !role && (
+            <>
+              <h3>גביע הכיתה</h3>
+              <div className="world-trophy">
+                {gifts.waiting(goalKey(6))
+                  ? gifts.box(goalKey(6))
+                  : show(
+                      'גביע הכיתה',
+                      { title: 'גביע הכיתה', art: <ClassCupArt owned={classCup} turn={classCup} big />, why: <p>{classCup ? 'על היעד השישי של המטע הכיתתי, שהגעתם אליו יחד.' : 'מקבלים אותו כשהמטע הכיתתי גדל מספיק.'}</p> },
+                      <ClassCupArt owned={classCup} />,
+                    )}
+                {!classCup && <small>מחכה בהמשך <a href="#/class/grove">המטע הכיתתי</a></small>}
+              </div>
+            </>
+          )}
         </>
       )}
-      {classId && !role && (
+      {part === 'cards' && (
         <>
-          <h3>גביע הכיתה</h3>
-          <div className="world-trophy">
-            {gifts.waiting(goalKey(6))
-              ? gifts.box(goalKey(6))
-              : show(
-                  'גביע הכיתה',
-                  { title: 'גביע הכיתה', art: <ClassCupArt owned={classCup} turn={classCup} big />, why: <p>{classCup ? 'על היעד השישי של המטע הכיתתי, שהגעתם אליו יחד.' : 'מקבלים אותו כשהמטע הכיתתי גדל מספיק.'}</p> },
-                  <ClassCupArt owned={classCup} />,
-                )}
-            {!classCup && <small>מחכה בהמשך <a href="#/class/grove">המטע הכיתתי</a></small>}
-          </div>
+          <h2>
+            {WORLDS[0]} <small>{count(cards)} מתוך {cards.length}</small>
+          </h2>
+          <p className="muted">
+            מדען מצטרף כשמגיעים לנושא שלו. עוד קלפים מקבלים על שלבי בונוס, על כל {RANKS_PER_CARD === 2 ? 'דרגה שנייה' : `${RANKS_PER_CARD} דרגות`}, ועל{' '}
+            <a href="#/practice/types">שאלות ההבנה</a>.
+          </p>
+          {gifts.tickets.length > 0 && (
+            <button type="button" className="button primary" onClick={() => gifts.open(gifts.tickets[0]!)}>
+              {gifts.tickets.length === 1 ? 'קלף אחד מחכה שתבחרו אותו' : `${gifts.tickets.length} קלפים מחכים שתבחרו אותם`}
+            </button>
+          )}
+          {met.map(({ id, name, cards }) => (
+            <section key={id} className="card-set" data-full={count(cards) === cards.length}>
+              <h4>
+                {name} <small>{count(cards) === cards.length ? 'סט שלם' : `${count(cards)} מתוך ${cards.length}`}</small>
+              </h4>
+              <ul className="card-strip" tabIndex={0} aria-label={`הקלפים של ${name}`}>{cards.map(slot)}</ul>
+            </section>
+          ))}
+          {ahead > 0 && <p className="muted">{ahead === 1 ? 'עוד מדען אחד מחכה' : `עוד ${ahead} מדענים מחכים`} לכם בהמשך הדרך.</p>}
+          {owned.length > 0 && (
+            <section className="card-set">
+              <h4>מהעולמות הבאים</h4>
+              <ul className="card-strip" tabIndex={0} aria-label="קלפים מהעולמות הבאים">{owned.map(slot)}</ul>
+            </section>
+          )}
         </>
-      )}
-      <h3>
-        קלפי מדענים <small>{count(cards)} מתוך {cards.length}</small>
-      </h3>
-      <p className="muted">
-        מדען מצטרף כשמגיעים לנושא שלו. עוד קלפים מקבלים על שלבי בונוס, על כל {RANKS_PER_CARD === 2 ? 'דרגה שנייה' : `${RANKS_PER_CARD} דרגות`}, ועל{' '}
-        <a href="#/practice/types">שאלות ההבנה</a>.
-      </p>
-      {gifts.tickets.length > 0 && (
-        <button type="button" className="button primary" onClick={() => gifts.open(gifts.tickets[0]!)}>
-          {gifts.tickets.length === 1 ? 'קלף אחד מחכה שתבחרו אותו' : `${gifts.tickets.length} קלפים מחכים שתבחרו אותם`}
-        </button>
-      )}
-      {met.map(({ id, name, cards }) => (
-        <section key={id} className="card-set" data-full={count(cards) === cards.length}>
-          <h4>
-            {name} <small>{count(cards) === cards.length ? 'סט שלם' : `${count(cards)} מתוך ${cards.length}`}</small>
-          </h4>
-          <ul className="card-strip" tabIndex={0} aria-label={`הקלפים של ${name}`}>{cards.map(slot)}</ul>
-        </section>
-      ))}
-      {ahead > 0 && <p className="muted">{ahead === 1 ? 'עוד מדען אחד מחכה' : `עוד ${ahead} מדענים מחכים`} לכם בהמשך הדרך.</p>}
-      {owned.length > 0 && (
-        <section className="card-set">
-          <h4>מהעולמות הבאים</h4>
-          <ul className="card-strip" tabIndex={0} aria-label="קלפים מהעולמות הבאים">{owned.map(slot)}</ul>
-        </section>
       )}
       {shown && <Showcase {...shown} onClose={() => setShown(null)} />}
     </>

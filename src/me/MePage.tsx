@@ -3,7 +3,7 @@ import { RankTag } from '../game/RankTag'
 import { items, specialItems } from '../../content/items'
 import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
-import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, waitingAwards, ownsSpecial, worldKey } from '../game/awards'
+import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, waitingAwards, ownsSpecial, worldKey, isTicket } from '../game/awards'
 import { medalCount } from '../game/feats'
 import type { MyCard } from '../game/card'
 import { gameState, pts } from '../game/rules'
@@ -19,13 +19,14 @@ import { Avatar, GEAR, PERSON, rankFrame } from './Avatar'
 import { AwardsPage } from './AwardsPage'
 import { ImprovementPage } from './ImprovementPage'
 import { ProgressPage } from './ProgressPage'
-import { MenuRow } from './Rows'
+import { Icon, MenuRow } from './Rows'
 import { NewClassPage } from './NewClassPage'
 import { AccountPage, MyClassPage, NotationPage, SettingsPage } from './SettingsPage'
 import { sourceOf, SkinsPage } from './SkinsPage'
 import { StatsPage } from './StatsPage'
 import { PushPage } from '../push/PushPage'
 import { BackButton, PageHead } from '../shared/PageHead'
+import { Tile, Tiles } from '../shared/Tiles'
 
 /** העמודים שנפתחים מתוך שני המסכים, ולאן חוזרים מכל אחד */
 const SUB = {
@@ -33,7 +34,8 @@ const SUB = {
   progress: ['התפוחים שלי', 'me'],
   skins: ['הסקינים שלי', 'me'],
   stats: ['סטטיסטיקות', 'me'],
-  awards: ['הגביעים והקלפים', 'me'],
+  awards: ['הגביעים שלי', 'me'],
+  cards: ['קלפי המדענים', 'me'],
   achievements: ['ההישגים שלי', 'me'],
   frame: ['המסגרת לתמונה', 'me'],
   notifications: ['התראות', 'me/settings'],
@@ -75,7 +77,8 @@ export function MePage(props: {
   else if (page === 'progress') content = <ProgressPage />
   else if (page === 'stats') content = <StatsPage card={card} />
   else if (page === 'skins') content = <SkinsPage />
-  else if (page === 'awards') content = <AwardsPage />
+  else if (page === 'awards') content = <AwardsPage part="cups" />
+  else if (page === 'cards') content = <AwardsPage part="cards" />
   else if (page === 'achievements') content = <AchievementsPage />
   else if (page === 'frame') content = <FramePage />
   else if (page === 'notation') content = <NotationPage />
@@ -144,6 +147,7 @@ function Home({ siteWaiting }: { siteWaiting: number }) {
   const gifts = waitingAwards(progress, awards, profile.skins)
   const giftSkins = gifts.filter((key) => /^(skin|paint|boost):/.test(key)).length
   const giftMedals = gifts.filter((key) => key.startsWith('ach:')).length
+  const giftCards = gifts.filter((key) => key.startsWith('card:') || isTicket(key)).length
   const medals = medalCount(awards)
   const plan = useStudyPlan()
   const day = dayOf()
@@ -153,27 +157,49 @@ function Home({ siteWaiting }: { siteWaiting: number }) {
   const cups = story ? [...chapters.map((_, i) => !!ownedTrophy(progress, awards, i)), !!awards && worldKey in awards] : []
   const apples = missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
   const skins = items.filter(sourceOf)
+  const ownedSkins = skins.filter((i) => game.items.includes(i)).length + specialItems.filter((i) => ownsSpecial(profile, i.special!)).length
+  const cards = collectionCards(progress, awards)
   return (
     <>
       <ul className="list">
         {siteWaiting > 0 && <MenuRow href="#/messages/site" icon="messages" name="מצוות האתר" badge={siteWaiting} />}
         {weak && <MenuRow href={`#/practice/${weak.id}/learn`} icon="weak" name="כדאי לחזק" value={weak.title} />}
       </ul>
-      <ul className="list">
-        <MenuRow href="#/me/improvement" icon="stats" name="השיפור שלי" />
-        {story && <MenuRow href="#/me/progress" icon="apple" name="התפוחים שלי" value={`${apples} מתוך ${missions.length * MAX_STARS}`} />}
-        <MenuRow href="#/me/skins" icon="skins" name="הסקינים שלי" badge={giftSkins} value={`${skins.filter((i) => game.items.includes(i)).length + specialItems.filter((i) => ownsSpecial(profile, i.special!)).length} מתוך ${skins.length + specialItems.length}`} />
-        <MenuRow
-          href="#/me/awards"
-          icon="stats"
-          name={story ? 'הגביעים והקלפים' : 'קלפי המדענים'}
-          badge={gifts.length - giftSkins - giftMedals}
-          value={`${cups.filter(Boolean).length + collectionCards(progress, awards).filter((c) => ownsCard(progress, awards, c)).length} מתוך ${cups.length + collectionCards(progress, awards).length}`}
-        />
-        <MenuRow href="#/me/achievements" icon="medal" name="ההישגים שלי" badge={giftMedals} value={medals === 0 ? 'עוד אין' : medals === 1 ? 'מדליה אחת' : `${medals} מדליות`} />
-        <MenuRow href="#/me/frame" icon="person" name="המסגרת לתמונה" />
-        <MenuRow href="#/me/stats" icon="stats" name="סטטיסטיקות" value={game.rate === null ? 'עוד אין' : `${game.rate}% הצלחה`} />
-      </ul>
+      <h2 className="my-head">הלמידה שלי</h2>
+      <Tiles compact={2}>
+        <Tile href="#/me/improvement" name="השיפור שלי" picture={<Icon name="trend" />}>
+          השבוע מול שבוע שעבר
+        </Tile>
+        <Tile href="#/me/stats" name="סטטיסטיקות" picture={<Icon name="stats" />}>
+          {game.rate === null ? 'עוד אין' : `${game.rate}% הצלחה`}
+        </Tile>
+      </Tiles>
+      <h2 className="my-head">האוסף שלי</h2>
+      <Tiles compact={3}>
+        {story && (
+          <Tile href="#/me/progress" name="תפוחים" picture={<span className="tile-apple"><Icon name="apple" /></span>}>
+            {apples} מתוך {missions.length * MAX_STARS}
+          </Tile>
+        )}
+        <Tile href="#/me/skins" name="סקינים" picture={<img src="skins/race-car.webp" alt="" />} badge={giftSkins}>
+          {ownedSkins} מתוך {skins.length + specialItems.length}
+        </Tile>
+        {/* בלי סיפור ובלי כיתה אין אף גביע להשיג */}
+        {(story || profile.classId) && (
+          <Tile href="#/me/awards" name="גביעים" picture={<img src="awards/still/trophy-road-gold.webp" alt="" />} badge={gifts.length - giftSkins - giftMedals - giftCards}>
+            {story ? `${cups.filter(Boolean).length} מתוך ${cups.length}` : 'גביע הכיתה'}
+          </Tile>
+        )}
+        <Tile href="#/me/cards" name="קלפים" picture={<img src="awards/card-newton.webp" alt="" />} badge={giftCards}>
+          {cards.filter((c) => ownsCard(progress, awards, c)).length} מתוך {cards.length}
+        </Tile>
+        <Tile href="#/me/achievements" name="מדליות" picture={<img src="awards/medal-aim-gold.webp" alt="" />} badge={giftMedals}>
+          {medals === 0 ? 'עוד אין' : medals === 1 ? 'מדליה אחת' : `${medals} מדליות`}
+        </Tile>
+        <Tile href="#/me/frame" name="מסגרת" picture={<img src="awards/frame-gold.webp" alt="" />}>
+          לבחירה
+        </Tile>
+      </Tiles>
     </>
   )
 }
