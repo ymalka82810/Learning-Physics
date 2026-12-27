@@ -39,6 +39,9 @@ export function MedalArt({ id, medal, hidden, big }: { id: string; medal?: Medal
   return <span className={`medal-art${owned ? '' : ' locked'}`} data-gold={medal === 3} style={{ backgroundImage: image }} aria-hidden="true" />
 }
 
+// קלף נדיר נראה אחרת לגמרי, גם מאחור: כתר, מסגרת זהב ואבני חן. לא כתוב עליו שום דבר
+const backOf = (rare?: boolean) => (rare ? 'card-back-rare' : 'card-back')
+
 export function CardView({ card, big }: { card: ScientistCard; big?: boolean }) {
   return (
     <div className="scientist-card" data-kind={card.kind}>
@@ -51,9 +54,8 @@ export function CardView({ card, big }: { card: ScientistCard; big?: boolean }) 
             <strong>{card.name}</strong>
             <small>{card.fact}</small>
           </div>
-          {card.kind === 'rare' && <b className="card-rare">נדיר</b>}
         </div>
-        <div className="card-face card-back" style={{ backgroundImage: art('card-back') }} aria-hidden="true" />
+        <div className="card-face card-back" style={{ backgroundImage: art(backOf(card.kind === 'rare')) }} aria-hidden="true" />
       </div>
     </div>
   )
@@ -61,9 +63,9 @@ export function CardView({ card, big }: { card: ScientistCard; big?: boolean }) 
 
 export function HiddenCard({ rare }: { rare?: boolean }) {
   return (
-    <div className="scientist-card">
-      <div className="card-face card-locked" style={{ backgroundImage: art('card-back') }}>
-        <small>{rare ? 'קלף נדיר' : 'עוד לא שלכם'}</small>
+    <div className="scientist-card" data-kind={rare ? 'rare' : undefined}>
+      <div className="card-face card-locked" style={{ backgroundImage: art(backOf(rare)) }}>
+        <small>עוד לא שלכם</small>
       </div>
     </div>
   )
@@ -72,6 +74,6 @@ export function HiddenCard({ rare }: { rare?: boolean }) {
 /** קלף הפוך שאפשר לבחור */
 export const FaceDown = ({ onClick, label, rare }: { onClick: () => void; label: string; rare?: boolean }) => (
   <button type="button" className="scientist-card face-down" data-kind={rare ? 'rare' : undefined} onClick={onClick} aria-label={label}>
-    <span className="card-face" style={{ backgroundImage: art('card-back') }} />
+    <span className="card-face" style={{ backgroundImage: art(backOf(rare)) }} />
   </button>
 )
