@@ -42,6 +42,7 @@ import { PushOffer, usePushRefresh } from './push/PushPage'
 import { NavBar, type NavTab } from './shared/NavBar'
 import { LeaveDialog } from './shared/LeaveDialog'
 import { go, useRoute } from './shared/router'
+import { holdForImages } from './shared/screenReady'
 import { usePracticeTime, useSolving } from './study/activity'
 import { dailyShown, storyShown } from './study/plan'
 import { useClassNotation } from './study/useClassNotation'
@@ -71,7 +72,8 @@ export function App() {
   const [area, invite] = route
   const loading = state.status === 'loading'
   useEffect(() => {
-    if (!loading) hideSplash()
+    // גם המסך הראשון נחשף רק עם התמונות שלו
+    if (!loading) void holdForImages(0).ready.then(hideSplash)
   }, [loading])
   const signedIn = state.status === 'in'
   useEffect(() => {

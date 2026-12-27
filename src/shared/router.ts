@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { heldWarning, askToLeave } from './leaveGuard'
+import { holdForImages } from './screenReady'
 import { direction, slideOut, slideIn } from './slide'
 import './transitions.css'
 
@@ -48,6 +49,9 @@ export function goBack(to: string, came?: boolean): boolean {
 export function go(path: string) {
   window.location.hash = `#/${path}`
 }
+
+/** כמה זמן המסך הקודם נשאר בזמן שמחכים לתמונות, לפני שמחליקים למסך עם התפוח שקופץ */
+const GRACE = 300
 
 /** נשלח אחרי שהמסך החדש מוצג והגלילה שלו נקבעה */
 export const SHOWN = 'screen'
@@ -116,11 +120,12 @@ export function startRouter() {
       flushSync(() => screens.forEach((notify) => notify()))
       window.scrollTo(0, to)
       window.dispatchEvent(new Event(SHOWN))
+      return holdForImages(GRACE).painted
     }
     const mine = ++turn
     if (slid) {
       slid = false
-      return show()
+      return void show()
     }
     if (document.startViewTransition) {
       document.documentElement.dataset.nav = way
@@ -132,10 +137,10 @@ export function startRouter() {
       return
     }
     // דפדפן ישן: המסך יוצא, מתחלף, והחדש נכנס
-    void slideOut(way).then(() => {
+    void slideOut(way).then(async () => {
       if (mine !== turn) return
-      show()
-      slideIn(way)
+      await show()
+      if (mine === turn) slideIn(way)
     })
   })
 }

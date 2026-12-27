@@ -1,0 +1,7 @@
+/* מסך שהתמונות שלו עוד בדרך (screenReady.tsx). opacity ולא visibility, שילד יכול לבטל */
+:root[data-waiting] main > * { opacity: 0; pointer-events: none; }
+/* אנימציות של כניסה מתחילות כשהמסך נראה */
+:root[data-waiting] main * { animation-play-state: paused !important; }
+
+.screen-wait { display: none; position: fixed; inset: 0; z-index: 4; place-content: center; pointer-events: none; }
+:root[data-waiting] .screen-wait { display: grid; }
