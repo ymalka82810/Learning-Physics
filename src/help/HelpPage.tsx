@@ -1,3 +1,4 @@
+import { SoFar } from '../practice/SoFar'
 import { doc, getDoc } from 'firebase/firestore'
 import { useMemo, useState, type ReactNode } from 'react'
 import { bonuses } from '../../content/understanding/bonus'
@@ -11,7 +12,7 @@ import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { withG } from '../physics/dynamics'
 import { QuestionCard } from '../practice/QuestionCard'
-import { Ask, Words } from '../practice/Words'
+import { Ask } from '../practice/Words'
 import { partLetter } from '../story/story'
 import { NEW_ATTEMPT } from '../practice/round'
 import { Formula } from '../questions/Formula'
@@ -99,7 +100,7 @@ function FromSite({ q, back }: { q: SiteHelp; back: ReactNode }) {
   const opened = useMemo(() => openSite(q, part), [q, part])
   if (plan === undefined) return <Loading />
   if (!opened) return <Missing />
-  const { question, subtopic, intro, known, sceneOpen, parts, otherG } = opened
+  const { question, subtopic, intro, past, sceneOpen, parts, otherG } = opened
   const viewer = { uid: user.uid, profile, day: dayOf(), story: storyShown(plan) }
   const waiting = role ? null : waitingSite(q, viewer, part)
   // סעיף שעוד מחכה לא נפתח גם מכאן
@@ -116,24 +117,8 @@ function FromSite({ q, back }: { q: SiteHelp; back: ReactNode }) {
           ))}
         </div>
       )}
-      {/* מה שנמצא קודם הוא תשובה של סעיף קודם */}
-      {!waiting && known.length > 0 && (
-        <section className="card">
-          <strong>מה כבר מצאנו</strong>
-          <ul className="found">
-            {known.map((step) => (
-              <li key={step.letter}>
-                {step.letter}. <Words question={question} text={step.text} />{' '}
-                {step.math && (
-                  <span className="math" dir="ltr">
-                    <Formula math={step.math} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* תוצאה של סעיף שעוד מחכה לא נחשפת גם כאן */}
+      {!waiting && <SoFar past={past.map((section) => ({ ...section, results: section.results.filter((r) => open.includes(r.at)) }))} />}
       {otherG && (
         <p className="feedback hint">
           בשאלה הזאת מחשבים עם <bdi>g = {q.g}</bdi>, כמו אצל מי ששלח אותה.

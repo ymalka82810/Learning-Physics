@@ -20,3 +20,12 @@
   display: inline-block;
   vertical-align: middle;
 }
+
+/* מה היה עד עכשיו: כל שורה של סעיף קודם בפני עצמה */
+.so-line {
+  display: block;
+}
+.so-far .found {
+  list-style: none;
+  padding-inline-start: 0;
+}

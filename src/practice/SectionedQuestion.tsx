@@ -1,13 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { findSubtopic } from '../../content/topics'
 import type { Skins } from '../engine/vehicles'
-import { Formula, TextWithUnits } from '../questions/Formula'
+import { TextWithUnits } from '../questions/Formula'
 import { siteHelp } from '../help/help'
 import { useLeaveWarning, type LeaveWarning } from '../shared/leaveGuard'
 import type { Question } from '../questions/types'
 import type { Mission } from '../story/mission'
-import { findings, sceneIsOpen, sectionQuestion, sectionShare, sectionsIntro } from '../story/story'
+import { sceneIsOpen, sectionQuestion, sectionShare, sectionsIntro } from '../story/story'
 import { ChainedQuestion } from './ChainedQuestion'
+import { history } from './past'
+import { SoFar } from './SoFar'
 import { QuestionCard, type Stakes, type Finish } from './QuestionCard'
 import { NEW_ATTEMPT, type Attempt, type Outcome } from './round'
 import type { PartAnswer } from './save'
@@ -87,7 +89,8 @@ function Steps(props: SectionedProps) {
 
   const question = useMemo(() => sectionQuestion(mission, index, seed), [mission, index, seed])
   const intro = useMemo(() => sectionsIntro(mission, seed), [mission, seed])
-  const known = useMemo(() => findings(mission, question.numbers, index), [mission, question, index])
+  // אחרי שהסעיף נגמר הוא עדיין על המסך, ולכן לא חוזרים עליו ברשימה
+  const past = useMemo(() => history(mission, index, seed), [mission, index, seed, question])
   const solved = sections.filter((s) => s.won).length
 
   // מזהירים רק כשיש מה להפסיד, ולא למי שרק פתח את השאלה
@@ -139,23 +142,7 @@ function Steps(props: SectionedProps) {
           <i style={{ width: `${(sections.length / parts.length) * 100}%` }} />
         </span>
       </div>
-      {known.length > 0 && (
-        <section className="card">
-          <strong>מה כבר מצאנו</strong>
-          <ul className="found">
-            {known.map((step) => (
-              <li key={step.at}>
-                {LETTERS[step.at]}. {step.text}{' '}
-                {step.math && (
-                  <span className="math" dir="ltr">
-                    <Formula math={step.math} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <SoFar past={past} />
       {stepNow ? (
         step.render(() => {
           setStepped(true)
