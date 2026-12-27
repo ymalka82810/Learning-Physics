@@ -191,7 +191,6 @@ function PlayerDialog({ player, place, onClose }: { player: Player; place: numbe
             </ul>
           </>
         )}
-        {shown.length === 0 && !owned?.length && <small>אין כאן פרטים נוספים לפרסום.</small>}
         <button type="button" className="button primary" onClick={() => dialog.current?.close()}>
           סגירה
         </button>
