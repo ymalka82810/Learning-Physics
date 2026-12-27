@@ -309,6 +309,17 @@ function circle(start: Start, { before: s, after, dt }: Solved, key: string): Fi
   if ((key === 'ar' || key === 'F') && v > 0) return (answer) => go(v, turn, { r: answer > 1e-9 ? (v * v) / (key === 'F' ? answer / after.m! : answer) : Infinity })
   if (!(dt > 0)) return null
   if (key === 's') return (answer) => round(R, way, dt, { who, mark: answer })
+  if (key === 'sAll') return (answer) => round(R, way, dt, { who, mark: answer - s.x! })
+  if (key === 'angle') return (answer) => round(R, way, dt, { who, mark: answer * R })
+  // העתק הוא מיתר: מסמנים את המקום על המעגל שהמיתר אליו באורך שכתבו
+  const arc = (length: number, whole: number) => {
+    const turn = 2 * R * Math.asin(Math.min(1, Math.abs(length) / (2 * R)))
+    return (whole % (2 * Math.PI * R)) > Math.PI * R ? 2 * Math.PI * R - turn : turn
+  }
+  if (key === 'disp') return (answer) => round(R, way, dt, { who, mark: arc(answer, way(dt)) })
+  if (key === 'dispAll') return (answer) => round(R, way, dt, { who, mark: arc(answer, after.x!) - s.x! })
+  if (key === 'avgSpeed') return (answer) => round(R, (t) => answer * t, dt, { who, mark: way(dt) })
+  if (key === 'avgVel') return (answer) => round(R, way, dt, { who, mark: arc(answer * dt, way(dt)) })
   if (key === 'dt' || key === 't') return (answer) => round(R, way, Math.max(0, key === 't' ? answer - s.t! : answer), { who, mark: way(dt) })
   if (key === 'v') return (answer) => round(R, (t) => v0 * t + (((answer - v0) / dt) * t * t) / 2, dt, { who })
   return null

@@ -23,6 +23,8 @@ export interface Circle {
   radius?: string
   /** מה כתוב מתחת לציור */
   note?: string
+  /** גוף שני על אותו מסלול, עם הדרך שלו. דרך שלילית היא לכיוון ההפוך */
+  second?: (t: number) => number
 }
 
 type C = CanvasRenderingContext2D
@@ -102,6 +104,10 @@ export function drawCircle(c: C, view: { w: number; h: number; t: number; skins:
   c.stroke()
   label(c, o.radius ?? `R = ${o.R} m`, at.x + at.radius / 2, at.y - 6, BLUE)
   body(c, o.who ?? 'ball', x, y, angle, skins)
+  if (o.second) {
+    const other = (o.from ?? -Math.PI / 2) + o.second(t) / o.R
+    body(c, o.who ?? 'ball', at.x + at.radius * Math.cos(other), at.y - at.radius * Math.sin(other), other, skins)
+  }
   // המהירות משיקה למעגל
   const speed = o.s(t + 0.01) - o.s(t)
   if (speed > 1e-9) arrow(c, x, y, x - 34 * Math.sin(angle), y - 34 * Math.cos(angle), RED)

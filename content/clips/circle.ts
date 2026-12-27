@@ -1,7 +1,8 @@
-import { round, type Round } from '../../src/engine/film/shots'
+import { braking, fly, rush, round, run, type Round } from '../../src/engine/film/shots'
 import { G } from '../../src/physics/dynamics'
 import { FREQ } from '../circle/symbols'
 import { loopBottom } from '../circle/5-vertical'
+import { brakeAccel, cutSpeed, dropHeight, enterRadius, enterSpeed, exitSpeed, fallTime, coneSpeed, meetTime, type Cone, type Cut, type Drop, type Enter, type Exit, type Meet, type Scale } from '../extra/circle-mixed'
 import type { Clips } from './types'
 
 /*
@@ -23,6 +24,11 @@ const pulled = (R: number, v: number, a: number, more: Partial<Round> = {}) => r
 /** והתשובה היא כוח, על גוף שמסתו m */
 const held = (R: number, v: number, m: number, F: number, more: Partial<Round> = {}) => pulled(R, v, F / m, more)
 const spins = (R: number, w: number, T: number, more: Partial<Round> = {}) => round(R, even(w * R), T, more)
+
+/** נפילה אופקית מגובה h במהירות v, במשך T */
+const thrown = (h: number, v: number, T = fallTime(h), more = {}) => fly((t) => [v * Math.min(t, T), Math.max(0, h - (G * t * t) / 2)], T, { from: h, look: 'ball', ...more })
+/** איזו מהירות אופקית נותנת את מהירות הפגיעה u */
+const sideways = (u: number, h: number) => Math.sqrt(Math.max(0, u * u - (G * fallTime(h)) ** 2))
 
 export const circle: Clips = {
   'circle-1-turns': {
@@ -120,6 +126,49 @@ export const circle: Clips = {
     'N₂': (n, a) => pulled(n.R, n.w, a / n.m + G, { vertical: true, from: top, who: 'wagon' }),
     // ההפרש שכתבו נותן כוח אחר בראש הלולאה
     'ΔN': (n, a) => pulled(n.R, n.w, (loopBottom(n) - a) / n.m + G, { vertical: true, from: top, who: 'wagon' }),
+  },
+  'circle-2-cut': {
+    v: (n: Cut, a) => round(n.R, even(a), 3 / n.rev, { link: 'rope' }),
+    t: (n: Cut, a) => thrown(n.h, cutSpeed(n), Math.max(0.05, a)),
+    d: (n: Cut, a) => thrown(n.h, cutSpeed(n), fallTime(n.h), { flag: a }),
+    u: (n: Cut, a) => thrown(n.h, sideways(a, n.h)),
+  },
+  'circle-3-exit-brake': {
+    v: (n: Exit, a) => round(n.R, even(a), n.T, { who: 'car' }),
+    a: (n: Exit, a) => run(braking(exitSpeed(n), a), exitSpeed(n) / Math.max(a, 0.1)),
+    d: (n: Exit, a) => run(braking(exitSpeed(n), brakeAccel(n)), exitSpeed(n) / brakeAccel(n), { flag: a }),
+  },
+  'circle-3-enter-bend': {
+    v: (n: Enter, a) => run(rush((a * a) / (2 * n.d)), (2 * n.d) / Math.max(a, 0.1)),
+    R: (n: Enter, a) => pulled(enterRadius(n), enterSpeed(n), (enterSpeed(n) ** 2) / Math.max(a, 0.1), { who: 'motorcycle' }),
+    disp: (n: Enter, a) => {
+      const R = enterRadius(n)
+      return round(R, even(enterSpeed(n)), (Math.PI * R) / 2 / enterSpeed(n), { mark: 2 * R * Math.asin(Math.min(1, a / (2 * R))), who: 'motorcycle' })
+    },
+  },
+  'circle-5-drop': {
+    N: (n: Drop, a) => pulled(n.R, n.v, G - a / n.m, { vertical: true, from: top, who: 'cart' }),
+    t: (n: Drop, a) => thrown(dropHeight(n), n.v, Math.max(0.05, a)),
+    d: (n: Drop, a) => thrown(dropHeight(n), n.v, fallTime(dropHeight(n)), { flag: a }),
+    u: (n: Drop, a) => thrown(dropHeight(n), sideways(a, dropHeight(n))),
+  },
+  'circle-5-scale': {
+    'aᵣ': (n: Scale, a) => pulled(n.R, n.v, a, { vertical: true, who: 'wagon' }),
+    N: (n: Scale, a) => pulled(n.R, n.v, a / n.m - G, { vertical: true, who: 'wagon' }),
+    M: (n: Scale, a) => pulled(n.R, n.v, (a * G) / n.m - G, { vertical: true, who: 'wagon' }),
+  },
+  'circle-1-meet': {
+    t: (n: Meet, a) => round(n.R, even(n.v1), Math.max(0.1, a), { mark: n.v1 * meetTime(n), who: 'person' }),
+    'Δs₁': (n: Meet, a) => round(n.R, even(n.v1), meetTime(n), { mark: a, who: 'person' }),
+    disp: (n: Meet, a) => {
+      const short = 2 * n.R * Math.asin(Math.min(1, a / (2 * n.R)))
+      return round(n.R, even(n.v1), meetTime(n), { mark: n.v1 * meetTime(n) > Math.PI * n.R ? 2 * Math.PI * n.R - short : short, who: 'person' })
+    },
+  },
+  'circle-3-shoe': {
+    T: (n: Cone, a) => round(n.L * 0.6, even(coneSpeed(n)), 4, { r: a > (n.m * G) ? (n.m * coneSpeed(n) ** 2) / Math.sqrt(a * a - (n.m * G) ** 2) : n.L, link: 'rope' }),
+    v: (n: Cone, a) => round(n.L * 0.6, even(a), 4, { link: 'rope' }),
+    d: (n: Cone, a) => thrown(n.h, coneSpeed(n), fallTime(n.h), { flag: a }),
   },
 }
 

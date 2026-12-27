@@ -1,4 +1,6 @@
 import { forceChains, forceStages } from './chained-forces'
+import { circleChains } from './circle-chains'
+import { circleMixed } from './circle-mixed'
 import { motionPractice, motionStages } from './chained-motion'
 import { fallBonus, fallPractice, fallVariants } from './fall'
 import { forceBonus, forcePractice, forceVariants } from './forces'
@@ -12,4 +14,4 @@ import { extraVelocity } from './velocity'
 export const extras = [...extraVelocity, ...fallPractice, ...forcePractice, ...frictionPractice, ...motionPractice, ...forceChains]
 
 /** שאלות בסגנון הספר שהן גם שלב במפה, כולל אתגרי הבונוס */
-export const stageExtras = [...storyVariants, ...storyBonus, ...twoAccelerations, ...fallVariants, ...fallBonus, ...forceVariants, ...forceBonus, ...frictionVariants, ...frictionBonus, ...motionStages, ...forceStages]
+export const stageExtras = [...storyVariants, ...storyBonus, ...twoAccelerations, ...fallVariants, ...fallBonus, ...forceVariants, ...forceBonus, ...frictionVariants, ...frictionBonus, ...motionStages, ...forceStages, ...circleChains, ...circleMixed]

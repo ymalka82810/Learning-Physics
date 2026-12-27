@@ -1,4 +1,4 @@
-import { field, lineAsks, speedChanges, startMotion, still, stopEvent, timeAsks, timeEnds, type Axis } from '../line'
+import { field, lineAsks, lineEnds, speedChanges, startMotion, still, stopEvent, timeAsks, timeEnds, type Axis } from '../line'
 import { by, f, line, n, q, the } from '../say'
 import type { AskDef, ChangeDef, EndDef, Name, State, Topic } from '../types'
 
@@ -12,7 +12,7 @@ const car: Name = { text: 'רכב', gender: 'm' }
 const wagon: Name = { text: 'קרון', gender: 'm' }
 
 const radius = field('R', 'רדיוס המסלול', 'm', 20, { positive: true, gender: 'm' })
-const mass = field('m', 'המסה', 'kg', 2, { positive: true })
+const mass = field('m', 'המסה', 'kg', 2, { min0: true, note: '0: לא נתונה.' })
 
 const newRadius: ChangeDef = {
   id: 'radius',
@@ -51,6 +51,17 @@ const AROUND = 'תנועה במעגל'
 const FORCE = 'תאוצה וכוח'
 const STOPPED = 'הגוף במנוחה, ולכן אין זמן מחזור.'
 
+/** ההעתק הוא המיתר: הקו הישר מהנקודה שבה התחילו אל הנקודה שבה נמצאים */
+export const chord = (R: number, way: number) => 2 * R * Math.abs(Math.sin(way / (2 * R)))
+const chordLines = (R: number, way: number, sym: string) => [
+  line('חצי הזווית שעברו סביב המרכז, ברדיאנים:', 'γ', 'Δs / (2 · R)', `${n(way)} / (2 · ${n(R)})`, way / (2 * R), 'rad'),
+  line('ההעתק הוא המיתר, הקו הישר בין נקודת ההתחלה לנקודת הסוף:', sym, '2 · R · |sin(γ)|', `2 · ${n(R)} · |sin(${n(way / (2 * R))})|`, chord(R, way), 'm'),
+]
+const wayLine = (m: { before: State; after: State; dt: number }) => line('הדרך לאורך המעגל:', 'Δs', 'v₀ · t + (aₜ · t²) / 2', `${n(m.before.v!)} · ${n(m.dt)} + (${n(m.before.a!)} · ${n(m.dt)}²) / 2`, m.after.x! - m.before.x!, 'm')
+const PLACE = 'דרך והעתק'
+/** שמות של חלקי סיבוב, כדי שלא ייכתב ״0.5 סיבובים״ */
+const rounds = (value: number) => ({ 0.25: 'רבע סיבוב', 0.5: 'חצי סיבוב', 0.75: 'שלושה רבעי סיבוב', 1: 'סיבוב אחד', 1.5: 'סיבוב וחצי' })[value] ?? `${f(value)} סיבובים`
+
 const turns: EndDef = {
   id: 'turns',
   name: 'לאחר מספר סיבובים',
@@ -64,11 +75,11 @@ const turns: EndDef = {
     const disc = s.v! * s.v! + 2 * s.a! * way
     return disc < 0 ? 'הגוף ייעצר לפני שישלים את הסיבובים.' : (Math.sqrt(disc) - s.v!) / s.a!
   },
-  text: (_, value) => `לאורך ${f(value)} סיבובים`,
-  when: (names, value) => `${the(names[0]!)} ${by(names[0]!, 'השלים', 'השלימה', 'השלימו')} ${f(value)} סיבובים`,
+  text: (_, value) => `לאורך ${rounds(value)}`,
+  when: (names, value) => `ש${the(names[0]!)} ${by(names[0]!, 'השלים', 'השלימה', 'השלימו')} ${rounds(value)}`,
   how: (s, value, dt) => [
-    line('הדרך היא מספר הסיבובים כפול ההיקף:', 's', 'N · 2 · π · R', `${n(value)} · 2 · π · ${n(s.R!)}`, value * 2 * Math.PI * s.R!, 'm'),
-    { text: still(s.a!) ? 'במהירות קבועה הזמן הוא הדרך חלקי המהירות:' : 'בתאוצה משיקית קבועה, s = v₀ · t + (aₜ · t²) / 2, ומוצאים את הזמן:', math: `t = ${q(dt, 's')}` },
+    line('הדרך היא מספר הסיבובים כפול ההיקף:', 'Δs', 'N · 2 · π · R', `${n(value)} · 2 · π · ${n(s.R!)}`, value * 2 * Math.PI * s.R!, 'm'),
+    { text: still(s.a!) ? 'במהירות קבועה הזמן הוא הדרך חלקי המהירות:' : 'בתאוצה משיקית קבועה, Δs = v₀ · t + (aₜ · t²) / 2, ומוצאים את הזמן:', math: `t = ${q(dt, 's')}` },
   ],
 }
 
@@ -91,11 +102,17 @@ const flat: Topic = {
   axes: [['x', 'v', 'a']],
   event: (s, names) => stopEvent(s, X, names),
   changes: [...speedChanges(X), newRadius, newMass],
-  ends: [...timeEnds, turns],
+  ends: [...timeEnds, turns, ...lineEnds(X).filter((e) => e.id === 'speed' || e.id === 'stop')],
   asks: [
     ...timeAsks.filter((a) => a.id === 'dt' || a.id === 't'),
     ...lineAsks(X, { full: false }).filter((a) => a.id === 'v'),
-    { ...ask('s', AROUND, 'הדרך לאורך המסלול בקטע', 'm', (who) => `איזו דרך ${by(who, 'עובר', 'עוברת', 'עוברים')} ${the(who)} בקטע זה?`, (m) => m.after.x! - m.before.x!, (m) => [line('הדרך לאורך המעגל:', 's', 'v₀ · t + (aₜ · t²) / 2', `${n(m.before.v!)} · ${n(m.dt)} + (${n(m.before.a!)} · ${n(m.dt)}²) / 2`, m.after.x! - m.before.x!, 'm')]), timed: true },
+    { ...ask('s', AROUND, 'הדרך לאורך המסלול בקטע', 'm', (who) => `איזו דרך ${by(who, 'עובר', 'עוברת', 'עוברים')} ${the(who)} בקטע זה?`, (m) => m.after.x! - m.before.x!, (m) => [line('הדרך לאורך המעגל:', 'Δs', 'v₀ · t + (aₜ · t²) / 2', `${n(m.before.v!)} · ${n(m.dt)} + (${n(m.before.a!)} · ${n(m.dt)}²) / 2`, m.after.x! - m.before.x!, 'm')]), timed: true },
+    { ...ask('angle', AROUND, 'הזווית שעוברים בקטע', 'rad', (who) => `איזו זווית ${by(who, 'עובר', 'עוברת', 'עוברים')} ${the(who)} סביב המרכז בקטע זה, ברדיאנים?`, (m) => (m.after.x! - m.before.x!) / m.after.R!, (m) => [wayLine(m), line('הדרך חלקי הרדיוס:', 'θ', 'Δs / R', `${n(m.after.x! - m.before.x!)} / ${n(m.after.R!)}`, (m.after.x! - m.before.x!) / m.after.R!, 'rad')]), timed: true },
+    { ...ask('disp', PLACE, 'גודל ההעתק בקטע', 'm', (who) => `מהו גודל ההעתק של ${the(who)} בקטע זה?`, (m) => chord(m.after.R!, m.after.x! - m.before.x!), (m) => [wayLine(m), ...chordLines(m.after.R!, m.after.x! - m.before.x!, '|Δr|')]), timed: true },
+    { ...ask('sAll', PLACE, 'הדרך מתחילת התנועה', 'm', (who) => `איזו דרך ${by(who, 'עבר', 'עברה', 'עברו')} ${the(who)} מתחילת התנועה עד סוף הקטע?`, (m) => m.after.x!, (m) => [wayLine(m), { text: 'מחברים את הדרך של כל הקטעים:', math: `Δs = ${q(m.after.x!, 'm')}` }]), timed: true },
+    { ...ask('dispAll', PLACE, 'גודל ההעתק מתחילת התנועה', 'm', (who) => `מהו גודל ההעתק של ${the(who)} מתחילת התנועה עד סוף הקטע?`, (m) => chord(m.after.R!, m.after.x!), (m) => [{ text: 'הדרך מתחילת התנועה:', math: `Δs = ${q(m.after.x!, 'm')}` }, ...chordLines(m.after.R!, m.after.x!, '|Δr|')]), timed: true },
+    { ...ask('avgSpeed', PLACE, 'הדרך חלקי הזמן בקטע', 'm/s', (who) => `מהי המהירות הממוצעת של ${the(who)} בקטע זה, לפי הדרך?`, (m) => (m.after.x! - m.before.x!) / m.dt, (m) => [wayLine(m), line('הדרך חלקי הזמן:', 'v', 'Δs / t', `${n(m.after.x! - m.before.x!)} / ${n(m.dt)}`, (m.after.x! - m.before.x!) / m.dt, 'm/s')]), timed: true },
+    { ...ask('avgVel', PLACE, 'גודל המהירות הממוצעת בקטע', 'm/s', (who) => `מהו גודל המהירות הממוצעת של ${the(who)} בקטע זה, לפי ההעתק?`, (m) => chord(m.after.R!, m.after.x! - m.before.x!) / m.dt, (m) => [wayLine(m), ...chordLines(m.after.R!, m.after.x! - m.before.x!, '|Δr|'), line('ההעתק חלקי הזמן:', 'v', '|Δr| / t', `${n(chord(m.after.R!, m.after.x! - m.before.x!))} / ${n(m.dt)}`, chord(m.after.R!, m.after.x! - m.before.x!) / m.dt, 'm/s')]), timed: true },
     ask('w', AROUND, 'המהירות הזוויתית', 'rad/s', (who) => `מהי המהירות הזוויתית של ${the(who)}?`, (m) => m.after.v! / m.after.R!, (m) => [...speedLine(m.before, m.after, m.dt), line('המהירות הזוויתית:', 'ω', 'v / R', `${n(m.after.v!)} / ${n(m.after.R!)}`, m.after.v! / m.after.R!, 'rad/s')]),
     ask('T', AROUND, 'זמן המחזור', 's', (who) => `מהו זמן המחזור של ${the(who)}?`, (m) => (still(m.after.v!) ? STOPPED : (2 * Math.PI * m.after.R!) / m.after.v!), (m) => [...speedLine(m.before, m.after, m.dt), line('ההיקף חלקי המהירות:', 'T', '(2 · π · R) / v', `(2 · π · ${n(m.after.R!)}) / ${n(m.after.v!)}`, (2 * Math.PI * m.after.R!) / m.after.v!, 's')]),
     ask('freq', AROUND, 'התדירות', 'Hz', (who) => `מהי תדירות הסיבוב של ${the(who)}?`, (m) => m.after.v! / (2 * Math.PI * m.after.R!), (m) => [...speedLine(m.before, m.after, m.dt), line('מספר הסיבובים בשנייה:', 'f\u2060', 'v / (2 · π · R)', `${n(m.after.v!)} / (2 · π · ${n(m.after.R!)})`, m.after.v! / (2 * Math.PI * m.after.R!), 'Hz')]),
@@ -105,7 +122,7 @@ const flat: Topic = {
     ask('vmax', FORCE, 'המהירות המרבית בלי להחליק', 'm/s', (who) => `מהי המהירות המרבית שבה ${the(who)} ${by(who, 'יכול', 'יכולה', 'יכולים')} לנוע במסלול במהירות קבועה בלי להחליק?`, (m) => (m.after.mu ? Math.sqrt(m.after.mu * m.g * m.after.R!) : 'לא כתבתם מקדם חיכוך. מוסיפים אותו בנתוני ההתחלה.'), (m) => [line('החיכוך הוא שמפנה אל המרכז, והמסה מצטמצמת:', 'v', '√(μₛ · g · R)', `√(${n(m.after.mu!)} · ${n(m.g)} · ${n(m.after.R!)})`, Math.sqrt(m.after.mu! * m.g * m.after.R!), 'm/s')]),
   ],
   givens: ({ names: [who], values: { R, v0, a, m, mu } }) => [
-    `רדיוס המסלול ${q(R!, 'm')}, ומסת ${the(who!)} ${q(m!, 'kg')}.`,
+    m ? `רדיוס המסלול ${q(R!, 'm')}, ומסת ${the(who!)} ${q(m!, 'kg')}.` : `רדיוס המסלול ${q(R!, 'm')}.`,
     ...startMotion(who!, v0!, a!),
     ...(a ? ['זו תאוצה משיקית: היא משנה את גודל המהירות.'] : []),
     ...(mu ? [`מקדם החיכוך הסטטי בין ${the(who!)} למסלול הוא ${f(mu)}.`] : []),
