@@ -1,4 +1,5 @@
-import { failNotes, loadingLines, nerdyNotes, timedNotes } from '../../content/nerdy'
+import { failNotes, loadingLines, nerdyNotes, timedNotes, topicNotes } from '../../content/nerdy'
+import { dayOf, isStudied, playable, type StudyPlan } from '../study/plan'
 
 export type Line = { text: string; theme: string }
 
@@ -27,6 +28,18 @@ export function draw(lines: Line[], seen: string[], random = Math.random): Line 
 const themed = (theme: string, texts: string[]): Line[] => texts.map((text) => ({ text, theme }))
 
 export const notes = Object.entries(nerdyNotes).flatMap(([theme, texts]) => themed(theme, texts))
+const topical = Object.entries(topicNotes).map(([theme, { opens, lines }]) => ({ opens, lines: themed(theme, lines) }))
+/** האם הקבוצה שייכת לתת הנושא. ״circle״ תופס את כל circle-*, ו־newton-1 לא תופס את newton-10 */
+export const covers = (opens: string[], subtopicId: string) => opens.some((id) => subtopicId === id || subtopicId.startsWith(`${id}-`))
+/**
+ * הבדיחות הכלליות, ועוד אלה של הנושאים שפתוחים לכיתה. בלי כיתה או בלי ציר לימוד, כל מה שיש באתר פתוח.
+ * undefined: הציר עוד לא נטען, ואז רק כלליות, כדי לא להקדים נושא סגור.
+ */
+export function openNotes(plan: StudyPlan | null | undefined, day: string): Line[] {
+  if (plan === undefined) return notes
+  const open = playable.filter((s) => isStudied(plan, s.id, day))
+  return [...notes, ...topical.filter((group) => open.some((s) => covers(group.opens, s.id))).flatMap((group) => group.lines)]
+}
 export const fails = themed('fail', failNotes)
 export const loading = themed('loading', loadingLines)
 /** המשפטים שמתאימים לרגע הזה. ביום מיוחד רק של אותו יום. */
@@ -65,12 +78,12 @@ const NOTES = 'nerdy-notes'
 /** משפט של שעה או תאריך לא חוזר לפני שעברו כל כך הרבה אחרים */
 const TIMED_GAP = 100
 
-export function nextNote(now = new Date()) {
+export function nextNote(plan?: StudyPlan | null, now = new Date()) {
   const recent = new Set(recall(NOTES).slice(-TIMED_GAP))
   const { special, lines } = timed(now)
   const fit = lines.filter((line) => !recent.has(idOf(line.text)))
-  const showTimed = fit.length > 0 && Math.random() < (special ? 0.5 : 0.15)
-  return next(NOTES, showTimed ? fit : notes, [...notes, ...allTimed])
+  const showTimed = fit.length > 0 && Math.random() < (special ? 0.5 : 0.2)
+  return next(NOTES, showTimed ? fit : openNotes(plan, dayOf(now)), [...notes, ...topical.flatMap((group) => group.lines), ...allTimed])
 }
 export const nextFail = () => next('nerdy-fails', fails)
 export const nextLoading = () => next('nerdy-loading', loading)

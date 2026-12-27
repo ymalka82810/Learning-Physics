@@ -138,6 +138,8 @@ function SignedIn() {
   // כיתה שכתובה בכתובת נעשית הכיתה של המורה
   const teacher = useTeacherClasses(session.role, area === 'admin' ? first : first === 'class' || (area === 'messages' && (first === 'chat' || first === 'private')) ? second : undefined)
   const classId = teacher.info?.id
+  // הבדיחות של נושאים נפתחות לפי מה שפתוח לכיתה: אצל מורה זו הכיתה שבראש המסך
+  const teacherPlan = useClassPlan(session.role ? (classId ?? null) : null)
   // הסימונים לפי הכיתה שבראש המסך, ואצל תלמיד לפי הכיתה שלו
   useClassNotation(session.role ? (classId ?? null) : session.profile.classId)
   // המספרים הכלליים של הכיתה, שמנהל האתר רואה
@@ -278,7 +280,7 @@ function SignedIn() {
         <TasksContext value={tasks}>
           <Reminder openTask={area === 'tasks' ? first : undefined} />
         </TasksContext>
-        {hasNote && <NerdyNote key={route.join('/')} />}
+        {hasNote && <NerdyNote key={route.join('/')} plan={session.role ? teacherPlan : plan} />}
       </main>
       {/* למורה אין גביעים וקלפים, כי הוא לא משחק */}
       {!session.role && <NewAward />}
