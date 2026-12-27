@@ -5,6 +5,7 @@ import { forgetPush } from '../push/push'
 import { db, LOCAL } from '../shared/firebase'
 import { deleteMyWork, myExamIds } from '../tasks/data'
 import { deleteCard } from './classes'
+import { isOldAddress } from './signInPlace'
 
 async function deleteAll(refs: DocumentReference[]) {
   for (let i = 0; i < refs.length; i += 400) {
@@ -19,6 +20,8 @@ async function deleteAll(refs: DocumentReference[]) {
  * מוחק את כל הנתונים ואז את החשבון. גוגל דורשת כניסה מחדש לפני מחיקה, ולכן היא באה ראשונה.
  */
 export async function deleteAccount(user: User, classId: string | null, teaching: string[] | null, chatClassIds: string[]) {
+  // הכניסה מחדש עובדת רק בכתובת הנוכחית, ראו signInPlace.ts
+  if (!LOCAL && isOldAddress(window.location.hostname)) throw { code: 'site/moved' }
   if (!LOCAL) await reauthenticateWithPopup(user, new GoogleAuthProvider())
   const inquiries = await getDocs(query(collection(db, 'inquiries'), where('uid', '==', user.uid)))
   for (const inquiry of inquiries.docs) {

@@ -8,7 +8,8 @@ export const LOCAL = import.meta.env.VITE_LOCAL === '1'
 // הפרטים האלה גלויים לכל מי שפותח את האתר. מי שמגן על הנתונים הם הכללים ב־firestore.rules.
 const app = initializeApp({
   apiKey: 'AIzaSyDEriFLpkYsuYR8Bb6whkQ2VOFF7mwSJws',
-  authDomain: 'learning-physics-553f7.firebaseapp.com',
+  // חייב להיות הדומיין של האתר עצמו, אחרת הכניסה נופלת בדפדפנים שמפרידים אחסון. ראו account/signInPlace.ts
+  authDomain: 'f-equals-ma.web.app',
   projectId: LOCAL ? 'demo-learning-physics' : 'learning-physics-553f7',
   storageBucket: 'learning-physics-553f7.firebasestorage.app',
   messagingSenderId: '183528949238',
