@@ -1,14 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { calculate } from '../tasks/calc'
 import { EMPTY, insert, isNumber, linear, type State } from './editor'
-import { asFraction } from './fraction'
 import { KEYS, TYPED, type Key } from './keys'
-import { forAnswer, shownResult, typed } from './line'
+import { forAnswer, typed } from './line'
+import { solutionOf, type Mode } from './Solution'
+import { Value } from './Value'
 import { Screen, Label } from './Screen'
 import './calculator.css'
 
 /** התוצאה הקודמת. נשמרת בין שאלות וסעיפים, עד שסוגרים את האתר */
 let previous = 0
+
+const MODES: { mode: Mode; name: string }[] = [
+  { mode: 'calc', name: 'חישוב' },
+  { mode: 'quadratic', name: 'ריבועית' },
+  { mode: 'system', name: 'שני נעלמים' },
+]
+/** מה כתוב אחרי כל שדה, לפי הסדר */
+const AFTER = { quadratic: ['x² +', 'x +', '= 0'], system: ['x +', 'y =', '', 'x +', 'y =', ''] }
+const NAMES = { quadratic: ['a', 'b', 'c'], system: ['a₁', 'b₁', 'c₁', 'a₂', 'b₂', 'c₂'] }
+const blank = () => ({ quadratic: [EMPTY, EMPTY, EMPTY], system: [EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY] })
 
 /** מחשבון שנפתח מתחתית המסך, בתוך תרגיל. בלי onCopy אין שדה להעתיק אליו */
 export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => void; onClose: () => void }) {
@@ -19,13 +30,20 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
   const [asParts, setAsParts] = useState(false)
   /** ‏Ans בתרגיל הזה. מתעדכן רק כשמתחילים תרגיל חדש, כדי ש־= לא ישנה את מה שכבר על המסך */
   const [ans, setAns] = useState(previous)
+  const [mode, setMode] = useState<Mode>('calc')
+  /** במצבי המשוואה יש כמה שדות, והמקשים כותבים בזה שנבחר. לכל מצב השדות שלו */
+  const [allFields, setAllFields] = useState(blank)
+  const [active, setActive] = useState(0)
   const screen = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   close.current = onClose
 
   const sum = calculate(linear(state.row, typed(ans)))
-  const parts = sum && asParts ? asFraction(sum.value) : null
+  const equation = mode === 'calc' ? null : mode
+  const fields = equation ? allFields[equation] : []
+  const solution = equation && solutionOf(equation, fields.map((field) => calculate(linear(field.row, typed(ans)))?.value), asParts)
+  const setFields = (next: State[]) => equation && setAllFields({ ...allFields, [equation]: next })
 
   useEffect(() => {
     screen.current?.focus({ preventScroll: true })
@@ -48,16 +66,36 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
   // תרגיל ארוך נגלל כך שהסמן נשאר על המסך
   useEffect(() => {
     screen.current?.querySelector('.calc-caret')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [state])
+  }, [state, allFields, mode])
 
   const keep = () => {
     if (sum) previous = sum.value
+  }
+
+  const edit = (next: State) => setFields(fields.map((field, i) => (i === active ? next : field)))
+  const goTo = (i: number) => setActive((i + fields.length) % fields.length)
+
+  function pressInEquation(key: Key) {
+    if (key.label === 'AC') {
+      setFields(fields.map(() => EMPTY))
+      return setActive(0)
+    }
+    if (key.label === '=') return goTo(active + 1)
+    if (!key.run) return
+    const field = fields[active]!
+    const next = key.run(field)
+    // חץ שאין לו לאן לזוז בתוך השדה עובר לשדה הסמוך
+    const stuck = next.at === field.at && next.path.length === field.path.length && next.path.every((step, i) => step.row === field.path[i]!.row && step.item === field.path[i]!.item)
+    if (stuck && key.label === '▶') return goTo(active + 1)
+    if (stuck && key.label === '◀') return goTo(active - 1)
+    edit(next)
   }
 
   function press(key: Key) {
     if (key.name === 'shift') return setShift(!shift)
     setShift(false)
     if (key.label === 'S⇔D') return setAsParts(!asParts)
+    if (equation) return pressInEquation(key)
     if (key.label === 'AC') {
       setAsParts(false)
       keep()
@@ -84,11 +122,28 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
   return (
     <div ref={sheet} className="keypad calculator" data-open onMouseDown={(e) => e.preventDefault()}>
       <div className="key-board">
-        <button type="button" className="hide" aria-label="סגירת המחשבון" onClick={onClose}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 9l7 7 7-7" />
-          </svg>
-        </button>
+        <div className="calc-head">
+          <div className="calc-modes">
+            {MODES.map((m) => (
+              <button
+                type="button"
+                key={m.mode}
+                aria-pressed={mode === m.mode}
+                onClick={() => {
+                  setMode(m.mode)
+                  setActive(0)
+                }}
+              >
+                {m.name}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="hide" aria-label="סגירת המחשבון" onClick={onClose}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 9l7 7 7-7" />
+            </svg>
+          </button>
+        </div>
         <div
           ref={screen}
           className="calc-screen"
@@ -107,6 +162,33 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
             press(key)
           }}
         >
+          {equation ? (
+            <>
+              <div className="calc-coefficients" data-mode={equation}>
+                {fields.map((field, i) => (
+                  <div key={`${equation}${i}`} className="calc-term">
+                    <div className="calc-field" data-active={active === i || undefined} aria-label={NAMES[equation][i]} onClick={() => setActive(i)}>
+                      {!field.row.length && active !== i && <span className="calc-name">{NAMES[equation][i]}</span>}
+                      <div className="calc-input">
+                        <Screen
+                          state={active === i ? field : { ...field, at: -1 }}
+                          onPlace={(path, at) => {
+                            setActive(i)
+                            setFields(fields.map((f, j) => (j === i ? { row: f.row, path, at } : f)))
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <span>{AFTER[equation][i]}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="calc-solution" aria-live="polite">
+                {solution!.view}
+              </div>
+            </>
+          ) : (
+            <>
           <div className="calc-input">
             <Screen
               state={state}
@@ -121,17 +203,7 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
               !isNumber(state.row) && (
                 <>
                   <span>=</span>
-                  {parts ? (
-                    <>
-                      {parts.top < 0 && <span>−</span>}
-                      <span className="calc-frac">
-                        <span>{Math.abs(parts.top)}</span>
-                        <span>{parts.bottom}</span>
-                      </span>
-                    </>
-                  ) : (
-                    <span>{shownResult(sum.value)}</span>
-                  )}
+                  <Value value={sum.value} asParts={asParts} />
                 </>
               )
             ) : (
@@ -140,6 +212,8 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
               </span>
             )}
           </div>
+            </>
+          )}
         </div>
         <div className="calc-keys" dir="ltr">
           {KEYS.map((key) => {
@@ -161,18 +235,28 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
           })}
         </div>
         {onCopy && (
-          <button
-            type="button"
-            className="button primary calc-copy"
-            disabled={!sum}
-            onClick={() => {
-              keep()
-              onCopy(forAnswer(sum!.value))
-              onClose()
-            }}
-          >
-            להעתיק לתשובה
-          </button>
+          <div className="calc-copies">
+            {(solution ? solution.answers : sum ? [{ name: '', value: sum.value }] : []).map(({ name, value }, _, all) => (
+              <button
+                type="button"
+                key={name}
+                className="button primary calc-copy"
+                onClick={() => {
+                  keep()
+                  if (equation) previous = value
+                  onCopy(forAnswer(value))
+                  onClose()
+                }}
+              >
+                {all.length === 1 ? 'להעתיק לתשובה' : `להעתיק את ${name}`}
+              </button>
+            ))}
+            {!(solution ? solution.answers.length : sum) && (
+              <button type="button" className="button primary calc-copy" disabled>
+                להעתיק לתשובה
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>
