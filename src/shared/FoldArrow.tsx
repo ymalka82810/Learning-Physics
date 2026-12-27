@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 import './foldarrow.css'
 
-/** החץ של כל חלק שנפתח ונסגר. כשמשנים מצב, הוא נמחק ועט מצייר אותו לכיוון ההפוך. שמים אותו בסוף ה־summary. */
+/** החץ של כל חלק שנפתח ונסגר. כשמשנים מצב, הוא נמחק ועט מצייר אותו לכיוון ההפוך,
+ * וכשנפתח חלק אחד, האחרים נסגרים. שמים אותו בסוף ה־summary. */
 const STROKES = [
   // הזנב המסולסל, ואחריו הראש
   'M27 5c-9 1-13.500 6-10 9.500 3.200 3 8-.500 5.500-3.500-3-3.400-5.500 6-3.300 23',
@@ -42,9 +43,21 @@ export function FoldArrow() {
     }
     rest()
 
+    /** רק חלק אחד פתוח בכל פעם. חלק שמכיל את זה, או שנמצא בתוכו, נשאר פתוח. */
+    const closeOthers = () => {
+      const summary = details.querySelector('summary')!
+      const before = summary.getBoundingClientRect().top
+      for (const other of document.querySelectorAll<HTMLDetailsElement>('details[open]:has(> summary > .fold-arrow)')) {
+        if (!other.contains(details) && !details.contains(other)) other.open = false
+      }
+      // כשנסגר חלק שמעל, הכותרת שלחצו עליה נשארת במקומה
+      window.scrollBy({ top: summary.getBoundingClientRect().top - before, behavior: 'instant' })
+    }
+
     const onToggle = () => {
       if (details.open === shown) return
       shown = details.open
+      if (shown) closeOthers()
       cancelAnimationFrame(frame)
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return rest()
 
