@@ -219,6 +219,61 @@ def spots():
     return out
 
 
+def inside(x, y, points):
+    """האם הנקודה (x, y) בתוך המצולע."""
+    hit = False
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            hit = not hit
+    return hit
+
+
+def rock(at, radius, look, rnd):
+    """סלע עם פאות שטוחות ופינות לא אחידות."""
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius, location=at)
+    obj = bpy.context.object
+    for vertex in obj.data.vertices:
+        vertex.co *= rnd.uniform(0.7, 1.25)
+        vertex.co.z *= 0.8
+    obj.data.materials.append(material(*look))
+
+
+def boat(x, y):
+    """סירת מפרש שעוגנת לאורך הרציף: גוף עם חרטום מחודד וירכתיים ישרות, ופנים פתוחים."""
+    water = -0.7
+    # מחצית מהמתאר (רוחב, אורך) מהירכתיים אל החרטום
+    half = [(0.3, -0.85), (0.42, -0.35), (0.42, 0.2), (0.28, 0.65), (0.0, 1.05)]
+    outline = half + [(-w, l) for w, l in reversed(half[:-1])]
+    n = len(outline)
+
+    def ring(width, length, z):
+        return [(x + w * width, y + l * length, z) for w, l in outline]
+
+    verts = ring(0.65, 0.82, water - 0.05) + ring(1.0, 1.0, water + 0.36) + ring(0.8, 0.86, water + 0.36) + ring(0.66, 0.76, water + 0.14)
+    faces = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(3) for i in range(n)]
+    faces.append(tuple(range(3 * n, 4 * n)))
+    mesh = bpy.data.meshes.new("boat")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    for look in (("#d5331c", 0.05, 0.45), ("#f4efe2", 0, 0.5), ("#a8743f", 0, 0.8)):
+        mesh.materials.append(material(*look))
+    for i, face in enumerate(mesh.polygons):
+        face.material_index = 0 if i < n else 1 if i < 2 * n else 2
+    obj = bpy.data.objects.new("boat", mesh)
+    bpy.context.collection.objects.link(obj)
+    box((x, y - 0.3, water + 0.27), (0.56, 0.16, 0.06), DARK, 0.02)  # ספסל
+    rod((x, y + 0.15, water + 0.14), (x, y + 0.15, water + 1.75), 0.04, WOOD)
+    # המפרש לאורך הסירה, כדי שיראו את הרוחב שלו
+    sail = bpy.data.meshes.new("sail")
+    sail.from_pydata([(x, y + 0.1, water + 1.7), (x, y + 0.1, water + 0.55), (x, y - 0.75, water + 0.55)], [], [(0, 1, 2)])
+    sail.materials.append(material(*WHITE))
+    sheet = bpy.data.objects.new("sail", sail)
+    bpy.context.collection.objects.link(sheet)
+    solid = sheet.modifiers.new("solid", "SOLIDIFY")
+    solid.thickness, solid.offset = 0.04, 0
+    plate([(x, water + 1.75), (x + 0.3, water + 1.66), (x, water + 1.57)], 0.02, RED, y + 0.15, 0)  # דגלון
+
+
 def base():
     slab([(-60, -60), (60, -60), (60, 60), (-60, 60)], -1.2, -0.7, SEA)
     coast(0.85, -1.0, -0.66, SHALLOW)
@@ -236,7 +291,8 @@ def base():
         square(x, y, w + 0.34, d + 0.34, -0.2, 0.025, SAND, 0.01, 0.4)
         square(x, y, w, d, -0.2, 0.04, SEA, 0.01, 0.3)
         square(x - 0.12, y - 0.12, w * 0.55, d * 0.55, -0.2, 0.043, SHALLOW, 0, 0.2)
-    # שביל אבנים מחלקה לחלקה
+    # שביל אבנים מחלקה לחלקה. על הדשא האבן מונחת עליו, על החול היא נמוכה יותר כדי שלא תרחף
+    grass = [ground(u * (1 - 0.42 / 6.2), v * (1 - 0.42 / 9.8))[:2] for u, v in (p[:2] for p in smooth(COAST))]
     stops = [(0.0, -9.5)] + PLOTS
     for (u0, v0), (u1, v1) in zip(stops, stops[1:]):
         steps = int(math.hypot(u1 - u0, (v1 - v0) / S) / 0.42)
@@ -244,8 +300,8 @@ def base():
             t = (k + 0.5) / steps
             bend = math.sin(t * math.pi) * 0.45
             x, y, _ = ground(u0 + (u1 - u0) * t, v0 + (v1 - v0) * t + bend)
-            sphere((x + rnd.uniform(-0.04, 0.04), y + rnd.uniform(-0.04, 0.04), 0.02), rnd.uniform(0.15, 0.21),
-                   ("#d9d6c8", 0, 0.8), (1, 1, 0.3))
+            x, y = x + rnd.uniform(-0.04, 0.04), y + rnd.uniform(-0.04, 0.04)
+            sphere((x, y, 0.02 if inside(x, y, grass) else -0.13), rnd.uniform(0.15, 0.21), ("#d9d6c8", 0, 0.8), (1, 1, 0.3))
     # החלקות הריקות: אדמה תחוחה עם אבני שפה
     for u, v in PLOTS:
         x, y, _ = ground(u, v)
@@ -254,22 +310,20 @@ def base():
         for k in range(4):
             off = -0.72 + 0.48 * k
             rod((x - 0.8, y + off, 0.1), (x + 0.8, y + off, 0.1), 0.07, ("#8f5f30", 0, 0.95))
-    # רציף וסירה בתחתית
+    # רציף בתחתית, גבוה מהחול כדי שלא ישקע בו, וסירה במים לידו
     x, y, _ = ground(2.0, -9.45)
     for k in range(6):
-        box((x, y - 0.34 * k, -0.2), (1.0, 0.3, 0.12), WOOD)
+        box((x, y - 0.34 * k, -0.01), (1.0, 0.3, 0.12), WOOD)
         if k % 2:
             for side in (-0.55, 0.55):
-                cone((x + side, y - 0.34 * k, -0.35), 0.09, 0.08, 0.7, DARK)
-    bx, by, _ = ground(3.9, -9.75)
-    sphere((bx, by, -0.42), 0.55, ("#b5642b", 0, 0.6), (1.6, 0.8, 0.45))
-    sphere((bx, by, -0.3), 0.45, DARK, (1.55, 0.72, 0.25))
-    rod((bx, by, -0.3), (bx, by, 0.9), 0.04, WOOD)
-    plate([(bx + 0.05, 0.85), (bx + 0.75, 0.1), (bx + 0.05, 0.1)], 0.04, WHITE, by)
+                cone((x + side, y - 0.34 * k, -0.33), 0.09, 0.08, 0.9, DARK)
+    boat(x - 1.35, y - 1.5)
+    stones = random.Random(11)
     for u, v in ((-6.5, -9.0), (6.4, 8.9), (-6.4, 9.7), (6.5, -3.4), (-6.6, 1.6)):  # סלעים בים
         x, y, _ = ground(u, v)
-        for dx, dz, r in ((0, -0.5, 0.42), (0.4, -0.62, 0.3), (-0.3, -0.65, 0.24)):
-            sphere((x + dx, y, dz), r, STONE, (1.1, 1, 0.75))
+        for dx, dy, r in ((0, 0, 0.46), (0.52, -0.18, 0.29), (-0.42, -0.25, 0.22)):
+            sphere((x + dx, y + dy, -0.71), r * 1.35, FOAM, (1, 1, 0.04))  # קצף סביב הסלע
+            rock((x + dx, y + dy, -0.7 + r * 0.35), r, ("#7d7a72" if r > 0.3 else "#94897a", 0, 0.9), stones)
     for u, v in ((-4.8, -6.36), (-4.9, -1.0), (4.8, -2.34), (4.9, 3.02), (-4.7, 4.36), (1.1, 8.85), (-0.9, 8.95), (3.5, -8.55)):
         x, y, _ = ground(u, v)
         pine(x, y, 0.75)
