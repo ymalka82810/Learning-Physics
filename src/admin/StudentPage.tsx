@@ -7,7 +7,7 @@ import { mastery } from '../practice/mastery'
 import { DIFFICULTY_NAMES } from '../questions/types'
 import { lastDays, minutesByHour, showMinutes, totals } from '../study/activity'
 import { dayOf, showDay } from '../study/plan'
-import { lastSeen, MEASURED_FROM, percent } from './activityText'
+import { lastSeen, percent } from './activityText'
 import { Bars } from './Bars'
 import { answerDetails } from './answerText'
 import { loadAnswers, loadClassStudents, loadDays, type ClassInfo, type SavedAnswer } from './data'
@@ -89,7 +89,6 @@ export function StudentPage({ info, uid }: { info: ClassInfo; uid: string }) {
           />
         </>
       )}
-      {days[0]! < MEASURED_FROM && <p className="muted">הפעילות נמדדת מ־{showDay(MEASURED_FROM)}.</p>}
 
       <h2>לפי נושא</h2>
       {topics.length === 0 && <p className="muted">אין תרגול עדיין.</p>}
