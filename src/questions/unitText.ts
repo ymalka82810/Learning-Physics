@@ -24,6 +24,8 @@ const SYMBOLS: Record<string, string> = {
 export const unitText = (unit: string) => (SYMBOLS[unit] ? `${unit} (${SYMBOLS[unit]})` : unit)
 
 const SPELLED = /^([^()]+) \(([^()]+)\)$/
+/** רק הסימון, למקום צר: m/s */
+export const unitSign = (unit: string) => SPELLED.exec(unit)?.[2] ?? SYMBOLS[unit] ?? unit
 /** ‏m/s2,‏ m/s^2 ו־m/s² הם אותה יחידה */
 const plainUnit = (text: string) => text.toLowerCase().replaceAll('²', '2').replace(/[\s^"'״׳\u200e\u200f]/g, '')
 /** כל הדרכים לכתוב את היחידה: ״מטר לשנייה״, m/s */

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { findSubtopic } from '../../content/topics'
+import { FoundContext, isQuantity } from '../calculator/found'
 import { shotFor } from '../../content/clips'
 import { useFilm } from '../engine/film/useFilm'
 import { SceneView } from '../engine/SceneView'
@@ -70,6 +71,11 @@ export function ChainedQuestion(props: SectionedProps) {
   const last = index === count - 1
   const lost = attempt.wrong.length >= TRIES
 
+  // למחשבון: התוצאות של הסעיפים שכבר נגמרו, שהתשובות שלהם כבר נחשפו
+  const found = past.flatMap((section) => {
+    const i = parts[section.at]!.section!
+    return slotsOf(items, i).flatMap((slot) => (slot.marks || !isQuantity(slot.choices) ? [] : [{ letter: section.letter, name: slot.label, value: slot.value, unit: slot.unit }]))
+  })
   const started = outcomes.length > 0
   const under = !(done && last) && (started || isHalf(attempt) || Object.keys(results).length > 0)
   useLeaveWarning(under ? leaving(started) : null)
@@ -226,20 +232,22 @@ export function ChainedQuestion(props: SectionedProps) {
             </div>
           )}
           {film.screen}
-          <AnswerFields
-            items={items}
-            at={index}
-            typed={typed}
-            set={set}
-            locked={(slot) => done || right(slot)}
-            after={(slot) => {
-              const result = results[slot.id]
-              if (!result && !done) return null
-              // תשובה ששונתה מאז הבדיקה כבר לא מסומנת כשגויה
-              if (!done && !result!.right && typed.answers[slot.id] !== result!.value) return null
-              return <Feedback slot={slot} value={result?.value} verdict={result?.verdict} points={result?.right ? 1 : 0} open={done} />
-            }}
-          />
+          <FoundContext.Provider value={found}>
+            <AnswerFields
+              items={items}
+              at={index}
+              typed={typed}
+              set={set}
+              locked={(slot) => done || right(slot)}
+              after={(slot) => {
+                const result = results[slot.id]
+                if (!result && !done) return null
+                // תשובה ששונתה מאז הבדיקה כבר לא מסומנת כשגויה
+                if (!done && !result!.right && typed.answers[slot.id] !== result!.value) return null
+                return <Feedback slot={slot} value={result?.value} verdict={result?.verdict} points={result?.right ? 1 : 0} open={done} />
+              }}
+            />
+          </FoundContext.Provider>
           {attempt.hint && !done && (
             <p className="feedback hint">
               רמז: <Say text={chain.hints[index]!} />

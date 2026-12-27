@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { findSubtopic } from '../../content/topics'
+import { FoundContext, isQuantity } from '../calculator/found'
 import type { Skins } from '../engine/vehicles'
 import { TextWithUnits } from '../questions/Formula'
 import { siteHelp } from '../help/help'
@@ -92,6 +93,17 @@ function Steps(props: SectionedProps) {
   // אחרי שהסעיף נגמר הוא עדיין על המסך, ולכן לא חוזרים עליו ברשימה
   const past = useMemo(() => history(mission, index, seed), [mission, index, seed, question])
   const solved = sections.filter((s) => s.won).length
+  // למחשבון: התוצאות של הסעיפים שכבר נגמרו, שהתשובות שלהם כבר נחשפו
+  const found = useMemo(
+    () =>
+      past.flatMap((section) =>
+        section.results.flatMap((result) => {
+          const { answer, unit, choices } = sectionQuestion(mission, result.at, seed)
+          return isQuantity(choices) ? [{ letter: section.letter, name: result.text.replace(/:$/, ''), value: answer, unit }] : []
+        }),
+      ),
+    [past],
+  )
 
   // מזהירים רק כשיש מה להפסיד, ולא למי שרק פתח את השאלה
   const under = sections.length < parts.length && (sections.length > 0 || attempt.wrong.length > 0 || attempt.hint)
@@ -149,36 +161,38 @@ function Steps(props: SectionedProps) {
           window.scrollTo(0, 0)
         })
       ) : (
-        <QuestionCard
-          key={index}
-          question={question}
-          subtopic={subtopic}
-          skins={skins}
-          attempt={attempt}
-          onAttempt={(next) => {
-            setAttempt(next)
-            // אחרי שהסעיף נגמר, המקום השמור כבר בסעיף הבא
-            if (sections.length === index) onPlace({ sections, attempt: next })
-          }}
-          onFinish={finish}
-          stakes={stakes}
-          endOnLoss={endOnLoss}
-          help={siteHelp(from, mission.subtopicId, question, index)}
-          sceneOpen={{ asking: sceneIsOpen(mission, index), done: sceneIsOpen(mission, index + 1) }}
-          after={
-            sections.length <= index ? null : sections.length < parts.length ? (
-              <>
-                <div className="actions">
-                  <button className="button primary" onClick={onward}>
-                    לסעיף הבא
-                  </button>
-                </div>
-              </>
-            ) : (
-              after
-            )
-          }
-        />
+        <FoundContext.Provider value={found}>
+          <QuestionCard
+            key={index}
+            question={question}
+            subtopic={subtopic}
+            skins={skins}
+            attempt={attempt}
+            onAttempt={(next) => {
+              setAttempt(next)
+              // אחרי שהסעיף נגמר, המקום השמור כבר בסעיף הבא
+              if (sections.length === index) onPlace({ sections, attempt: next })
+            }}
+            onFinish={finish}
+            stakes={stakes}
+            endOnLoss={endOnLoss}
+            help={siteHelp(from, mission.subtopicId, question, index)}
+            sceneOpen={{ asking: sceneIsOpen(mission, index), done: sceneIsOpen(mission, index + 1) }}
+            after={
+              sections.length <= index ? null : sections.length < parts.length ? (
+                <>
+                  <div className="actions">
+                    <button className="button primary" onClick={onward}>
+                      לסעיף הבא
+                    </button>
+                  </div>
+                </>
+              ) : (
+                after
+              )
+            }
+          />
+        </FoundContext.Provider>
       )}
     </>
   )

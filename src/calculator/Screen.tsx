@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
-import type { Box, Row, State } from './editor'
+import { isWhole, type Box, type Row, type State } from './editor'
+import { shownResult } from './line'
 
 type Path = State['path']
 
@@ -49,7 +50,13 @@ function Line({ row, path, state, onPlace }: Props & { row: Row; path: Path }) {
       {row.map((item, i) => (
         <span key={i} className="calc-item">
           {here && state.at === i && caret}
-          <span onClick={tap(i)}>{typeof item === 'string' ? <Label text={SHOWN[item] ?? item} /> : <Shape box={item} path={path} index={i} state={state} onPlace={onPlace} />}</span>
+          <span onClick={tap(i)}>{typeof item !== 'string' ? (
+              <Shape box={item} path={path} index={i} state={state} onPlace={onPlace} />
+            ) : isWhole(item) ? (
+              <span className="calc-whole">{shownResult(Number(item.slice(1)))}</span>
+            ) : (
+              <Label text={SHOWN[item] ?? item} />
+            )}</span>
         </span>
       ))}
       {here && state.at === row.length && caret}

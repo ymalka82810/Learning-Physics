@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { unitSign } from '../questions/unitText'
 import { calculate } from '../tasks/calc'
-import { EMPTY, insert, isNumber, linear, type State } from './editor'
+import { converted, EMPTY, insert, isNumber, linear, whole, type State } from './editor'
+import { FoundContext } from './found'
+import { past, remember, type Entry } from './history'
 import { ARROWS, KEYS, TYPED, type Key } from './keys'
-import { forAnswer, typed } from './line'
+import { forAnswer, rounded, shownResult, typed } from './line'
 import { solutionOf, type Mode } from './Solution'
 import { Value } from './Value'
 import { Screen, Label } from './Screen'
@@ -34,6 +37,8 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
   /** במצבי המשוואה יש כמה שדות, והמקשים כותבים בזה שנבחר. לכל מצב השדות שלו */
   const [allFields, setAllFields] = useState(blank)
   const [active, setActive] = useState(0)
+  const [history, setHistory] = useState(false)
+  const found = useContext(FoundContext)
   const screen = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
@@ -44,6 +49,11 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
   const fields = equation ? allFields[equation] : []
   const solution = equation && solutionOf(equation, fields.map((field) => calculate(linear(field.row, typed(ans)))?.value), asParts)
   const setFields = (next: State[]) => equation && setAllFields({ ...allFields, [equation]: next })
+
+  // גם תרגיל שסוגרים באמצע נשמר, כדי שאפשר יהיה לחזור אליו
+  const last = useRef({ row: state.row, ans })
+  last.current = { row: state.row, ans }
+  useEffect(() => () => remember(last.current.row, typed(last.current.ans)), [])
 
   useEffect(() => {
     screen.current?.focus({ preventScroll: true })
@@ -69,7 +79,9 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
   }, [state, allFields, mode])
 
   const keep = () => {
-    if (sum) previous = sum.value
+    if (!sum) return
+    previous = sum.value
+    if (!equation) remember(state.row, typed(ans))
   }
 
   const edit = (next: State) => setFields(fields.map((field, i) => (i === active ? next : field)))
@@ -91,7 +103,42 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
     edit(next)
   }
 
+  /** מספר מוכן מסעיף קודם. אחרי = הוא מתחיל תרגיל חדש, כמו ספרה */
+  function recall(value: number) {
+    setHistory(false)
+    const item = whole(typed(rounded(value)))
+    if (equation) return edit(insert(fields[active]!, item))
+    setFinished(false)
+    if (!finished) return setState(insert(state, item))
+    setAns(previous)
+    setState(insert(EMPTY, item))
+  }
+
+  function convert(sign: '÷' | '×') {
+    keep()
+    const next = converted(state.row, sign)
+    // מה שימשיך מהתוצאה (‏× אחרי ההמרה) צריך להמשיך מהמספר המומר. ‏Ans שבתוך התרגיל נשאר כמו שהיה
+    const result = calculate(linear(next.row, typed(ans)))
+    if (result) {
+      previous = result.value
+      remember(next.row, typed(ans))
+    }
+    setState(next)
+    setAsParts(false)
+    setFinished(true)
+  }
+
+  function reopen({ row }: Entry) {
+    keep()
+    setAns(previous)
+    setState({ row, path: [], at: row.length })
+    setMode('calc')
+    setFinished(false)
+    setHistory(false)
+  }
+
   function press(key: Key) {
+    setHistory(false)
     if (key.name === 'shift') return setShift(!shift)
     setShift(false)
     if (key.label === 'S⇔D') return setAsParts(!asParts)
@@ -130,6 +177,7 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
                 key={m.mode}
                 aria-pressed={mode === m.mode}
                 onClick={() => {
+                  setHistory(false)
                   setMode(m.mode)
                   setActive(0)
                 }}
@@ -144,7 +192,25 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
             </svg>
           </button>
         </div>
+        {history && (
+          <div className="calc-history" dir="ltr" role="group" aria-label="תרגילים קודמים">
+            {past().map((entry, i) => (
+              <button type="button" key={i} onClick={() => reopen(entry)}>
+                <span className="calc-was">
+                  <Screen state={{ row: entry.row, path: [], at: -1 }} onPlace={() => reopen(entry)} />
+                </span>
+                <span>= {shownResult(entry.value)}</span>
+              </button>
+            ))}
+            {!past().length && (
+              <p className="muted" dir="rtl">
+                עוד אין תרגילים קודמים.
+              </p>
+            )}
+          </div>
+        )}
         <div
+          hidden={history}
           ref={screen}
           className="calc-screen"
           dir="ltr"
@@ -213,6 +279,38 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
             )}
           </div>
             </>
+          )}
+        </div>
+        <div className="calc-extra">
+          <div className="calc-tools">
+            <button type="button" aria-pressed={history} onClick={() => setHistory(!history)}>
+              היסטוריה
+            </button>
+            {!equation && (
+              <>
+                <button type="button" disabled={!sum} onClick={() => convert('÷')} aria-label="מקמ״ש למטר לשנייה">
+                  קמ״ש <bdi>←</bdi> מ׳/ש׳
+                </button>
+                <button type="button" disabled={!sum} onClick={() => convert('×')} aria-label="ממטר לשנייה לקמ״ש">
+                  מ׳/ש׳ <bdi>←</bdi> קמ״ש
+                </button>
+              </>
+            )}
+          </div>
+          {found.length > 0 && (
+            <div className="calc-found" role="group" aria-label="תוצאות מסעיפים קודמים">
+              {found.map((f, i) => (
+                <button type="button" key={i} onClick={() => recall(f.value)}>
+                  <small>
+                    {f.letter}׳{f.name && ` · ${f.name}`}
+                  </small>
+                  <bdi dir="ltr">
+                    {shownResult(f.value)}
+                    {f.unit && (unitSign(f.unit) === '°' ? '°' : ` ${unitSign(f.unit)}`)}
+                  </bdi>
+                </button>
+              ))}
+            </div>
           )}
         </div>
         <div className="calc-keys" dir="ltr">

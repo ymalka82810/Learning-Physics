@@ -9,7 +9,7 @@ export interface Box {
   /** בשבר: מונה ומכנה. באחרים: שורה אחת */
   rows: Row[]
 }
-/** סימן אחד (ספרה, פעולה, ‏"sin(", ‏"Ans") או מבנה */
+/** סימן אחד (ספרה, פעולה, ‏"sin(", ‏"Ans"), מספר שלם שהוכנס בלחיצה (‏"=30"), או מבנה */
 export type Item = string | Box
 export type Row = Item[]
 
@@ -41,6 +41,27 @@ export function insert(state: State, ...items: Item[]): State {
   return change(state, [...row.slice(0, state.at), ...items, ...row.slice(state.at)], state.at + items.length)
 }
 
+/**
+ * מספר שלם כפריט אחד: נמחק בבת אחת, מוצג במסגרת, ומחושב בסוגריים.
+ * כך מספר שלילי בריבוע יוצא חיובי, וספרה שמוקלדת לידו לא נדבקת אליו
+ */
+export const whole = (text: string): Item => `=${text}`
+export const isWhole = (item: string) => item.length > 1 && item.startsWith('=')
+
+/** התרגיל כמו שהוא נשמר בהיסטוריה: Ans מוחלף במספר שהיה בו אז, כדי שהתוצאה לא תשתנה */
+export const frozen = (row: Row, previous: string): Row =>
+  row.map((item) => (item === 'Ans' ? whole(previous) : typeof item === 'string' ? item : { ...item, rows: item.rows.map((r) => frozen(r, previous)) }))
+
+/** כל התרגיל חלקי 3.6 או כפול 3.6, גלוי על המסך. סוגריים פתוחים נסגרים קודם */
+export function converted(row: Row, sign: '÷' | '×'): State {
+  const open = row.reduce<number>((n, item) => n + (typeof item !== 'string' ? 0 : item.endsWith('(') ? 1 : item === ')' ? -1 : 0), 0)
+  const all = [...row, ...Array<Item>(Math.max(0, open)).fill(')')]
+  // מספר לבדו לא צריך סוגריים
+  const one = isNumber(all) || (all.length === 1 && typeof all[0] === 'string')
+  const next: Row = [...(one ? all : ['(', ...all, ')']), sign, '3', '.', '6']
+  return { row: next, path: [], at: next.length }
+}
+
 /** איפה מתחיל המספר או הסוגריים שלפני הסמן. הם עולים למונה כשלוחצים על קו שבר */
 function termStart(row: Row, at: number) {
   let start = at
@@ -57,7 +78,7 @@ function termStart(row: Row, at: number) {
   while (start > 0 && typeof row[start - 1] !== 'string' && (row[start - 1] as Box).kind === 'pow') start--
   if (start > 0 && typeof row[start - 1] !== 'string') return start - 1
   if (row[start - 1] === ')') return termStart(row, start)
-  while (start > 0 && /^([\d.π]|e|Ans)$/.test(String(row[start - 1]))) start--
+  while (start > 0 && /^([\d.π]|e|Ans|=.+)$/.test(String(row[start - 1]))) start--
   return start
 }
 
@@ -146,7 +167,7 @@ export function linear(row: Row, previous: string): string {
     if (typeof item === 'string') {
       if (item.endsWith('(')) open++
       if (item === ')') open--
-      text += item === 'Ans' ? `(${previous})` : item
+      text += item === 'Ans' ? `(${previous})` : isWhole(item) ? `(${item.slice(1)})` : item
       return
     }
     const [a, b] = item.rows.map((r) => linear(r, previous))
