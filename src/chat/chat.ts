@@ -25,6 +25,8 @@ import type { Profile, Time } from '../shared/types'
 import { isExpired, isSweepDue, sweepEvery } from './expiry'
 import { keepFile, type ChatFile } from './files'
 import type { Mentions } from './mentions'
+import { deleteMyReactions, type Reactions } from './reactions'
+import { deleteMyReceipts, receiptsPath } from './receipts'
 
 /** צ'אט של כיתה שלמה, או שיחה פרטית של תלמיד אחד עם מנהלי הכיתה */
 export interface ChatPlace {
@@ -45,6 +47,8 @@ interface Common {
   edited?: true
   /** את מי תייגו, בצ'אט הכיתתי בלבד */
   mentions?: Mentions
+  /** מי הגיב באימוג'י, לפי מזהה */
+  reactions?: Reactions
   /** עוד לא הגיעה לשרת */
   pending: boolean
 }
@@ -258,8 +262,12 @@ export const vote = ({ user, profile }: Session, path: string, choice: number) =
 export const unvote = ({ user }: Session, path: string) => deleteDoc(doc(db, path, 'votes', user.uid))
 export const closePoll = (path: string, closed: boolean) => updateDoc(doc(db, path), { closed })
 
-/** מוחק את ההצבעות של המשתמש. רק חבר בכיתה רואה את הסקרים, ולכן לפני היציאה ממנה. */
-export async function deleteMyVotes(classId: string, uid: string) {
+/** מוחק את מה שהמשתמש השאיר על הודעות של אחרים: הצבעות, תגובות וסימוני קריאה. רק חבר בכיתה ניגש אליהם, ולכן לפני היציאה ממנה. */
+export async function deleteMyMarks(classId: string, uid: string) {
+  await deleteMyReceipts({ classId }, uid)
+  await deleteMyReactions(roomPath({ classId }), uid).catch((e: { code?: string }) => {
+    if (e.code !== 'permission-denied') throw e
+  })
   const polls = await getDocs(query(collection(db, roomPath({ classId })), where('kind', '==', 'poll'))).catch((e: { code?: string }) => {
     // מכיתה שכבר יצאו ממנה ההצבעות נמחקו ביציאה, וכבר אין גישה לסקרים שלה
     if (e.code === 'permission-denied') return { docs: [] }
@@ -274,6 +282,7 @@ export async function deleteClassChat(classId: string) {
   const rooms: ChatPlace[] = [{ classId }, ...threads.docs.map((t) => ({ classId, uid: t.id }))]
   for (const place of rooms)
     for (const m of (await getDocs(collection(db, roomPath(place)))).docs) await removeAt(m.ref, m.data().kind as Message['kind'])
+  for (const place of rooms) await deleteDoc(doc(db, receiptsPath(place)))
   for (const thread of threads.docs) await deleteDoc(thread.ref)
 }
 
@@ -283,5 +292,6 @@ export async function deleteMyChat(classId: string, uid: string) {
   const all = await getDocs(collection(db, roomPath({ classId, uid })))
   // אחת אחת, כי הכללים בודקים כל הודעה וקובץ לחוד ומגבילים כמה אפשר בבת אחת
   for (const m of [...mine.docs, ...all.docs]) await removeAt(m.ref, m.data().kind as Message['kind'])
+  await deleteDoc(doc(db, receiptsPath({ classId, uid })))
   await deleteDoc(doc(db, `classes/${classId}/private/${uid}`))
 }

@@ -12,8 +12,10 @@ export function ActionBar(props: {
   onCopy: () => void
   onEdit: () => void
   onRemove: () => Promise<unknown>
+  /** מי קיבל ומי קרא. null כשאין */
+  onInfo: (() => void) | null
 }) {
-  const { can, mine, onClose, onReply, onCopy, onEdit, onRemove } = props
+  const { can, mine, onClose, onReply, onCopy, onEdit, onRemove, onInfo } = props
   const [asking, setAsking] = useState(false)
   const close = useRef(onClose)
   close.current = onClose
@@ -47,6 +49,11 @@ export function ActionBar(props: {
       {can.reply && (
         <button type="button" aria-label="תגובה" title="תגובה" onClick={onReply}>
           <Icon name="reply" />
+        </button>
+      )}
+      {onInfo && (
+        <button type="button" aria-label="פרטי קריאה" title="פרטי קריאה" onClick={onInfo}>
+          <Icon name="info" />
         </button>
       )}
       {can.copy && (
