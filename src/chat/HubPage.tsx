@@ -7,7 +7,6 @@ import { PageHead } from '../shared/PageHead'
 import { Loading } from '../nerdy/Loading'
 import { Picker } from '../play/Picker'
 import { go } from '../shared/router'
-import { OWNER_UID } from '../shared/owner'
 import { TalkRow } from '../messages/TalkRow'
 import { listTime } from '../messages/timeline'
 import { useTeacher } from '../teacher/current'
@@ -21,7 +20,7 @@ import { useChatNews, type Thread } from './unread'
 export function HubPage({ oldNews, oldUnread }: { oldNews: number; oldUnread: number }) {
   const { profile, role } = useSession()
   // כיתה שלומדים בה ולא מנהלים אותה
-  const own = profile.classId && role?.role !== 'head' && !role?.classIds.includes(profile.classId) ? profile.classId : null
+  const own = profile.classId && !role?.classIds.includes(profile.classId) ? profile.classId : null
   return (
     <>
       <PageHead to="class" place="הכיתה" title="הודעות" />
@@ -74,9 +73,9 @@ function ClassChats({ info }: { info: ClassInfo }) {
   const { data: students, error } = useLoaded(() => loadClassStudents(info.id))
   if (!isTeacher(session, info.id)) return null
   const waiting = news.waiting[info.id] ?? []
-  // כל שיחה שנספרת בתג חייבת להופיע כאן, גם של מי שעזב את הכיתה וגם של מנהל האתר ממצב תלמיד
+  // כל שיחה שנספרת בתג חייבת להופיע כאן, גם של מי שעזב את הכיתה וגם של מנהל האתר בכיתה לדוגמה
   const threads = [...(news.threads[info.id] ?? [])].sort((a, b) => (b.at?.toMillis() ?? Infinity) - (a.at?.toMillis() ?? Infinity))
-  const fresh = (students ?? []).filter((s) => s.uid !== user.uid && s.uid !== OWNER_UID && !threads.some((t) => t.uid === s.uid))
+  const fresh = (students ?? []).filter((s) => s.uid !== user.uid && !threads.some((t) => t.uid === s.uid))
   return (
     <>
       <h2 className="menu-group">{info.name}</h2>

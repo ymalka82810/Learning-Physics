@@ -66,13 +66,15 @@ interface Rights {
   classIds: string[]
 }
 const rightsOf = (role: Fields | null): Rights => ({
-  head: role?.role === 'head',
+  head: false,
   classIds: role?.role === 'class' ? (role.classIds ?? (role.classId ? [role.classId] : [])) : [],
 })
-const rights = async (me: Caller): Promise<Rights> => (me.uid === OWNER_UID ? { head: true, classIds: [] } : rightsOf(await me.read(`roles/${me.uid}`)))
+// head: מנהל האתר. זה לא עושה אותו מורה של שום כיתה
+const rights = async (me: Caller): Promise<Rights> => ({ ...rightsOf(await me.read(`roles/${me.uid}`)), head: me.uid === OWNER_UID })
 async function mustTeach(me: Caller, classId: string) {
   const { head, classIds } = await rights(me)
-  must(head || classIds.includes(classId), 'teacher')
+  // 'demo' היא הכיתה לדוגמה של מנהל האתר
+  must(classIds.includes(classId) || (head && classId === 'demo'), 'teacher')
 }
 
 /** true רק בפעם הראשונה */
@@ -189,8 +191,7 @@ async function handle(me: Caller, body: Fields) {
       must(isPushEndpoint(endpoint) && typeof p256dh === 'string' && p256dh.length < 200 && typeof auth === 'string' && auth.length < 100, 'device')
       const kinds = KINDS.filter((k) => body.kinds?.includes?.(k))
       const { head, classIds } = await rights(me)
-      // מנהל האתר מלמד בכל הכיתות, ולכן האתר שולח את הרשימה. כיתה שאינה קיימת לא מזיקה
-      const teaches = head ? (Array.isArray(body.teaches) ? body.teaches.filter(isId).slice(0, 200) : []) : classIds
+      const teaches = classIds
       const mine = (await me.read(`users/${me.uid}`))?.classId ?? null
       // מורה ששייך לכיתה שלו לא מקבל בה מטלות
       const studentOf = mine && !teaches.includes(mine) ? mine : null
@@ -314,9 +315,8 @@ async function handle(me: Caller, body: Fields) {
       // מינוי או ביטול מינוי. בלי זה מי שהפסיק ללמד היה ממשיך לקבל עד הכניסה הבאה שלו
       must(uid && (await rights(me)).head, 'head')
       const role = rightsOf(await me.read(`roles/${uid}`))
-      if (role.head) return
       await sql`
-        update physics_push.devices set teaches = ${role.classIds}, head = false,
+        update physics_push.devices set teaches = ${role.classIds},
           class_id = case when class_id = any(${role.classIds}) then null else class_id end
         where uid = ${uid}`
       return

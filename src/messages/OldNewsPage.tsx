@@ -19,7 +19,7 @@ export function OldNewsPage({ news }: { news: News[] }) {
   useEffect(() => {
     if (role) loadClasses(role).then(setClasses, console.error)
   }, [role])
-  const canDelete = (n: News) => role?.role === 'head' || (role?.role === 'class' && role.classIds.includes(n.classId))
+  const canDelete = (n: News) => !!role?.classIds.includes(n.classId)
 
   return (
     <>

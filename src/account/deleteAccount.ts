@@ -18,7 +18,7 @@ async function deleteAll(refs: DocumentReference[]) {
  * chatClassIds: כל הכיתות שהמשתמש פתח בהן צ'אט, גם אם כבר יצא מהן.
  * מוחק את כל הנתונים ואז את החשבון. גוגל דורשת כניסה מחדש לפני מחיקה, ולכן היא באה ראשונה.
  */
-export async function deleteAccount(user: User, classId: string | null, admin: boolean, chatClassIds: string[]) {
+export async function deleteAccount(user: User, classId: string | null, teaching: string[] | null, chatClassIds: string[]) {
   if (!LOCAL) await reauthenticateWithPopup(user, new GoogleAuthProvider())
   const inquiries = await getDocs(query(collection(db, 'inquiries'), where('uid', '==', user.uid)))
   for (const inquiry of inquiries.docs) {
@@ -27,7 +27,7 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
     await deleteAll(replies.docs.map((r) => r.ref))
     await deleteDoc(inquiry.ref)
   }
-  if (admin) {
+  if (teaching) {
     try {
       const news = await getDocs(query(collection(db, 'news'), where('uid', '==', user.uid)))
       await deleteAll(news.docs.map((n) => n.ref))
@@ -36,16 +36,7 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
       if ((e as { code?: string }).code !== 'permission-denied') throw e
     }
   }
-  // נטען לפני מחיקת התפקיד, כי אחריה אין הרשאה לראות את רשימת הכיתות
-  const classIds = new Set(classId ? [classId] : [])
-  if (admin) {
-    try {
-      for (const found of (await getDocs(collection(db, 'classes'))).docs) classIds.add(found.id)
-    } catch (e) {
-      // מנהל של כיתה אחת לא רואה את הרשימה, ואין לו כרטיסים בכיתות אחרות
-      if ((e as { code?: string }).code !== 'permission-denied') throw e
-    }
-  }
+  const classIds = new Set([...(classId ? [classId] : []), ...(teaching ?? [])])
   const all = new Set([...classIds, ...chatClassIds])
   const examIds = new Map<string, string[]>()
   for (const id of all) {
@@ -63,6 +54,7 @@ export async function deleteAccount(user: User, classId: string | null, admin: b
   const days = await getDocs(collection(db, 'users', user.uid, 'days'))
   await deleteAll(days.docs.map((d) => d.ref))
   await deleteDoc(doc(db, 'joinRequests', user.uid))
+  await deleteDoc(doc(db, 'classRequests', user.uid))
   await deleteDoc(doc(db, 'roles', user.uid))
   await deleteDoc(doc(db, 'users', user.uid))
   // אחרי הפרופיל, כי כל עוד הוא קיים האתר יוצר את הכרטיס מחדש

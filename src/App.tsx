@@ -56,9 +56,10 @@ import { StoryArea } from './teacher/StoryArea'
 import { TeacherHome } from './teacher/TeacherHome'
 import { ClassBar } from './teacher/ClassBar'
 import { TeacherContext, useTeacherClasses } from './teacher/current'
-import { SiteApp } from './site/SiteApp'
+import { SiteApp, InviteNote } from './site/SiteApp'
+import { useClassSummaries } from './site/summary'
 import { MissionPage } from './story/MissionPage'
-import { chooseView, type View } from './shared/view'
+import { chooseView } from './shared/view'
 import { StoryPage } from './story/StoryPage'
 import { WorldPage } from './story/WorldPage'
 import { PageHead } from './shared/PageHead'
@@ -73,9 +74,9 @@ export function App() {
   }, [loading])
   const signedIn = state.status === 'in'
   useEffect(() => {
-    // מהתראה: קודם המצב המתאים, למנהל האתר, ואז המסך עצמו. בלי להשאיר צעד מיותר ל״אחורה״
+    // מהתראה: מנהל האתר עובר לניהול או לחשבון שלו, ואז המסך עצמו. בלי להשאיר צעד מיותר ל״אחורה״
     if (area !== 'open' || !signedIn) return
-    chooseView(invite as View)
+    chooseView(invite === 'site' ? 'site' : 'own')
     window.location.replace(`#/${route.slice(2).map(encodeURIComponent).join('/')}`)
   }, [area, signedIn])
   // מסך הפתיחה ב־index.html מכסה את הכול עד שיודעים מי נכנס
@@ -136,6 +137,8 @@ function SignedIn() {
   const classId = teacher.info?.id
   // הסימונים לפי הכיתה שבראש המסך, ואצל תלמיד לפי הכיתה שלו
   useClassNotation(session.role ? (classId ?? null) : session.profile.classId)
+  // המספרים הכלליים של הכיתה, שמנהל האתר רואה
+  useClassSummaries(session.demo ? null : session.role)
   // כמה דברים מחכים למורה בכל כיתה: בקשות הצטרפות, הודעות ותשובות לא נכונות
   const waitingIn = (id: string) => requests.filter((r) => r.classId === id && r.status === 'waiting').length
   const chatIn = (id: string) => (chats.room[id] ?? 0) + (chats.waiting[id]?.length ?? 0)
@@ -181,6 +184,8 @@ function SignedIn() {
   else messages = <HubPage oldNews={shownNews.length} oldUnread={oldUnread} />
 
   if (area === 'messages') page = messages
+  // בכיתה לדוגמה לא מצטרפים ולא יוצאים
+  else if (area === 'join' && session.demo) page = <InviteNote />
   else if (needsClass && area === 'me') page = <MePage page={first} card={card} needsClass siteWaiting={siteWaiting} />
   else if (area === 'join' && first && session.profile.classId)
     // מיד אחרי ההצטרפות הקישור עוד מוצג לרגע
@@ -212,7 +217,7 @@ function SignedIn() {
     : first ? <TaskPage key={first} taskId={first} /> : <TasksPage />
   else if (area === 'me') page = <MePage page={first} card={card} siteWaiting={siteWaiting} />
   // key: כשמשתנות הכיתות שמלמדים, הרשימה שכבר נטענה לא נשארת על המסך
-  else if (area === 'admin' && session.role) page = <AdminPage key={session.role.role === 'class' ? session.role.classIds.join() : 'head'} role={session.role} path={route.slice(1)} />
+  else if (area === 'admin' && session.role) page = <AdminPage key={session.role.classIds.join()} role={session.role} path={route.slice(1)} />
   else page = home
 
   // לכל המשבצות של אזור כפתור אחד בסרגל

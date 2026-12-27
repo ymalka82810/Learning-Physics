@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, type DocumentSnapshot } from 'firebase/firestore'
+import { doc, onSnapshot, type DocumentSnapshot } from 'firebase/firestore'
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import type { ClassInfo } from '../admin/data'
 import { errorText } from '../shared/errors'
@@ -49,13 +49,12 @@ export function useTeacherClasses(role: Role | null, wanted: string | undefined)
   const [classes, setClasses] = useState<ClassInfo[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const chosen = useChosenClass()
-  const key = role ? (role.role === 'head' ? 'head' : role.classIds.join()) : ''
+  const key = role ? role.classIds.join() : ''
   useEffect(() => {
     setClasses(null)
     setError(null)
     if (!role) return
     const fail = (e: unknown) => setError(errorText(e))
-    if (role.role === 'head') return onSnapshot(collection(db, 'classes'), (s) => setClasses(toClasses(s.docs)), fail)
     const found = new Map<string, DocumentSnapshot>()
     const stops = role.classIds.map((id) =>
       onSnapshot(

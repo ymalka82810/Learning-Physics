@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useSession } from '../account/session'
-import { useClassIds } from '../chat/unread'
 import { MenuRow } from '../me/Rows'
 import { canPush, chooseKinds, chosenKinds, KINDS, needsInstall, pushBlocked, pushOn, refreshPush, shouldOffer, stopOffering, turnOff, turnOn, type Kind } from './push'
 
-/** הכיתות שהמשתמש מלמד באמת, גם כשמנהל האתר מסתכל כתלמיד */
+/** הכיתות שהמשתמש מלמד */
 function useTeaching() {
-  const session = useSession()
-  const { actualRole } = session
-  const all = useClassIds({ ...session, role: actualRole })
-  return actualRole?.role === 'head' ? all : actualRole ? actualRole.classIds : []
+  return useSession().actualRole?.classIds ?? []
 }
 
 /** מופעל פעם אחת, כל עוד מחוברים */

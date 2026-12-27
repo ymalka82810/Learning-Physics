@@ -1,9 +1,9 @@
 import { collection, deleteDoc, doc, onSnapshot, setDoc, type QuerySnapshot } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
-import { readRole, type Session } from '../account/session'
+import { type Session } from '../account/session'
 import { errorText } from '../shared/errors'
 import { db } from '../shared/firebase'
-import type { Profile, Role, SavedRole } from '../shared/types'
+import type { Profile, Role } from '../shared/types'
 import { chosenFrame } from './awards'
 import { groveOf, storyApples } from './grove'
 import { gameState } from './rules'
@@ -89,7 +89,6 @@ export interface MyCard {
 /** שומר שהכרטיס בכיתה יהיה תמיד מעודכן לפי ההתקדמות. מופעל פעם אחת, כל עוד מחוברים. */
 export function useMyCard({ user, profile, actualRole }: Session): MyCard {
   const { uid } = user
-  useStaleCards(uid, profile.classId, actualRole?.role === 'head')
   // הכיתה שבה מופיעים בדירוג: זו שלומדים בה, אם לא מלמדים בה
   const teaching = profile.classId !== null && teachesClass(actualRole, profile.classId)
   const classId = teaching ? null : profile.classId
@@ -156,38 +155,7 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
 
 /** מורה של הכיתה, ולכן לא בדירוג שלה. ניהול האתר לא משנה לעניין הזה. */
 export const teachesClass = (role: Role | null, classId: string) =>
-  role?.role === 'class' && role.classIds.includes(classId)
-
-/**
- * מורים לא מופיעים בדירוג. כרטיס של מורה שנשמר קודם נמחק כשמנהל האתר מחובר,
- * כי רק הוא רואה מי מלמד איזו כיתה. מורה שנכנס מוחק גם בעצמו את הכרטיס שלו, ב־useMyCard.
- * נמחקים גם הכרטיסים שלו עצמו בכיתות שהוא לא לומד בהן, שנשמרו כשהופיע בכל לוח.
- */
-function useStaleCards(uid: string, ownClass: string | null, head: boolean) {
-  useEffect(() => {
-    if (!head) return
-    // כישלון כאן (למשל כללי אבטחה שעוד לא פורסמו) לא עוצר שום דבר אחר באתר
-    const skip = (e: unknown) => console.warn('card', e)
-    const remove = (classId: string, of: string) => void deleteDoc(cardRef(classId, of)).catch(skip)
-    const stops = [
-      onSnapshot(
-        collection(db, 'classes'),
-        (classes) => classes.docs.forEach((c) => c.id !== ownClass && remove(c.id, uid)),
-        skip,
-      ),
-      onSnapshot(
-        collection(db, 'roles'),
-        (roles) =>
-          roles.docs.forEach((d) => {
-            const role = readRole(d.data() as SavedRole)
-            if (role?.role === 'class') role.classIds.forEach((classId) => remove(classId, d.id))
-          }),
-        skip,
-      ),
-    ]
-    return () => stops.forEach((stop) => stop())
-  }, [uid, ownClass, head])
-}
+  !!role?.classIds.includes(classId)
 
 /**
  * מעביר הלאה רק מהרגע שהשרת ענה. לפני כן Firestore מחזיר את מה שכבר בזיכרון, למשל את הכרטיס שלי בלבד,

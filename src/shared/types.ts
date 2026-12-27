@@ -5,9 +5,9 @@ import type { Difficulty } from '../questions/types'
 /** null בתאריך פירושו שהשמירה עוד לא הגיעה לשרת */
 export type Time = Timestamp | null
 
-export type Role = { role: 'head' } | { role: 'class'; classIds: string[] }
+export type Role = { role: 'class'; classIds: string[] }
 
-/** איך התפקיד שמור במסד. classId הוא מהגרסה שבה למנהל הייתה כיתה אחת, ולא נכתב יותר */
+/** איך התפקיד שמור במסד. 'head' מגרסה ישנה, ולא נותן שום הרשאה. classId הוא מהגרסה שבה למנהל הייתה כיתה אחת, ולא נכתב יותר */
 export type SavedRole = { role: 'head' } | { role: 'class'; classIds?: string[]; classId?: string }
 
 /** מה תרגלו בשעה אחת: דקות, שאלות ושלבים שנגמרו, וכמה מהם הצליחו */
@@ -87,6 +87,18 @@ export interface Profile {
   daily?: Daily
   createdAt: Time
   lastActive: Time
+}
+
+/** בקשה לפתוח כיתה, במסמך classRequests/<המשתמש>. נמחקת כשמאשרים או מבטלים */
+export interface ClassRequest {
+  /** מזהה המסמך. מתמלא בקריאה */
+  uid?: string
+  className: string
+  name: string
+  email: string
+  photo: string | null
+  status: 'waiting' | 'rejected'
+  at: Time
 }
 
 /** בקשה להצטרף לכיתה, במסמך joinRequests/<המשתמש>. נמחקת כשמאשרים או מבטלים */

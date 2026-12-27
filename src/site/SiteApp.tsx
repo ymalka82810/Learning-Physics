@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { useSession } from '../account/session'
 import { useMyCard } from '../game/card'
 import { Avatar, GEAR } from '../me/Avatar'
-import { NewClassPage } from '../me/NewClassPage'
 import { ICONS } from '../me/Rows'
 import { useInbox } from '../messages/inquiries'
 import { SiteChat } from '../messages/SiteChat'
@@ -10,7 +9,6 @@ import { SiteList } from '../messages/SiteList'
 import { people } from '../messages/timeline'
 import { PushOffer, usePushRefresh } from '../push/PushPage'
 import { NavBar, type NavTab } from '../shared/NavBar'
-import { PageHead } from '../shared/PageHead'
 import { chooseView } from '../shared/view'
 import { SiteClass } from './SiteClass'
 import { SiteHome } from './SiteHome'
@@ -23,7 +21,7 @@ import { SiteSettings } from './SiteSettings'
 export function SiteApp({ route }: { route: string[] }) {
   const session = useSession()
   const inbox = useInbox()
-  // גם מוחק כרטיסי דירוג ישנים של מורים, ורק מנהל האתר יכול
+  // הכרטיס שלו בכיתה שהוא לומד בה מתעדכן גם מכאן
   useMyCard(session)
   usePushRefresh()
   const { profile } = session
@@ -41,13 +39,6 @@ export function SiteApp({ route }: { route: string[] }) {
       <>
         <h1>פניות על האתר</h1>
         <SiteList inbox={inbox} />
-      </>
-    )
-  else if (area === 'classes' && first === 'new')
-    page = (
-      <>
-        <PageHead to="" place="ניהול האתר" title="פתיחת כיתה" />
-        <NewClassPage settings={(id) => `classes/${id}`} />
       </>
     )
   else if (area === 'classes' && first) page = <SiteClass key={first} classId={first} />
@@ -76,15 +67,15 @@ export function SiteApp({ route }: { route: string[] }) {
   )
 }
 
-/** קישור הזמנה הוא לתלמידים. מנהל האתר בודק אותו במצב תלמיד, והכתובת נשארת */
-function InviteNote() {
+/** קישור הזמנה הוא לתלמידים. מנהל האתר מצטרף דרכו כמו כל אחד, בחשבון שלו */
+export function InviteNote() {
   return (
     <>
       <h1>קישור הזמנה לכיתה</h1>
       <div className="card">
-        <p>הקישור הזה מיועד לתלמידים. כדי לבדוק אותו, עוברים למצב תלמיד.</p>
-        <button type="button" className="button primary" onClick={() => chooseView('student')}>
-          מעבר למצב תלמיד
+        <p>כדי להצטרף לכיתה שבקישור, עוברים לחשבון שלכם.</p>
+        <button type="button" className="button primary" onClick={() => chooseView('own')}>
+          מעבר לחשבון שלי
         </button>
       </div>
     </>

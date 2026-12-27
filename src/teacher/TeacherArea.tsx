@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { useSession } from '../account/session'
 import type { ClassInfo } from '../admin/data'
 import { Loading } from '../nerdy/Loading'
 import { PageHead } from '../shared/PageHead'
@@ -16,7 +15,6 @@ interface Props {
 
 /** המסגרת של כל אזור של מורה: הכותרת, והתוכן של הכיתה שכתובה בראש המסך. */
 export function TeacherArea({ title, home, bare, children }: Props) {
-  const { role } = useSession()
   const { info, classes, error } = useTeacher()
   if (error) return <p className="feedback wrong">{error}</p>
   if (!classes) return <Loading />
@@ -24,16 +22,10 @@ export function TeacherArea({ title, home, bare, children }: Props) {
     return (
       <>
         <h1>{title}</h1>
-        {role!.role === 'head' ? (
-          <>
-            <p>קודם פותחים כיתה, ואז אפשר לקבוע מה פתוח בה ולתת מטלות.</p>
-            <a className="button primary" href="#/me/new-class">
-              פתיחת כיתה
-            </a>
-          </>
-        ) : (
-          <p>אין כיתה שאתם מלמדים.</p>
-        )}
+        <p>אין כיתה שאתם מלמדים. פתיחת כיתה מתחילה בבקשה למנהל האתר.</p>
+        <a className="button primary" href="#/me/new-class">
+          בקשה לפתוח כיתה
+        </a>
       </>
     )
   return (
