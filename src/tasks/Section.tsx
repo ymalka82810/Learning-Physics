@@ -11,8 +11,8 @@ import { AnswerValue, Live, Say, StoryView, useMySkins } from './chain/ui'
 import { LETTERS } from './chain/say'
 import { GraphView } from './GraphForm'
 import { PartContext } from './PartContext'
-import { headOf, hideLinked } from './parts'
-import { chainOf, recapOf, sectionText, shuffled, slotLabel, slotsOf, type Slot } from './slots'
+import { headOf, hideLinked, stemOf } from './parts'
+import { chainOf, recapOf, pastText, sectionText, shuffled, slotLabel, slotsOf, type Slot } from './slots'
 import { TaskImage } from './TaskImage'
 import type { Item } from './tasks'
 import type { Answers, Verdict } from './marking'
@@ -48,21 +48,44 @@ type SetAnswer = ReturnType<typeof useTyped>[1]
 function Earlier({ items, at, answers, sign }: { items: Item[]; at: number; answers: Answers; sign?: (slot: Slot) => string }) {
   const head = headOf(items, at)
   if (head === at) return null
+  // כל מה שהיה בסעיפים הקודמים נשאר כאן, כי נתון מלפני שני סעיפים נחוץ לפעמים
   return (
-    <details className="chapter-fold">
+    <details className="chapter-fold so-far" open>
       <summary className="row">
-        <strong>מה עניתם עד עכשיו</strong>
-        <small>בשאלה הזאת</small>
+        <strong>מה היה עד עכשיו</strong>
+        <small>ומה עניתם</small>
         <FoldArrow />
       </summary>
-      <ul className="extras mine">
-        {items.slice(head, at).map((_, k) =>
-          slotsOf(items, head + k).map((slot) => (
-            <li key={slot.id}>
-              {LETTERS[k]}׳{slot.label && !slot.ask ? '' : slot.label ? <>. <Say text={slot.label} /></> : ''}: <Given slot={slot} value={answers[slot.id]} /> {sign?.(slot)}
+      <ul className="extras found mine">
+        {items.slice(head, at).map((_, k) => {
+          const i = head + k
+          // פתיח של שאלה בלי פתיח הוא הסעיף הראשון, והוא כבר מוצג מעל
+          const question = chainOf(items, i) || (i === head && !stemOf(items, at)) ? null : hideLinked(items, i)
+          return (
+            <li key={i}>
+              <strong className="so-line">סעיף {LETTERS[k]}׳</strong>
+              {pastText(items, i).map(({ text, own }) => (
+                <span key={text} className="so-line">
+                  <Say own={own} text={text} />
+                </span>
+              ))}
+              {question && <span className="so-line">{question.text}</span>}
+              {question?.math && (
+                <span className="so-line math" dir="ltr">
+                  {question.math.map((math) => (
+                    <Formula key={math} math={math} />
+                  ))}
+                </span>
+              )}
+              {slotsOf(items, i).map((slot) => (
+                <span key={slot.id} className="so-line">
+                  {slot.label && slot.ask ? <><Say text={slot.label} />: </> : 'עניתם: '}
+                  <Given slot={slot} value={answers[slot.id]} /> {sign?.(slot)}
+                </span>
+              ))}
             </li>
-          )),
-        )}
+          )
+        })}
       </ul>
     </details>
   )

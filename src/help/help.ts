@@ -1,3 +1,4 @@
+import { history, type Past } from '../practice/past'
 import { findSubtopic } from '../../content/topics'
 import { G, G_OPTIONS, withG } from '../physics/dynamics'
 import { loadRound, roundKey } from '../practice/round'
@@ -5,7 +6,7 @@ import { buildQuestion, underG } from '../questions/engine'
 import type { Numbers, Question, Subtopic } from '../questions/types'
 import type { Profile } from '../shared/types'
 import type { Mission } from '../story/mission'
-import { findings, isCurrent, isOpen, MAX_STARS, missionQuestion, missions, partLetter, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro, stageSeed, starsOf, triesOf } from '../story/story'
+import { isCurrent, isOpen, MAX_STARS, missionQuestion, missions, partLetter, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro, stageSeed, starsOf, triesOf } from '../story/story'
 
 /*
  * קישור עזרה: הודעה בצ'אט שמצביעה על שאלה, בלי לכתוב אותה. נשמר רק מה שצריך כדי לבנות אצל מי שפותח
@@ -62,9 +63,9 @@ export function helpTitle(q: HelpQuestion): string {
 export interface Opened {
   question: Question
   subtopic: Subtopic
-  /** הפתיח ומה שנמצא קודם, בשאלה עם סעיפים */
+  /** הפתיח ומה שהיה בסעיפים הקודמים, בשאלה עם סעיפים */
   intro?: string
-  known: { letter: string; text: string; math?: string }[]
+  past: Past[]
   sceneOpen?: { asking: boolean; done: boolean }
   /** כמה סעיפים יש בשאלה, או 0 */
   parts: number
@@ -81,7 +82,7 @@ export function openSite(q: SiteHelp, part = q.part): Opened | null {
   if (!subtopic || !source || !validG(q.g) || !Object.values(q.numbers).every((n) => Number.isFinite(n))) return null
   // המספרים מההודעה ולא מהזרע, כדי שהשאלה לא תשתנה גם אם הטווח של התבנית ישתנה
   const fixed = <T extends object>(what: T) => ({ ...what, numbers: () => q.numbers })
-  const base = { subtopic, known: [], parts: 0 }
+  const base = { subtopic, past: [], parts: 0 }
   const finish = (build: () => Question, more: Partial<Opened> = {}): Opened => {
     const plain = withG(q.g, build)
     const otherG = q.g !== G && plain.otherG.some((o) => o.g === G && Math.abs(o.value - plain.answer) > 1e-9)
@@ -97,7 +98,7 @@ export function openSite(q: SiteHelp, part = q.part): Opened | null {
   return finish(() => sectionQuestion(mission, part, q.seed), {
     ...withG(q.g, () => ({
       intro: sectionsIntro(mission, q.seed),
-      known: findings(mission, q.numbers, part).map(({ at, text, math }) => ({ letter: partLetter(q.templateId, at), text, math })),
+      past: history(mission, part, q.seed),
     })),
     sceneOpen: { asking: sceneIsOpen(mission, part), done: sceneIsOpen(mission, part + 1) },
     parts,

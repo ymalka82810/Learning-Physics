@@ -156,6 +156,20 @@ export function sectionText(items: Item[], i: number): string[] {
   return [leadText(chain.start, step, solved, chain.index), step.note?.trim() ?? '', step.words?.text.trim() ?? ''].filter(Boolean)
 }
 
+/**
+ * מה שצריך לזכור מסעיף שכבר עבר: מה קרה בו, הנתונים שנוספו בו ומה שנאמר ב״ידוע כי״. בלי התשובות.
+ * own: טקסט שהמורה כתב
+ */
+export function pastText(items: Item[], i: number): { text: string; own: boolean }[] {
+  const chain = chainOf(items, i)
+  if (!chain) return []
+  const step = chain.steps[chain.index]!
+  const own = [step.note?.trim(), step.words?.text.trim()]
+  // ב״מה אם״ אין סיפור משלו, ובלי השאלה לא ברור על מה התשובה
+  const asked = step.type === 'whatif' ? slotsOf(items, i).map((slot) => slot.ask) : []
+  return [recapOf(items, i), ...sectionText(items, i), ...asked].filter(Boolean).map((text) => ({ text, own: own.includes(text) }))
+}
+
 /** שאלה אחת מתוך סעיף, שלמה ועומדת בפני עצמה: לתרגול חוזר של טעויות ולקישורי עזרה */
 export function slotQuestion(items: Item[], slot: Slot): Question | null {
   const item = items[slot.at]!
@@ -164,6 +178,12 @@ export function slotQuestion(items: Item[], slot: Slot): Question | null {
   if (!chain || slot.marks) return null
   const { start, index, g } = chain
   const before = index > 0 ? recapText(start, chain.solved[index - 1]!.after) : ''
+  // מה קרה בסעיפים הקודמים, כי זמן של קטע מלפניהם נחוץ לפעמים. בלי השאלות במילים שלהם
+  const earlier = Array.from({ length: index }, (_, k) => slot.at - index + k).flatMap((i) => {
+    const past = chainOf(items, i)!
+    const step = past.steps[past.index]!
+    return [leadText(past.start, step, past.solved[past.index]!, past.index), step.note?.trim() ?? '']
+  })
   return {
     templateId: 'own',
     seed: item.seed,
@@ -172,7 +192,7 @@ export function slotQuestion(items: Item[], slot: Slot): Question | null {
     hint: '',
     mistakes: [],
     otherG: [],
-    text: groupDigits([start.story, ...givensOf(start, g, chain.steps), before, ...sectionText(items, slot.at), slot.ask].filter(Boolean).join('\n')),
+    text: groupDigits([start.story, ...givensOf(start, g, chain.steps), ...earlier, before, ...sectionText(items, slot.at), slot.ask].filter(Boolean).join('\n')),
     ...(start.image && { image: start.image }),
     unit: slot.unit,
     answer: slot.value,

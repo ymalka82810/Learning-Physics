@@ -1,7 +1,8 @@
+import { history } from './past'
 import { findSubtopic } from '../../content/topics'
 import { buildQuestion, isClose } from '../questions/engine'
 import type { Question } from '../questions/types'
-import { findings, hasSections, partLetter, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro } from '../story/story'
+import { hasSections, practiceMission, sceneIsOpen, sectionQuestion, sectionsIntro } from '../story/story'
 import { type Task, type Work } from '../tasks/tasks'
 import { missesOf, slotScore, solutionOpen } from '../tasks/grade'
 import { slotQuestion, slotsOf } from '../tasks/slots'
@@ -10,10 +11,9 @@ import type { AnswerDoc } from './history'
 /** מה שצריך להציג ליד סעיף כדי שיהיה אפשר להבין אותו: הפתיח עם הנתונים, ומה שנמצא בסעיפים שלפניו */
 export function sectionContext(templateId: string, seed: number, part: number) {
   const mission = practiceMission(templateId)
-  const question = sectionQuestion(mission, part, seed)
   return {
     intro: sectionsIntro(mission, seed),
-    known: findings(mission, question.numbers, part).map((f) => ({ ...f, letter: partLetter(templateId, f.at) })),
+    past: history(mission, part, seed),
     sceneOpen: { asking: sceneIsOpen(mission, part), done: sceneIsOpen(mission, part + 1) },
   }
 }

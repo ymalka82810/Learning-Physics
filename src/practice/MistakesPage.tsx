@@ -1,3 +1,4 @@
+import { SoFar } from './SoFar'
 import { useMemo, useState } from 'react'
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
@@ -28,7 +29,7 @@ import { QuestionCard, Solution } from './QuestionCard'
 import { partLetter } from '../story/story'
 import { allMistakes, rebuild, sectionContext, type Mistake } from './review'
 import { NEW_ATTEMPT, type Attempt } from './round'
-import { Ask, Words } from './Words'
+import { Ask } from './Words'
 import { FoldArrow } from '../shared/FoldArrow'
 
 /** כמה תשובות אחורה מחפשים טעויות */
@@ -82,23 +83,7 @@ function Context({ context, question }: { context: ReturnType<typeof sectionCont
   return (
     <>
       <Ask question={question} text={context.intro} />
-      {context.known.length > 0 && (
-        <section className="card">
-          <strong>מה כבר מצאנו</strong>
-          <ul className="found">
-            {context.known.map((step) => (
-              <li key={step.at}>
-                {step.letter}. <Words question={question} text={step.text} />{' '}
-                {step.math && (
-                  <span className="math" dir="ltr">
-                    <Formula math={step.math} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <SoFar past={context.past} />
     </>
   )
 }

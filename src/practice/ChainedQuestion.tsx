@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { choiceSeed } from '../../content/extra/chained'
 import { findSubtopic } from '../../content/topics'
 import { shotFor } from '../../content/clips'
 import { useFilm } from '../engine/film/useFilm'
@@ -8,23 +7,23 @@ import { siteHelp } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
 import { InquiryForm } from '../messages/InquiryForm'
 import { G } from '../physics/dynamics'
-import { Formula } from '../questions/Formula'
 import { Warning } from '../shared/Confirm'
 import { useLeaveWarning } from '../shared/leaveGuard'
-import { findings, partLetter, sectionQuestion, sectionShare } from '../story/story'
+import { partLetter, sectionQuestion, sectionShare } from '../story/story'
 import { useInExercise } from '../study/activity'
 import { givensOf } from '../tasks/chain/engine'
-import type { ChainItem } from '../tasks/chain/types'
 import { Say } from '../tasks/chain/ui'
 import { verdictOf, type Verdict } from '../tasks/marking'
 import { AnswerFields, Feedback, useTyped } from '../tasks/Section'
 import { sectionText, slotLabel, slotsOf, type Slot } from '../tasks/slots'
 import '../tasks/tasks.css'
 import './question.css'
+import { chainItems, history } from './past'
 import { Formulas } from './LessonPage'
 import { MenuIcon, QuestionMenu } from './QuestionMenu'
 import { isHalf, NEW_ATTEMPT, TRIES, type Attempt, type Outcome } from './round'
 import type { SectionedProps } from './SectionedQuestion'
+import { SoFar } from './SoFar'
 import { FoldArrow } from '../shared/FoldArrow'
 
 /** מה קרה לתשובה אחת בסעיף */
@@ -64,13 +63,10 @@ export function ChainedQuestion(props: SectionedProps) {
 
   const first = parts.findIndex((p) => p.section === index)
   const question = useMemo(() => sectionQuestion(mission, first, seed), [mission, first, seed])
-  const { chain, items } = useMemo(() => {
-    const chain = mission.chain!(question.numbers)
-    return { chain, items: chain.steps.map((s, i): ChainItem => ({ kind: 'chain', seed: choiceSeed(i), step: s, ...(i ? { part: true } : { start: chain.start }) })) }
-  }, [mission, JSON.stringify(question.numbers)])
+  const { chain, items } = useMemo(() => chainItems(mission, question.numbers), [mission, JSON.stringify(question.numbers)])
   const count = chain.steps.length
   const slots = slotsOf(items, index)
-  const known = useMemo(() => findings(mission, question.numbers, first), [mission, question, first])
+  const past = useMemo(() => history(mission, first, seed), [mission, first, seed, question])
   const last = index === count - 1
   const lost = attempt.wrong.length >= TRIES
 
@@ -189,23 +185,7 @@ export function ChainedQuestion(props: SectionedProps) {
           <i style={{ width: `${((index + (done ? 1 : 0)) / count) * 100}%` }} />
         </span>
       </div>
-      {known.length > 0 && (
-        <section className="card">
-          <strong>מה כבר מצאנו</strong>
-          <ul className="found">
-            {known.map((found) => (
-              <li key={found.at}>
-                {partLetter(mission.templateId, found.at)}. <Say text={found.text} />{' '}
-                {found.math && (
-                  <span className="math" dir="ltr">
-                    <Formula math={found.math} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <SoFar past={past} />
       {step && !stepped && step.index === index ? (
         step.render(() => {
           setStepped(true)
