@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useSession } from '../account/session'
 import { WallPage } from '../chat/WallPage'
 import { WallRow } from '../chat/WallRow'
 import { InfoText } from '../info/InfoPage'
@@ -7,9 +8,11 @@ import { MenuRow } from '../me/Rows'
 import { AccountPage, ThemeRow, ViewSwitch } from '../me/SettingsPage'
 import { PushPage, PushRow } from '../push/PushPage'
 import { PageHead } from '../shared/PageHead'
+import { SiteAdmins } from './SiteAdmins'
 
 /** ההגדרות של מנהל האתר: בלי כיתה, פיזיקה וסימונים, כי הם של המורה והתלמיד */
 export function SiteSettings({ page }: { page?: string }) {
+  const { head } = useSession()
   if (page === 'account' || page === 'notifications' || page === 'wall' || isInfo(page)) {
     const [title, content]: [string, ReactNode] = isInfo(page) ? [INFO[page], <InfoText page={page} />] : page === 'notifications' ? ['התראות', <PushPage />] : page === 'wall' ? ['רקע לצ׳אט', <WallPage />] : ['החשבון', <AccountPage />]
     return (
@@ -23,6 +26,7 @@ export function SiteSettings({ page }: { page?: string }) {
     <>
       <h1>הגדרות</h1>
       <ViewSwitch />
+      {head && <SiteAdmins />}
       <h2 className="menu-group">תצוגה והתראות</h2>
       <ul className="list">
         <ThemeRow />

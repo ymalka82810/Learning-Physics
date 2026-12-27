@@ -2,7 +2,7 @@ import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, ser
 import { findSubtopic, topics } from '../../content/topics'
 import { buildCard, type PlayerCard } from '../game/card'
 import { db } from '../shared/firebase'
-import { DEMO_CLASS, DEMO_STUDENT, DEMO_TEACHER } from '../shared/owner'
+import { DEMO_CLASS, demoIds } from '../shared/owner'
 import type { Profile } from '../shared/types'
 import { missionQuestion, missions } from '../story/story'
 import { addDays, dayOf } from '../study/plan'
@@ -12,8 +12,8 @@ import { drawItems, type Task, type Work } from '../tasks/tasks'
 import { chance, LINES, PUPILS, studyDay, type Pupil } from './plan'
 
 /*
- * הכיתה לדוגמה חיה מהמכשיר של מנהל האתר, כי אין שרת: בכל כניסה היא משלימה את הימים שעברו.
- * רק הוא רואה אותה, וזה נאכף ב־firestore.rules.
+ * הכיתה לדוגמה חיה מהמכשיר של מנהלי האתר, כי אין שרת: בכל כניסה היא משלימה את הימים שעברו.
+ * רק הם רואים אותה, וזה נאכף ב־firestore.rules.
  */
 
 /** כמה ימים אחורה ממלאים בפעם הראשונה, ואחרי הפסקה ארוכה */
@@ -42,9 +42,10 @@ const emptyProfile = (name: string, photo: string | null, classId: string | null
  * אף אחד לא מתקדם במקומו: מטלות ומבחנים מחכים לו
  */
 async function splitStudent(owner: Profile, realUid: string) {
-  if ((await getDoc(userRef(DEMO_STUDENT))).exists()) return
+  const student = demoIds(realUid).student
+  if ((await getDoc(userRef(student))).exists()) return
   const real = userRef(realUid)
-  const me = userRef(DEMO_STUDENT)
+  const me = userRef(student)
   const [days, answers] = await Promise.all([
     getDocs(collection(real, 'days')),
     getDocs(query(collection(real, 'answers'), orderBy('at', 'desc'), limit(COPIED_ANSWERS))),
@@ -55,7 +56,7 @@ async function splitStudent(owner: Profile, realUid: string) {
   const earned = Object.fromEntries(Object.entries({ skins, newsSeen, awards, daily }).filter(([, v]) => v !== undefined))
   // המסמך עצמו אחרי התשובות והימים: אם משהו נכשל קודם, ההעתקה תקרה שוב בכניסה הבאה
   await setDoc(me, { ...emptyProfile(owner.name, owner.photo, DEMO_CLASS, new Date()), ...earned, progress, lastPractice })
-  await saveCard(DEMO_STUDENT, buildCard(owner, []))
+  await saveCard(student, buildCard(owner, []))
 }
 
 async function ensureClass(owner: Profile, realUid: string) {
@@ -64,8 +65,8 @@ async function ensureClass(owner: Profile, realUid: string) {
   const start = new Date(Date.now() - BACK * 86_400_000)
   await splitStudent(owner, realUid)
   const people: [string, string, string | null, string | null][] = [
-    [DEMO_TEACHER, owner.name, owner.photo, null],
-    [DEMO_STUDENT, owner.name, owner.photo, DEMO_CLASS],
+    [demoIds(realUid).teacher, owner.name, owner.photo, null],
+    [demoIds(realUid).student, owner.name, owner.photo, DEMO_CLASS],
     ...PUPILS.map((p): [string, string, null, string] => [p.id, p.name, null, DEMO_CLASS]),
   ]
   for (const [uid, name, photo, classId] of people) {
