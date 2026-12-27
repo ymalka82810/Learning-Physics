@@ -62,7 +62,7 @@ const gust = chained({
     { level: 2, change: to('brake', { a: n.b }), end: { id: 'time', value: n.t2 }, asks: ['v'], uses: ['0:v'], hint: 'בתאוטה המהירות קטנה. מתחילים מהמהירות שבסוף הסעיף הקודם.' },
     { level: 3, change: to('accel', { a: n.c }), end: { id: 'speed', value: n.v }, asks: ['dt', 't'], uses: ['1:v'], hint: 'הזמן הוא השינוי במהירות חלקי התאוצה. השינוי נמדד מהמהירות שבתחילת הסעיף הזה.' },
   ],
-  place: (_, at) => (at === 1 ? { decor: along(['fallen', 1000]) } : {}),
+  place: (_, at) => (at === 1 ? { decor: along(['fallen', 100000]), ahead: true } : {}),
 
 })
 
@@ -104,7 +104,7 @@ const beforeBridge = chained({
     { level: 3, change: to('steady'), end: { id: 'time', value: n.t2 }, asks: ['x'], uses: ['0:v', '0:dx'], hint: 'במהירות קבועה מוסיפים למיקום את המהירות כפול הזמן.' },
     { level: 4, change: to('brake', { a: n.b }), end: { id: 'stop', value: 0 }, asks: ['dt', 'x', 'avgAll'], uses: ['0:v', '1:x'], hint: 'בעצירה המהירות היא 0. מוצאים את זמן הבלימה, ואז את ההעתק ואת כל הזמן מתחילת התנועה.' },
   ],
-  place: (_, at) => (at === 2 ? { decor: along(['bridge', 100000]) } : {}),
+  place: (_, at) => (at === 2 ? { decor: along(['bridge', 100000]), ahead: true } : {}),
 
 })
 

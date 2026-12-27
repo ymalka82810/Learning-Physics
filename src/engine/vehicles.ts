@@ -283,3 +283,32 @@ export function drawPerson(c: CanvasRenderingContext2D, at: { x: number; ground:
   c.arc(x, ground - 42, 6.5, 0, Math.PI * 2)
   c.fill()
 }
+
+/** מי שיש לו אורות בלימה מאחור */
+export const HAS_BRAKE_LIGHT: readonly string[] = ['car', 'truck', 'bus', 'motorcycle', 'train']
+
+/** אורות בלימה: נדלקים כשהרכב מאט, כדי שרואים בלימה גם כשהמהירות יורדת רק במעט */
+export function drawBrakeLight(c: CanvasRenderingContext2D, rear: number, ground: number) {
+  c.save()
+  c.fillStyle = 'rgba(255, 45, 20, 0.35)'
+  c.beginPath()
+  c.arc(rear, ground - 17, 9, 0, Math.PI * 2)
+  c.fill()
+  c.fillStyle = '#ff2d14'
+  c.strokeStyle = '#fff'
+  c.lineWidth = 1.5
+  c.beginPath()
+  c.arc(rear, ground - 17, 4, 0, Math.PI * 2)
+  c.fill()
+  c.stroke()
+  c.restore()
+}
+
+/** האם הגוף מאט ברגע t, לפי המקום שלו */
+export function isSlowing(x: (t: number) => number, t: number, T: number) {
+  const h = T / 500
+  if (!(h > 0)) return false
+  const at = Math.min(Math.max(t, h), T - h)
+  const [before, now, after] = [x(at - h), x(at), x(at + h)]
+  return Math.abs(now - before) - Math.abs(after - now) > 1e-6 * Math.abs(now - before)
+}
