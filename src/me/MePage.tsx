@@ -129,12 +129,14 @@ function Header({ settings, needsClass }: { settings: boolean; needsClass?: bool
           <small>הגדרות</small>
         ) : (
           <>
-            <RankTag level={game.level} friction={friction} />
-            <small className="me-points">{pts(game.points)}</small>
-            {streak > 1 && <small>{streak} ימים ברצף בחזרה היומית</small>}
+            <div className="me-rank">
+              <RankTag level={game.level} friction={friction} />
+              <small className="me-points">{pts(game.points)}</small>
+            </div>
             <span className="meter">
               <i style={{ width: `${(game.intoLevel / game.levelSize) * 100}%` }} />
             </span>
+            {streak > 1 && <small>{streak} ימים ברצף בחזרה היומית</small>}
           </>
         )}
       </div>

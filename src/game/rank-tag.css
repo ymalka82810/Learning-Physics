@@ -8,8 +8,11 @@
 .ranks .rank-tag { max-width: 130px; }
 /* הקצה הנראה של התגית מתחיל בדיוק מתחת לתחילת השם */
 .ranks .rank-tag, .me-info .rank-tag, .level-card .rank-tag { transform: translateX(var(--side-gap)); }
-/* בכרטיס של התפוחים: התגית מימין, והנקודות שמתחתיה משמאל */
-.level-card .row strong { margin-inline-start: auto; }
+/* בכרטיס של התפוחים: התגית מימין ונשענת על הפס, והנקודות משמאל באותה שורה */
+.level-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.level-top .rank-tag { flex: 0 1 200px; min-width: 0; }
+.level-top strong { white-space: nowrap; }
+.level-card .meter { margin-top: 8px; }
 /* המעבר מהתגית הישנה לחדשה (Morph) */
 .party-level .morph { width: 100%; max-width: 290px; height: 200px; margin-top: 4px; }
 .party-level .morph .rank-tag { max-width: 280px; }
