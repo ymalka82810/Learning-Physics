@@ -9,14 +9,15 @@ import { chatNote, decodeFields, dueReminder, isDone, isTagged, isId, isPushEndp
 const PROJECT = 'learning-physics-553f7'
 // אותו מזהה כמו ב־src/shared/owner.ts
 const OWNER_UID = 'dsNEizPqjicg4XM1rO87buVsMOH3'
-const SITE = 'https://ymalka82810.github.io'
+const SITE = 'https://f-equals-ma.web.app'
+// הכתובת הישנה נשארת מותרת כל עוד היא באוויר
+const ORIGINS = [SITE, 'https://ymalka82810.github.io']
 const DOCS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`
 const HOUR = 3_600_000
 const google = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'))
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3 })
 
 const cors = {
-  'Access-Control-Allow-Origin': SITE,
   'Access-Control-Allow-Headers': 'content-type, authorization',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
@@ -327,6 +328,14 @@ async function handle(me: Caller, body: Fields) {
 }
 
 Deno.serve(async (req) => {
+  const res = await answer(req)
+  const origin = req.headers.get('origin') ?? ''
+  res.headers.set('Access-Control-Allow-Origin', ORIGINS.includes(origin) ? origin : SITE)
+  res.headers.set('Vary', 'Origin')
+  return res
+})
+
+async function answer(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
   try {
     const body = await req.json()
@@ -341,4 +350,4 @@ Deno.serve(async (req) => {
     console.error(e)
     return reply({}, 500)
   }
-})
+}
