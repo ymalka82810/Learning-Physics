@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { loadClasses, type ClassInfo } from '../admin/data'
 import { useSession } from '../account/session'
 import { Confirm } from '../shared/Confirm'
+import { Empty, Framed } from '../shared/Framed'
 import type { News } from '../shared/types'
 import { deleteNews, isUnread, markNewsSeen } from './news'
 import { when } from './when'
@@ -22,8 +23,8 @@ export function OldNewsPage({ news }: { news: News[] }) {
   const canDelete = (n: News) => !!role?.classIds.includes(n.classId)
 
   return (
-    <>
-      {news.length === 0 && <p className="muted">אין הודעות ישנות.</p>}
+    <Framed>
+      {news.length === 0 && <Empty picture="apple">אין הודעות ישנות.</Empty>}
       {news.map((n) => (
         <div key={n.id} className="card">
           <p className="row">
@@ -40,6 +41,6 @@ export function OldNewsPage({ news }: { news: News[] }) {
           )}
         </div>
       ))}
-    </>
+    </Framed>
   )
 }
