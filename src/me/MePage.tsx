@@ -4,6 +4,7 @@ import { items, specialItems } from '../../content/items'
 import { useSession } from '../account/session'
 import { chapters } from '../../content/story'
 import { chosenFrame, ownedTrophy, collectionCards, ownsCard, streakOf, waitingAwards, ownsSpecial, worldKey } from '../game/awards'
+import { medalCount } from '../game/feats'
 import type { MyCard } from '../game/card'
 import { gameState, pts } from '../game/rules'
 import { InfoText } from '../info/InfoPage'
@@ -144,7 +145,7 @@ function Home({ siteWaiting }: { siteWaiting: number }) {
   const gifts = waitingAwards(progress, awards, profile.skins)
   const giftSkins = gifts.filter((key) => /^(skin|paint|boost):/.test(key)).length
   const giftMedals = gifts.filter((key) => key.startsWith('ach:')).length
-  const medals = Object.keys(awards ?? {}).filter((key) => key.startsWith('ach:')).length
+  const medals = medalCount(awards)
   const plan = useStudyPlan()
   const day = dayOf()
   // עד שיודעים מה המורה פתח לא מציגים את מה שתלוי בזה

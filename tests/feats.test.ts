@@ -5,7 +5,7 @@ import { frameImage, GOLD_FRAME, pictureFrames, WORLD_FRAME } from '../content/f
 import { scientists } from '../content/scientists'
 import { skills } from '../content/understanding/skills'
 import { awardUpdates, cardKey, cardsLeft, chosenFrame, earnedAwards, isRare, ownsFrame, ticketUpdates, waitingAwards, worldKey } from '../src/game/awards'
-import { earnedFeats, featCounts, featKey, forceStages, givesRare, unitSlip, withFeat, type Feat } from '../src/game/feats'
+import { earnedFeats, featCounts, featKey, forceStages, givesRare, medalCount, unitSlip, withFeat, type Feat } from '../src/game/feats'
 import { gameState } from '../src/game/rules'
 import { EMPTY } from '../src/practice/mastery'
 import type { SubtopicProgress } from '../src/shared/types'
@@ -87,6 +87,12 @@ describe('מדליות', () => {
   it('מי שהגיע לכמה מדליות יחד פותח רק את הגבוהה', () => {
     expect(awardUpdates({}, earnedAwards(smooth(500), {}))).toMatchObject({ 'ach:smooth:1': true, 'ach:smooth:2': true, 'ach:smooth:3': false })
     expect(awardUpdates({ 'ach:smooth:1': false }, ['ach:smooth:2'])).toEqual({ 'ach:smooth:2': false })
+  })
+  it('מדליה ששודרגה נספרת פעם אחת', () => {
+    expect(medalCount(undefined)).toBe(0)
+    expect(medalCount({ 'ach:smooth:1': true })).toBe(1)
+    expect(medalCount({ 'ach:smooth:1': true, 'ach:smooth:2': true, 'ach:smooth:3': false })).toBe(1)
+    expect(medalCount({ 'ach:smooth:1': true, 'ach:smooth:2': true, 'ach:days:1': true, 'ach:mars': true, 'card:x': true })).toBe(3)
   })
   it('כסף, זהב ונסתר נותנים קלף נדיר, וארד לא', () => {
     expect(['ach:spy:1', 'ach:spy:2', 'ach:spy:3', 'ach:mars'].map(givesRare)).toEqual([false, true, true, true])

@@ -122,6 +122,10 @@ export const givesRare = (key: string) => key.startsWith('ach:') && !key.endsWit
 export const medalOf = (awards: Record<string, boolean> | undefined, id: string) =>
   ([3, 2, 1] as const).find((m) => awards && featKey(id, m) in awards) ?? 0
 
+/** כמה הישגים כבר הושגו. מדליה ששודרגה היא אותה מדליה, ולכן כל הישג נספר פעם אחת */
+export const medalCount = (awards: Record<string, boolean> | undefined) =>
+  achievements.filter(({ id }) => medalOf(awards, id) > 0).length + HIDDEN.filter((id) => awards && hiddenKey(id) in awards).length
+
 /** כמה פריטים קיימים כרגע באתר בשביל הישג, כשזה מוגבל. undefined כשאין גבול */
 export const availableOf = (id: string): number | undefined =>
   ({ spy: spots.length, painter: graphs.length, seer: guesses.length, collector: scientists.length, orchard: missions.length + bonuses.length })[id]
