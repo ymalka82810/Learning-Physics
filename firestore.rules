@@ -4,7 +4,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // המשתמשים המומצאים של הכיתה לדוגמה. רק מנהל האתר כותב וקורא בשמם
+    function isDemoUser(uid) { return uid.matches('demo-.*') && signedIn() && request.auth.uid == 'dsNEizPqjicg4XM1rO87buVsMOH3'; }
+    function isMe(uid) { return (signedIn() && request.auth.uid == uid) || isDemoUser(uid); }
     function rolePath() { return /databases/$(database)/documents/roles/$(request.auth.uid); }
     // מנהל האתר. אותו מזהה מופיע ב־src/shared/owner.ts
     // הוא לא מורה של שום כיתה מעצם היותו מנהל האתר, ולא רואה תלמידים, תשובות או שיחות
@@ -146,6 +148,10 @@ service cloud.firestore {
     }
 
     match /classes/{classId} {
+      // עד איזה יום הכיתה לדוגמה כבר חיה
+      match /sim/{doc} {
+        allow read, write: if isDemo(classId);
+      }
       allow get: if isOwner() || isAdminOf(classId) || inMyClass(classId);
       allow list: if isOwner();
 
@@ -481,7 +487,7 @@ service cloud.firestore {
       function validProfile(data) {
         return data.keys().hasOnly(['name', 'email', 'photo', 'classId', 'joinCode', 'progress', 'skins', 'newsSeen', 'awards', 'lastPractice', 'chatSeen', 'daily', 'createdAt', 'lastActive'])
           && shortText(data.name, 120)
-          && data.email == request.auth.token.email
+          && (data.email == request.auth.token.email || isDemoUser(uid))
           && (data.photo == null || (data.photo is string && data.photo.size() <= 1000))
           && data.progress is map
           && (!('skins' in data) || (data.skins is map && data.skins.size() <= 20))
@@ -491,6 +497,9 @@ service cloud.firestore {
           && (!('daily' in data) || (data.daily is map && data.daily.keys().hasOnly(['day', 'questions', 'results', 'streak'])))
           && (data.lastPractice == null || data.lastPractice is map);
       }
+      // משתמשי הדוגמה נוצרים ישר בתוך הכיתה לדוגמה
+      allow create: if isDemoUser(uid) && validProfile(request.resource.data)
+        && request.resource.data.classId == 'demo' && request.resource.data.joinCode == null;
       // להצטרף לכיתה אפשר רק אחרי שיצאו מהקודמת
       function codeMatches(data) {
         return data.joinCode is string && data.classId is string
@@ -544,7 +553,8 @@ service cloud.firestore {
           && request.resource.data.numbers is map
           && request.resource.data.correct is bool
           && request.resource.data.hintUsed is bool
-          && request.resource.data.at == request.time;
+          // לכיתה לדוגמה מעתיקים תשובות עם המועד המקורי שלהן
+          && (request.resource.data.at == request.time || isDemoUser(uid));
         allow delete: if isMe(uid);
       }
     }
@@ -573,7 +583,7 @@ service cloud.firestore {
       // כל מי שנכנס יכול לפנות, בלי קשר לתפקיד שלו בכיתה
       allow create: if isMe(request.resource.data.uid)
         && request.resource.data.keys().hasOnly(['uid', 'name', 'classId', 'type', 'text', 'status', 'ownerSeen', 'question', 'device', 'createdAt', 'updatedAt'])
-        && (request.resource.data.classId == myClass() || isDemo(request.resource.data.classId))
+        && (request.resource.data.classId == myClass() || isDemo(request.resource.data.classId) || isDemoUser(request.resource.data.uid))
         && request.resource.data.type in ['mistake', 'physics', 'bug', 'idea']
         && shortText(request.resource.data.text, 2000)
         && shortText(request.resource.data.name, 120)
