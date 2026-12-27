@@ -1,3 +1,4 @@
+import { Empty, Framed } from '../shared/Framed'
 import { useState } from 'react'
 import { approveClassRequest, rejectClassRequest, useClassRequests } from '../account/classRequests'
 import { percent } from '../admin/activityText'
@@ -15,7 +16,7 @@ export function SiteHome() {
   // אחרי אישור של כיתה טוענים את הרשימה מחדש
   const reload = () => void run(async () => {})
   return (
-    <>
+    <Framed>
       <h1>ניהול האתר</h1>
       {error && <p className="feedback wrong">{error}</p>}
       {!data && !error && <Loading />}
@@ -33,15 +34,15 @@ export function SiteHome() {
             ]}
           />
           <h2>הכיתות</h2>
-          {data.classes.length === 0 && <p className="muted">עוד אין כיתות.</p>}
-          <ul className="list">
+          {data.classes.length === 0 && <Empty picture="house">עוד אין כיתות.</Empty>}
+          <ul className="list cards">
             {data.classes.map((c) => (
               <ClassRow key={c.info.id} stats={c} />
             ))}
           </ul>
         </>
       )}
-    </>
+    </Framed>
   )
 }
 
