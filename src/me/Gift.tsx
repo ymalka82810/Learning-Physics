@@ -12,7 +12,7 @@ import { paints, RANKS_PER_PAINT, swatch } from '../../content/paints'
 import { allCards, scientists, type ScientistCard } from '../../content/scientists'
 import { WORLD_KEY, WORLDS } from '../../content/worlds'
 import { cardKey, cardsLeft, completesSet, drawCards, isBoost, isRare, isTicket, upgradable, waitingAwards, titleOf } from '../game/awards'
-import { ITEM_POINTS, tiersOf, WINS_FOR_ITEM, pts } from '../game/rules'
+import { tiersOf, WINS_FOR_ITEM } from '../game/rules'
 import { db } from '../shared/firebase'
 import { load } from './preload'
 import { loadSpin } from './spin'
@@ -146,7 +146,7 @@ function contentsOf(award: string) {
     images: image ? [image] : [],
     art: image ? <img className="skin-turn" src={image} alt="" /> : null,
     name: item.name,
-    why: `על ${WINS_FOR_ITEM} תשובות נכונות ${sourcesOf(item).length > 1 ? 'בנושאים' : 'בנושא'}: ${sourceNames(item)}. ועוד ${pts(ITEM_POINTS)}`,
+    why: `על ${WINS_FOR_ITEM} תשובות נכונות ${sourcesOf(item).length > 1 ? 'בנושאים' : 'בנושא'}: ${sourceNames(item)}.`,
     page: '#/me/skins',
   }
 }
