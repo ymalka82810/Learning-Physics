@@ -813,4 +813,4 @@ CARDS = {
     "amontons-telegraph": (amontons_telegraph, "#c5b0ea"),
 }
 # kind: 'rare' ב־content/scientists.ts. מסגרת סגולה במקום כחולה
-RARE = {"archimedes-trap", "pythagoras-scroll", "descartes-dawn", "galileo-clock", "newton-apple", "amontons-telegraph"}
+RARE = {"archimedes-trap", "pythagoras-scroll", "descartes-dawn", "galileo-clock", "newton-apple", "amontons-telegraph", "huygens-clocks"}
