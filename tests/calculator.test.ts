@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { calculate as solve } from '../src/tasks/calc'
-import { box, EMPTY, erase, fraction, insert, left, linear, right, rowAt, vertical, type State } from '../src/calculator/editor'
+import { box, EMPTY, erase, fraction, insert, left, linear, right, rowAt, vertical, type Row, type State } from '../src/calculator/editor'
 import { asFraction } from '../src/calculator/fraction'
+import { linearSystem, quadratic } from '../src/calculator/equations'
 import { KEYS } from '../src/calculator/keys'
 import { forAnswer, shownResult, typed } from '../src/calculator/line'
 
@@ -240,5 +241,132 @@ describe('לחיצות אקראיות', () => {
       const got = solve(linear(state.row, '2'))
       if (got) expect(Number.isFinite(got.value)).toBe(true)
     }
+  }, 60_000)
+})
+
+describe('משוואה ריבועית', () => {
+  it('שני פתרונות, פתרון כפול, ואין פתרון', () => {
+    expect(quadratic(1, -5, 6)!.roots).toEqual([3, 2])
+    expect(quadratic(5, -20, 0)!.roots).toEqual([4, 0])
+    expect(quadratic(1, 0, -9)!.roots).toEqual([3, -3])
+    expect(quadratic(-4.9, 10, 20)!.roots).toEqual([3.28378296049, -1.24296663396])
+    expect(quadratic(1, -2, 1)!.roots).toEqual([1])
+    expect(quadratic(0.1, -0.6, 0.9)!.roots).toEqual([3])
+    expect(quadratic(1, 0, 4)!.roots).toEqual([])
+    expect(quadratic(1, 0, 0)!.roots).toEqual([0])
+    expect(quadratic(0, 2, 1)).toBeNull()
+  })
+  it('לא מאבד את הפתרון הקטן', () => {
+    expect(quadratic(1, -100000000, 1)!.roots[1]).toBeCloseTo(1e-8, 15)
+  })
+  it('אלפי משוואות שפתרונותיהן ידועים', () => {
+    let seed = 3
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+    for (let i = 0; i < 3000; i++) {
+      const a = (random(2) ? 1 : -1) * (1 + random(100)) / 10
+      const [p, q] = [(random(2001) - 1000) / 10, (random(2001) - 1000) / 10]
+      const found = quadratic(a, -a * (p + q), a * p * q)!.roots
+      const expected = p === q ? [p] : [Math.max(p, q), Math.min(p, q)]
+      expect(found.length, `${a} ${p} ${q}`).toBe(expected.length)
+      found.forEach((x, j) => expect(x).toBeCloseTo(expected[j]!, 6))
+    }
+  })
+})
+
+describe('מערכת של שני נעלמים', () => {
+  const solveSystem = (...n: number[]) => linearSystem(n as number[] & { length: 6 })
+  it('פתרון, אין פתרון, ואינסוף פתרונות', () => {
+    expect(solveSystem(2, 1, 5, 1, -1, 1)).toEqual({ x: 2, y: 1 })
+    // שתי תנועות: x − 20t = 0, x + 10t = 300
+    expect(solveSystem(1, -20, 0, 1, 10, 300)).toEqual({ x: 200, y: 10 })
+    expect(solveSystem(0, 2, 6, 3, 0, 3)).toEqual({ x: 1, y: 3 })
+    expect(solveSystem(1, 1, 2, 2, 2, 5)).toBe('none')
+    expect(solveSystem(1, 1, 2, 2, 2, 4)).toBe('many')
+    expect(solveSystem(0.1, 0.3, 1, 0.3, 0.9, 3)).toBe('many')
+    expect(solveSystem(0.1, 0.3, 1, 0.3, 0.9, 4)).toBe('none')
+    expect(solveSystem(0, 0, 1, 1, 1, 1)).toBe('none')
+    expect(solveSystem(0, 0, 0, 0, 0, 0)).toBe('many')
+    expect(solveSystem(0, 0, 5, 0, 0, 0)).toBe('none')
+  })
+  it('אלפי מערכות שפתרונן ידוע, גם עם שברים עשרוניים', () => {
+    let seed = 5
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+    const number = () => (random(401) - 200) / 10
+    let solved = 0
+    for (let i = 0; i < 5000; i++) {
+      const [a1, b1, a2, b2, x, y] = [number(), number(), number(), number(), number(), number()]
+      // המספרים כמו שתלמיד מקליד אותם: מעוגלים לשתי ספרות, שם הם מדויקים
+      const c = (a: number, b: number) => Math.round((a * x + b * y) * 100) / 100
+      const found = solveSystem(a1, b1, c(a1, b1), a2, b2, c(a2, b2))
+      if (Math.abs(a1 * b2 - a2 * b1) < 1e-9) {
+        expect(typeof found).toBe('string')
+        continue
+      }
+      const got = found as { x: number; y: number }
+      expect(got.x, `${[a1, b1, a2, b2, x, y]}`).toBeCloseTo(x, 7)
+      expect(got.y).toBeCloseTo(y, 7)
+      solved++
+    }
+    expect(solved).toBeGreaterThan(4500)
+  })
+})
+
+/** תרגילים אקראיים כמו שמקלידים אותם, עם שברים, שורשים וחזקות, מול חישוב ישיר */
+describe('אלפי תרגילים בתוך שברים ושורשים', () => {
+  let seed = 13
+  const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+  type Typed = [Row, number]
+  const number = (): Typed => {
+    const text = [String(1 + random(12)), `${random(9)}.${1 + random(9)}`][random(2)]!
+    return [[...text], Number(text)]
+  }
+  /** איבר אחד: מספר, שבר, שורש, חזקה, סוגריים או פונקציה */
+  const term = (depth: number): Typed => {
+    const [row, value] = depth > 0 ? sum(depth - 1) : number()
+    const [other, second] = depth > 0 ? sum(depth - 1) : number()
+    switch (depth > 0 ? random(8) : 0) {
+      case 1: return [[{ kind: 'frac', rows: [row, other] }], value / second]
+      case 2: return [[{ kind: 'sqrt', rows: [[...row]] }], Math.sqrt(value)]
+      case 3: return [['(', ...row, ')', { kind: 'pow', rows: [['2']] }], value ** 2]
+      case 4: return [['(', ...row, ')', { kind: 'pow', rows: [['-', '1']] }], 1 / value]
+      case 5: return [['(', ...row, ')', { kind: 'pow', rows: [['2']] }, { kind: 'pow', rows: [['-', '1']] }], 1 / value ** 2]
+      case 6: return [['(', ...row, ')'], value]
+      case 7: {
+        const [digits, degrees] = number()
+        return [['sin(', ...digits, ')'], Math.sin((degrees * Math.PI) / 180)]
+      }
+      default: return number()
+    }
+  }
+  const sum = (depth: number): Typed => {
+    // לפי סדר פעולות: סכום של מכפלות
+    let [row, product] = term(depth)
+    let total = 0
+    let sign = 1
+    for (let i = random(3); i > 0; i--) {
+      const op = ['+', '−', '×', '÷'][random(4)]!
+      const [next, value] = term(depth)
+      row = [...row, op, ...next]
+      if (op === '×') product *= value
+      else if (op === '÷') product /= value
+      else {
+        total += sign * product
+        sign = op === '+' ? 1 : -1
+        product = value
+      }
+    }
+    return [row, total + sign * product]
+  }
+
+  it('כל תוצאה שמוצגת היא הנכונה', () => {
+    let checked = 0
+    for (let i = 0; i < 10_000; i++) {
+      const [row, expected] = sum(3)
+      const got = solve(linear(row, '0'))
+      if (!got || !Number.isFinite(expected) || Math.abs(expected) > 1e8) continue
+      expect(Math.abs(got.value - expected), `${linear(row, '0')} → ${got.value}, ${expected}`).toBeLessThanOrEqual(Math.max(1, Math.abs(expected)) * 1e-7)
+      checked++
+    }
+    expect(checked).toBeGreaterThan(6000)
   }, 60_000)
 })
