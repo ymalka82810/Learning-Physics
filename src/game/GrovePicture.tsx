@@ -104,7 +104,7 @@ export function GrovePicture({ done, small, from = done, smallFrom = small, onPi
   return (
     // הריפוד הוא מים, כדי שאפשר יהיה לגרור קצת מעבר לאי
     <div className="grove-sea">
-      <div className="grove-island" style={{ aspectRatio: `${map.width} / ${map.height}` }}>
+      <div className="grove-island" data-loading={(!painted && !failed) || undefined} style={{ aspectRatio: `${map.width} / ${map.height}` }}>
         <img className="grove-base" src={src('base')} alt={done ? `במטע: ${GOALS.slice(0, done).map((g) => g.grows).join(', ')}` : 'המטע עוד ריק'} />
         <canvas ref={canvas} width={map.width} height={map.height} aria-hidden="true" hidden={!painted} />
         {sprites
