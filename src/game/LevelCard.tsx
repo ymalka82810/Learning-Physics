@@ -5,7 +5,7 @@ import { type GameState, pts } from './rules'
 export function LevelCard({ game }: { game: GameState }) {
   const friction = useFrictionOpen()
   return (
-    <div className="card">
+    <div className="card level-card">
       <RankTag level={game.level} friction={friction} />
       <div className="row">
         <strong>{pts(game.points)}</strong>

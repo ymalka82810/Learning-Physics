@@ -157,3 +157,5 @@ ul.feats.grid > li > .award-open { display: flex; flex-direction: column; align-
 ul.feats.grid > li > div, ul.feats.grid .award-open > div { width: 100%; }
 ul.feats.grid strong { font-family: var(--hand); }
 @media (min-width: 560px) { ul.feats.grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
+/* הנקודות והפס מגיעים עד קצה השורה: הם נמצאים מתחת לכפתור המסך המלא, ולכן לא צריכים להשאיר לו מקום */
+:root[data-can-focus] .me-info :is(.me-points, .meter) { margin-left: -52px; }
