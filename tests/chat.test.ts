@@ -9,7 +9,7 @@ import { intent, mayStart, stretch, THRESHOLD } from '../src/chat/swipe'
 import { splitLinks, showSeconds } from '../src/chat/text'
 import { drawingPlaces, formulaPlaces } from '../src/chat/wallpaperPlaces'
 import { wallOf } from '../src/chat/wall'
-import { emojiOnly, firstEmoji } from '../src/chat/emoji'
+import { emojiOnly, searchEmojis, toEntries } from '../src/chat/emoji'
 
 vi.mock('../src/shared/firebase', () => ({ db: {}, auth: {}, LOCAL: false }))
 vi.mock('firebase/firestore', async (original) => ({ ...(await original<object>()), collection: () => ({}) }))
@@ -196,10 +196,12 @@ describe('אימוג\'י בגדול', () => {
   })
 })
 
-describe('תגובה מהמקלדת', () => {
-  it('לוקחת את האימוג\'י הראשון, שלם', () => {
-    expect(['🦖', 'אב 👨‍🔬 ג', '👍🏽👍', '🇮🇱'].map(firstEmoji)).toEqual(['🦖', '👨‍🔬', '👍🏽', '🇮🇱'])
-    expect(['', 'טוב', '7'].map(firstEmoji)).toEqual([null, null, null])
+describe('בחירת אימוג\'י', () => {
+  it('מפרק את הרשימה ומחפש לפי המילים בעברית', () => {
+    const groups = [{ icon: '🐻', title: 'חיות', list: toEntries('🐻 דוב|🦖 דינוזאור טי רקס|🫥') }]
+    expect(groups[0]!.list.map((e) => e.emoji)).toEqual(['🐻', '🦖', '🫥'])
+    expect(searchEmojis(groups, ' רקס ').map((e) => e.emoji)).toEqual(['🦖'])
+    expect(searchEmojis(groups, 'חתול')).toEqual([])
   })
 })
 

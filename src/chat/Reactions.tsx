@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { firstEmoji, QUICK } from './emoji'
+import { QUICK } from './emoji'
+import { EmojiPicker } from './EmojiPicker'
 import { summarize, type Reactions } from './reactions'
 import { Sheet } from './Sheet'
 
@@ -25,38 +26,12 @@ export function ReactionBar({ mine, onPick }: { mine: string | undefined; onPick
       <div role="toolbar" aria-label="תגובה באימוג'י">
         {QUICK.map(button)}
         {mine && !QUICK.includes(mine) && button(mine)}
-        <button type="button" className="reaction-more" aria-label="כל אימוג'י, מהמקלדת" onClick={() => setAll(true)}>
+        <button type="button" className="reaction-more" aria-label="עוד אימוג'ים" onClick={() => setAll(true)}>
           +
         </button>
       </div>
-      {all && (
-        <Sheet title="תגובה באימוג'י" onClose={() => setAll(false)}>
-          <AnyEmoji onPick={onPick} />
-        </Sheet>
-      )}
+      {all && <EmojiPicker mine={mine} onPick={onPick} onClose={() => setAll(false)} />}
     </div>
-  )
-}
-
-/** כל אימוג'י שיש במקלדת של המכשיר. אתר לא יכול לפתוח אותה ישר על האימוג'ים, ולכן עוברים אליהם בה */
-function AnyEmoji({ onPick }: { onPick: (emoji: string) => void }) {
-  const [wrong, setWrong] = useState(false)
-  return (
-    <label className="emoji-any">
-      עוברים במקלדת לאימוג'ים ובוחרים אחד
-      <input
-        data-focus
-        autoComplete="off"
-        aria-label="אימוג'י"
-        value=""
-        onChange={(e) => {
-          const emoji = firstEmoji(e.target.value)
-          if (emoji) onPick(emoji)
-          setWrong(!emoji && e.target.value !== '')
-        }}
-      />
-      {wrong && <small role="alert">כאן אפשר להכניס רק אימוג'י</small>}
-    </label>
   )
 }
 
