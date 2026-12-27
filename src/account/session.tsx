@@ -10,7 +10,8 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { auth, db, LOCAL } from '../shared/firebase'
 import { errorText } from '../shared/errors'
 import { liveDemo } from '../demo/sim'
-import { DEMO_CLASS, DEMO_STUDENT, DEMO_TEACHER, OWNER_UID } from '../shared/owner'
+import { DEMO_CLASS, demoIds, OWNER_UID } from '../shared/owner'
+import { useSiteAdmin } from './siteAdmins'
 import type { Profile, Role, SavedRole } from '../shared/types'
 import { useChoice, viewOf, type View } from '../shared/view'
 
@@ -19,8 +20,10 @@ export interface Session {
   profile: Profile
   /** איזה אתר מוצג: של מנהל האתר, של מורה או של תלמיד */
   view: View
-  /** מנהל האתר. זה לא עושה אותו מורה של שום כיתה */
+  /** מנהל אתר. זה לא עושה אותו מורה של שום כיתה */
   owner: boolean
+  /** מנהל האתר הראשי, שמוסיף ומסיר מנהלי אתר */
+  head: boolean
   /** מנהל האתר שבודק את מצב המורה או התלמיד, בכיתה לדוגמה */
   demo: boolean
   /** התפקיד בכיתות, לפי מה שמוצג. null אצל תלמיד, וגם אצל מנהל האתר כשהוא במצב ניהול */
@@ -88,7 +91,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
   const choice = useChoice()
-  const owner = user?.uid === OWNER_UID
+  const head = user?.uid === OWNER_UID
+  const added = useSiteAdmin(user)
+  const owner = head || added === true
   const { view, demo } = viewOf(owner, !!role, choice)
   useEffect(
     () =>
@@ -125,7 +130,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [user])
 
   // בכיתה לדוגמה מנהל האתר הוא משתמש אחר, עם אותם שם ותמונה: ההישגים שם לא שלו
-  const persona = demo ? (view === 'teacher' ? DEMO_TEACHER : DEMO_STUDENT) : null
+  const persona = demo && user ? demoIds(user.uid)[view === 'teacher' ? 'teacher' : 'student'] : null
   const [played, setPlayed] = useState<{ uid: string; profile: Profile } | null>(null)
   const demoRole = useMemo<Role>(() => ({ role: 'class', classIds: [DEMO_CLASS] }), [])
   const demoUser = useMemo(() => (user && persona ? ({ ...user, uid: persona } as User) : null), [user, persona])
@@ -150,9 +155,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   let state: State = { status: 'loading' }
   if (error) state = { status: 'error', message: error }
   else if (user === null) state = { status: 'out' }
-  else if (user && profile && role !== undefined) {
+  else if (user && profile && role !== undefined && (head || added !== undefined)) {
     const actualRole = demo ? (view === 'teacher' ? demoRole : null) : role
-    const shared = { status: 'in' as const, view, owner, demo, role: view === 'teacher' ? actualRole : null, actualRole }
+    const shared = { status: 'in' as const, view, owner, head, demo, role: view === 'teacher' ? actualRole : null, actualRole }
     if (!demo) state = { ...shared, user, profile }
     else if (demoUser && played?.uid === persona) state = { ...shared, user: demoUser, profile: played.profile }
   }

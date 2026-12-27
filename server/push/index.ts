@@ -41,6 +41,8 @@ async function config() {
 
 interface Caller {
   uid: string
+  /** כתובת הדואר המאומתת, באותיות קטנות */
+  email: string | null
   /** מסמך של Firestore כפי שהמשתמש עצמו רואה אותו. null כשאין */
   read: (path: string) => Promise<Fields | null>
 }
@@ -53,6 +55,7 @@ async function caller(req: Request): Promise<Caller> {
   must(payload.sub, 'token')
   return {
     uid: payload.sub,
+    email: payload.email_verified === true && typeof payload.email === 'string' ? payload.email.toLowerCase() : null,
     async read(path) {
       const res = await fetch(`${DOCS}/${path}`, { headers: { Authorization: `Bearer ${token}` } })
       if (res.status === 404) return null
@@ -70,11 +73,11 @@ const rightsOf = (role: Fields | null): Rights => ({
   head: false,
   classIds: role?.role === 'class' ? (role.classIds ?? (role.classId ? [role.classId] : [])) : [],
 })
-// head: מנהל האתר. זה לא עושה אותו מורה של שום כיתה
-const rights = async (me: Caller): Promise<Rights> => ({ ...rightsOf(await me.read(`roles/${me.uid}`)), head: me.uid === OWNER_UID })
+// head: מנהל אתר, הראשי או מהרשימה. זה לא עושה אותו מורה של שום כיתה
+const rights = async (me: Caller): Promise<Rights> => ({ ...rightsOf(await me.read(`roles/${me.uid}`)), head: me.uid === OWNER_UID || (!!me.email && !!(await me.read(`siteAdmins/${encodeURIComponent(me.email)}`))) })
 async function mustTeach(me: Caller, classId: string) {
   const { head, classIds } = await rights(me)
-  // 'demo' היא הכיתה לדוגמה של מנהל האתר
+  // 'demo' היא הכיתה לדוגמה של מנהלי האתר
   must(classIds.includes(classId) || (head && classId === 'demo'), 'teacher')
 }
 

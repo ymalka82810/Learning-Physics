@@ -445,6 +445,45 @@ describe('מנהל האתר', () => {
   })
 })
 
+describe('מנהלי אתר נוספים', () => {
+  const second = (verified = true) => env.authenticatedContext('second', { email: 'Second@Example.com', email_verified: verified }).firestore()
+  const entry = () => ({ at: serverTimestamp() })
+  const add = () => assertSucceeds(setDoc(doc(as(OWNER_UID), 'siteAdmins/second@example.com'), entry()))
+
+  it('רק המנהל הראשי מוסיף, מסיר ורואה את הרשימה', async () => {
+    await assertFails(setDoc(doc(second(), 'siteAdmins/second@example.com'), entry()))
+    await assertFails(setDoc(doc(as(OWNER_UID), 'siteAdmins/Second@Example.com'), entry()))
+    await add()
+    await assertSucceeds(getDoc(doc(second(), 'siteAdmins/second@example.com')))
+    await assertFails(getDoc(doc(as('dana'), 'siteAdmins/second@example.com')))
+    await assertFails(getDocs(collection(second(), 'siteAdmins')))
+    await assertFails(setDoc(doc(second(), 'siteAdmins/dana@example.com'), entry()))
+    await assertFails(deleteDoc(doc(second(), 'siteAdmins/second@example.com')))
+    await assertSucceeds(getDocs(collection(as(OWNER_UID), 'siteAdmins')))
+    await assertSucceeds(deleteDoc(doc(as(OWNER_UID), 'siteAdmins/second@example.com')))
+    await assertFails(getDocs(collection(second(), 'inquiries')))
+  })
+  it('מקבל את הרשאות מנהל האתר, בלי לראות תלמידים', async () => {
+    await assertFails(getDocs(collection(second(), 'classRequests')))
+    await add()
+    for (const path of ['classRequests', 'classes', 'roles', 'inquiries']) await assertSucceeds(getDocs(collection(second(), path)))
+    await assertSucceeds(updateDoc(doc(second(), 'inquiries/dana1'), { status: 'answered', ownerSeen: false }))
+    await assertFails(getDocs(collection(second(), 'users')))
+    await assertFails(getDoc(doc(second(), 'users/dana')))
+    await assertFails(setDoc(doc(second(), 'roles/second'), { role: 'class', classIds: ['b'] }))
+    await assertFails(getDocs(collection(second(false), 'inquiries')))
+  })
+  it('נכנס לכיתה לדוגמה כמורה וכתלמיד', async () => {
+    const at = 'users/demo-student-second'
+    const student = { ...profile('demo-student-second', 'demo'), email: 'demo@example.com' }
+    await assertFails(setDoc(doc(second(), at), student))
+    await add()
+    await assertSucceeds(setDoc(doc(second(), 'classes/demo'), { name: 'כיתה לדוגמה', teacher: 'x', createdAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(second(), at), student))
+    await assertSucceeds(getDocs(query(collection(second(), 'users'), where('classId', 'in', ['demo']))))
+  })
+})
+
 describe('תשובות', () => {
   it('תלמיד שומר רק אצל עצמו, ולא משנה בדיעבד', async () => {
     await assertSucceeds(addDoc(collection(as('dana'), 'users/dana/answers'), answer()))

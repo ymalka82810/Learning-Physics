@@ -14,7 +14,7 @@ import { loadSite } from './data'
 
 /** כיתה אחת אצל מנהל האתר: רק המספרים הכלליים שלה */
 export function SiteClass({ classId }: { classId: string }) {
-  const { user } = useSession()
+  const { user, head } = useSession()
   const { data, error, run } = useLoaded(loadSite)
   const found = data?.classes.find((c) => c.info.id === classId)
   const summary = found?.summary
@@ -41,7 +41,7 @@ export function SiteClass({ classId }: { classId: string }) {
           ]}
         />
       )}
-      {found && !found.hasTeacher && found.info.createdAt < OLD_CLASSES_UNTIL && (
+      {head && found && !found.hasTeacher && found.info.createdAt < OLD_CLASSES_UNTIL && (
         <div className="card">
           <p>הכיתה נפתחה לפני שמורים ביקשו לפתוח כיתות, ואין לה מורה. אפשר להיות המורה שלה, ואז היא תופיע ב״החשבון שלי״.</p>
           <Confirm label="להיות המורה של הכיתה" title={`להיות המורה של ״${found.info.name}״?`} action="כן" onConfirm={() => run(() => claimOldClass(user.uid, classId))}>

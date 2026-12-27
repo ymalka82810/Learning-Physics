@@ -11,7 +11,7 @@ export function CalcButton({ onCopy }: { onCopy?: (text: string) => void }) {
   useEffect(() => {
     if (open) button.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [open])
-  if (session.status !== 'in' || !session.owner) return null
+  if (session.status !== 'in' || !session.head) return null
   return (
     <>
       <button ref={button} type="button" className="button small calc-open" aria-expanded={open} onClick={() => setOpen(!open)}>
