@@ -1,3 +1,5 @@
+import { flushSync } from 'react-dom'
+
 export type Way = 'forward' | 'back'
 
 /** סדר הכפתורים בסרגל התחתון, מימין לשמאל. עמודים שנפתחים מתוך אזור שייכים אליו. classes ו־inbox הם של מנהל האתר */
@@ -44,3 +46,18 @@ function move(from: string, to: string, easing: string) {
 const far = () => (calm.matches ? 24 : 100)
 export const slideOut = (way: Way) => move('0', `${way === 'forward' ? far() : -far()}vw`, 'ease-in')
 export const slideIn = (way: Way) => move(`${way === 'forward' ? -far() : far()}vw`, '0', 'ease-out')
+
+/**
+ * אותה החלקה למסך שנפתח מעל העמוד בלי לשנות כתובת, כמו דירוג המטע. change פותח או סוגר אותו.
+ * data-cover: המסך מכסה גם את הסרגל התחתון, ולכן הסרגל זז יחד עם העמוד ולא נשאר מעליו.
+ */
+export function slideOver(way: Way, change: () => void) {
+  if (!document.startViewTransition) return change()
+  const root = document.documentElement
+  root.dataset.nav = way
+  root.removeAttribute('data-tabs')
+  root.setAttribute('data-cover', '')
+  const transition = document.startViewTransition(() => flushSync(change))
+  transition.ready.catch(() => {})
+  transition.finished.finally(() => root.removeAttribute('data-cover'))
+}

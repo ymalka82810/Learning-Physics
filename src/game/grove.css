@@ -45,7 +45,6 @@
 
 /* הדירוג הוא מסך משלו: כותרת למעלה, הדוכן, הרשימה, והשורה שלי צמודה לתחתית */
 .grove-ranking { box-sizing: border-box; position: fixed; inset: var(--strip, 0px) 0 0 0; width: 100%; height: auto; max-width: none; max-height: none; margin: 0; padding: 0 16px; border: 0; background: var(--paper), var(--bg); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
-.grove-ranking[open] { animation: grove-page 0.3s ease-out; }
 .grove-ranking header { position: sticky; top: 0; z-index: 3; display: flex; padding: 10px 0; pointer-events: none; }
 .grove-ranking header .back { pointer-events: auto; }
 .grove-ranking .board { max-width: 600px; margin-inline: auto; }
@@ -53,7 +52,3 @@
 .grove-ranking .podium { margin-top: 44px; }
 /* בתוך המסך הזה אין סרגל תחתון */
 .grove-ranking .pinned { bottom: 0; }
-@keyframes grove-page { from { opacity: 0; transform: translateY(24px); } }
-@media (prefers-reduced-motion: reduce) {
-  .grove-ranking[open] { animation: none; }
-}

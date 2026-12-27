@@ -7,8 +7,9 @@ import { teachesClass, usePlayers, type Player } from './card'
 import { syncCards } from './missingCards'
 import './leaderboard.css'
 import { FrameArt, rankFrame } from '../me/Avatar'
+import { BittenApple } from './BittenApple'
 import { RankTag } from './RankTag'
-import { formatPoints, levelOf, pts } from './rules'
+import { levelOf, pts } from './rules'
 
 const itemName = (id: string) => items.find((i) => i.id === id)?.name ?? id
 
@@ -65,9 +66,7 @@ export function Board({ players, apples, pin }: { players: readonly (Player & { 
                       {me && ' (אני)'}
                     </strong>
                     {apples ? (
-                      <b>
-                        {formatPoints(p.apples ?? 0)} <small>תפוחים</small>
-                      </b>
+                      <BittenApple count={p.apples ?? 0} />
                     ) : (
                       <b>{pts(p.points)}</b>
                     )}
@@ -122,8 +121,7 @@ function Row({ player, place, me, apples, widest, onOpen, copy }: { player: Play
         {!apples && <RankTag level={levelOf(player.points)} />}
       </span>
       <span className="score" data-widest={apples ? undefined : widest}>
-        <strong>{apples ? formatPoints(player.apples ?? 0) : pts(player.points)}</strong>
-        {apples && <small>תפוחים</small>}
+        {apples ? <BittenApple count={player.apples ?? 0} /> : <strong>{pts(player.points)}</strong>}
       </span>
       {onOpen && <Open player={player} onOpen={onOpen} copy={copy} />}
     </li>
