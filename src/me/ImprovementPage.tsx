@@ -1,5 +1,6 @@
 import { findSubtopic } from '../../content/topics'
 import { useSession } from '../account/session'
+import { Empty, Framed } from '../shared/Framed'
 import { percent } from '../admin/activityText'
 import { Bars } from '../admin/Bars'
 import { loadDays } from '../admin/data'
@@ -46,7 +47,7 @@ export function ImprovementPage() {
   const beforeRate = successRate(before)
 
   return (
-    <>
+    <Framed>
       <h2>שבעת הימים האחרונים</h2>
       {nowRate !== null && beforeRate !== null && (
         <p className="ask">
@@ -57,14 +58,12 @@ export function ImprovementPage() {
               : 'אחוז ההצלחה לא השתנה.'}
         </p>
       )}
-      <ul className="list">
+      <ul className="week-tiles">
         {rows.map(([name, current, previous]) => (
-          <li key={name} className="row">
+          <li key={name}>
             <span>{name}</span>
-            <span>
-              <strong>{current}</strong>
-              <small>בשבוע שלפניו: {previous}</small>
-            </span>
+            <strong>{current}</strong>
+            <small>לפני שבוע: {previous}</small>
           </li>
         ))}
       </ul>
@@ -82,7 +81,7 @@ export function ImprovementPage() {
 
       <h2>לפי נושא</h2>
       {changes.length === 0 ? (
-        <p className="muted">יופיע כאן נושא שעניתם בו לפחות שלוש פעמים בשבוע האחרון, ולפחות שלוש לפניו.</p>
+        <Empty picture="graph">עוד אין מספיק תשובות להשוואה.</Empty>
       ) : (
         <ul className="list">
           {changes.map((c) => (
@@ -111,6 +110,6 @@ export function ImprovementPage() {
           </ul>
         </>
       )}
-    </>
+    </Framed>
   )
 }

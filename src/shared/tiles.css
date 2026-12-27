@@ -23,3 +23,4 @@
 .tiles[data-compact] .tile small { color: var(--soft); }
 .tiles[data-compact] :is(img, .tile-apple) { width: 72px; height: 72px; object-fit: contain; }
 .tiles[data-compact] .tile-apple .menu-icon { width: 64px; height: 64px; fill: #d23c22; }
+.tiles[data-compact] .tile .doodle { width: 76px; height: 58px; }

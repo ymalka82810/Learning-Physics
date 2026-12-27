@@ -1,5 +1,6 @@
 import { chapters } from '../../content/story'
 import { useSession } from '../account/session'
+import { Framed } from '../shared/Framed'
 import { LevelCard } from '../game/LevelCard'
 import { gameState } from '../game/rules'
 import { weakSubtopics } from '../practice/weak'
@@ -14,7 +15,7 @@ export function ProgressPage() {
   const day = dayOf()
   const weak = plan === undefined ? [] : weakSubtopics(progress, (id) => isStudied(plan, id, day))
   return (
-    <>
+    <Framed>
       <LevelCard game={gameState(progress)} />
       <h2>תפוחים בסיפור</h2>
       <ul className="list">
@@ -51,6 +52,6 @@ export function ProgressPage() {
           </ul>
         </>
       )}
-    </>
+    </Framed>
   )
 }

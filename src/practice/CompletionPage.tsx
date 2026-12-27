@@ -2,6 +2,7 @@ import { topics } from '../../content/topics'
 import { useSession } from '../account/session'
 import { Loading } from '../nerdy/Loading'
 import { PageHead } from '../shared/PageHead'
+import { Empty, Framed } from '../shared/Framed'
 import { dayOf, isStudied } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { mistakes } from './mastery'
@@ -15,9 +16,9 @@ export function CompletionPage() {
   return (
     <>
       <PageHead to="practice" place="תרגול" title="השלמות" />
-      <p className="muted">הנושאים שלפי התשובות האחרונות שלכם כדאי לחזור עליהם. כשתענו נכון, הם יירדו מהרשימה.</p>
+      <Framed>
       {weak.length === 0 ? (
-        <p className="ask">אין כרגע מה להשלים. נושא יופיע כאן כשיצטברו בו טעויות.</p>
+        <Empty picture="spring">אין כרגע מה להשלים.</Empty>
       ) : (
         <ul className="list">
           {weak.map((s) => {
@@ -38,6 +39,7 @@ export function CompletionPage() {
           })}
         </ul>
       )}
+      </Framed>
     </>
   )
 }

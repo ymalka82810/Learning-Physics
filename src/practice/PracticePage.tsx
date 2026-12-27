@@ -8,6 +8,9 @@ import { PageHead } from '../shared/PageHead'
 import type { Subtopic } from '../questions/types'
 import { currentMission, stageNumber } from '../story/story'
 import './practice.css'
+import { Doodle } from '../nerdy/Doodle'
+import { Framed } from '../shared/Framed'
+import { Tile, Tiles } from '../shared/Tiles'
 import { useNow } from '../tasks/deadline'
 import { weakSubtopics } from './weak'
 import { dailyState } from './daily'
@@ -34,42 +37,25 @@ export function PracticePage() {
   return (
     <>
       <PageHead to="" place="לומדים" title="תרגול" />
+      <Framed>
       <DailyCard plan={plan} day={day} />
-      <ul className="list">
-        {[
-          ['exam', 'הכנה למבחן', 'כמה נושאים, מול השעון, בלי עזרה'],
-          ['mistakes', 'הטעויות שלי', 'מה עניתם, למה זה לא נכון, ואיך פותרים'],
-          ['formulas', 'דף נוסחאות', 'כל החומר במקום אחד'],
-        ].map(([path, name, about]) => (
-          <li key={path}>
-            <a className="row" href={`#/practice/${path}`}>
-              <span>
-                <strong>{name}</strong>
-                <small>{about}</small>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <ul className="list">
-        <li>
-          <a className="row" href="#/practice/extra">
-            <span>
-              <strong>השלמות</strong>
-              <small>{weak > 0 ? 'הנושאים שיש בהם הכי הרבה טעויות' : 'אין כרגע מה להשלים'}</small>
-            </span>
-            {weak > 0 && <small className="count">{weak === 1 ? 'נושא אחד' : `${weak} נושאים`}</small>}
-          </a>
-        </li>
-        <li>
-          <a className="row" href="#/practice/types">
-            <span>
-              <strong>שאלות הבנה לפי סוג</strong>
-              <small>מה יקרה ולמה, תרשימי כוחות, גרפים ועוד</small>
-            </span>
-          </a>
-        </li>
-      </ul>
+      <Tiles compact={3}>
+        <Tile href="#/practice/exam" name="מבחן" picture={<Doodle name="pendulum" />}>
+          מול השעון
+        </Tile>
+        <Tile href="#/practice/mistakes" name="טעויות" picture={<Doodle name="apple" />}>
+          שלי, עם פתרון
+        </Tile>
+        <Tile href="#/practice/formulas" name="נוסחאות" picture={<Doodle name="graph" />}>
+          הכול בדף
+        </Tile>
+        <Tile href="#/practice/extra" name="השלמות" picture={<Doodle name="spring" />}>
+          {weak === 0 ? 'אין כרגע' : weak === 1 ? 'נושא אחד' : `${weak} נושאים`}
+        </Tile>
+        <Tile href="#/practice/types" name="הבנה" picture={<Doodle name="atom" />}>
+          לפי סוג
+        </Tile>
+      </Tiles>
       {suggested.length > 0 && (
         <>
           <h2>מתאים לך עכשיו</h2>
@@ -133,6 +119,7 @@ export function PracticePage() {
           )
         })}
       </div>
+      </Framed>
     </>
   )
 }

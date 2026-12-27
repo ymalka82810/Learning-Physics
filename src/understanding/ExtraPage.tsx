@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { skills } from '../../content/understanding/skills'
 import { useSession } from '../account/session'
-import { EXTRA_POINTS, formatPoints } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { dayOf, isStudied, type StudyPlan } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { extraOf } from './logic'
 import { Run } from './Run'
 import './understanding.css'
+import { Doodle, DOODLES } from '../nerdy/Doodle'
+import { Empty } from '../shared/Framed'
+import { Tile, Tiles } from '../shared/Tiles'
 import type { Skill } from './types'
 import { PageHead } from '../shared/PageHead'
 
@@ -38,25 +40,14 @@ function Loaded({ plan, skillId }: { plan: StudyPlan | null; skillId?: string })
   return (
     <>
       <PageHead to="practice" place="תרגול" title="שאלות הבנה" />
-      <p className="muted">
-        מה שמקשה בפיזיקה לפני החישוב. כל שאלה נותנת נקודות פעם אחת: {formatPoints(EXTRA_POINTS)} בניסיון הראשון, וחצי בשני.
-      </p>
-      {open.length === 0 && <p>עוד לא נפתחו נושאים בכיתה.</p>}
-      <ul className="list">
-        {open.map((s) => (
-          <li key={s.id}>
-            <a className="row" href={`#/practice/types/${s.id}`}>
-              <span>
-                <strong>{s.title}</strong>
-                <small>{s.about}</small>
-              </span>
-              <small className="count">
-                {s.items.filter((i) => answered[i.id] !== undefined).length} מתוך {s.items.length}
-              </small>
-            </a>
-          </li>
+      {open.length === 0 && <Empty picture="atom">עוד לא נפתחו נושאים בכיתה.</Empty>}
+      <Tiles compact={2}>
+        {open.map((s, i) => (
+          <Tile key={s.id} href={`#/practice/types/${s.id}`} name={s.title} picture={<Doodle name={DOODLES[i % DOODLES.length]!} />}>
+            {s.items.filter((item) => answered[item.id] !== undefined).length} מתוך {s.items.length}
+          </Tile>
         ))}
-      </ul>
+      </Tiles>
     </>
   )
 }
