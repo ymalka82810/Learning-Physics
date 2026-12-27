@@ -22,8 +22,8 @@ const SAME: Record<string, string> = { '×': '*', '·': '*', x: '*', '÷': '/', 
 
 function tokens(text: string): string[] | null {
   const plain = text.replace(/[×·x÷:−–]/g, (c) => SAME[c]!).replaceAll('²', '^2')
-  const found = plain.match(/[\d.,]+|sin|cos|[-+*/^()√]|\S/g) ?? []
-  return found.every((t) => /^([\d.,]+|sin|cos|[-+*/^()√])$/.test(t)) ? found : null
+  const found = plain.match(/[\d.,]+|sin|cos|π|[-+*/^()√]|\S/g) ?? []
+  return found.every((t) => /^([\d.,]+|sin|cos|π|[-+*/^()√])$/.test(t)) ? found : null
 }
 
 function parse(list: string[]): Node {
@@ -63,6 +63,7 @@ function parse(list: string[]): Node {
       const inside = sum()
       return take(')') ? inside : fail()
     }
+    if (take('π')) return { kind: 'number', value: Math.PI }
     const value = parseAnswer(list[at] ?? '')
     if (value === null) return fail()
     at++
@@ -94,7 +95,7 @@ function show(n: Node): string {
   const loose = (m: Node) => (m.kind === '+' || m.kind === '-' || m.kind === 'negative' ? `(${show(m)})` : show(m))
   /** מונה או מכנה: הסוגריים נעלמים כשהוא מוצג מעל הקו או מתחתיו */
   const whole = (m: Node) => (show(m).includes(' ') ? `(${show(m)})` : show(m))
-  if (n.kind === 'number') return String(n.value)
+  if (n.kind === 'number') return n.value === Math.PI ? 'π' : String(n.value)
   if (n.kind === 'negative') return `−${n.of.kind === 'number' || n.of.kind === 'root' ? show(n.of) : `(${show(n.of)})`}`
   if (n.kind === 'root') return `√(${show(n.of)})`
   if (n.kind === 'sin' || n.kind === 'cos') return `${n.kind} ${n.of.kind === 'number' ? show(n.of) : `(${show(n.of)})`}°`

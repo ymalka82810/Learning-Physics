@@ -1,4 +1,4 @@
-import { fly, push, run, steady, walk, type Pull, type Shot } from '../../src/engine/film/shots'
+import { fly, push, round, run, steady, walk, type Pull, type Shot } from '../../src/engine/film/shots'
 import { lookOf } from '../../src/tasks/chain/scene'
 import type { Solved, Start } from '../../src/tasks/chain/types'
 
@@ -55,6 +55,7 @@ export function chainShot(start: Start, all: Solved[], key: string, g: number): 
   // אין משך זמן: מראים מה הכוחות היו עושים אילו זו הייתה התאוצה
   if (topic === 'force' && key === 'a' && !(dt > 0) && s.m! > 0) return forces(start, solved, key, g)
   if (topic === 'meet') return dt > 0 ? meet(start, all, key) : null
+  if (topic === 'circle') return circle(start, solved, key)
   if (!(dt > 0)) return null
   if (AIR.has(topic)) return air(start, all, key, g)
   if (topic === 'atwood') return atwood(start, solved, key, g)
@@ -289,5 +290,26 @@ function net({ before: s }: Solved, key: string): Film | null {
       const added = { x: (-X / R) * answer, y: (-Y / R) * answer, text: `${n2(answer)} N`, mine: true }
       return { kind: 'vectors', parts: [...parts, added], sum: { x: X + added.x, y: Y + added.y, text: `${n2(Math.abs(R - answer))} N` } }
     }
+  return null
+}
+
+/** תנועה במעגל: מהירות, זמן או דרך משנים כמה מתקדמים, ותאוצה או כוח משנים את רדיוס המסלול */
+function circle(start: Start, { before: s, after, dt }: Solved, key: string): Film | null {
+  const R = after.R!
+  const [v0, a] = [s.v!, dt > 0 ? s.a! : 0]
+  const way = (t: number) => v0 * t + (a * t * t) / 2
+  const who = lookOf(start.names[0])
+  const v = after.v!
+  const turn = v > 0 ? Math.min(8, (2 * Math.PI * R) / v) : 4
+  const go = (speed: number, T: number, more = {}) => round(R, (t) => speed * t, T, { who, ...more })
+  if (key === 'w' && v > 0) return (answer) => go(answer * R, turn)
+  if (key === 'T' && v > 0) return (answer) => go((2 * Math.PI * R) / Math.max(1e-3, answer), turn)
+  if (key === 'freq' && v > 0) return (answer) => go(2 * Math.PI * R * answer, turn)
+  // רדיוס המסלול כשהתאוצה אל המרכז היא זו שכתבו: r = v² / a
+  if ((key === 'ar' || key === 'F') && v > 0) return (answer) => go(v, turn, { r: answer > 1e-9 ? (v * v) / (key === 'F' ? answer / after.m! : answer) : Infinity })
+  if (!(dt > 0)) return null
+  if (key === 's') return (answer) => round(R, way, dt, { who, mark: answer })
+  if (key === 'dt' || key === 't') return (answer) => round(R, way, Math.max(0, key === 't' ? answer - s.t! : answer), { who, mark: way(dt) })
+  if (key === 'v') return (answer) => round(R, (t) => v0 * t + (((answer - v0) / dt) * t * t) / 2, dt, { who })
   return null
 }

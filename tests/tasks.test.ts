@@ -79,7 +79,7 @@ describe('הנוסחאות', () => {
 
   // מתחילים ממספרים שמתאימים זה לזה, ומחשבים מהם כל גודל בחזרה
   it.each(LAWS.map((l) => [l.name, l] as const))('%s: כל הכיוונים מתאימים זה לזה', (_, law) => {
-    const start: Record<string, number> = { Δx: 100, v: 25, 'v₀': 5, a: 3, t: 4, h: 20, g: 10, m: 4, ΣF: 12, N: 30, f: 6, μ: 0.2, θ: 40, F: 20, W: 40 }
+    const start: Record<string, number> = { Δx: 100, v: 25, 'v₀': 5, a: 3, t: 4, h: 20, g: 10, m: 4, ΣF: 12, N: 30, f: 6, μ: 0.2, θ: 40, F: 20, W: 40, R: 5, 'aᵣ': 8, ω: 3, 'T\u2060': 4, 'f\u2060': 0.5, 'ΣF\u2060': 12 }
     const [first] = Object.keys(law.find)
     const values = { ...start, [first!]: solveLaw(law, first!, start)!.value }
     for (const sign of Object.keys(law.find)) expect(solveLaw(law, sign, values)?.value, sign).toBeCloseTo(values[sign]!, 6)
