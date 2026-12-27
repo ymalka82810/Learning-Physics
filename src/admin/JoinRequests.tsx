@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { approveRequest, rejectRequest, useRequests } from '../account/requests'
+import { approveAll, approveRequest, rejectRequest, useRequests } from '../account/requests'
 import { Confirm } from '../shared/Confirm'
 import { errorText } from '../shared/errors'
 import type { JoinRequest } from '../shared/types'
@@ -11,7 +11,8 @@ export function JoinRequests({ classId, onApproved }: { classId: string; onAppro
   const [error, setError] = useState<string | null>(null)
   const waiting = mine.filter((r) => r.status === 'waiting')
   const rejected = mine.filter((r) => r.status === 'rejected')
-  if (mine.length === 0 && !error) return null
+  const [all, setAll] = useState<number | null>(null)
+  if (mine.length === 0 && !error && all === null) return null
 
   async function run(action: () => Promise<void>) {
     setError(null)
@@ -22,16 +23,28 @@ export function JoinRequests({ classId, onApproved }: { classId: string; onAppro
     }
   }
   const approve = (r: JoinRequest) => run(() => approveRequest(r).then(onApproved))
+  // רשימת התלמידים נטענת מחדש פעם אחת, בסוף, ולא אחרי כל אישור
+  async function approveEveryone() {
+    setAll(waiting.length)
+    await run(() => approveAll(waiting).finally(onApproved))
+    setAll(null)
+  }
 
   return (
     <>
       {waiting.length > 0 && <h2>מבקשים להצטרף ({waiting.length})</h2>}
       {error && <p className="feedback wrong">{error}</p>}
+      {all !== null && <p role="status">מאשרים {all} בקשות…</p>}
+      {all === null && waiting.length > 1 && (
+        <Confirm label="לאשר את כולם" className="button" title={`לאשר את כל ${waiting.length} המבקשים?`} action="כן, לאשר" onConfirm={async () => void approveEveryone()}>
+          <p>כדאי לעבור קודם על השמות: מי שיאושר יראה את הכיתה והצ'אט שלה.</p>
+        </Confirm>
+      )}
       {waiting.map((r) => (
         <div key={r.uid} className="card">
           <Who request={r} />
           <div className="actions">
-            <button className="button primary" onClick={() => approve(r)}>
+            <button className="button primary" disabled={all !== null} onClick={() => approve(r)}>
               אישור
             </button>
             <Confirm label="דחייה" className="button quiet danger" title={`לדחות את ${r.name}?`} action="כן, לדחות" onConfirm={() => run(() => rejectRequest(r))}>
@@ -47,7 +60,7 @@ export function JoinRequests({ classId, onApproved }: { classId: string; onAppro
             {rejected.map((r) => (
               <li key={r.uid} className="row">
                 <Who request={r} />
-                <button className="button small" onClick={() => approve(r)}>
+                <button className="button small" disabled={all !== null} onClick={() => approve(r)}>
                   לאשר בכל זאת
                 </button>
               </li>

@@ -11,7 +11,7 @@ import { useTeacher } from '../teacher/current'
 import { teachesClass } from './card'
 import { GrovePicture, plotAt, spotAt } from './GrovePicture'
 import { Board } from './Leaderboard'
-import { markSeen, markSmall, seenGoals, seenSmall, storyApples, useGrove, type Grove } from './grove'
+import { markSeen, markSmall, seenGoals, seenSmall, storyApples, useGrove, useSeenGrove, type Grove } from './grove'
 import { formatPoints } from './rules'
 import './grove.css'
 
@@ -27,7 +27,7 @@ function useViewed() {
 /** המשבצת באזור הכיתה. התג אומר שהמטע צמח מאז הביקור האחרון */
 export function GroveTile() {
   const { uid, classId, me } = useViewed()
-  const grove = useGrove(classId, me)
+  const grove = useSeenGrove(classId, uid, me)
   if (!classId) return null
   const done = grove?.done ?? 0
   const grew = !!grove && (done > seenGoals(uid, classId) || grove.small > seenSmall(uid, classId))

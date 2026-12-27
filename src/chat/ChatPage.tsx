@@ -35,7 +35,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   const screen = useKeyboardFit()
   const [seenBefore] = useState(() => seenAt(session.profile.chatSeen, seenKey(place)))
   useSeen(place, messages, teacher)
-  useEffect(() => void sweepExpired(place).catch(console.warn), [])
+  useEffect(() => void sweepExpired(place, teacher).catch(console.warn), [])
   const list = useRef<HTMLDivElement>(null)
   const [far, setFar] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)

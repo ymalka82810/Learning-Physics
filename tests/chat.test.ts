@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { doodles, fillers, formulas } from '../src/chat/doodles'
-import { isExpired, KEEP_DAYS } from '../src/chat/expiry'
+import { isExpired, isSweepDue, KEEP_DAYS, sweepEvery } from '../src/chat/expiry'
 import { readFileSync } from 'node:fs'
 import { actionsFor, DELETE_MINUTES, EDIT_MINUTES } from '../src/chat/actions'
 import type { Message } from '../src/chat/chat'
@@ -160,5 +160,21 @@ describe('החלפת מורה', () => {
   })
   it('הודעה של תלמיד היא לא של מורה קודם, גם אם מי שכתב היה פעם מורה', () => {
     expect(fromEarlierTeacher(by('old', false), 'new')).toBe(false)
+  })
+})
+
+describe('כל כמה זמן בודקים מה למחוק', () => {
+  const day = 86_400_000
+  it('מורה ושיחה פרטית כל יום, תלמיד בצ׳אט הכיתה פעם בשבוע', () => {
+    expect(sweepEvery({}, true)).toBe(1)
+    expect(sweepEvery({ uid: 'a' }, false)).toBe(1)
+    expect(sweepEvery({}, false)).toBe(7)
+  })
+  it('מכשיר שלא בדק אף פעם בודק', () => expect(isSweepDue(NaN, 10 * day, 7)).toBe(true))
+  it('בודקים שוב רק כשעבר הזמן', () => {
+    expect(isSweepDue(10 * day, 10 * day, 1)).toBe(false)
+    expect(isSweepDue(10 * day, 11 * day, 1)).toBe(true)
+    expect(isSweepDue(10 * day, 16 * day, 7)).toBe(false)
+    expect(isSweepDue(10 * day, 17 * day, 7)).toBe(true)
   })
 })

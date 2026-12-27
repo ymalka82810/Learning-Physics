@@ -22,7 +22,7 @@ import { db } from '../shared/firebase'
 import { errorText } from '../shared/errors'
 import type { HelpQuestion } from '../help/help'
 import type { Profile, Time } from '../shared/types'
-import { isExpired } from './expiry'
+import { isExpired, isSweepDue, sweepEvery } from './expiry'
 import { keepFile, type ChatFile } from './files'
 import type { Mentions } from './mentions'
 
@@ -193,8 +193,15 @@ export async function send(session: Session, place: ChatPlace, draft: Draft, stu
   tell({ action: 'chat', ...place, id: ref.id })
 }
 
-/** מוחק מהמסד תמונות והקלטות שעברו שבועיים. אין שרת שעושה את זה, ולכן עושה את זה מי שנכנס לאתר. */
-export async function sweepExpired(place: ChatPlace) {
+/**
+ * מוחק מהמסד תמונות והקלטות שעברו שבועיים. אין שרת שעושה את זה, ולכן עושה את זה מי שנכנס לאתר.
+ * הבדיקה קוראת את כל התמונות וההקלטות שבשיחה, ולכן לא בכל כניסה (sweepEvery).
+ */
+export async function sweepExpired(place: ChatPlace, teacher: boolean) {
+  const key = `swept:${seenKey(place)}`
+  const last = Date.parse(localStorage.getItem(key) ?? '')
+  const today = new Date().toDateString()
+  if (!isSweepDue(last, Date.parse(today), sweepEvery(place, teacher))) return
   // לפי הסוג בלבד, ואת הגיל בודקים כאן, כדי שלא יהיה צורך באינדקס
   const files = await getDocs(query(collection(db, roomPath(place)), where('kind', 'in', ['image', 'voice'])))
   for (const d of files.docs) {
@@ -202,6 +209,7 @@ export async function sweepExpired(place: ChatPlace) {
     // אולי מישהו אחר מחק באותו רגע, וזה תקין
     if (isExpired(m.kind, m.at?.toMillis())) await removeAt(d.ref, m.kind as Message['kind']).catch(console.warn)
   }
+  localStorage.setItem(key, today)
 }
 
 async function removeAt(ref: DocumentReference, kind: Message['kind']) {
