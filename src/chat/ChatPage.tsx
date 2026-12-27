@@ -12,7 +12,7 @@ import { isFromOtherSide, isMine, isTeacher, messagePath, removeMessage, seenKey
 import './chat.css'
 import { MessageInfo } from './MessageInfo'
 import { react } from './reactions'
-import { markReceipt, recipients, useReceipts } from './receipts'
+import { markReceipt, recipients, tickOf, useCheckedReceipts, useClassmates, useReceipts } from './receipts'
 import { Composer, type About } from './Composer'
 import { sinceEarlierTeacher } from './handover'
 import { useKeyboardFit } from './useKeyboardFit'
@@ -45,8 +45,12 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [about, setAbout] = useState<About | null>(null)
   const [info, setInfo] = useState<Message | null>(null)
-  // סימוני ✓✓ רק בשיחה פרטית: בצ'אט הכיתתי כל קריאה של כל אחד הייתה מורדת אצל כל מי שהצ'אט פתוח לו
-  const receipts = useReceipts(place, uid !== undefined)
+  const mineShown = messages?.filter((m) => isMine(m, session.user.uid, teacher)) ?? []
+  const inRoom = !uid && mineShown.length > 0
+  const live = useReceipts(place, uid !== undefined)
+  const checked = useCheckedReceipts(place, inRoom, Date.now() - (mineShown.at(-1)?.at?.toMillis() ?? 0) < 10 * 60_000)
+  const receipts = uid ? live : checked
+  const classmates = useClassmates(classId, session.user.uid, inRoom)
 
   const title = !uid ? (className ?? 'הכיתה') : teacher ? (student?.name ?? '') : 'שיחה עם המורה'
   const note = !uid ? 'כל הכיתה והמורה' : teacher ? `בפרטי. רואים רק התלמיד ומורי הכיתה` : 'בפרטי. רואים רק אתם ומורי הכיתה'
@@ -69,9 +73,10 @@ export function ChatPage({ classId, uid }: ChatPlace) {
     react(session, messagePath(place, m.id), emoji, m.reactions?.[session.user.uid]?.emoji).catch(console.error)
   }
   const tick = (m: Message) => {
-    if (!uid || !receipts || !m.at) return undefined
-    const others = recipients(receipts, place, m, m.at.toMillis())
-    return others.some((p) => p.read !== undefined) ? ('read' as const) : others.length > 0 ? ('got' as const) : undefined
+    if (!receipts || !m.at || !isMine(m, session.user.uid, teacher)) return undefined
+    // בכיתה: כל התלמידים. בפרטי: הודעה של מורה מחכה לתלמיד, והודעה של תלמיד למורה כלשהו
+    const who = uid ? (m.fromAdmin ? [uid] : []) : (classmates?.map((c) => c.uid).filter((id) => id !== m.uid) ?? null)
+    return tickOf(recipients(receipts, place, m, m.at.toMillis()), who)
   }
 
   return (
