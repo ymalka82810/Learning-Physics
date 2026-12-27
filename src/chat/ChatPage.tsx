@@ -14,8 +14,8 @@ import { Composer, type About } from './Composer'
 import { sinceEarlierTeacher } from './handover'
 import { useKeyboardFit } from './useKeyboardFit'
 import { markChatSeen, seenAt } from './unread'
+import { useWall } from './wall'
 import { Wallpaper } from './Wallpaper'
-import { goalKey } from '../../content/grove'
 import { BackButton } from '../shared/PageHead'
 
 const dayName = (m: Message) => m.at?.toDate().toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }) ?? ''
@@ -28,6 +28,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
   const className = useClassName(classId)
   const student = useStudent(place, teacher)
   const room = useMessages(place)
+  const [wall] = useWall(session.profile.awards)
   const { error } = room
   const messages = room.messages && uid && teacher ? sinceEarlierTeacher(room.messages, session.user.uid) : room.messages
   // כשמשהו הוסתר, כל מה שלפניו מוסתר גם הוא, ואין מה לטעון אחורה
@@ -80,7 +81,7 @@ export function ChatPage({ classId, uid }: ChatPlace) {
           <small>{teacher && uid && className ? `${className}. ${note}` : note}</small>
         </div>
       </header>
-      <Wallpaper grove={!teacher && !uid && !!session.profile.awards && goalKey(2) in session.profile.awards} />
+      <Wallpaper wall={!teacher && !uid ? wall : 'physics'} />
       <div className="chat-scroll" ref={list} onScroll={(e) => setFar(e.currentTarget.scrollTop < -400)}>
         <div className="chat-list">
           {more && (
