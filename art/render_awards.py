@@ -5,6 +5,7 @@
 מגביע נשמרת תמונה עומדת מלפנים, ועם BIG=1 גם סיבוב שלם אחד כתמונה מונפשת (צריך ffmpeg).
 המתנה היא רצועה של GIFT_FRAMES תמונות: סגורה, ואחריה המכסה עף.
 קלף נשמר בלי כיתוב, והשם והעובדה נכתבים מעליו באתר (src/me/awards.css).
+קלף נדיר (RARE ב־people.py) מקבל צורה, מסגרת וגב משלו, ולכן לא כתוב עליו שהוא נדיר.
 """
 import math
 import os
@@ -20,7 +21,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from feats import FEATS, HIDDEN, PICTURE_FRAMES, medal  # noqa: E402
 from people import CARDS, FOIL, GLASS, RARE, apple  # noqa: E402
-from shapes import box, cone, lathe, plate, rod, sphere, torus, tube  # noqa: E402
+from shapes import box, cone, lathe, material, plate, rod, sphere, torus, tube  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "awards"
 # כמו ב־src/me/awards.css
@@ -190,8 +191,8 @@ def rim(x1, z1, x2, z2, r, thick, look, y):
     tube(points + points[:1], thick, look)
 
 
-def frame(color, base="#283a5c"):
-    plate(rounded(-1.99, 0.01, 1.99, 5.99, 0.3), 0.3, (base, 0.5, 0.35), 0.75, 0.05)
+def frame(color):
+    plate(rounded(-1.99, 0.01, 1.99, 5.99, 0.3), 0.3, ("#283a5c", 0.5, 0.35), 0.75, 0.05)
     rim(-1.91, 0.09, 1.91, 5.91, 0.24, 0.075, FOIL, 0.58)
     for x in (-1.66, 1.66):
         for z in (0.34, 5.66):
@@ -208,16 +209,88 @@ def frame(color, base="#283a5c"):
     rim(-1.68, 0.34, 1.68, 2.2, 0.2, 0.04, FOIL, 0.47)
 
 
+def gem(x, z, r, color, y=0.2):
+    """אבן חן מלוטשת בתוך טבעת זהב. הפאות נשארות חדות, ולכן היא מנצנצת."""
+    torus((x, y + 0.12, z), r * 1.12, r * 0.26, FOIL, (math.pi / 2, 0, 0))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=r, location=(x, y + 0.1, z))
+    bpy.context.object.scale = (1, 0.7, 1)
+    bpy.context.object.data.materials.append(material(color, 0.55, 0.08, 0.12))
+
+
+def star(x, z, r, look, y, points=4, waist=0.28):
+    plate([(x + (r if i % 2 == 0 else r * waist) * math.sin(math.pi * i / points), z + (r if i % 2 == 0 else r * waist) * math.cos(math.pi * i / points)) for i in range(points * 2)], 0.05, look, y, 0.008)
+
+
+def arched(x1, z1, x2, z2, rise):
+    """מלבן עם קשת למעלה."""
+    mid, half = (x1 + x2) / 2, (x2 - x1) / 2
+    top = [(mid + half * math.cos(a), z2 - rise + rise * math.sin(a)) for a in np.linspace(0, math.pi, 40)]
+    return top + [(x1, z1), (x2, z1)]
+
+
+def rare_body(top):
+    """קלף נדיר: צורה אחרת (כתר שיוצא מהקצה העליון), מסגרת זהב מלאה ואבני חן. בלי שום כיתוב."""
+    gold, deep = ("#f2ae22", 1, 0.24), ("#3a1466", 0.35, 0.35)
+    plate(rounded(-1.99, 0.01, 1.99, top, 0.5), 0.3, gold, 0.75, 0.09)
+    rim(-1.91, 0.09, 1.91, top - 0.08, 0.43, 0.07, FOIL, 0.58)
+    # פס פנימי כהה, עם שורת נקודות זהב
+    plate(rounded(-1.78, 0.22, 1.78, top - 0.21, 0.34), 0.1, deep, 0.6, 0.02)
+    rim(-1.78, 0.22, 1.78, top - 0.21, 0.34, 0.045, FOIL, 0.53)
+    for z in np.linspace(0.75, top - 0.75, 17):
+        for x in (-1.85, 1.85):
+            sphere((x, 0.56, z), 0.038, ("#fff3c4", 0.6, 0.15, 0.25))
+
+
+def crown(z):
+    """כתר קטן עם אבן חן במרכז, שבולט מעל הקלף."""
+    plate([(-0.95, z - 0.2), (-1.02, z + 0.22), (-0.55, z + 0.03), (-0.34, z + 0.34), (0, z + 0.12), (0.34, z + 0.34), (0.55, z + 0.03), (1.02, z + 0.22), (0.95, z - 0.2)], 0.2, FOIL, 0.3, 0.035)
+    for x, up in ((-1.02, 0.25), (-0.34, 0.37), (0.34, 0.37), (1.02, 0.25)):
+        sphere((x, 0.28, z + up), 0.085, ("#fff3c4", 0.8, 0.12, 0.2))
+    gem(0, z - 0.02, 0.2, "#e0245e", -0.02)
+
+
+def rare_frame():
+    rare_body(5.62)
+    # החלון: שמי לילה בקשת, ומאחורי הדמות זריחה של זהב
+    window = arched(-1.68, 2.42, 1.68, 5.3, 0.55)
+    plate(window, 0.1, ("#2a0f55", 0, 0.7), 0.56, 0)
+    hub = (0, 3.55)
+    for i in range(11):
+        a, w = math.pi * (i + 0.5) / 11, math.pi / 40
+        ends = []
+        for t in (a - w, a + w):
+            c, s = math.cos(t), math.sin(t)
+            far = min(1.6 / max(abs(c), 1e-6), 1.5 / max(s, 1e-6))
+            ends.append((hub[0] + c * far, hub[1] + s * far))
+        plate([hub, ends[0], ends[1]], 0.02, ("#c98a1c", 0.7, 0.35, 0.18), 0.5, 0)
+    for r, color in ((1.0, "#ffd766"), (0.84, "#ffe9a8")):
+        plate([(r * math.cos(a), hub[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 60)[:-1]], 0.02, (color, 0.2, 0.5, 0.35), 0.46 - (1.0 - r) * 0.1, 0)
+    for x, z, r in ((-1.38, 4.55, 0.16), (1.36, 4.7, 0.13), (-1.28, 3.35, 0.09), (1.4, 3.5, 0.15), (-0.85, 5.0, 0.09), (0.9, 5.02, 0.1), (1.2, 2.82, 0.08), (-1.42, 2.8, 0.11)):
+        star(x, z, r, ("#ffffff", 0, 0.4, 0.9), 0.4)
+    points = window + window[:1]
+    tube([(x, 0.48, z) for x, z in points], 0.07, FOIL)
+    # לוח כהה לשם ולעובדה, שהכיתוב עליו זהוב
+    plate(rounded(-1.66, 0.36, 1.66, 2.2, 0.2), 0.12, ("#2a0f55", 0.1, 0.6), 0.52, 0.02)
+    rim(-1.66, 0.36, 1.66, 2.2, 0.2, 0.06, FOIL, 0.45)
+    rim(-1.56, 0.46, 1.56, 2.1, 0.14, 0.018, FOIL, 0.45)
+    crown(5.55)
+    for x, color in ((-1.66, "#1fc8e8"), (1.66, "#1fc8e8")):
+        gem(x, 5.3, 0.19, color)
+        gem(x, 0.36, 0.19, color)
+
+
 def card(who):
     build, color = CARDS[who]
-    frame(color, "#6d2aa6" if who in RARE else "#283a5c")
+    rare = who in RARE
+    rare_frame() if rare else frame(color)
     before = set(bpy.context.scene.objects)
     build()
-    # הדמות עומדת בתוך החלון העליון
+    # הדמות עומדת בתוך החלון העליון. בקלף נדיר החלון נמוך מעט, בגלל הכתר
+    size = 0.97 if rare else 1.03
     bpy.context.view_layer.update()
     for obj in set(bpy.context.scene.objects) - before:
-        obj.location = Vector((obj.location.x * 1.03, obj.location.y * 1.03 - 0.12, obj.location.z * 1.03 + 2.42))
-        obj.scale = [obj.scale.x * 1.03, obj.scale.y * 1.03, obj.scale.z * 1.03]
+        obj.location = Vector((obj.location.x * size, obj.location.y * size - 0.12, obj.location.z * size + 2.42))
+        obj.scale = [s * size for s in obj.scale]
     # מדף שהדמות עומדת עליו
     box((0, 0.2, 2.42), (3.3, 0.75, 0.14), FOIL, 0.04)
 
@@ -235,6 +308,31 @@ def card_back():
     for x in (-1.2, 1.2):
         for z in (0.9, 5.1):
             plate([(x + (0.24 if i % 2 == 0 else 0.09) * math.sin(math.pi * i / 4), z + (0.24 if i % 2 == 0 else 0.09) * math.cos(math.pi * i / 4)) for i in range(8)], 0.08, FOIL, 0.55)
+
+
+def card_back_rare():
+    """הגב של קלף נדיר: אותה צורה עם כתר, ואטום זהב סביב אבן חן במקום התפוח."""
+    rare_body(5.62)
+    plate(rounded(-1.62, 0.38, 1.62, 5.26, 0.24), 0.1, ("#2a0f55", 0.2, 0.55), 0.54, 0.02)
+    rim(-1.62, 0.38, 1.62, 5.26, 0.24, 0.05, FOIL, 0.47)
+    middle = 2.82
+    for i in range(16):
+        a = 2 * math.pi * i / 16
+        c, z = math.cos(a), math.sin(a)
+        rod((c * 0.55, 0.46, middle + z * 0.55), (c * 1.45, 0.46, middle + z * (2.2 if i % 2 == 0 else 1.55)), 0.022, FOIL)
+    for i in range(3):
+        a = math.pi * i / 3
+        points = [(1.3 * math.cos(t) * math.cos(a) - 0.45 * math.sin(t) * math.sin(a), 0.4, middle + 1.3 * math.cos(t) * math.sin(a) + 0.45 * math.sin(t) * math.cos(a)) for t in np.linspace(0, 2 * math.pi, 90)]
+        tube(points, 0.045, FOIL)
+        gem(points[11 + i * 29][0], points[11 + i * 29][2], 0.12, "#1fc8e8", 0.2)
+    gem(0, middle, 0.46, "#e0245e", 0.0)
+    for x in (-1.1, 1.1):
+        for z in (0.95, 4.7):
+            star(x, z, 0.27, FOIL, 0.45)
+    crown(5.55)
+    for x in (-1.66, 1.66):
+        gem(x, 5.3, 0.19, "#1fc8e8")
+        gem(x, 0.36, 0.19, "#1fc8e8")
 
 
 # ---------- צילום ----------
@@ -447,6 +545,7 @@ JOBS = {
     **{f"frame-{who}": (lambda build, name: render_flat(build, name, 320, 0, 3.0), build) for who, build in PICTURE_FRAMES.items()},
     "world-motion": (lambda build, name: render_trophy(build, name, 320, 1.8, 4.3), world_motion),
     "card-back": (render_card, card_back),
+    "card-back-rare": (render_card, card_back_rare),
     "class-cup": (render_trophy, lambda: trophy("grove", GOLD)),
 }
 

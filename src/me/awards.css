@@ -47,9 +47,20 @@
 .card-text small { font-size: 6.7cqw; color: #5a4526; }
 .card-locked { display: grid; align-items: end; justify-items: center; filter: saturate(0.25) brightness(0.85); }
 .card-locked small { margin-bottom: 12%; padding: 2px 10px; border-radius: 8px; background: #fbf1d2; color: #33240f; }
-/* קלף נדיר: תג, ורצועת אור שעוברת על הנייר */
-.card-rare { position: absolute; top: 5%; inset-inline-start: 7%; padding: 0 8px; border-radius: 8px; background: #7b2fb3; color: #fff; font-size: 7cqw; }
-.scientist-card[data-kind='rare'] .card-face:first-child::after { content: ''; position: absolute; inset: 3%; border-radius: 6%; background: linear-gradient(115deg, transparent 40%, #ffffff8c 50%, transparent 60%) 120% 0 / 300% 100% no-repeat; animation: card-shine 5s ease-in-out infinite; pointer-events: none; }
+/* קלף נדיר (art/render_awards.py): כתר ואבני חן בציור, ומעליו הילת זהב, ברק בצבעי הקשת וניצוצות */
+.scientist-card[data-kind='rare'] { filter: drop-shadow(0 0 7px #ffc531cc); }
+.scientist-card[data-kind='rare'] .card-text, .scientist-card[data-kind='rare'] .card-text small { color: #ffe9a8; }
+.scientist-card[data-kind='rare'] .card-text { inset: 64% 12.5% 8%; }
+.scientist-card[data-kind='rare'] .card-text small { font-size: 6.3cqw; }
+.scientist-card[data-kind='rare'] .card-face:first-child::before,
+.scientist-card[data-kind='rare'] .card-face:first-child::after { content: ''; position: absolute; inset: 7% 2% 1%; border-radius: 9%; pointer-events: none; }
+.scientist-card[data-kind='rare'] .card-face:first-child::after { background: linear-gradient(115deg, transparent 36%, #ff7ad966 43%, #fff6b0a6 49%, #7ef3ff66 55%, transparent 62%) 120% 0 / 300% 100% no-repeat; animation: card-shine 3.5s ease-in-out infinite; }
+.scientist-card[data-kind='rare'] .card-face:first-child::before {
+  --spark: #fff 0, #fff6c8aa 30%, transparent 70%;
+  background: radial-gradient(circle 4cqw at 9% 22%, var(--spark)), radial-gradient(circle 3cqw at 91% 46%, var(--spark)), radial-gradient(circle 3.5cqw at 14% 92%, var(--spark)), radial-gradient(circle 2.5cqw at 80% 8%, var(--spark));
+  animation: card-twinkle 1.8s ease-in-out infinite alternate;
+}
+.scientist-card[data-kind='rare'] .card-locked { filter: saturate(0.55) brightness(0.8); }
 .face-down { padding: 0; border: 0; background: none; box-shadow: none; transition: translate 0.2s; }
 .face-down:is(:hover, :focus-visible) { translate: 0 -8px; }
 .offered { display: flex; justify-content: center; gap: 10px; margin: 8px 0 14px; }
@@ -70,6 +81,7 @@
 /* הכלי יוצא מהמתנה בסיבוב ונעצר מול השחקן */
 .skin-turn { width: 240px; max-width: 100%; animation: skin-turn 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
 @keyframes card-shine { 0%, 55% { background-position: 120% 0; } 90%, 100% { background-position: -20% 0; } }
+@keyframes card-twinkle { from { opacity: 0.1; } to { opacity: 1; } }
 @keyframes gift-wiggle { 60%, 100% { transform: none; } 68% { transform: rotate(-8deg); } 76% { transform: rotate(7deg); } 84% { transform: rotate(-4deg); } 92% { transform: rotate(2deg); } }
 @keyframes gift-open { to { background-position: 100% 0; } }
 /* טיפת צבע, על כל חמש דרגות */
@@ -82,7 +94,7 @@
 .boosts img { width: 100%; height: 64px; object-fit: contain; }
 @keyframes skin-turn { from { opacity: 0; transform: perspective(900px) rotateY(1080deg) scale(0.2); } 20% { opacity: 1; } to { transform: perspective(900px) rotateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) {
-    .scientist-card .card-face::after { animation: none !important; }
+  .scientist-card .card-face::before, .scientist-card .card-face::after { animation: none !important; }
   .skin-turn, .medal-art, .gift-box { animation: none !important; }
 }
 /* מתנת הרקע של צ׳אט הכיתה: שלושה תפוחים */
