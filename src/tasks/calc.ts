@@ -4,7 +4,9 @@ import { parseAnswer } from '../questions/engine'
  * החישוב של המחשבונים, של המורה ושל התלמיד: קורא תרגיל כמו "2×60÷5", מחשב אותו, וכותב אותו מחדש לתצוגה עם קווי שבר.
  */
 
-type One = 'negative' | 'root' | 'sin' | 'cos' | 'tan'
+const FUNCTIONS = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'log', 'ln'] as const
+type Fn = (typeof FUNCTIONS)[number]
+type One = 'negative' | 'root' | 'cbrt' | Fn
 type Node =
   | { kind: 'number'; value: number }
   | { [K in One]: { kind: K; of: Node } }[One]
@@ -22,9 +24,16 @@ const SAME: Record<string, string> = { '×': '*', '·': '*', x: '*', '÷': '/', 
 
 function tokens(text: string): string[] | null {
   const plain = text.replace(/[×·x÷:−–]/g, (c) => SAME[c]!).replaceAll('²', '^2')
-  const found = plain.match(/[\d.,]+|sin|cos|tan|π|[-+*/^()√]|\S/g) ?? []
-  return found.every((t) => /^([\d.,]+|sin|cos|tan|π|[-+*/^()√])$/.test(t)) ? found : null
+  const found = plain.match(WORDS) ?? []
+  return found.every((t) => WORD.test(t)) ? found : null
 }
+
+const WORD_SOURCE = '[\\d.,]+|asin|acos|atan|sin|cos|tan|log|ln|π|e|[-+*/^()√∛]'
+const WORDS = new RegExp(`${WORD_SOURCE}|\\S`, 'g')
+const WORD = new RegExp(`^(${WORD_SOURCE})$`)
+
+/** מה שאחריו, בלי סימן, הוא כפל */
+const STARTS: string[] = ['(', '√', '∛', 'π', 'e', ...FUNCTIONS]
 
 function parse(list: string[]): Node {
   let at = 0
@@ -43,8 +52,8 @@ function parse(list: string[]): Node {
     for (;;) {
       const sign = take('*', '/')
       if (sign) left = { kind: sign as '*' | '/', left, right: signed() }
-      // 2(3+4) ו־2π הם כפל גם בלי סימן
-      else if (['(', '√', 'π', 'sin', 'cos', 'tan'].includes(list[at] ?? '')) left = { kind: '*', left, right: power() }
+      // 2(3+4), ‏2π ו־π2 הם כפל גם בלי סימן. שני מספרים זה אחר זה הם טעות הקלדה
+      else if (STARTS.includes(list[at] ?? '') || ([')', 'π', 'e'].includes(list[at - 1] ?? '') && /^[\d.]/.test(list[at] ?? ''))) left = { kind: '*', left, right: power() }
       else return left
     }
   }
@@ -57,13 +66,15 @@ function parse(list: string[]): Node {
   }
   function atom(): Node {
     if (take('√')) return { kind: 'root', of: atom() }
-    const angle = take('sin', 'cos', 'tan')
-    if (angle) return { kind: angle as 'sin' | 'cos' | 'tan', of: atom() }
+    if (take('∛')) return { kind: 'cbrt', of: atom() }
+    const name = take(...FUNCTIONS)
+    if (name) return { kind: name as Fn, of: atom() }
     if (take('(')) {
       const inside = sum()
       return take(')') ? inside : fail()
     }
     if (take('π')) return { kind: 'number', value: Math.PI }
+    if (take('e')) return { kind: 'number', value: Math.E }
     const value = parseAnswer(list[at] ?? '')
     if (value === null) return fail()
     at++
@@ -92,26 +103,42 @@ function value(n: Node): number {
   if (n.kind === 'number') return n.value
   if (n.kind === 'negative') return -value(n.of)
   if (n.kind === 'root') return Math.sqrt(value(n.of))
+  if (n.kind === 'cbrt') return Math.cbrt(value(n.of))
   if (n.kind === 'sin' || n.kind === 'cos' || n.kind === 'tan') return trig(n.kind, value(n.of))
+  if (n.kind === 'asin') return degrees(Math.asin(value(n.of)))
+  if (n.kind === 'acos') return degrees(Math.acos(value(n.of)))
+  if (n.kind === 'atan') return degrees(Math.atan(value(n.of)))
+  if (n.kind === 'log' || n.kind === 'ln') {
+    const of = value(n.of)
+    return of > 0 ? (n.kind === 'log' ? Math.log10(of) : Math.log(of)) : NaN
+  }
   const [a, b] = [value(n.left), value(n.right)]
   if (n.kind === '+') return clean(a + b, a, b)
   if (n.kind === '-') return clean(a - b, a, b)
   if (n.kind === '*') return a * b
   if (n.kind === '/') return divide(a, b)
   // ‎NaN בחזקת 0 היה נותן 1, ו־0 בחזקה שלילית הוא חלוקה באפס
-  return Number.isNaN(a) || (a === 0 && b < 0) ? NaN : a ** b
+  const raised = Number.isNaN(a) || (a === 0 && b < 0) ? NaN : a ** b
+  // מספר גדול מדי למחשב הוא בלי תוצאה, ולא אינסוף ש־1 חלקיו הוא 0
+  return Number.isFinite(raised) ? raised : NaN
 }
 
+const degrees = (radians: number) => (radians * 180) / Math.PI
+
 const SMALL = '⁰¹²³⁴⁵⁶⁷⁸⁹'
+const INVERSE = { asin: 'sin⁻¹', acos: 'cos⁻¹', atan: 'tan⁻¹' }
 
 function show(n: Node): string {
   /** סוגריים סביב חיבור, חיסור או מספר שלילי */
   const loose = (m: Node) => (m.kind === '+' || m.kind === '-' || m.kind === 'negative' ? `(${show(m)})` : show(m))
   /** מונה או מכנה: הסוגריים נעלמים כשהוא מוצג מעל הקו או מתחתיו */
   const whole = (m: Node) => (show(m).includes(' ') ? `(${show(m)})` : show(m))
-  if (n.kind === 'number') return n.value === Math.PI ? 'π' : String(n.value)
+  if (n.kind === 'number') return n.value === Math.PI ? 'π' : n.value === Math.E ? 'e' : String(n.value)
   if (n.kind === 'negative') return `−${n.of.kind === 'number' || n.of.kind === 'root' ? show(n.of) : `(${show(n.of)})`}`
   if (n.kind === 'root') return `√(${show(n.of)})`
+  if (n.kind === 'cbrt') return `∛(${show(n.of)})`
+  if (n.kind === 'log' || n.kind === 'ln') return `${n.kind} (${show(n.of)})`
+  if (n.kind === 'asin' || n.kind === 'acos' || n.kind === 'atan') return `${INVERSE[n.kind]} (${show(n.of)})`
   if (n.kind === 'sin' || n.kind === 'cos' || n.kind === 'tan') return `${n.kind} ${n.of.kind === 'number' ? show(n.of) : `(${show(n.of)})`}°`
   if (n.kind === '/') return `${whole(n.left)} / ${whole(n.right)}`
   if (n.kind === '*') return `${loose(n.left)} · ${loose(n.right)}`

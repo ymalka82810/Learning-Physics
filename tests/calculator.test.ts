@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { asTerm, erase, forAnswer, insert, shownResult, solve, startsNew, typed } from '../src/calculator/line'
+import { calculate as solve } from '../src/tasks/calc'
+import { box, EMPTY, erase, fraction, insert, left, linear, right, rowAt, vertical, type State } from '../src/calculator/editor'
+import { asFraction } from '../src/calculator/fraction'
+import { KEYS } from '../src/calculator/keys'
+import { forAnswer, shownResult, typed } from '../src/calculator/line'
 
 const value = (text: string) => solve(text)?.value
 
@@ -21,11 +25,6 @@ describe('המחשבון בתוך התרגילים', () => {
     expect(solve('3+')).toBeNull()
     expect(solve('5÷0')).toBeNull()
     expect(solve('')).toBeNull()
-  })
-  it('כתיבה ומחיקה במקום הסמן, ו־sin נמחק שלם', () => {
-    expect(insert({ text: '25', at: 1 }, '+')).toEqual({ text: '2+5', at: 2 })
-    expect(erase({ text: '2×sin ', at: 6 })).toEqual({ text: '2×', at: 2 })
-    expect(erase({ text: '12', at: 0 })).toEqual({ text: '12', at: 0 })
   })
   it('מעתיק לתשובה בעיגול של האתר', () => {
     expect(forAnswer(10 / 3)).toBe('3.33')
@@ -74,11 +73,96 @@ describe('מקרי קצה', () => {
     expect(shownResult(1e-9)).toBe('0.000000001')
     expect(typed(-1.5e-8)).toBe('-0.000000015')
   })
-  it('תוצאה שלילית נכנסת בסוגריים, ומספר אחרי = מתחיל תרגיל חדש', () => {
-    expect(value(`${asTerm(-2)}²`)).toBe(4)
-    expect(startsNew('5')).toBe(true)
-    expect(startsNew('+')).toBe(false)
-    expect(startsNew('²')).toBe(false)
+  it('פונקציות הפוכות, לוגריתמים ושורש שלישי', () => {
+    expect(value('asin(0.5)')).toBe(30)
+    expect(value('acos(0.8)')).toBeCloseTo(36.8698976458, 8)
+    expect(value('atan(1)')).toBe(45)
+    expect(value('sin(asin(0.6))')).toBe(0.6)
+    expect(solve('asin(2)')).toBeNull()
+    expect(value('log(1000)')).toBe(3)
+    expect(value('ln(e^(2))')).toBe(2)
+    expect(solve('log(0)')).toBeNull()
+    expect(solve('1÷ln(0)')).toBeNull()
+    expect(solve('1÷10^(400)')).toBeNull()
+    expect(value('∛(-8)')).toBe(-2)
+    expect(value('4^(-1)')).toBe(0.25)
+    expect(solve('2 3')).toBeNull()
+  })
+})
+
+/** מקישים על המקשים לפי מה שכתוב עליהם */
+function keys(...labels: string[]) {
+  return labels.reduce<State>((state, label) => {
+    const key = KEYS.find((k) => k.label === label) ?? KEYS.map((k) => k.shift).find((k) => k?.label === label)
+    return key!.run!(state)
+  }, EMPTY)
+}
+const result = (state: State) => solve(linear(state.row, '7'))?.value
+
+describe('הקלדה לתוך קו שבר, שורש וחזקה', () => {
+  it('(v² − v0²) / 2a', () => {
+    expect(result(keys('a/b', '2', '0', 'x²', '−', '1', '0', 'x²', '▼', '2', '×', '5'))).toBe(30)
+  })
+  it('מספר שכבר נכתב עולה למונה', () => {
+    expect(result(keys('1', '+', '1', '2', 'a/b', '4'))).toBe(4)
+    expect(result(keys('(', '4', '+', '2', ')', 'a/b', '3'))).toBe(2)
+    expect(result(keys('3', 'x²', 'a/b', '2'))).toBe(4.5)
+  })
+  it('אחרי המכנה יוצאים מהשבר וממשיכים', () => {
+    expect(result(keys('1', 'a/b', '2', '▶', '+', '1'))).toBe(1.5)
+  })
+  it('שורש וחזקה, וסוגריים שנסגרים מעצמם', () => {
+    expect(result(keys('√', '9', '+', '1', '6', '▶', 'x⁻¹'))).toBe(0.2)
+    expect(result(keys('2', 'xⁿ', '1', '0', '▶', '+', '1'))).toBe(1025)
+    expect(result(keys('sin', '3', '0'))).toBe(0.5)
+    expect(result(keys('sin⁻¹', '0', '.', '5'))).toBe(30)
+    expect(result(keys('5', '×10ⁿ', '3'))).toBe(5000)
+    expect(result(keys('2', 'π'))).toBeCloseTo(2 * Math.PI, 10)
+    expect(result(keys('3', 'x²', 'x⁻¹'))).toBeCloseTo(1 / 9, 10)
+    expect(result(keys('(', '1', '+', '2', ')', 'x²', 'x²'))).toBe(81)
+    expect(result(keys('Ans', '+', '1'))).toBe(8)
+  })
+  it('למעלה ולמטה, שמאלה וימינה', () => {
+    let state = keys('a/b', '8', '▼', '2', '▲', '0')
+    expect(result(state)).toBe(40)
+    state = vertical(state, 1)
+    expect(result(insert(state, '0'))).toBe(4)
+    expect(left(right(state))).toEqual(state)
+  })
+  it('מחיקה: מבנה מלא לא נמחק בבת אחת, ובתחילתו הוא נעלם והתוכן נשאר', () => {
+    const state = keys('1', '+', '√', '4')
+    expect(result(erase(state))).toBeUndefined()
+    expect(result(erase(erase(state)))).toBeUndefined()
+    expect(result(erase(erase(erase(state))))).toBe(1)
+    const after = right(state)
+    expect(erase(after).path).toHaveLength(1)
+    let start = left(state)
+    start = erase(start)
+    expect(linear(start.row, '0')).toBe('1+4')
+    expect(erase(fraction(EMPTY))).toEqual(EMPTY)
+    expect(box(EMPTY, 'sqrt').path).toHaveLength(1)
+  })
+})
+
+describe('מעבר בין שבר לעשרוני', () => {
+  it('שבר פשוט', () => {
+    expect(asFraction(0.5)).toEqual({ top: 1, bottom: 2 })
+    expect(asFraction(-2.75)).toEqual({ top: -11, bottom: 4 })
+    expect(asFraction(value('1÷3+1÷7')!)).toEqual({ top: 10, bottom: 21 })
+    expect(asFraction(value('100÷3')!)).toEqual({ top: 100, bottom: 3 })
+  })
+  it('אין שבר למספר שלם או אי־רציונלי', () => {
+    expect(asFraction(4)).toBeNull()
+    expect(asFraction(value('√2')!)).toBeNull()
+    expect(asFraction(value('π')!)).toBeNull()
+  })
+  it('כל שבר קטן חוזר בדיוק', () => {
+    for (let bottom = 2; bottom <= 200; bottom++)
+      for (let top = 1; top <= 200; top += 7) {
+        const found = asFraction(value(`${top}÷${bottom}`)!)
+        if (top % bottom === 0) expect(found).toBeNull()
+        else expect(found!.top * bottom, `${top}/${bottom}`).toBe(top * found!.bottom)
+      }
   })
 })
 
@@ -138,4 +222,23 @@ describe('אלפי תרגילים אקראיים', () => {
     }
     expect(checked).toBeGreaterThan(7_500)
   })
+})
+
+/** רצפים אקראיים של מקשים: המחשבון לא נופל, והסמן תמיד נשאר בתוך התרגיל */
+describe('לחיצות אקראיות', () => {
+  it('אלפי רצפים', () => {
+    let seed = 11
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+    const run = KEYS.flatMap((k) => [k, ...(k.shift ? [k.shift] : [])]).filter((k) => k.run)
+    for (let i = 0; i < 3000; i++) {
+      let state = EMPTY
+      for (let j = random(30); j > 0; j--) {
+        state = run[random(run.length)]!.run!(state)
+        const row = rowAt(state.row, state.path)
+        expect(state.at >= 0 && state.at <= row.length).toBe(true)
+      }
+      const got = solve(linear(state.row, '2'))
+      if (got) expect(Number.isFinite(got.value)).toBe(true)
+    }
+  }, 60_000)
 })
