@@ -3,7 +3,7 @@ import { calculate as solve } from '../src/tasks/calc'
 import { box, EMPTY, erase, fraction, insert, left, linear, right, rowAt, vertical, type Row, type State } from '../src/calculator/editor'
 import { asFraction } from '../src/calculator/fraction'
 import { linearSystem, quadratic } from '../src/calculator/equations'
-import { KEYS } from '../src/calculator/keys'
+import { ARROWS, KEYS } from '../src/calculator/keys'
 import { forAnswer, shownResult, typed } from '../src/calculator/line'
 
 const value = (text: string) => solve(text)?.value
@@ -94,7 +94,7 @@ describe('מקרי קצה', () => {
 /** מקישים על המקשים לפי מה שכתוב עליהם */
 function keys(...labels: string[]) {
   return labels.reduce<State>((state, label) => {
-    const key = KEYS.find((k) => k.label === label) ?? KEYS.map((k) => k.shift).find((k) => k?.label === label)
+    const key = [...ARROWS, ...KEYS].find((k) => k.label === label) ?? KEYS.map((k) => k.shift).find((k) => k?.label === label)
     return key!.run!(state)
   }, EMPTY)
 }
@@ -230,7 +230,7 @@ describe('לחיצות אקראיות', () => {
   it('אלפי רצפים', () => {
     let seed = 11
     const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n
-    const run = KEYS.flatMap((k) => [k, ...(k.shift ? [k.shift] : [])]).filter((k) => k.run)
+    const run = [...ARROWS, ...KEYS].flatMap((k) => [k, ...(k.shift ? [k.shift] : [])]).filter((k) => k.run)
     for (let i = 0; i < 3000; i++) {
       let state = EMPTY
       for (let j = random(30); j > 0; j--) {

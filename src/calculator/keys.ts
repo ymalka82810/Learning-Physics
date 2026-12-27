@@ -22,19 +22,23 @@ const fn = (label: string, name: string, item: string): Key => ({ ...type(label,
 const power = (label: string, name: string, exponent?: string[]): Key => ({ label, name, run: (s) => box(s, 'pow', exponent), continues: true, look: 'dark' })
 const arrow = (label: string, name: string, run: (s: State) => State): Key => ({ label, name, run, moves: true, look: 'dark' })
 
-/** הסדר של המקלדת, חמישה בשורה, כמו במחשבון מדעי */
+/** החיצים יושבים בצלב אחד, בפינה הימנית העליונה, על מקום של ארבעה מקשים */
+export const ARROWS: Key[] = [
+  arrow('▲', 'למעלה', (s) => vertical(s, 0)),
+  arrow('◀', 'שמאלה', left),
+  arrow('▶', 'ימינה', right),
+  arrow('▼', 'למטה', (s) => vertical(s, 1)),
+]
+
+/** הסדר של שאר המקלדת, חמישה בשורה, כמו במחשבון מדעי. בשתי השורות הראשונות שלושה, לצד החיצים */
 export const KEYS: Key[] = [
   { label: 'SHIFT', name: 'shift', look: 'dark' },
-  arrow('◀', 'שמאלה', left),
-  arrow('▲', 'למעלה', (s) => vertical(s, 0)),
-  arrow('▼', 'למטה', (s) => vertical(s, 1)),
-  arrow('▶', 'ימינה', right),
+  power('xⁿ', 'בחזקת'),
+  power('x⁻¹', 'בחזקת מינוס אחת', ['-', '1']),
 
   { label: 'a/b', name: 'קו שבר', run: fraction, continues: true, look: 'dark' },
   { label: '√', name: 'שורש', run: (s) => box(s, 'sqrt'), look: 'dark', shift: { label: '∛', name: 'שורש שלישי', run: (s) => box(s, 'cbrt') } },
   { ...power('x²', 'בריבוע', ['2']), shift: power('x³', 'בשלישית', ['3']) },
-  power('xⁿ', 'בחזקת'),
-  power('x⁻¹', 'בחזקת מינוס אחת', ['-', '1']),
 
   { ...fn('sin', 'סינוס', 'sin('), shift: fn('sin⁻¹', 'סינוס הפוך', 'asin(') },
   { ...fn('cos', 'קוסינוס', 'cos('), shift: fn('cos⁻¹', 'קוסינוס הפוך', 'acos(') },
