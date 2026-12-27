@@ -29,6 +29,9 @@ const load = (url: string) =>
     image.src = url
   })
 
+/** סינון רשת שחוסם תמונה מחזיר במקומה נקודה לבנה אחת, ומתיחה שלה נראית כריבוע לבן. כזאת לא מציגים */
+const blocked = (image: HTMLImageElement) => image.naturalWidth === 1
+
 /**
  * מצייר את הים ואת כל מה שכבר צמח כתמונה אחת. כשכל צמח היה תמונה שקופה משלו,
  * היו טלפונים שציירו חלק מהם כריבוע לבן. willReadFrequently: הציור נעשה במעבד ולא בכרטיס הגרפי.
@@ -47,7 +50,9 @@ function usePainted(sprites: Sprite[]) {
         if (!current) return
         if (!ink) return setFailed(true)
         ink.drawImage(base!, 0, 0, map.width, map.height)
-        ordered.forEach(({ art, left, top }, i) => ink.drawImage(images[i]!, (left * map.width) / 100, (top * map.height) / 100, (art.w * map.width) / 100, (art.h * map.height) / 100))
+        ordered.forEach(({ art, left, top }, i) => {
+          if (!blocked(images[i]!)) ink.drawImage(images[i]!, (left * map.width) / 100, (top * map.height) / 100, (art.w * map.width) / 100, (art.h * map.height) / 100)
+        })
         setPainted(new Set(ordered.map((s) => s.key)))
       },
       () => current && setFailed(true),
@@ -112,6 +117,9 @@ export function GrovePicture({ done, small, from = done, smallFrom = small, onPi
               className={s.delay === undefined ? undefined : 'growing'}
               style={style(s)}
               onAnimationEnd={() => onGrown(s.key)}
+              onLoad={(e) => {
+                if (blocked(e.currentTarget)) e.currentTarget.style.visibility = 'hidden'
+              }}
             />
           ))}
         {onPick &&
