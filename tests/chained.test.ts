@@ -29,6 +29,14 @@ describe('שאלות מתגלגלות בסיפור', () => {
     ['newton-9-yard', [5, 10, 4, 20]],
     ['newton-7-lost-cart', [2, 40, 8, 4, 18]],
     ['newton-13-sack', [2, 24, 2, 4]],
+    ['circle-1-half-lap', [15.7, 14.1, 31.4, 20, 1]],
+    ['circle-1-stopwatch', [16, 1.6, 20, 3.1, 6.4]],
+    ['circle-4-spin-up', [6, 18, 5.1, 5.2, 24.9]],
+    ['circle-4-full-ride', [6, 18, 78, 1.5, 82.5, 35.3]],
+    ['circle-3-speed-limit', [15, 4, 40, 6.4]],
+    ['circle-2-tighter', [3.6, 288, 460.8, 78.5, 50]],
+    ['circle-2-short-rope', [3, 18, 1, 36, 9, 0.4]],
+    ['circle-5-coaster', [20000, 1500, 16000, 10]],
   ])('%s: תשובות ידועות', (id, expected) => {
     const mission = stages.find((m) => m.templateId === id)!
     mission.sections!.parts.forEach((p, i) => expect(p.answer(mapNumbers[id]!), p.id).toBeCloseTo(expected[i]!, 9))
@@ -36,7 +44,7 @@ describe('שאלות מתגלגלות בסיפור', () => {
   })
 
   it('כל השלבים המתגלגלים נבדקו, ובכל נושא יש גם שלבים מהסוג הקודם', () => {
-    expect(stages).toHaveLength(12)
+    expect(stages).toHaveLength(20)
     for (const { subtopicId } of stages) expect(missions.some((m) => m.subtopicId === subtopicId && !m.chain), subtopicId).toBe(true)
   })
 

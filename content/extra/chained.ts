@@ -62,6 +62,8 @@ const DEFAULTS: Record<string, Record<string, number>> = {
   atwood: { m1: 1, m2: 1, h1: 1, h2: 0 },
   stack: { m1: 1, m2: 1, mus: 0, mu: 0, mus0: 0, mu0: 0, onTop: 0, F: 0, L: 0, v1: 0, v2: 0 },
   net: { m: 0, r1: 0, d1: 0, r2: 0, d2: 0, r3: 0, d3: 0, r4: 0, d4: 0 },
+  circle: { v0: 0, a: 0, m: 0, mu: 0 },
+  'circle-vertical': { v: 0, m: 1 },
   units: { d: 0, du: 0, T: 0, tu: 0, m: 0, mu: 0 },
 }
 export const start = (topic: string, names: Name[], story: string, values: Record<string, number>, points?: Start['points']): Start => ({
@@ -107,6 +109,8 @@ export function chained<N extends Numbers>(o: {
   fail?: string
   bonus?: boolean
   numbers: (rng: Rng) => N
+  /** תשובות עם π אינן עגולות. מעגלים אותן לשתי ספרות, ולא דורשים מספרים עגולים */
+  rounded?: boolean
   start: (n: N) => Start
   sections: (n: N) => Section[]
   /** רק כשהמנוע לא מצייר את המצב הזה. at: המקום של הסעיף */
@@ -124,7 +128,7 @@ export function chained<N extends Numbers>(o: {
       })
       if (solved.some((s) => s.problem)) continue
       const values = solved.flatMap((s) => s.answers).filter((a) => !a.words).map((a) => a.value)
-      if (values.every((v) => tidy(v) && v !== 0) && (o.title ? values.every((v) => v > 0) : values.at(-1)! > 0)) return n
+      if (values.every((v) => (o.rounded || tidy(v)) && v !== 0) && (o.title ? values.every((v) => v > 0) : values.at(-1)! > 0)) return n
     }
     const { start: begin, steps } = chain(o.numbers(rng))
     throw new Error(`${o.id}: אין מספרים מתאימים. ${solve(begin, steps, 10).map((s) => s.problem ?? s.answers.map((a) => a.value).join(',')).join(' | ')}`)
@@ -197,6 +201,7 @@ export function chained<N extends Numbers>(o: {
     return lines.filter((l, i) => i === lines.length - 1 || !l.text.startsWith('משך הקטע') || lines.slice(i + 1).some((later) => later.math?.includes(l.math!.split('= ').at(-1)!.split(' ')[0]!)))
   }
 
+  const shown = (value: number) => (o.rounded ? Math.round(value * 10) / 10 : value)
   const sample = numbers(createRng(1))
   const shape = o.sections(sample)
   const counts = made(sample).solved.map((s, i) => answersOf(s, i, o.id).length)
@@ -212,9 +217,16 @@ export function chained<N extends Numbers>(o: {
         weight: section.level,
         unit: first.unit,
         ask: (n) => isolated([...happens(n, i), answer(n, i, k).ask].join('\n')),
-        answer: (n) => answer(n, i, k).value,
+        answer: (n) => shown(answer(n, i, k).value),
         hint: (n) => isolated(made(n).hints[i]!),
-        solution: (n) => written(answer(n, i, k)),
+        solution: (n) => {
+          const a = answer(n, i, k)
+          const lines = written(a)
+          // תשובה מעוגלת: השורה האחרונה נגמרת במספר שמצפים לו
+          const last = lines.at(-1)!
+          if (o.rounded && !a.words && shown(a.value) !== a.value) last.math = last.math!.replace(/= [^=]*$/, `= ${q(shown(a.value), a.unit)}`)
+          return lines
+        },
         found: (n) => {
           const a = answer(n, i, k)
           return a.words ? { text: a.words[a.value]! } : { text: `${a.label}:`, math: q(a.value, a.unit) }
@@ -229,6 +241,8 @@ export function chained<N extends Numbers>(o: {
           },
         }),
         judge: (n, value): Verdict => {
+          // המספר המעוגל שהאתר מציג מתקבל תמיד
+          if (o.rounded && Math.abs(value - shown(answer(n, i, k).value)) < 1e-9) return { correct: true }
           const found = diagnose({ ...made(n), index: i }, answer(n, i, k), value, {}, 0.01)
           return found.kind === 'right' || found.kind === 'round' ? { correct: true } : { correct: false, explain: found.kind === 'unknown' ? null : found.student }
         },
