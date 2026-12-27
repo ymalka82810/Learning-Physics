@@ -4,7 +4,7 @@
  */
 const FIELDS = 'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"], input[type="url"]'
 /** מקומות שמסדרים את עצמם סביב המקלדת, ולכן לא נוגעים בהם */
-const SELF = '.chat, .ansbar, dialog'
+const SELF = '.chat, .ansbar, .calculator, dialog'
 
 export function startKeyboardRoom() {
   if (!window.matchMedia('(pointer: coarse)').matches) return

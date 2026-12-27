@@ -5,6 +5,7 @@ import { consequence } from '../engine/tried'
 import type { Skins } from '../engine/vehicles'
 import { useFilm } from '../engine/film/useFilm'
 import { NumberField } from '../play/NumberField'
+import { CalcButton } from '../calculator/CalcButton'
 import type { HelpQuestion } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
 import { InquiryForm } from '../messages/InquiryForm'
@@ -200,6 +201,7 @@ export function QuestionCard(props: {
                   <bdi>{c.label}</bdi> {question.unit}
                 </button>
               ))}
+              <CalcButton />
             </div>
           ) : (
           <form onSubmit={submit}>
@@ -211,6 +213,7 @@ export function QuestionCard(props: {
               <span>
                 <TextWithUnits text={unitText(question.unit)} />
               </span>
+              <CalcButton onCopy={setRaw} />
             </div>
           </form>
           )}

@@ -6,6 +6,7 @@ import { withFeat } from '../game/feats'
 import { activeSkins } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
 import { NumberField } from '../play/NumberField'
+import { CalcButton } from '../calculator/CalcButton'
 import { G, withG } from '../physics/dynamics'
 import { Picker } from '../play/Picker'
 import { checkAnswer, showAnswer } from '../questions/engine'
@@ -220,6 +221,7 @@ function Running({ exam, onChange, onError }: { exam: Exam; onChange: (exam: Exa
               onChange={(value) => onChange({ ...exam, answers: exam.answers.map((a, i) => (i === at ? value : a)) })}
             />
             <span>{question.unit}</span>
+            <CalcButton onCopy={(value) => onChange({ ...exam, answers: exam.answers.map((a, i) => (i === at ? value : a)) })} />
           </div>
         </article>
       )}

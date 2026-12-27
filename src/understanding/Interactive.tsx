@@ -6,6 +6,7 @@ import type { Scene } from '../engine/scene'
 import { setEffectClock } from '../engine/effects'
 import { loadSkins, type Skins } from '../engine/vehicles'
 import { NumberField } from '../play/NumberField'
+import { CalcButton } from '../calculator/CalcButton'
 import { written } from '../shared/notation'
 import { formatNumber, isClose, parseAnswer } from '../questions/engine'
 import { closeGuess, graphProblems } from './logic'
@@ -177,6 +178,7 @@ export function TypeAnswer({ item, done, onCheck }: { item: Calc; done: boolean;
         <span>
           <TextWithUnits text={unitText(item.unit)} />
         </span>
+        <CalcButton onCopy={setRaw} />
       </div>
       {problem && <p className="feedback wrong">כתבו מספר בלבד, למשל 12 או 2.5.</p>}
     </form>
