@@ -1,3 +1,4 @@
+import { Doodle, type DoodleName } from '../nerdy/Doodle'
 import { PageHead } from '../shared/PageHead'
 import './guide.css'
 
@@ -6,9 +7,10 @@ import './guide.css'
  * ומספר הצעד מסומן בתוכן. כשמסך כזה משתנה צריך לצלם אותו מחדש. כל הצעדים כתובים גם בטקסט,
  * כדי שיועילו גם למי שהתמונות חסומות אצלו.
  */
-const PARTS: { title: string; steps: { step: number; image?: number; text: string }[] }[] = [
+const PARTS: { title: string; doodle: DoodleName; steps: { step: number; image?: number; text: string }[] }[] = [
   {
     title: 'בונים שאלה',
+    doodle: 'block',
     steps: [
       { step: 1, image: 1, text: 'במסך ״מלמדים״ לוחצים על ״מבחנים״.' },
       { step: 2, image: 2, text: 'לוחצים ״מבחן חדש״.' },
@@ -21,6 +23,7 @@ const PARTS: { title: string; steps: { step: number; image?: number; text: strin
   },
   {
     title: 'מוסיפים שאלה משלכם',
+    doodle: 'apple',
     steps: [
       { step: 8, image: 8, text: 'לוחצים ״להוסיף סעיף ב׳״, ואז ״שואלים״.' },
       { step: 9, image: 9, text: 'בוחרים ״שאלה משלי, עם תשובות שאני כותב״, כותבים את השאלה והתשובות, ומסמנים בעיגול את הנכונה. שומרים את הסעיף.' },
@@ -29,6 +32,7 @@ const PARTS: { title: string; steps: { step: number; image?: number; text: strin
   },
   {
     title: 'קובעים זמנים ושולחים',
+    doodle: 'pendulum',
     steps: [
       { step: 11, image: 11, text: 'לוחצים ״המשך להגדרות״.' },
       { step: 12, image: 12, text: 'קובעים שם ומתי המבחן נפתח. לפני כן התלמידים לא רואים את השאלות.' },
@@ -39,6 +43,7 @@ const PARTS: { title: string; steps: { step: number; image?: number; text: strin
   },
   {
     title: 'רואים תוצאות',
+    doodle: 'podium',
     steps: [
       { step: 16, image: 15, text: 'ב״מבחנים״ לוחצים על המבחן.' },
       { step: 17, image: 16, text: 'בראש העמוד: ממוצע, חציון, פיזור הציונים, על מה לחזור ולמי לעזור.' },
@@ -51,15 +56,16 @@ export function Guide() {
   return (
     <>
       <PageHead to="" place="מלמדים" title="עזרה למורה" />
-      <p>איך מכינים מבחן. מטלה מכינים באותה דרך, דרך ״מטלות״. בתמונות כיתה ותלמידים לדוגמה.</p>
+      <p className="guide-intro">איך מכינים מבחן. מטלה מכינים באותה דרך, דרך ״מטלות״. בתמונות כיתה ותלמידים לדוגמה.</p>
       {PARTS.map((part) => (
-        <details key={part.title} className="chapter-fold">
-          <summary className="row">
+        <details key={part.title} className="guide-part">
+          <summary>
+            <Doodle name={part.doodle} />
             <strong>{part.title}</strong>
           </summary>
           <ol className="guide">
             {part.steps.map((step) => (
-              <li key={step.step} value={step.step}>
+              <li key={step.step} value={step.step} data-step={step.step}>
                 <p>{step.text}</p>
                 {step.image && <img src={`./guide/${String(step.image).padStart(2, '0')}.webp`} alt="" width="585" height="1266" loading="lazy" />}
               </li>
