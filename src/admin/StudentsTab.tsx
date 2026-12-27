@@ -1,3 +1,4 @@
+import { Empty } from '../shared/Framed'
 import { useState } from 'react'
 import { formatPoints, gameState, type GameState } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
@@ -37,7 +38,7 @@ export function StudentsTab({ info }: { info: ClassInfo }) {
   })
   if (error) return <p className="feedback wrong">{error}</p>
   if (!data) return <Loading />
-  if (data.length === 0) return <p className="muted">עוד לא הצטרפו תלמידים ל{info.name}.</p>
+  if (data.length === 0) return <Empty picture="house">עוד לא הצטרפו תלמידים ל{info.name}.</Empty>
   const sum = (key: keyof Totals) => data.reduce((all, r) => all + r.week[key], 0)
   const active = data.filter((r) => r.week.minutes > 0 || r.week.answered > 0).length
   return (
@@ -53,7 +54,7 @@ export function StudentsTab({ info }: { info: ClassInfo }) {
       />
       <h2>התלמידים</h2>
       <Picker label="לסדר לפי" value={order} options={Object.entries(ORDERS).map(([value, { name }]) => ({ value: value as Order, name }))} onChange={setOrder} />
-      <ul className="list">
+      <ul className="list cards">
         {[...data].sort(ORDERS[order].compare).map(({ student, game, week }) => (
           <li key={student.uid}>
             <a className="row" href={`#/admin/${info.id}/student/${student.uid}`}>
@@ -66,13 +67,13 @@ export function StudentsTab({ info }: { info: ClassInfo }) {
               </span>
               <span className="student-side">
                 <strong>{game.rate === null ? 'אין תשובות' : `${game.rate}%`}</strong>
+                <small>הצלחה</small>
                 <small>{formatPoints(game.points)} נק׳</small>
               </span>
             </a>
           </li>
         ))}
       </ul>
-      <p className="muted">האחוז הוא ההצלחה בכל השאלות והשלבים מאז ההצטרפות. לחיצה על תלמיד פותחת את כל הפירוט.</p>
     </>
   )
 }
