@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { WallPage } from '../chat/WallPage'
+import { WallRow } from '../chat/WallRow'
 import { InfoText } from '../info/InfoPage'
 import { INFO, isInfo } from '../info/pages'
 import { MenuRow } from '../me/Rows'
@@ -8,8 +10,8 @@ import { PageHead } from '../shared/PageHead'
 
 /** ההגדרות של מנהל האתר: בלי כיתה, פיזיקה וסימונים, כי הם של המורה והתלמיד */
 export function SiteSettings({ page }: { page?: string }) {
-  if (page === 'account' || page === 'notifications' || isInfo(page)) {
-    const [title, content]: [string, ReactNode] = isInfo(page) ? [INFO[page], <InfoText page={page} />] : page === 'notifications' ? ['התראות', <PushPage />] : ['החשבון', <AccountPage />]
+  if (page === 'account' || page === 'notifications' || page === 'wall' || isInfo(page)) {
+    const [title, content]: [string, ReactNode] = isInfo(page) ? [INFO[page], <InfoText page={page} />] : page === 'notifications' ? ['התראות', <PushPage />] : page === 'wall' ? ['רקע לצ׳אט', <WallPage />] : ['החשבון', <AccountPage />]
     return (
       <>
         <PageHead to="me/settings" title={title} came />
@@ -24,6 +26,7 @@ export function SiteSettings({ page }: { page?: string }) {
       <h2 className="menu-group">תצוגה והתראות</h2>
       <ul className="list">
         <ThemeRow />
+        <WallRow />
         <PushRow />
       </ul>
       <h2 className="menu-group">חשבון</h2>

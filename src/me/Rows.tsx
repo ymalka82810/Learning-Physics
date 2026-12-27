@@ -11,6 +11,7 @@ export const ICONS = {
   stats: 'M5 20V11M12 20V4M19 20v-6',
   medal: 'M8 3l4 7 4-7M12 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM12 13.5v4',
   theme: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18',
+  wall: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
   gravity: 'M12 4v14M7 13l5 5 5-5',
   notation: 'M5 6h14M5 12h9M5 18h14',
   class: 'M7 4h10v5a5 5 0 0 1-10 0zM12 14v6M8 20h8',

@@ -4,6 +4,11 @@ import { goalKey } from '../../content/grove'
 /** הרקע של צ׳אט הכיתה: ציורי הפיזיקה, או התפוחים שמקבלים ביעד השני במטע. תמיד אחד מהם, ולא שניהם יחד */
 export type Wall = 'physics' | 'apples'
 
+export const WALLS: readonly { id: Wall; name: string }[] = [
+  { id: 'physics', name: 'פיזיקה' },
+  { id: 'apples', name: 'תפוחים' },
+]
+
 /** הבחירה נשמרת במכשיר, כמו צבעי האתר */
 const KEY = 'chat-wall'
 

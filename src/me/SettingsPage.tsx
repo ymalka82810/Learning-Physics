@@ -18,7 +18,7 @@ import { Confirm } from '../shared/Confirm'
 import { auth } from '../shared/firebase'
 import { useGravity } from '../shared/gravity'
 import { chooseView, useChoice, type Choice } from '../shared/view'
-import { teachesClass } from '../game/card'
+import { isStudent } from '../game/card'
 import { currentNotation } from '../shared/notation'
 import { chooseClass, useTeacher } from '../teacher/current'
 import { usePlanSaver } from '../teacher/usePlanSaver'
@@ -49,15 +49,14 @@ export function SettingsPage({ needsClass, siteWaiting }: { needsClass?: boolean
   const [gravity, setGravity] = useGravity()
   const { profile, role, demo } = useSession()
   const className = useClassName(profile.classId)
-  // למורה אין ציונים, נקודות או כרטיס בכיתה. רק מורה של כיתה שגם לומד אצל מורה אחר רואה כאן את הכיתה ההיא
-  const studies = !role || (role.role === 'class' && profile.classId !== null && !teachesClass(role, profile.classId))
+  const studies = isStudent(role, profile)
   return (
     <>
       <ViewSwitch />
       <h2 className="menu-group">תצוגה והתראות</h2>
       <ul className="list">
         <ThemeRow />
-        {studies && <WallRow awards={profile.awards} />}
+        <WallRow />
         <PushRow />
       </ul>
 

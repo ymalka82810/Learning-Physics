@@ -153,6 +153,9 @@ export function useMyCard({ user, profile, actualRole }: Session): MyCard {
   }
 }
 
+/** למורה אין ציונים, נקודות או כרטיס בכיתה. רק מורה של כיתה שגם לומד אצל מורה אחר הוא גם תלמיד */
+export const isStudent = (role: Role | null, { classId }: Pick<Profile, 'classId'>) => !role || (role.role === 'class' && classId !== null && !teachesClass(role, classId))
+
 /** מורה של הכיתה, ולכן לא בדירוג שלה. ניהול האתר לא משנה לעניין הזה. */
 export const teachesClass = (role: Role | null, classId: string) =>
   !!role?.classIds.includes(classId)

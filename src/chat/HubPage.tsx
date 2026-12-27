@@ -12,6 +12,7 @@ import { listTime } from '../messages/timeline'
 import { useTeacher } from '../teacher/current'
 import { chatRoute, isMine, isTeacher, previewText, useLastMessage, type ChatPlace } from './chat'
 import { fromEarlierTeacher } from './handover'
+import { WallRow } from './WallRow'
 import { useChatNews, type Thread } from './unread'
 
 /**
@@ -28,9 +29,10 @@ export function HubPage({ oldNews, oldUnread }: { oldNews: number; oldUnread: nu
       {own && <StudentChats classId={own} />}
       {role && <TeacherChats />}
       {!own && !role && <p className="muted">הצ'אט נפתח כשמצטרפים לכיתה.</p>}
-      {oldNews > 0 && (
+      {(own || role || oldNews > 0) && (
         <ul className="list">
-          <MenuRow href="#/messages/old" icon="messages" name="הודעות ישנות לכיתה" badge={oldUnread} />
+          {(own || role) && <WallRow />}
+          {oldNews > 0 && <MenuRow href="#/messages/old" icon="messages" name="הודעות ישנות לכיתה" badge={oldUnread} />}
         </ul>
       )}
     </>

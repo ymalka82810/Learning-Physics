@@ -3,10 +3,11 @@
 .app:has(.chat) nav { display: none; }
 /* הדף שמאחורי הצ'אט לא זז ולא מתרענן בגרירה */
 html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
-.chat { --wall-line: color-mix(in srgb, var(--ink) 17%, transparent); --mine: #ffe08a; --theirs: var(--card); position: fixed; z-index: 2; inset: calc(var(--strip) + var(--view-top, 0px)) 0 auto; height: calc(var(--view-height, 100%) - var(--strip)); display: flex; flex-direction: column; background: var(--bg); isolation: isolate; }
-:root[data-theme='dark'] .chat { --wall-line: color-mix(in srgb, var(--ink) 19%, transparent); --mine: #4a3a0c; --theirs: #201f1a; }
-:root[data-theme='light'] .chat { --mine: #ffe9ad; }
-.chat svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.chat, .wall-preview, .wall-pick { --wall-line: color-mix(in srgb, var(--ink) 17%, transparent); --mine: #ffe08a; --theirs: var(--card); }
+.chat { position: fixed; z-index: 2; inset: calc(var(--strip) + var(--view-top, 0px)) 0 auto; height: calc(var(--view-height, 100%) - var(--strip)); display: flex; flex-direction: column; background: var(--bg); isolation: isolate; }
+:root[data-theme='dark'] :is(.chat, .wall-preview, .wall-pick) { --wall-line: color-mix(in srgb, var(--ink) 19%, transparent); --mine: #4a3a0c; --theirs: #201f1a; }
+:root[data-theme='light'] :is(.chat, .wall-preview, .wall-pick) { --mine: #ffe9ad; }
+:is(.chat, .wall-preview, .wall-pick) svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .chat header { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 8px; padding-left: calc(60px + env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); background: var(--card); border-bottom: 2px solid var(--edge); }
 .chat header > div { min-width: 0; }
@@ -16,7 +17,7 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 .chat header h1 { margin: 0; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat header small { display: block; line-height: 1.3; }
 
-.chat .chat-wall { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; color: var(--wall-line); stroke-width: 1.5; }
+:is(.chat, .wall-preview, .wall-pick) .chat-wall { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; color: var(--wall-line); stroke-width: 1.5; }
 .chat-wall rect { stroke: none; }
 .chat-wall .chat-apples { opacity: 0.3; }
 .chat-wall text { fill: currentColor; stroke: none; font: 500 18px var(--hand); text-anchor: middle; direction: ltr; }
@@ -211,3 +212,15 @@ html:has(.chat) { overflow: hidden; overscroll-behavior: none; }
 .msg-help svg { flex: none; width: 30px; height: 30px; color: var(--main); }
 .msg-help span { min-width: 0; }
 .msg-help strong, .msg-help small { display: block; line-height: 1.35; }
+
+/* עמוד הרקעים: שיחה לדוגמה, ומתחתיה הרקעים */
+.wall-preview { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: min(46dvh, 380px); margin-bottom: 18px; padding: 12px; border: 2px solid var(--edge); border-radius: 18px 13px 20px 12px / 13px 20px 12px 18px; box-shadow: 0 5px 0 var(--edge); background: var(--bg); overflow: hidden; isolation: isolate; }
+.wall-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; padding: 0; list-style: none; }
+.wall-pick button { display: grid; justify-items: center; align-content: start; gap: 4px; width: 100%; height: 100%; padding: 8px 8px 12px; border: 2px solid var(--edge); border-radius: 18px 13px 20px 12px / 13px 20px 12px 18px; background: var(--card); box-shadow: 0 5px 0 var(--edge); color: inherit; font: inherit; line-height: 1.4; cursor: pointer; }
+.wall-pick button:active { translate: 0 5px; box-shadow: none; }
+.wall-pick button[aria-pressed='true'] { outline: 3px solid var(--mark); outline-offset: 2px; }
+.wall-pick strong { font-family: var(--hand); font-size: 1.2rem; }
+.wall-pick small { text-wrap: balance; }
+.wall-thumb { position: relative; display: block; width: 100%; height: 110px; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--bg); overflow: hidden; isolation: isolate; }
+/* בתמונה הקטנה הציורים בחצי גודל, כדי שיראו כמה מהם */
+.wall-thumb .chat-wall { width: 150%; height: 150%; scale: 0.667; transform-origin: 100% 0; }
