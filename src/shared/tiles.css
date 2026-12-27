@@ -14,3 +14,12 @@
 .next-step > small { color: var(--soft); }
 .next-step h2 { margin: 4px 0; }
 .next-step p { margin: 0 0 10px; }
+/* משבצות קטנות: שורה שלא התמלאה נשארת במרכז */
+.tiles[data-compact] { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.tiles[data-compact] .tile { box-sizing: border-box; width: calc((100% - 10px) / 2); min-height: 0; align-content: start; gap: 2px; padding: 10px 4px; box-shadow: 0 4px 0 var(--edge); }
+.tiles[data-compact='3'] .tile { width: calc((100% - 20px) / 3); }
+.tiles[data-compact] .tile:active { translate: 0 4px; box-shadow: none; }
+.tiles[data-compact] .tile strong { padding: 0; background: none; color: inherit; font-family: inherit; font-size: 1rem; }
+.tiles[data-compact] .tile small { color: var(--soft); }
+.tiles[data-compact] :is(img, .tile-apple) { width: 72px; height: 72px; object-fit: contain; }
+.tiles[data-compact] .tile-apple .menu-icon { width: 64px; height: 64px; fill: #d23c22; }

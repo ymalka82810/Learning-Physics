@@ -113,3 +113,17 @@ nav .avatar > img, nav .avatar > span { background: var(--card); color: var(--in
 .skin-paints i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--edge); }
 .skin-paints .plain { background: conic-gradient(#c4321a, #ffc83a, #0a5cbd, #c4321a); }
 .push-details { font-size: 13px; opacity: 0.7; }
+.my-head { margin: 18px 4px 8px; font-family: var(--hand); font-size: 1.35rem; }
+/* שלושה בשורה בכל דפי האוסף, כדי לראות יותר בלי לגלול */
+.collection, .frame-pick, ul.me-cups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.collection li { padding: 8px 4px; font-size: 0.85rem; }
+.collection img { height: 62px; }
+.frame-pick button { padding: 20px 4px 10px; font-size: 0.85rem; }
+.frame-pick .avatar { margin-bottom: 16px; }
+ul.me-cups .trophy-art { width: 92px; height: 92px; }
+.me-cups small, .me-cups strong { font-size: 0.85rem; }
+:is(.collection, .me-cups, .card-strip) .gift-box { width: 76px; height: 76px; }
+:is(.collection, .me-cups, .card-strip) .gift strong { font-size: 0.75rem; }
+ul.card-strip > li { flex-basis: min(31%, 150px); }
+ul.feats .medal-art { width: 72px; height: 72px; }
+@media (min-width: 560px) { .collection, .frame-pick, ul.me-cups { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
