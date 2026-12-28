@@ -3,6 +3,10 @@
 .ansbar > * { max-width: 690px; margin-inline: auto; }
 .ansbar .answer { margin: 0 auto; flex-wrap: nowrap; }
 .ansbar .answer input { flex: 1 1 60px; min-width: 0; width: auto; }
+.app:has(.keypad[data-open]) .answer-check { display: none; }
+.ansbar .answer-check { flex: none; }
+/* כשיש כבר תשובה, המחשבון מצטמצם לסמל כדי שהשורה תספיק גם לכפתור הבדיקה */
+.ansbar .answer:has(.answer-check) .calc-word { display: none; }
 .ansbar .feedback { margin: 0 auto 8px; padding: 8px 12px; max-height: 96px; overflow-y: auto; font-size: 0.95rem; line-height: 1.45; }
 .app:has(.ansbar) nav { display: none; }
 .app:has(.ansbar) main { padding-top: 12px; padding-bottom: 240px; }

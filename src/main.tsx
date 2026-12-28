@@ -14,6 +14,7 @@ import { startPush } from './push/push'
 import { startGravity } from './shared/gravity'
 import { startKeyboardRoom } from './shared/keyboardRoom'
 import { startRouter } from './shared/router'
+import { NewVersion } from './shared/NewVersion'
 import { ScreenWait } from './shared/screenReady'
 import { startTheme } from './shared/theme'
 
@@ -31,5 +32,6 @@ createRoot(document.getElementById('root')!).render(
   <SessionProvider>
     <App />
     <ScreenWait />
+    <NewVersion />
   </SessionProvider>,
 )

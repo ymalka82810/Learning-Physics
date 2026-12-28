@@ -179,6 +179,11 @@ export function TypeAnswer({ item, done, onCheck }: { item: Calc; done: boolean;
           <TextWithUnits text={unitText(item.unit)} />
         </span>
         <CalcButton onCopy={setRaw} />
+        {raw !== '' && (
+          <button type="submit" className="button primary answer-check">
+            בדיקה
+          </button>
+        )}
       </div>
       {problem && <p className="feedback wrong">כתבו מספר בלבד, למשל 12 או 2.5.</p>}
     </form>
