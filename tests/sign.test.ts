@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { setSignRule, signNote } from '../src/questions/sign'
+import { describe, expect, it } from 'vitest'
+import { signNote } from '../src/questions/sign'
 import { verdictOf } from '../src/tasks/marking'
 import { slotsOf } from '../src/tasks/slots'
 import type { Item } from '../src/tasks/tasks'
@@ -11,9 +11,6 @@ const braking = (v0: number): Item[] => [
 const asked = (ask: string, context = '', unit = 'm/s²') => ({ ask, context, unit })
 
 describe('מספר נכון עם סימן אחר', () => {
-  beforeAll(() => setSignRule(true))
-  afterAll(() => setSignRule(false))
-
   it('כששואלים על גודל מתקבל בלי קשר לכיוון', () => {
     expect(signNote(asked('מה גודל התאוטה?', 'הכיוון החיובי הוא ימינה.'), -4, 4)).toContain('בלי מינוס')
   })
@@ -34,13 +31,5 @@ describe('מספר נכון עם סימן אחר', () => {
     const slot = slotsOf(items, 0)[0]!
     expect(slot.value).toBe(-4)
     expect(verdictOf(items, slot, { [slot.id]: 4 }, {})).toMatchObject({ kind: 'sign', points: 1 })
-  })
-})
-
-describe('אצל מי שאינו מנהל האתר', () => {
-  it('שום דבר לא משתנה', () => {
-    const items = braking(20)
-    const slot = slotsOf(items, 0)[0]!
-    expect(verdictOf(items, slot, { [slot.id]: 4 }, {})).toMatchObject({ kind: 'slip', points: 0 })
   })
 })

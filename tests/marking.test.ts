@@ -64,7 +64,7 @@ describe('אבחון תשובות בשאלה בסעיפים', () => {
     // חישב עם 0.3: 40 − 30 = 10, תאוצה 1
     expect(kinds(box, '0:a', 1)).toMatch(/הסטטי הוצב במקום הקינטי/)
     expect(kinds(box, '0:a', 4)).toMatch(/כוח החיכוך/)
-    expect(kinds(box, '0:a', -2)).toMatch(/הסימן הפוך/)
+    expect(kinds(box, '0:a', -2)).toMatch(/המספר נכון, עם סימן אחר/) // לא נקבע כיוון חיובי
     expect(kinds(car, '0:v', 36)).toMatch(/km\/h/)
     expect(kinds(car, '1:dx', 125)).toMatch(/המיקום, ולא ההעתק/)
     expect(kinds(car, '0:x', 50)).toMatch(/½/)

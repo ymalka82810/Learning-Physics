@@ -1,11 +1,7 @@
 /*
  * מספר נכון עם סימן אחר. כששואלים על גודל, או כשהשאלה לא קבעה איזה כיוון חיובי,
  * הסימן תלוי במי שפותר, ולכן זו לא טעות בפיזיקה.
- * בינתיים רק אצל מנהלי האתר (usePreview).
  */
-
-let on = false
-export const setSignRule = (value: boolean) => void (on = value)
 
 /** רק גדלים שיש להם כיוון. בזמן או במסה מינוס הוא לא עניין של כיוון */
 const UNITS = new Set(['m', 'm/s', 'm/s²', 'km', 'km/h', 'N', 'מטר', 'מטרים', 'מטר לשנייה', 'מטר לשנייה בריבוע', 'ניוטון', 'קמ״ש', 'ק״מ'])
@@ -24,7 +20,7 @@ export interface Asked {
 
 /** ההערה לתלמיד כשההבדל היחיד הוא הסימן ומותר לקבל אותו, אחרת null */
 export function signNote({ ask, context, unit }: Asked, value: number, expected: number, tolerance = 0.01): string | null {
-  if (!on || !UNITS.has(unit) || expected === 0 || value * expected >= 0) return null
+  if (!UNITS.has(unit) || expected === 0 || value * expected >= 0) return null
   const near = Math.abs(-value - expected) <= Math.max(Math.abs(expected) * Math.max(tolerance, 0.01), 1e-9) || Number((-value).toFixed(2)) === Number(expected.toFixed(2))
   if (!near) return null
   const magnitude = /גודל/.test(ask) && expected > 0

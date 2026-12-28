@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { usePreview, usePreviewMark } from '../account/preview'
-import { setSignRule } from '../questions/sign'
 import { bundleOf } from './bundle'
 import './newVersion.css'
 
@@ -14,7 +13,6 @@ export function NewVersion() {
   const [stale, setStale] = useState(false)
   const preview = usePreview()
   usePreviewMark(preview)
-  setSignRule(preview)
   useEffect(() => {
     // בפיתוח אין קובץ כזה, ואין מה להשוות
     const mine = bundleOf(document.documentElement.innerHTML)
