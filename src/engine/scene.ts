@@ -49,6 +49,8 @@ export interface Scene {
   graph?: boolean
   /** ציור שלא זז, בלי כפתורי הפעלה */
   still?: boolean
+  /** בסוף ממתינים רגע ומתחילים מחדש, כמו בתנועה מחזורית */
+  loop?: boolean
   /** תיאור לקוראי מסך */
   label: string
   draw: (c: CanvasRenderingContext2D, view: { w: number; h: number; t: number; skins: Skins }) => void

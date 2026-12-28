@@ -49,6 +49,7 @@ dialog.lesson > article > .actions:last-child { position: sticky; bottom: -16px;
 .sheet-link small { display: block; color: var(--pen); font-weight: 600; text-decoration: none; }
 .sheet-link .muted { margin-bottom: 0; }
 .explain-math { text-align: center; font-size: 1.15rem; margin: 8px 0; }
-.explain-steps { padding-inline-start: 36px; }
+/* שני מחלקות, כדי לגבור על הריפוד של card: המספרים של הרשימה נמצאים בתוך הריפוד */
+.card.explain-steps { padding-inline-start: 40px; }
 .explain-steps li { margin-bottom: 8px; }
 .explain .scene canvas { width: 100%; }
