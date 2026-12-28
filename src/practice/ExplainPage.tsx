@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { findExplanation, type Explanation } from '../../content/explain'
 import { fuller, type FullStep } from '../../content/explain/fuller'
 import { symbolsFor } from '../../content/explain/symbols'
-import { usePreview } from '../account/preview'
 import { SceneView } from '../engine/SceneView'
 import { loadSkins } from '../engine/vehicles'
 import { formatNumber } from '../questions/engine'
@@ -16,11 +15,9 @@ const rounded = (x: number) => formatNumber(Math.round(x * 100) / 100 || 0)
 /** הסבר מפורט לנוסחה או למושג: מה זה, איך מגיעים לזה, והדגמה */
 export function ExplainPage({ explanation }: { explanation: Explanation }) {
   const { title, formula, what, how, life, see } = explanation
-  // הפיתוח המפורט מוצג בינתיים רק למנהלי האתר
-  const preview = usePreview()
-  const longer = preview ? fuller[explanation.slug] : undefined
+  const longer = fuller[explanation.slug]
   const steps: FullStep[] = longer?.how ?? how
-  const symbols = preview ? symbolsFor(explanation) : []
+  const symbols = symbolsFor(explanation)
   return (
     <>
       <PageHead to="practice/formulas" place="דף נוסחאות" title={title} came />
