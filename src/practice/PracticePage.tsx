@@ -1,4 +1,5 @@
 import { topics } from '../../content/topics'
+import { usePreview } from '../account/preview'
 import { useSession } from '../account/session'
 import { DAILY_POINTS, dailyPoints, pts } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
@@ -24,6 +25,7 @@ const unfolded = new Set<string>()
 export function PracticePage() {
   const { profile } = useSession()
   const plan = useStudyPlan()
+  const preview = usePreview()
   // מסך שנשאר פתוח מתעדכן כשעובר יום
   const day = dayOf(new Date(useNow()))
   if (plan === undefined) return <Loading />
@@ -55,6 +57,11 @@ export function PracticePage() {
         <Tile href="#/practice/types" name="הבנה" picture={<Doodle name="atom" />}>
           לפי סוג
         </Tile>
+        {preview && (
+          <Tile href="#/practice/memory" name="זיכרון" picture={<Doodle name="block" />}>
+            עם נוסחאות
+          </Tile>
+        )}
       </Tiles>
       {suggested.length > 0 && (
         <>
