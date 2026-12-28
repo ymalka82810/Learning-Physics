@@ -50,6 +50,7 @@ function advance(topic: Topic, from: State, dt: number, start: Start): State {
 interface Ready {
   before: State
   problem: string | null
+  missing?: true
 }
 /** מצב תחילת הסעיף: אחרי השינוי, ועם כל מה שיוצא מהנתונים */
 function prepare(topic: Topic, prior: State, step: Step, g: number, use: (key: string, value: number) => number, options: Options, index: number, override?: [string, number]): Ready {
@@ -57,10 +58,11 @@ function prepare(topic: Topic, prior: State, step: Step, g: number, use: (key: s
   let problem: string | null = null
   if (step.type === 'change') {
     const change = topic.changes.find((c) => c.id === step.change?.id)
-    if (!change) return { before, problem: 'צריך לבחור מה משתנה.' }
+    if (!change) return { before, problem: 'צריך לבחור מה משתנה.', missing: true }
     const values = step.change!.values
     problem = fieldsProblem(change.fields, values)
-    if (!problem) {
+    if (problem) return { before, problem, missing: true }
+    {
       // הבדיקה צריכה את המצב כמו שהוא אחרי הסעיף הקודם, למשל גוף שכבר הגיע לרצפה
       topic.derive(before, g, (_, value) => value)
       problem = change.allowed?.(before, values) ?? null
@@ -86,12 +88,17 @@ export function fieldsProblem(fields: Field[], values: Record<string, number>): 
 }
 export const bareName = (x: { name: string }) => x.name.replace(/ \(.*\)$/, '')
 
-export function startProblem(start: Start): string | null {
+/** מה חסר בנתוני ההתחלה, ובלעדיו אין שאלה */
+function startMissing(start: Start): string | null {
   const topic = topicOf(start.topic)
   if (!topic) return 'הנושא הזה כבר לא נמצא באתר.'
   if (topic.bodies.some((_, i) => !start.names[i]?.text.trim())) return 'כתבו איזה גוף נע.'
-  return fieldsProblem(topic.fields, start.values) ?? topic.check?.(start.values, start) ?? null
+  // בגרפים, בווקטורים וביחידות הבדיקה היא על נתון שחסר
+  return fieldsProblem(topic.fields, start.values) ?? (graphKind(topic.id) || !topic.ends.length ? (topic.check?.(start.values, start) ?? null) : null)
 }
+/** מה לא הגיוני בנתוני ההתחלה. המורה מקבל אזהרה, ויכול להמשיך עם תשובות שיכתוב */
+export const startWarning = (start: Start): string | null => (startMissing(start) ? null : (topicOf(start.topic)!.check?.(start.values, start) ?? null))
+export const startProblem = (start: Start): string | null => startMissing(start) ?? startWarning(start)
 
 /** משך הקטע והמצב בסופו, או למה זה לא יכול לקרות */
 function run(topic: Topic, before: State, step: Step, start: Start, g: number, myTime?: number): { dt: number; after: State } | string {
@@ -169,7 +176,7 @@ function answer(c: Context, id: string, answers: Answer[]): string | null {
     if (typeof value === 'string') return value
     if (!Number.isFinite(value)) return `אי אפשר לחשב את ״${ask.name}״ במצב הזה.`
     const unit = typeof ask.unit === 'string' ? ask.unit : ask.unit(m)
-    answers.push({ key, label, ask: text, unit, value: exact(value), how: solution(c, ask, m, value, unit), ...(ask.marks && { marks: ask.marks(m) }) })
+    answers.push({ key, label, ask: text, unit, value: exact(value), how: solution(c, ask, m, value, unit), ...(ask.marks && { marks: ask.marks(m) }), ...(ask.words && { words: ask.words }) })
     return null
   }
   const [many, between] = [id.startsWith(LIST), id.startsWith(BETWEEN)]
@@ -414,12 +421,16 @@ function answerPast(topic: Topic, start: Start, step: Step, g: number, at: numbe
 }
 
 const failed = (state: State, problem: string): Solved => ({ before: state, after: state, dt: 0, answers: [], problem })
+const wordsFull = ({ words }: Step) => !!words && !!words.text.trim() && words.options.filter((o) => o.trim()).length >= 2 && !!words.options[words.right]?.trim()
+/** המצב לא הגיוני. עם שאלה ותשובות שהמורה כתב זו רק אזהרה, ובלעדיהן אין מה לשאול */
+const unlikely = (state: State, step: Step, problem: string): Solved => (wordsFull(step) ? { ...failed(state, ''), problem: null, warn: problem, answers: [wordsAnswer(step)] } : failed(state, problem))
 
 /** מחשב את כל השרשרת */
 export function solve(start: Start, steps: Step[], g: number, options: Options = {}): Solved[] {
   const topic = topicOf(start.topic)
-  const bad = startProblem(start)
-  if (!topic || bad) return steps.map(() => failed({}, bad!))
+  const bad = startMissing(start)
+  if (!topic || bad) return steps.map(() => ({ ...failed({}, bad!), missing: true }))
+  const odd = startWarning(start)
   const { given } = options
   // כשממשיכים מהתלמיד, הולכים לצד החישוב הנכון ומשווים
   const truth = given ? solve(start, steps, g) : null
@@ -447,6 +458,10 @@ export function solve(start: Start, steps: Step[], g: number, options: Options =
       done.push(last ? { before: state, after: state, dt: 0, ...whatIf(topic, last, step, start, g, options) } : failed(state, '״מה אם״ מתייחס לסעיף שלפניו. הוסיפו קודם סעיף רגיל.'))
       return
     }
+    if (odd) {
+      done.push(unlikely(state, step, odd))
+      return
+    }
     const mine = (id: string) => given?.[`${i}:${id}`]
     const at = lookBack(step, state, real)
     if (at !== null) {
@@ -458,7 +473,7 @@ export function solve(start: Start, steps: Step[], g: number, options: Options =
         if (!text.trim() || list.filter((o) => o.trim()).length < 2 || !list[right]?.trim()) got.problem ??= 'כתבו שאלה, לפחות שתי תשובות, וסמנו את הנכונה.'
         else answers.push(wordsAnswer(step))
       }
-      done.push({ before: state, after: state, dt: 0, answers, ...got })
+      done.push(got.problem && wordsFull(step) ? unlikely(state, step, got.problem) : { before: state, after: state, dt: 0, answers, ...got })
       return
     }
     if (step.type === 'change') kept = {}
@@ -469,14 +484,19 @@ export function solve(start: Start, steps: Step[], g: number, options: Options =
       return old && real && same(old.real, readReal(topic, real, start, g, key)) ? old.mine : value
     }
     const prior = state
-    const { before, problem: early } = prepare(topic, prior, step, g, use, options, i)
+    const { before, problem: early, missing } = prepare(topic, prior, step, g, use, options, i)
     const moved = early ?? run(topic, before, step, start, g, mine('dt'))
     // תלמיד שטעה בחיכוך עדיין נשאר באותו רגע, כמו בחישוב הנכון
     const stays = !early && (real ? !!real.stays : typeof moved === 'string' && staysPut(topic, before, step))
-    const got = stays ? { dt: 0, after: before } : moved
+    const got = stays ? { dt: 0, after: before } : (real?.warn ?? moved)
     if (typeof got === 'string') {
       const other = !early && step.end && !/^(time|atTime)$/.test(step.end.id) && motionless(topic, before)
-      done.push(failed(before, other ? `${got} כדי לשאול על זה בחרו ״לאחר משך זמן״.` : got))
+      if (missing || /צריך (לבחור|מספר)/.test(got)) done.push({ ...failed(before, got), missing: true })
+      else {
+        done.push(unlikely(before, step, other ? `${got} כדי לשאול על זה בחרו ״לאחר משך זמן״.` : got))
+        // הסעיפים הבאים ממשיכים מהרגע הזה, עם השינוי אם היה
+        if (done.at(-1)!.warn) state = before
+      }
       return
     }
     const { dt, after } = got
@@ -532,7 +552,7 @@ export function leadText(start: Start, step: Step, solved: Solved, index: number
   if (!topic || step.type === 'whatif' || solved.past) return ''
   const first = index === 0
   const { names } = start
-  const end = step.end && !solved.stays && topic.ends.find((e) => e.id === step.end!.id)
+  const end = step.end && !solved.stays && !solved.warn && topic.ends.find((e) => e.id === step.end!.id)
   const until = end ? ` ${end.text(names, step.end!.value)}` : ''
   const change = step.type === 'change' ? topic.changes.find((c) => c.id === step.change?.id) : undefined
   const said = change?.text(names, step.change!.values, solved.prior) ?? ''
@@ -542,7 +562,7 @@ export function leadText(start: Start, step: Step, solved: Solved, index: number
   if (solved.problem && !solved.answers.length) return happens && `${happens}.`
   const { before } = solved
   // ״האם הארגז יזוז?״: ״הארגז נשאר במנוחה״ או ״נע״ היה מגלה את התשובה
-  if (step.words && end && /^(time|atTime)$/.test(end.id) && before.rest !== undefined && still(before.v ?? before.v1 ?? 0) && still(before.v2 ?? 0)) return `${happens && `${happens}. `}נתבונן ב${names.length > 1 ? 'גופים' : names[0]!.text}${until}.`
+  if ((step.words || step.asks.includes('moves')) && end && /^(time|atTime)$/.test(end.id) && before.rest !== undefined && still(before.v ?? before.v1 ?? 0) && still(before.v2 ?? 0)) return `${happens && `${happens}. `}נתבונן ב${names.length > 1 ? 'גופים' : names[0]!.text}${until}.`
   // ״גודל הכוח משתנה״, ״החוט נקרע״ או ״עובר למשטח חלק״ לא אומר מה הגוף עושה, ולכן התנועה נכתבת במשפט משלה
   if (change && (before.rest || !end || /משתנ|נקרע|לפעול|למשטח/.test(happens))) {
     if (!end) return `${happens}.`
@@ -570,7 +590,7 @@ export function recapText(start: Start, before: State, names = start.names): str
 /** הנתונים שהתלמיד מקבל. g נכתב רק כשהסעיפים צריכים אותו */
 export const givensOf = (start: Start, g: number, steps?: Step[]): string[] => {
   const topic = topicOf(start.topic)
-  if (!topic || startProblem(start)) return []
+  if (!topic || startMissing(start)) return []
   return [...topic.givens(start), ...(usesG(start, steps) ? [`g = ${q(g, 'm/s²')}`] : [])]
 }
 
@@ -582,7 +602,7 @@ export function usesG(start: Start, steps?: Step[]): boolean {
   if (!topicOf(start.topic)?.gravity) return false
   if (!steps) return true
   // בשאלה או בנתון שהמורה כתב במילים אי אפשר לדעת
-  if (steps.some((s) => s.words || s.note?.trim())) return true
+  if (startWarning(start) || steps.some((s) => s.words || s.note?.trim())) return true
   const key = JSON.stringify([start.topic, start.values, steps])
   const saved = needs.get(steps)
   if (saved?.key === key) return saved.yes

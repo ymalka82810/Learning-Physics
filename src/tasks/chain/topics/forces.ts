@@ -100,6 +100,23 @@ const which = (list: (m: Moment) => [string, boolean][], who = 0): AskDef => ({
   bare: true,
 })
 
+/** ״האם הארגז יזוז?״. האתר משווה בין הכוח לחיכוך הסטטי המרבי, וגם ״לא״ היא תשובה */
+const subject = (m: Moment) => (m.names.length > 1 ? 'הגופים' : the(m.names[0]!))
+const will = (m: Moment, one: string, she: string, many: string) => (m.names.length > 1 ? many : by(m.names[0]!, one, she, many))
+const stayed = (m: Moment) => ['a', 'a1', 'a2'].every((key) => still(m.before[key] ?? 0))
+const moves: AskDef = {
+  id: 'moves',
+  group: 'האם זז',
+  name: 'האם הגוף יזוז? (כן או לא)',
+  gender: 'm',
+  label: (m) => `האם ${subject(m)} ${will(m, 'יזוז', 'תזוז', 'יזוזו')}`,
+  ask: (m) => `האם ${subject(m)} ${will(m, 'יזוז', 'תזוז', 'יזוזו')}?`,
+  unit: '',
+  words: ['כן', 'לא'],
+  value: (m) => (['v', 'v1', 'v2'].every((key) => still(m.before[key] ?? 0)) ? (stayed(m) ? 1 : 0) : 'הגוף כבר נע בתחילת הסעיף, ולכן אין טעם לשאול אם הוא יזוז.'),
+  how: (m) => [{ text: stayed(m) ? `התאוצה היא אפס, ולכן ${subject(m)} לא ${will(m, 'יזוז', 'תזוז', 'יזוזו')}.` : `יש תאוצה, ולכן ${subject(m)} ${will(m, 'יזוז', 'תזוז', 'יזוזו')}.` }],
+}
+
 /** איך מוצאים את החיכוך והתאוצה: האם זז, איזה חיכוך, והחוק השני */
 function gripHow(o: { push: number; N: number; v: number; mus: number; mu: number; m: number; f: number; a: number; rest: boolean; M?: string }): Line[] {
   const M = o.M ?? 'm'
@@ -173,6 +190,7 @@ const flat: Topic = {
   ],
   ends: lineEnds(X),
   asks: [
+    moves,
     ...motionAsks,
     net,
     force('N', 'הכוח הנורמלי', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => m.before.N!, (m) => [normalHow(m)]),
@@ -335,6 +353,7 @@ const slope: Topic = {
   ],
   ends: lineEnds(X),
   asks: [
+    moves,
     ...motionAsks,
     net,
     force('N', 'הכוח הנורמלי', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => m.before.N!, (m) => [slopeNormal(m)]),
@@ -434,6 +453,7 @@ const rope: Topic = {
   ],
   ends: lineEnds(X),
   asks: [
+    moves,
     ...timeAsks,
     force('T', 'המתיחות בחוט', () => 'מהי המתיחות בחוט בקטע זה?', (m) => (m.before.cut ? NO_ROPE : m.before.rest && m.before.mus ? 'הגופים במנוחה ויש חיכוך, ולכן המתיחות לא נקבעת מהנתונים.' : m.before.T!), (m) => [line('מסתכלים רק על הגוף האחורי, שהחוט מושך אותו:', 'T', m.before.mu ? 'm₂ · a + μₖ · m₂ · g' : 'm₂ · a', m.before.mu ? `${n(m.before.m2!)} · ${n(m.before.a!)} + ${f(m.before.mu)} · ${n(m.before.m2!)} · ${n(m.g)}` : `${n(m.before.m2!)} · ${n(m.before.a!)}`, m.before.T!, 'N')], { gender: 'f', bare: false }),
     ...two(lineAsks(X), 0),
@@ -551,6 +571,7 @@ const pulley: Topic = {
     ...lineEnds(X),
   ],
   asks: [
+    moves,
     ...timeAsks,
     force('T', 'המתיחות בחוט', () => 'מהי המתיחות בחוט בקטע זה?', (m) => (m.before.cut ? NO_ROPE : m.before.T!), (m) => [line('מסתכלים רק על הגוף התלוי:', 'T', 'm₂ · (g − a)', `${n(m.before.m2!)} · (${n(m.g)} − ${n(m.before.a!)})`, m.before.T!, 'N')], { gender: 'f', bare: false }),
     force('N', 'הכוח הנורמלי על הגוף שעל המשטח', (m) => `מהו גודלו של הכוח הנורמלי הפועל על ${the(m.names[0]!)} בקטע זה?`, (m) => m.before.N!, (m) => [line('הכוח הנורמלי:', 'N', m.before.angle ? 'm₁ · g · cos θ' : 'm₁ · g', `${n(m.before.m1!)} · ${n(m.g)}${m.before.angle ? ` · cos ${f(m.before.angle)}°` : ''}`, m.before.N!, 'N')], { label: () => 'הכוח הנורמלי' }),
@@ -836,6 +857,7 @@ const stack: Topic = {
     { ...lineEnds(LOW).find((end) => end.id === 'stop')!, name: 'בעצירה של התחתון', text: (names) => `עד לעצירה של ${the(names[1]!)}`, when: (names) => `העצירה של ${the(names[1]!)}` },
   ],
   asks: [
+    moves,
     ...timeAsks,
     friction((m) => stackHow(m.before, m.g).filter((l) => !/a₁|a₂/.test(l.math ?? '')), { name: 'כוח החיכוך בין הגופים', where: ' בין הגופים' }),
     friction((m) => stackHow(m.before, m.g).slice(0, 1), { id: 'f0', f: 'f0', rest: 'rest0', mus: 'mus0', mu: 'mu0', name: 'כוח החיכוך עם הרצפה', where: ' בין הגוף התחתון לרצפה' }),

@@ -4,7 +4,7 @@ import { parseAnswer } from '../../questions/engine'
 import { graphProblem } from '../graph'
 import { draftOf, GraphForm, graphOf, newGraph } from '../GraphForm'
 import { ImageField } from '../ImageField'
-import { startProblem, usesG } from './engine'
+import { startProblem, startWarning, usesG } from './engine'
 import { BODIES } from './say'
 import { topicOf, TOPICS } from './topics'
 import { givenGraph, graphKind } from './topics/graphs'
@@ -75,7 +75,8 @@ export function StartForm({ initial, g, saveLabel, onSave }: { initial: Start; g
     shown = { points, view }
   }
   const start: Start = { topic: topic.id, story: story.trim(), names, values: valuesOf(topic.fields, texts), ...(image && { image }), ...shown }
-  const bad = (graph ? graphProblem(graph) : null) ?? startProblem(start)
+  const bad = (graph ? graphProblem(graph) : null) ?? (startWarning(start) ? null : startProblem(start))
+  const odd = startWarning(start)
   /** שם מהרשימה שנשאר בסיפור אחרי שהחליפו את מי שזז */
   const stale = BODIES.find((b) => !names.some((name) => name.text.includes(b.text)) && initial.names.concat(topic.bodies.map((x) => x.start)).some((old) => old.text === b.text) && word(b.text).test(story))
 
@@ -146,6 +147,13 @@ export function StartForm({ initial, g, saveLabel, onSave }: { initial: Start; g
       <section className="as-student">
         <StoryView start={start} g={g} />
       </section>
+      {odd && (
+        <p className="feedback hint" role="status">
+          <strong>שימו לב, זה לא הגיוני:</strong> <Say text={odd} />
+          <br />
+          אפשר להמשיך בכל זאת. האתר לא יוכל לחשב תשובות, ולכן תכתבו בעצמכם את השאלות והתשובות.
+        </p>
+      )}
       <Main label={uploading ? 'התמונה עולה…' : saveLabel} why={bad} onClick={() => !uploading && onSave(start)} />
     </>
   )

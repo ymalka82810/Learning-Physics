@@ -41,6 +41,11 @@ export function SectionView({ items, at, live }: { items: Item[]; at: number; li
   const slots = slotsOf(items, at)
   return (
     <>
+      {solved.warn && (
+        <p className="feedback hint">
+          שימו לב, זה לא הגיוני: <Say text={solved.warn} /> התשובות הן אלה שכתבתם, והתלמיד לא רואה את ההערה הזאת.
+        </p>
+      )}
       {live && step.live && <Live start={start} step={step} solved={solved} g={g} />}
       <SectionText step={step} lead={leadText(start, step, solved, index)} answers={solved.answers} />
       <AnswerList answers={solved.answers} />

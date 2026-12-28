@@ -68,7 +68,7 @@ const print = (items: Item[]) => items.flatMap((_, i) => slotsOf(items, i).map((
 
 const TRIES = 150
 /** אילו סעיפים שואלים על רגע שעבר, ובאילו הגוף נשאר במנוחה. בגרסה אחרת זה לא יכול להשתנות, כי תשובה במילים כמו ״לא יזוז״ נשארת אותה תשובה */
-const looksBack = (topic: string, items: ChainItem[]) => solve({ ...items[0]!.start!, topic }, items.map((item) => item.step), 10).map((s) => `${s.past ? 1 : 0}${s.before.rest ?? ''}`).join()
+const looksBack = (topic: string, items: ChainItem[]) => solve({ ...items[0]!.start!, topic }, items.map((item) => item.step), 10).map((s) => `${s.past ? 1 : 0}${s.before.rest ?? ''}${s.warn ? '!' : ''}`).join()
 function varyChain(rng: Rng, group: ChainItem[], taken: Set<string>): ChainItem[] | null {
   const start = group[0]!.start!
   const topic = topicOf(start.topic)
