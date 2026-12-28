@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, FieldPath, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch, type DocumentData } from 'firebase/firestore'
+import { collection, deleteDoc, doc, FieldPath, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type DocumentData } from 'firebase/firestore'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '../account/session'
 import { loadClassStudents, type Student } from '../admin/data'
@@ -10,6 +10,7 @@ import { isClosed } from './deadline'
 import { deleteMySheets, examsQuery, sheetRef, toExam, toSheet } from './examData'
 import { examState, type Exam, type Sheet } from './exams'
 import { isAsking, turnOf } from './grade'
+import { deleteSolutions } from './solution'
 import { isDone, isOpened, type Item, type Reply, type Task, type Work } from './tasks'
 
 /*
@@ -50,6 +51,7 @@ export async function updateTask(classId: string, taskId: string, change: { titl
 }
 
 export async function deleteTask(classId: string, taskId: string) {
+  await deleteSolutions(classId, where('work', '==', taskId))
   await deleteDoc(doc(db, 'classes', classId, 'tasks', taskId))
   tell({ action: 'tasks', classId, id: taskId })
 }
@@ -70,11 +72,16 @@ function toWork(data: DocumentData | undefined): Record<string, Work> {
 }
 
 /** שומר את כל העבודה של התלמיד במטלה אחת. answered: האם נבדקה עכשיו תשובה, והאם היא נכונה */
-export async function saveWork(classId: string, uid: string, taskId: string, { marks: _, reply: __, ...work }: Work, answered?: { right: boolean }) {
+export async function saveWork(classId: string, uid: string, taskId: string, { marks: _, reply: __, notes: ___, files: ____, ...work }: Work, answered?: { right: boolean }) {
   // last אומר לכללי האבטחה איזו מטלה השתנתה, כדי שיבדקו שהזמן שלה לא נגמר
   await setDoc(doc(resultsOf(classId), uid), { tasks: { [taskId]: work }, last: taskId }, { merge: true })
   tell({ action: 'work', classId, id: taskId })
   if (answered) countAnswer(uid, answered.right)
+}
+
+/** שומר הסבר שנכתב, או כמה קבצים צורפו, בלי לגעת בתשובות ובלי להתריע למורה */
+export async function saveExtras(classId: string, uid: string, taskId: string, extras: Pick<Work, 'notes' | 'files'>) {
+  await setDoc(doc(resultsOf(classId), uid), { tasks: { [taskId]: extras }, last: taskId }, { merge: true })
 }
 
 /** המורה קובע ניקוד לשדה אחד במטלה */
@@ -102,6 +109,7 @@ export async function deleteMyWork(classId: string, uid: string, examIds: string
   try {
     await deleteDoc(doc(resultsOf(classId), uid))
     await deleteMySheets(classId, uid, examIds)
+    await deleteSolutions(classId, where('uid', '==', uid))
   } catch (e) {
     // אין הרשאה כשכללי האבטחה החדשים עוד לא פורסמו, או בכיתה שעוד לא יצאו ממנה
     if ((e as { code?: string }).code !== 'permission-denied') throw e

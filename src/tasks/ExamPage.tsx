@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useSession } from '../account/session'
+import { usePreview } from '../account/preview'
+import { useSession, useSessionState } from '../account/session'
 import { itemHelp } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
 import { Loading } from '../nerdy/Loading'
@@ -12,8 +13,12 @@ import { useInExercise } from '../study/activity'
 import { Help, Say, StoryView } from './chain/ui'
 import { useTasks } from './data'
 import { onDue, useNow } from './deadline'
-import { loadPaper, saveAnswers, startExam, submitExam } from './examData'
+import { loadPaper, saveAnswers, saveExamNotes, startExam, submitExam } from './examData'
 import { answersOpen, endsAt, examGrade, examState, examVerdict, finalAnswers, itemsFor, slotPoints, withSheet, type Change, type Exam, type Paper, type Sheet } from './exams'
+import { NoteField, NoteText } from './NoteField'
+import { useNotes } from './notes'
+import { SolutionUpload, SolutionView, useSolution } from './Solution'
+import type { SolutionKey } from './solution'
 import { countBoth, headOf, numberOf, placeName } from './parts'
 import { SlotFilm } from './AnswerFilm'
 import { AnswerFields, Feedback, Given, SectionBody, TopBar, useTyped, type Dot } from './Section'
@@ -107,8 +112,8 @@ function Stages({ classId, uid, exam, sheet, now }: { classId: string; uid: stri
   if (!paper) return <Loading />
   const items = itemsFor(paper, sheet)
   if (state === 'running')
-    return <Running exam={exam} sheet={sheet!} items={items} now={now} who={uid} warn save={(change) => saveAnswers(classId, exam.id, uid, change)} submit={(change) => submitExam(classId, exam.id, uid, change)} />
-  return <Done exam={exam} sheet={sheet!} items={items} now={now} />
+    return <Running exam={exam} sheet={sheet!} items={items} now={now} who={uid} warn files={{ classId, kind: 'exam', work: exam.id, uid }} saveNotes={(patch) => saveExamNotes(classId, exam.id, uid, patch)} save={(change) => saveAnswers(classId, exam.id, uid, change)} submit={(change) => submitExam(classId, exam.id, uid, change)} />
+  return <Done exam={exam} sheet={sheet!} items={items} now={now} files={{ classId, kind: 'exam', work: exam.id, uid }} />
 }
 
 /** ב־g של המבחן, ואזהרה למי שבחר בהגדרות ערך אחר. במהלך המבחן רק האזהרה, בקצרה */
@@ -135,9 +140,17 @@ function GravityNote({ exam, short }: { exam: Exam; short?: boolean }) {
 
 const WAIT = 600
 
+function useStudentName() {
+  const session = useSessionState()
+  return session.status === 'in' ? session.profile.name : ''
+}
+
 /** המבחן עצמו. save ו־submit שומרים, ובתצוגה למורה לא שומרים כלום */
-export function Running({ exam, sheet, items, now, who, warn, save: store, submit }: { exam: Exam; sheet: Sheet; items: Item[]; now: number; /** לפיו מערבבים את התשובות */ who: string; /** אזהרה לפני יציאה */ warn?: boolean; save: (change: Change) => Promise<unknown>; submit: (change: Change) => Promise<unknown> }) {
+export function Running({ exam, sheet, items, now, who, warn, save: store, submit, saveNotes, files }: { exam: Exam; sheet: Sheet; items: Item[]; now: number; /** לפיו מערבבים את התשובות */ who: string; /** אזהרה לפני יציאה */ warn?: boolean; save: (change: Change) => Promise<unknown>; submit: (change: Change) => Promise<unknown>; saveNotes?: (patch: Record<string, string>) => Promise<unknown>; files?: SolutionKey }) {
   useInExercise()
+  const preview = usePreview()
+  const student = useStudentName()
+  const notes = useNotes(sheet.notes, saveNotes)
   useLeaveWarning(
     warn
       ? {
@@ -157,6 +170,7 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
   const total = items.length
   /** total: כל הסעיפים, לפני ההגשה */
   const [at, setAt] = useState(0)
+  const solution = useSolution(files, preview && at >= total)
   const [ask, setAsk] = useState<{ lock: number; to: number } | 'submit' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const set: typeof type = (id, value, more) => {
@@ -267,6 +281,7 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
               </li>
             ))}
           </ul>
+          {preview && <SolutionUpload solution={files && solution} student={student} kind="exam" />}
         </>
       ) : (
         <>
@@ -274,7 +289,9 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
           {isLocked(at) && <p className="feedback hint">הסעיף נעול. אפשר לקרוא אותו, אבל לא לשנות.</p>}
           <SectionBody key={at} items={items} at={at} answers={answers} noHints={exam.noHints} noFormulas={exam.noFormulas}>
             <AnswerFields items={items} at={at} typed={typed} set={set} who={exam.shuffle ? who : undefined} locked={() => isLocked(at)} />
+            {preview && <NoteField key={at} id={`note-${at}`} value={notes.of(at)} onChange={(text) => notes.set(at, text)} locked={isLocked(at)} />}
           </SectionBody>
+          {notes.error && <p className="feedback wrong">{notes.error}</p>}
         </>
       )}
       <div className="exam-foot">
@@ -292,8 +309,8 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
           </button>
         )}
         {at >= total ? (
-          <button type="button" className="button primary" onClick={() => setAsk('submit')}>
-            להגיש את המבחן
+          <button type="button" className="button primary" disabled={!!solution.busy} onClick={() => setAsk('submit')}>
+            {solution.busy ? 'מעלים קבצים…' : 'להגיש את המבחן'}
           </button>
         ) : (
           <button type="button" className="button primary" onClick={() => open(at + 1)}>
@@ -302,8 +319,13 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
         )}
       </div>
       {ask === 'submit' && (
-        <Warning title="להגיש את המבחן?" action="כן, להגיש" cancel="לחזור למבחן" onClose={() => setAsk(null)} onConfirm={() => send({ answers: Object.fromEntries(unsaved.current), frozen: newLocks() }, submit)}>
+        <Warning title="להגיש את המבחן?" action="כן, להגיש" cancel="לחזור למבחן" onClose={() => setAsk(null)} onConfirm={async () => {
+          // ההסבר נשמר לפני ההגשה, כי אחריה הדף נעול
+          await notes.flush()
+          await send({ answers: Object.fromEntries(unsaved.current), frozen: newLocks() }, submit)
+        }}>
           <p>{missing.length ? `חסרה תשובה ב: ${names(missing)}.` : 'עניתם על הכול.'} אחרי ההגשה אי אפשר לשנות.</p>
+          {preview && files && solution.pages?.length === 0 && <p className="feedback hint">לא צירפתם דף פתרון.</p>}
         </Warning>
       )}
       {ask !== null && ask !== 'submit' && (
@@ -317,7 +339,9 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
 }
 
 /** אחרי ההגשה: הציון, וכשמותר גם מה לא היה נכון, למה, ומה היה צריך לעשות */
-export function Done({ exam, sheet, items, now, back }: { exam: Exam; sheet: Sheet; items: Item[]; now: number; back?: ReactNode }) {
+export function Done({ exam, sheet, items, now, back, files }: { exam: Exam; sheet: Sheet; items: Item[]; now: number; back?: ReactNode; files?: SolutionKey }) {
+  const preview = usePreview()
+  const student = useStudentName()
   const open = answersOpen(exam, now)
   const answers = finalAnswers(sheet)
   return (
@@ -326,6 +350,7 @@ export function Done({ exam, sheet, items, now, back }: { exam: Exam; sheet: She
         סיימתם את המבחן. הציון שלכם: <span className="grade">{examGrade(items, sheet, exam)}</span>
       </p>
       {!open && <p className="feedback hint">התשובות וההסבר על כל טעות ייפתחו כאן אחרי שהמבחן יינעל לכולם, {onDue(exam.due!.toDate())}.</p>}
+      {preview && files && <SolutionView of={files} student={student} />}
       {items.map((_, i) => {
         const chain = chainOf(items, i)
         const slots = slotsOf(items, i)
@@ -358,6 +383,7 @@ export function Done({ exam, sheet, items, now, back }: { exam: Exam; sheet: She
                 {open && answers[slot.id] !== undefined && <SlotFilm items={items} at={i} slot={slot} value={answers[slot.id]!} />}
               </div>
             ))}
+            {preview && <NoteText text={sheet.notes?.[i] ?? ''} />}
             {open && back === undefined && slots.length > 0 && <HelpButton question={itemHelp('exam', exam.id, i, sheet.version)} />}
           </section>
         )
