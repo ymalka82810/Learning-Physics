@@ -1,5 +1,5 @@
 import { collection, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore'
-import { loadClassStudents } from '../admin/data'
+import { loadClassStudents, type Student } from '../admin/data'
 import { db } from '../shared/firebase'
 import { buildCard } from './card'
 
@@ -9,8 +9,8 @@ import { buildCard } from './card'
  * כאן המורה (או מנהל האתר) מוסיף את מי שחסר, בלי סטטיסטיקות, ומעדכן נקודות ותפוחים שהתיישנו.
  * בכרטיס קיים משתנים רק הם.
  */
-export async function syncCards(classId: string) {
-  const [students, cards] = await Promise.all([loadClassStudents(classId), getDocs(collection(db, 'classes', classId, 'players'))])
+export async function syncCards(classId: string, known?: readonly Student[]) {
+  const [students, cards] = await Promise.all([known ?? loadClassStudents(classId), getDocs(collection(db, 'classes', classId, 'players'))])
   const saved = new Map(cards.docs.map((d) => [d.id, d.data() as { points: number; apples?: number }]))
   await Promise.all(
     students.map((s) => {
