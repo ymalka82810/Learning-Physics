@@ -80,10 +80,7 @@
 /* האמצע של הצלב */
 .calc-arrows::after { content: ''; grid-area: 2 / 2 / 3 / 3; background: var(--card); }
 .calc-tools button.calc-more, .calc-tools button:first-child { flex: none; padding-inline: 8px; }
-/* בלי המקשים המדעיים החיצים בשורה אחת, והמסך נמוך יותר */
-[data-compact] .calc-arrows { grid-column: 1 / -1; grid-row: auto; grid-template: var(--key) / repeat(4, 1fr); gap: 6px; }
-[data-compact] .calc-arrows button { grid-area: auto; border: 1.5px solid var(--line); border-radius: 10px; }
-[data-compact] .calc-arrows::after { content: none; }
+/* בלי המקשים המדעיים צלב החיצים נשאר באותה פינה, והמסך נמוך יותר */
 [data-compact] .calc-screen .calc-input, [data-compact] .calc-screen .calc-input > .calc-row { min-height: 44px; }
 [data-compact] .calc-screen .calc-result { min-height: 34px; }
 .app:has(.calculator[data-compact]) { --keypad: calc(clamp(30px, 5.1dvh, 44px) * 6 + 200px + env(safe-area-inset-bottom)); }
@@ -98,6 +95,11 @@
 /* טלפון שוכב: המסך לצד המקשים, ועשרה מקשים בשורה */
 @media (max-height: 500px) {
   .calculator { --key: 34px; }
+  /* בטלפון שוכב ובלי המקשים המדעיים החיצים בשורה אחת, כדי שהמספרים יישארו מיושרים */
+  [data-compact] .calc-arrows { grid-column: 1 / -1; grid-row: auto; grid-template: var(--key) / repeat(4, 1fr); gap: 6px; }
+  [data-compact] .calc-arrows button { grid-area: auto; border: 1.5px solid var(--line); border-radius: 10px; }
+  [data-compact] .calc-arrows::after { content: none; }
+  [data-compact] .calc-keys > [data-key='S⇔D'] { display: none; }
   .app:has(.keypad.calculator) { --keypad: calc(334px + env(safe-area-inset-bottom)); }
   .calculator .calc-extra { display: flex; align-items: center; gap: 6px; max-width: 760px; margin: 0 auto; }
   .calculator .calc-tools { flex: none; margin: 0; }

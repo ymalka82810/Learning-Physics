@@ -16,7 +16,7 @@ let previous = 0
 
 /** המקשים המדעיים מקופלים, כדי שהשאלה תיראה. מי שפתח אותם מקבל אותם פתוחים עד שסוגרים את האתר */
 let scientific = false
-const SCIENTIFIC = new Set(['SHIFT', 'xⁿ', 'x⁻¹', 'sin', 'cos', 'tan', 'log', 'ln', '(−)', 'π', 'S⇔D'])
+const SCIENTIFIC = new Set(['SHIFT', 'xⁿ', 'x⁻¹', 'sin', 'cos', 'tan', 'log', 'ln', '(−)', 'π'])
 
 const MODES: { mode: Mode; name: string }[] = [
   { mode: 'calc', name: 'חישוב' },
