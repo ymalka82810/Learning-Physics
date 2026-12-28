@@ -1,9 +1,10 @@
-import { collection, deleteDoc, deleteField, doc, FieldPath, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, deleteField, doc, FieldPath, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { loadClassStudents } from '../admin/data'
 import { auth, db } from '../shared/firebase'
 import { tell } from '../push/push'
 import type { Change, Exam, Paper, Sheet } from './exams'
 import { groupsOf } from './parts'
+import { deleteSolutions } from './solution'
 import type { Item } from './tasks'
 
 const examsOf = (classId: string) => collection(db, 'classes', classId, 'exams')
@@ -60,6 +61,7 @@ export async function deleteExam(classId: string, examId: string) {
     for (const sheet of sheets.docs.slice(i, i + 400)) batch.delete(sheet.ref)
     await batch.commit()
   }
+  await deleteSolutions(classId, where('work', '==', examId))
   await deleteDoc(paperRef(classId, examId))
   await deleteDoc(examRef(classId, examId))
   tell({ action: 'exams', classId, id: examId })
@@ -103,6 +105,11 @@ async function writeSheet(classId: string, examId: string, uid: string, { answer
 }
 export const saveAnswers = (classId: string, examId: string, uid: string, change: Change) => writeSheet(classId, examId, uid, change)
 export const submitExam = (classId: string, examId: string, uid: string, change: Change) => writeSheet(classId, examId, uid, change, [['submittedAt', serverTimestamp()]])
+
+export async function saveExamNotes(classId: string, examId: string, uid: string, patch: Record<string, string>) {
+  const [first, ...rest] = Object.entries(patch).map(([at, text]) => [new FieldPath('notes', at), text] as [FieldPath, string])
+  if (first) await updateDoc(sheetRef(classId, examId, uid), ...first, ...rest.flat())
+}
 
 /** המורה קובע ניקוד לשדה אחד */
 export const markExam = (classId: string, examId: string, uid: string, slotId: string, points: number) =>

@@ -1,5 +1,7 @@
 import { Empty, Framed } from '../shared/Framed'
 import { useState } from 'react'
+import { usePreview } from '../account/preview'
+import { SolutionView } from './Solution'
 import { lastSeen } from '../admin/activityText'
 import type { ClassInfo } from '../admin/data'
 import { useLoaded } from '../admin/useLoaded'
@@ -68,6 +70,7 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
     const [{ exams, students }, report] = await Promise.all([loadClassExams(info.id), loadExamReport(info.id, examId)])
     return { exam: exams.find((e) => e.id === examId), students, ...report }
   })
+  const preview = usePreview()
   const back = `tasks/class/${info.id}/exams`
   if (error) return <p className="feedback wrong">{error}</p>
   if (!data) return <Loading />
@@ -148,7 +151,9 @@ export function ExamReport({ info, examId }: { info: ClassInfo; examId: string }
                 <FoldArrow />
               </summary>
               <div className="extras">
+                {preview && <SolutionView of={{ classId: info.id, kind: 'exam', work: exam.id, uid: s.uid }} student={s.name} />}
                 <StudentAnswers
+                  note={preview ? (i) => sheet.notes?.[i] : undefined}
                   items={itemsFor(paper, sheet)}
                   check={(slot) => {
                     const own = itemsFor(paper, sheet)

@@ -343,7 +343,10 @@ service cloud.firestore {
             && (exam().due == null || request.time < exam().due);
           allow update: if isMe(uid) && inMyClass(classId)
             && !('submittedAt' in resource.data)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answers', 'submittedAt', 'frozen'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answers', 'submittedAt', 'frozen', 'notes'])
+            // ההסבר שהתלמיד כותב בכל סעיף
+            && request.resource.data.get('notes', {}) is map && request.resource.data.get('notes', {}).size() <= 30
+            && request.resource.data.get('notes', {}).values().join('').size() <= 120000
             && request.resource.data.answers is map && request.resource.data.answers.size() <= 400
             // תשובה שננעלה לא משתנה ולא נמחקת
             && request.resource.data.get('frozen', {}) is map
@@ -359,6 +362,41 @@ service cloud.firestore {
           allow delete: if isAdminOf(classId) || (isMe(uid) && myClass() != classId);
         }
       }
+      // דף הפתרון שתלמיד מצרף (src/tasks/solution.ts): חתיכות של קבצים, עד 30 לכל תלמיד בכל עבודה.
+      // רק הוא והמורה רואים. אפשר להעלות, לסדר ולהסיר רק כל עוד העבודה פתוחה
+      match /solutions/{fileId} {
+        function examOpen(id) {
+          let exam = get(/databases/$(database)/documents/classes/$(classId)/exams/$(id)).data;
+          let sheet = get(/databases/$(database)/documents/classes/$(classId)/exams/$(id)/sheets/$(request.resource == null ? resource.data.uid : request.resource.data.uid)).data;
+          return !('submittedAt' in sheet)
+            && request.time < sheet.startedAt + duration.value(exam.minutes, 'm') + duration.value(2, 'm')
+            && (exam.due == null || request.time < exam.due + duration.value(2, 'm'));
+        }
+        function taskOpen(id) {
+          let task = get(/databases/$(database)/documents/classes/$(classId)/tasks/$(id)).data;
+          return (task.get('opens', null) == null || request.time >= task.opens)
+            && (task.due == null || request.time < task.due + duration.value(2, 'm'));
+        }
+        function open(data) { return data.kind == 'exam' ? examOpen(data.work) : taskOpen(data.work); }
+        allow read: if isMe(resource.data.uid) || isAdminOf(classId);
+        allow create: if isMe(request.resource.data.uid) && inMyClass(classId)
+          && request.resource.data.keys().hasOnly(['uid', 'work', 'kind', 'slot', 'group', 'part', 'parts', 'type', 'order', 'data', 'at'])
+          && request.resource.data.kind in ['exam', 'task']
+          && request.resource.data.slot.matches('^[0-2][0-9]$')
+          && fileId == request.resource.data.work + '_' + request.resource.data.uid + '_' + request.resource.data.slot
+          && shortText(request.resource.data.group, 40)
+          && request.resource.data.part is int && request.resource.data.parts is int && request.resource.data.order is int
+          && request.resource.data.type in ['image/jpeg', 'application/pdf']
+          && request.resource.data.data is bytes && request.resource.data.data.size() > 0 && request.resource.data.data.size() <= 900000
+          && request.resource.data.at == request.time
+          && open(request.resource.data);
+        allow update: if isMe(resource.data.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['order'])
+          && request.resource.data.order is int && open(resource.data);
+        allow delete: if isAdminOf(classId)
+          || (isMe(resource.data.uid) && (myClass() != classId || open(resource.data)));
+      }
+
       // התשובות של תלמיד בכל המטלות. רק הוא והמורה רואים אותן
       match /taskResults/{uid} {
         function before() { return resource == null ? {} : resource.data.tasks; }

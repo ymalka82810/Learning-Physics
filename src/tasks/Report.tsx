@@ -4,6 +4,7 @@ import { Say } from './chain/ui'
 import { replyToAsk } from './data'
 import { canAnswer, isAsking, slotScore } from './grade'
 import type { Verdict } from './marking'
+import { NoteText } from './NoteField'
 import { placeName } from './parts'
 import { slotLabel, slotsOf, type Slot } from './slots'
 import type { Item, Task, Work } from './tasks'
@@ -19,7 +20,7 @@ export interface Checked {
 }
 
 /** כל התשובות של תלמיד אחד: מה ענה, למה זה התקבל או לא, וכפתור לשנות את הניקוד */
-export function StudentAnswers({ items, check, onMark }: { items: Item[]; check: (slot: Slot) => Checked; onMark: (slot: Slot, points: number) => Promise<unknown> }) {
+export function StudentAnswers({ items, check, onMark, note }: { /** ההסבר שהתלמיד כתב בסעיף */ note?: (at: number) => string | undefined; items: Item[]; check: (slot: Slot) => Checked; onMark: (slot: Slot, points: number) => Promise<unknown> }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   async function mark(slot: Slot, points: number) {
@@ -43,6 +44,7 @@ export function StudentAnswers({ items, check, onMark }: { items: Item[]; check:
         {items.map((_, i) => (
           <li key={i}>
             <strong>{placeName(items, i)}</strong>
+            {note && <NoteText text={note(i) ?? ''} />}
             {slotsOf(items, i).map((slot) => {
               const { value, verdict, points, byHand, earlier = [] } = check(slot)
               const full = points === 1

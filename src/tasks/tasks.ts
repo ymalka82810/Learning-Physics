@@ -136,6 +136,10 @@ export interface Work {
   turns?: Record<string, number>
   asked?: number
   askedAt?: number
+  /** ההסבר שהתלמיד כתב, לפי מספר הסעיף. נשמר לבד, לא עם התשובות */
+  notes?: Record<string, string>
+  /** כמה קבצים של דף פתרון צורפו */
+  files?: number
   /** מה שהמורה כתב ליד העבודה. נקרא ממקום אחר במסמך, ולא נשמר עם התשובות */
   marks?: Record<string, number>
   reply?: Reply

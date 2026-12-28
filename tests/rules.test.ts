@@ -1199,6 +1199,67 @@ describe('מבחנים וציונים', () => {
   })
 })
 
+describe('הסבר ודף פתרון', () => {
+  const E = 'classes/a/exams/e'
+  const T = 'classes/a/tasks/t'
+  const seed = (path: string, data: object) => env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), path), data)))
+  const chunk = (uid: string, change = {}) => ({ uid, work: 'e', kind: 'exam', slot: '00', group: '1-00', part: 0, parts: 1, type: 'application/pdf', order: 1, data: Bytes.fromUint8Array(new Uint8Array([37, 80, 68, 70])), at: serverTimestamp(), ...change })
+  const file = (by: string, id: string) => doc(as(by), `classes/a/solutions/${id}`)
+  const mine = (by: string, uid: string) => getDocs(query(collection(as(by), 'classes/a/solutions'), where('work', '==', 'e'), where('uid', '==', uid)))
+  beforeEach(async () => {
+    await seed(E, { title: 'מבחן', minutes: 30, count: 1, opens: null, due: null, createdAt: new Date() })
+    await seed(T, { title: 'מטלה', items: [{}], due: null, createdAt: new Date() })
+    await seed(`${E}/sheets/dana`, { startedAt: new Date(), answers: {} })
+  })
+
+  it('התלמיד מעלה למבחן שהתחיל, ורק הוא והמורה רואים', async () => {
+    await assertSucceeds(setDoc(file('dana', 'e_dana_00'), chunk('dana')))
+    await assertSucceeds(mine('dana', 'dana'))
+    await assertSucceeds(mine('teacher', 'dana'))
+    await assertFails(mine('omer', 'dana'))
+    await assertFails(getDoc(file('noa', 'e_dana_00')))
+    await assertSucceeds(updateDoc(file('dana', 'e_dana_00'), { order: 3 }))
+    await assertFails(updateDoc(file('dana', 'e_dana_00'), { type: 'image/jpeg' }))
+    await assertSucceeds(deleteDoc(file('dana', 'e_dana_00')))
+  })
+  it('רק במקומות הקבועים, בשם עצמו ובגודל מותר', async () => {
+    await assertFails(setDoc(file('dana', 'e_dana_30'), chunk('dana', { slot: '30' })))
+    await assertFails(setDoc(file('dana', 'other'), chunk('dana')))
+    await assertFails(setDoc(file('omer', 'e_dana_00'), chunk('dana')))
+    await assertFails(setDoc(file('dana', 'e_dana_00'), chunk('dana', { type: 'text/html' })))
+    await assertFails(setDoc(file('dana', 'e_dana_00'), chunk('dana', { data: Bytes.fromUint8Array(new Uint8Array(900_001)) })))
+    // מי שלא התחיל את המבחן
+    await assertFails(setDoc(file('omer', 'e_omer_00'), chunk('omer')))
+  })
+  it('אחרי ההגשה או סוף הזמן אי אפשר להעלות או להסיר', async () => {
+    await assertSucceeds(setDoc(file('dana', 'e_dana_00'), chunk('dana')))
+    await seed(`${E}/sheets/dana`, { startedAt: new Date(), answers: {}, submittedAt: new Date() })
+    await assertFails(setDoc(file('dana', 'e_dana_01'), chunk('dana', { slot: '01' })))
+    await assertFails(deleteDoc(file('dana', 'e_dana_00')))
+    await seed(`${E}/sheets/dana`, { startedAt: new Date(Date.now() - 3_600_000), answers: {} })
+    await assertFails(setDoc(file('dana', 'e_dana_01'), chunk('dana', { slot: '01' })))
+    await assertSucceeds(deleteDoc(file('teacher', 'e_dana_00')))
+  })
+  it('במטלה: עד המועד', async () => {
+    const task = chunk('omer', { work: 't', kind: 'task' })
+    await assertSucceeds(setDoc(file('omer', 't_omer_00'), task))
+    await seed(T, { title: 'מטלה', items: [{}], due: new Date(Date.now() - 3_600_000), createdAt: new Date() })
+    await assertFails(setDoc(file('omer', 't_omer_01'), { ...task, slot: '01' }))
+    await assertFails(deleteDoc(file('omer', 't_omer_00')))
+    // אחרי שיוצאים מהכיתה אפשר למחוק
+    await updateDoc(doc(as('omer'), 'users/omer'), { classId: null, joinCode: null })
+    await assertSucceeds(deleteDoc(file('omer', 't_omer_00')))
+  })
+  it('הסבר בדף המבחן: נשמר עד ההגשה', async () => {
+    const sheet = doc(as('dana'), `${E}/sheets/dana`)
+    await assertSucceeds(updateDoc(sheet, new FieldPath('notes', '0'), 'ΣF = m·a'))
+    await assertFails(updateDoc(sheet, { notes: 'טקסט' }))
+    await assertFails(updateDoc(doc(as('teacher'), `${E}/sheets/dana`), new FieldPath('notes', '0'), 'אחר'))
+    await assertSucceeds(updateDoc(sheet, { answers: {}, submittedAt: serverTimestamp() }))
+    await assertFails(updateDoc(sheet, new FieldPath('notes', '0'), 'אחרי'))
+  })
+})
+
 describe('מחיקת כיתה', () => {
   const emptied = { classId: null, joinCode: null }
 

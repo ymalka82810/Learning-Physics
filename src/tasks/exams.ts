@@ -56,6 +56,8 @@ export interface Sheet {
   frozen?: Record<string, number | null>
   /** ניקוד שהמורה קבע ביד */
   marks?: Record<string, number>
+  /** ההסבר שהתלמיד כתב, לפי מספר הסעיף */
+  notes?: Record<string, string>
 }
 
 /** השאלות שהתלמיד קיבל, לפי הגרסה שלו */

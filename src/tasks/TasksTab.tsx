@@ -1,6 +1,8 @@
 import { Empty, Framed } from '../shared/Framed'
 import { useEffect, useState } from 'react'
+import { usePreview } from '../account/preview'
 import { useSession } from '../account/session'
+import { SolutionView } from './Solution'
 import { lastSeen } from '../admin/activityText'
 import type { ClassInfo, Student } from '../admin/data'
 import { useLoaded } from '../admin/useLoaded'
@@ -166,6 +168,7 @@ function MissText({ task, miss, work }: { task: Task; miss: Miss; work?: Work })
 }
 
 function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; work: Record<string, Record<string, Work>>; onSaved: () => Promise<void> }) {
+  const preview = usePreview()
   const { info, task, students, work, onSaved } = props
   const closed = isClosed(task, Date.now())
   const found = insights(
@@ -249,7 +252,9 @@ function TaskReport(props: { info: ClassInfo; task: Task; students: Student[]; w
                     הציון השתפר: <bdi dir="rtl">{mine.rounds!.map((r) => `${r.grade} (${showDue(new Date(r.at))})`).join(' ← ')}</bdi>
                   </p>
                 )}
+                {preview && <SolutionView of={{ classId: info.id, kind: 'task', work: task.id, uid: s.uid }} student={s.name} />}
                 <StudentAnswers
+                  note={preview ? (i) => mine.notes?.[i] : undefined}
                   items={task.items}
                   check={(slot) => {
                     const points = slotScore(task, mine, slot)

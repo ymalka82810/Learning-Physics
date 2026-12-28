@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { usePreview } from '../account/preview'
+import { useSessionState } from '../account/session'
 import { itemHelp } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
 import { errorText } from '../shared/errors'
@@ -8,7 +10,11 @@ import { Help } from './chain/ui'
 import { isClosed, showDue, useNow } from './deadline'
 import { answerSection, approvedFix, canAnswer, gradeOf, isAsking, isPerfect, isStale, mergeWork, missesOf, scoreOf, slotScore, solutionOpen, submitWork, verdictNow } from './grade'
 import type { Answers } from './marking'
+import { NoteField } from './NoteField'
+import { useNotes } from './notes'
 import { numberOf, placeName } from './parts'
+import { SolutionUpload, SolutionView, useSolution } from './Solution'
+import type { SolutionKey } from './solution'
 import { SlotFilm } from './AnswerFilm'
 import { AnswerFields, Feedback, Given, SectionBody, TopBar, useTyped, type Dot, type Typed } from './Section'
 import { slotsOf, type Slot } from './slots'
@@ -41,7 +47,7 @@ export function withLocked(task: Task, work: Work, typed: Typed): Typed {
 }
 
 /** תלמיד עושה מטלה: בודק כל סעיף, רואה מה לא נכון ולמה, ומתקן בלי הגבלה עד המועד. save חסר בתצוגה למורה */
-export function Assignment({ task, saved, save, back }: { task: Task; saved: Work | undefined; save?: (work: Work, answered?: { right: boolean }) => Promise<void>; back: { href: string; name: string } }) {
+export function Assignment({ task, saved, save, back, saveExtras, files }: { task: Task; saved: Work | undefined; save?: (work: Work, answered?: { right: boolean }) => Promise<void>; back: { href: string; name: string }; /** ההסבר והקבצים. חסרים בתצוגה למורה */ saveExtras?: (extras: Pick<Work, 'notes' | 'files'>) => Promise<void>; files?: SolutionKey }) {
   // נקבע בכניסה. מכאן והלאה המסך הוא שכותב, ומהמורה מגיעים רק ניקוד ותשובה לבקשה
   const [own, setOwn] = useState<Work>(() => ({ ...saved, results: saved?.results ?? [], misses: saved?.misses ?? [] }))
   const work: Work = save ? { ...mergeWork(own, saved), marks: saved?.marks, reply: saved?.reply } : own
@@ -61,6 +67,10 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
   const [empty, setEmpty] = useState(false)
   const begun = scores.some((s) => s !== undefined)
   useInExercise()
+  const preview = usePreview()
+  const session = useSessionState()
+  const notes = useNotes(saved?.notes, saveExtras && ((patch) => saveExtras({ notes: patch })))
+  const solution = useSolution(files, preview && at >= total, (count) => void saveExtras?.({ files: count }).catch(() => {}))
   useLeaveWarning(
     save && !closed && begun && !submitted
       ? {
@@ -150,6 +160,8 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
           </p>
         )}
         {permission}
+        {preview && !closed && <SolutionUpload solution={files && solution} student={session.status === 'in' ? session.profile.name : ''} kind="task" />}
+        {preview && closed && files && <SolutionView of={files} student={session.status === 'in' ? session.profile.name : ''} />}
         <ul className="list">
           {task.items.map((_, i) => (
             <li key={i}>
@@ -232,6 +244,8 @@ export function Assignment({ task, saved, save, back }: { task: Task; saved: Wor
             )
           }}
         />
+        {preview && <NoteField key={at} id={`note-${at}`} value={notes.of(at)} onChange={(text) => notes.set(at, text)} locked={closed} />}
+        {notes.error && <p className="feedback wrong">{notes.error}</p>}
         {save && slots[0] && <HelpButton question={itemHelp('task', task.id, at)} />}
       </SectionBody>
       {empty && (
