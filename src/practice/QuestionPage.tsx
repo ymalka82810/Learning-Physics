@@ -9,6 +9,7 @@ import { buildQuestion, nextQuestion } from '../questions/engine'
 import { DIFFICULTY_NAMES, type Difficulty, type Question, type Subtopic } from '../questions/types'
 import { errorText } from '../shared/errors'
 import { Lesson } from './LessonPage'
+import { OpenerCard, useOpener } from './Opener'
 import { addResult, EMPTY } from './mastery'
 import { levelsOf, openLevels } from './open-levels'
 import { afterRound, clearRound, isWin, loadRound, NEW_ATTEMPT, ROUND_LENGTH, roundKey, saveRound, untouched, type Outcome } from './round'
@@ -42,6 +43,9 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   const seenKey = `lesson/${user.uid}/${subtopicId}`
   const [seen, setSeen] = useState(() => !!progress?.answered || localStorage.getItem(seenKey) !== null)
   const learning = wanted === 'learn' || !seen
+  // שאלת הניחוש באה לפני ההסבר, פעם אחת. הכתובת guess פותחת אותה שוב
+  const { opener, waiting, remember, done } = useOpener(subtopicId)
+  const guessing = opener !== undefined && (waiting || wanted === 'guess')
   // כשפתוחה רק רמה אחת אין מה לבחור, ונכנסים ישר לשאלות. רמה נעולה מתנהגת כאילו לא ביקשו רמה
   const difficulty = levels.find((d) => d === wanted) ?? (levels.length === 1 ? levels[0] : undefined)
   // הכתובת תמיד אומרת באיזו רמה נמצאים, כדי שרמה שנפתחת באמצע הסבב לא תקטע אותו
@@ -79,7 +83,17 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
   return (
     <>
       <PageHead to="practice" place="תרגול" note={found.topic.title} title={found.subtopic.title} />
-      {learning ? (
+      {guessing ? (
+        <OpenerCard
+          opener={opener}
+          onChoose={remember}
+          onward={() => {
+            done()
+            location.hash = `#/practice/${subtopicId}/learn`
+          }}
+          onwardLabel="להסבר ולנוסחאות"
+        />
+      ) : learning ? (
         <Lesson
           subtopic={found.subtopic}
           footer={
@@ -88,6 +102,11 @@ export function QuestionPage({ subtopicId, wanted }: { subtopicId: string; wante
                 הבנתי, לתרגיל
               </button>
               <BackToStory subtopicId={subtopicId} />
+              {opener && (
+                <a className="button quiet" href={`#/practice/${subtopicId}/guess`}>
+                  לשאלת הניחוש
+                </a>
+              )}
             </div>
           }
         />
