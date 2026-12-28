@@ -110,6 +110,15 @@ function run(topic: Topic, before: State, step: Step, start: Start, g: number, m
   return { dt: time, after: advance(topic, before, time, start) }
 }
 
+/** שום דבר לא זז ולא מתחיל לזוז. בגרף הגוף יכול להתחיל לנוע בהמשך */
+const motionless = (topic: Topic, s: State) => {
+  const moves = Object.keys(s).filter((key) => /^[va][12xy]?$/.test(key))
+  return !graphKind(topic.id) && moves.length > 0 && moves.every((key) => still(s[key]!))
+}
+/** ״האם הגוף יזוז?״ היא שאלה טובה גם כשהוא לא יזוז. רק מה שנמדד לאורך קטע אי אפשר לשאול בלי שיגיע לסופו */
+const staysPut = (topic: Topic, before: State, step: Step) =>
+  !!step.end && !/^(time|atTime)$/.test(step.end.id) && motionless(topic, before) && step.asks.every((id) => askOf(topic, id) && !askOf(topic, id)!.timed)
+
 const LIST = 'list:'
 const BETWEEN = 'between:'
 /** שאלות שאפשר לשאול גם על כמה זמנים באותו קטע */
@@ -461,18 +470,23 @@ export function solve(start: Start, steps: Step[], g: number, options: Options =
     }
     const prior = state
     const { before, problem: early } = prepare(topic, prior, step, g, use, options, i)
-    const got = early ?? run(topic, before, step, start, g, mine('dt'))
+    const moved = early ?? run(topic, before, step, start, g, mine('dt'))
+    // תלמיד שטעה בחיכוך עדיין נשאר באותו רגע, כמו בחישוב הנכון
+    const stays = !early && (real ? !!real.stays : typeof moved === 'string' && staysPut(topic, before, step))
+    const got = stays ? { dt: 0, after: before } : moved
     if (typeof got === 'string') {
-      done.push(failed(before, got))
+      const other = !early && step.end && !/^(time|atTime)$/.test(step.end.id) && motionless(topic, before)
+      done.push(failed(before, other ? `${got} כדי לשאול על זה בחרו ״לאחר משך זמן״.` : got))
       return
     }
     const { dt, after } = got
-    const solved: Solved = { before, after, dt, answers: [], problem: null, prior }
+    const solved: Solved = { before, after, dt, answers: [], problem: null, prior, ...(stays && { stays }) }
     changed(clock, topic, start, step, before.t!, !still(prior.v ?? prior.v1 ?? 0), prior)
-    const when = whenOf(clock, topic, start, step)
+    const shown = stays ? { ...step, end: undefined } : step
+    const when = whenOf(clock, topic, start, shown)
     done.push(solved)
     last = { prior, step, index: i, when }
-    const context: Context = { topic, start, step, g, before, after, dt, when }
+    const context: Context = { topic, start, step: shown, g, before, after, dt, when }
     if (step.words) {
       if (!step.words.text.trim() || step.words.options.filter((o) => o.trim()).length < 2 || !step.words.options[step.words.right]?.trim()) solved.problem = 'כתבו שאלה, לפחות שתי תשובות, וסמנו את הנכונה.'
       else solved.answers.push(wordsAnswer(step))
@@ -518,7 +532,7 @@ export function leadText(start: Start, step: Step, solved: Solved, index: number
   if (!topic || step.type === 'whatif' || solved.past) return ''
   const first = index === 0
   const { names } = start
-  const end = step.end && topic.ends.find((e) => e.id === step.end!.id)
+  const end = step.end && !solved.stays && topic.ends.find((e) => e.id === step.end!.id)
   const until = end ? ` ${end.text(names, step.end!.value)}` : ''
   const change = step.type === 'change' ? topic.changes.find((c) => c.id === step.change?.id) : undefined
   const said = change?.text(names, step.change!.values, solved.prior) ?? ''
@@ -527,6 +541,8 @@ export function leadText(start: Start, step: Step, solved: Solved, index: number
   const happens = change ? `${first ? '' : 'לאחר מכן '}${next}` : ''
   if (solved.problem && !solved.answers.length) return happens && `${happens}.`
   const { before } = solved
+  // ״האם הארגז יזוז?״: ״הארגז נשאר במנוחה״ או ״נע״ היה מגלה את התשובה
+  if (step.words && end && /^(time|atTime)$/.test(end.id) && before.rest !== undefined && still(before.v ?? before.v1 ?? 0) && still(before.v2 ?? 0)) return `${happens && `${happens}. `}נתבונן ב${names.length > 1 ? 'גופים' : names[0]!.text}${until}.`
   // ״גודל הכוח משתנה״, ״החוט נקרע״ או ״עובר למשטח חלק״ לא אומר מה הגוף עושה, ולכן התנועה נכתבת במשפט משלה
   if (change && (before.rest || !end || /משתנ|נקרע|לפעול|למשטח/.test(happens))) {
     if (!end) return `${happens}.`

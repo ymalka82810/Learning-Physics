@@ -105,6 +105,8 @@ export interface Solved {
   problem: string | null
   /** המצב לפני השינוי של הסעיף, כדי לקרוא בשם לכוח שמפסיק לפעול */
   prior?: State
+  /** הגוף נשאר במנוחה ולא מגיע לסוף הקטע שנבחר, ולכן שואלים על הרגע עצמו ו־dt הוא 0 */
+  stays?: true
   /** שאלה על רגע שכבר עבר: המצב ברגע ההוא. הסיפור עצמו לא זז, ולכן dt הוא 0 */
   past?: { at: number; before: State; after: State; dt: number }
 }

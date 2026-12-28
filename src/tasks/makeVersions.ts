@@ -67,8 +67,8 @@ const mess = (items: Item[]) => items.flatMap((_, i) => slotsOf(items, i)).reduc
 const print = (items: Item[]) => items.flatMap((_, i) => slotsOf(items, i).map((slot) => showAnswer(slot.value))).join('|')
 
 const TRIES = 150
-/** אילו סעיפים שואלים על רגע שעבר. בגרסה אחרת זה לא יכול להפוך להמשך של הסיפור, ולהפך */
-const looksBack = (topic: string, items: ChainItem[]) => solve({ ...items[0]!.start!, topic }, items.map((item) => item.step), 10).map((s) => (s.past ? 1 : 0)).join('')
+/** אילו סעיפים שואלים על רגע שעבר, ובאילו הגוף נשאר במנוחה. בגרסה אחרת זה לא יכול להשתנות, כי תשובה במילים כמו ״לא יזוז״ נשארת אותה תשובה */
+const looksBack = (topic: string, items: ChainItem[]) => solve({ ...items[0]!.start!, topic }, items.map((item) => item.step), 10).map((s) => `${s.past ? 1 : 0}${s.before.rest ?? ''}`).join()
 function varyChain(rng: Rng, group: ChainItem[], taken: Set<string>): ChainItem[] | null {
   const start = group[0]!.start!
   const topic = topicOf(start.topic)
