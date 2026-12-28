@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSessionState } from '../account/session'
+import { usePreview } from '../account/preview'
 import { Calculator } from './Calculator'
 
-/** כפתור המחשבון שליד תשובה. בינתיים רק אצל מנהלי האתר, עד שיוחאי יחליט לפתוח לתלמידים */
+/** כפתור המחשבון שליד תשובה. בינתיים רק אצל מנהלי האתר (usePreview) */
 export function CalcButton({ onCopy }: { onCopy?: (text: string) => void }) {
-  const session = useSessionState()
+  const preview = usePreview()
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   // המחשבון מסתיר את רוב המסך, ולכן מביאים לראש המסך את נוסח השאלה, שממנו לוקחים את המספרים
@@ -15,7 +15,7 @@ export function CalcButton({ onCopy }: { onCopy?: (text: string) => void }) {
     const covered = document.querySelector('.exam-top')?.getBoundingClientRect().bottom ?? 0
     window.scrollBy({ top: text.getBoundingClientRect().top - covered - 8, behavior: 'smooth' })
   }, [open])
-  if (session.status !== 'in' || !session.owner) return null
+  if (!preview) return null
   return (
     <>
       <button ref={button} type="button" aria-label="מחשבון" className="button small calc-open" aria-expanded={open} onClick={() => setOpen(!open)}>

@@ -5,6 +5,7 @@ import { consequence } from '../engine/tried'
 import type { Skins } from '../engine/vehicles'
 import { useFilm } from '../engine/film/useFilm'
 import { NumberField } from '../play/NumberField'
+import { usePreview } from '../account/preview'
 import { CalcButton } from '../calculator/CalcButton'
 import type { HelpQuestion } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
@@ -79,6 +80,7 @@ export function QuestionCard(props: {
 }) {
   const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, note, guest, endOnLoss, miss, sceneOpen, stakes, help, openSolution } = props
   useInExercise()
+  const preview = usePreview()
   const canReport = !guest && subtopic !== undefined
   const [raw, setRaw] = useState('')
   const [phase, setPhase] = useState<'asking' | 'solved' | 'shown'>('asking')
@@ -215,7 +217,7 @@ export function QuestionCard(props: {
               </span>
               <CalcButton onCopy={setRaw} />
               {/* כשהמקלדת סגורה, למשל אחרי העתקה מהמחשבון, אין ממנה כפתור בדיקה */}
-              {raw !== '' && (
+              {preview && raw !== '' && (
                 <button type="submit" className="button primary answer-check">
                   בדיקה
                 </button>

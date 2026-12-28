@@ -6,6 +6,7 @@ import type { Scene } from '../engine/scene'
 import { setEffectClock } from '../engine/effects'
 import { loadSkins, type Skins } from '../engine/vehicles'
 import { NumberField } from '../play/NumberField'
+import { usePreview } from '../account/preview'
 import { CalcButton } from '../calculator/CalcButton'
 import { written } from '../shared/notation'
 import { formatNumber, isClose, parseAnswer } from '../questions/engine'
@@ -153,6 +154,7 @@ export function Still({ scene, skins }: { scene: Scene; skins: Skins }) {
 export function TypeAnswer({ item, done, onCheck }: { item: Calc; done: boolean; onCheck: Props<Calc>['onCheck'] }) {
   const [raw, setRaw] = useState('')
   const [problem, setProblem] = useState(false)
+  const preview = usePreview()
   if (done)
     return (
       <p className="feedback hint">
@@ -179,7 +181,7 @@ export function TypeAnswer({ item, done, onCheck }: { item: Calc; done: boolean;
           <TextWithUnits text={unitText(item.unit)} />
         </span>
         <CalcButton onCopy={setRaw} />
-        {raw !== '' && (
+        {preview && raw !== '' && (
           <button type="submit" className="button primary answer-check">
             בדיקה
           </button>

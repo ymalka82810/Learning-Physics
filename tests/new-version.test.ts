@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bundleOf } from '../src/shared/NewVersion'
+import { bundleOf } from '../src/shared/bundle'
 
 describe('זיהוי גרסה חדשה', () => {
   it('לפי שם קובץ הקוד שבדף', () => {
