@@ -3,6 +3,7 @@ import { normalizeCode } from './account/classes'
 import { JoinClassPage } from './account/JoinClassPage'
 import { OtherClassPage } from './account/LeaveClass'
 import { RequestsContext, useJoinRequests } from './account/requests'
+import { usePreview } from './account/preview'
 import { useSession, useSessionState } from './account/session'
 import { WelcomePage } from './account/WelcomePage'
 import { AdminPage } from './admin/AdminPage'
@@ -32,6 +33,7 @@ import { CompletionPage } from './practice/CompletionPage'
 import { DailyPage } from './practice/DailyPage'
 import { ExamPage } from './practice/ExamPage'
 import { FormulasPage } from './practice/FormulasPage'
+import { MemoryPage } from './practice/MemoryPage'
 import { MistakesPage } from './practice/MistakesPage'
 import { PracticePage } from './practice/PracticePage'
 import { QuestionPage } from './practice/QuestionPage'
@@ -125,6 +127,7 @@ function currentRoute(route: string[]) {
 /** האתר של מורה ושל תלמיד. למנהל האתר יש אתר משלו, ב־SiteApp */
 function SignedIn() {
   const session = useSession()
+  const preview = usePreview()
   const route = currentRoute(useRoute())
   const mine = useMyInquiries(session.user.uid)
   const news = useNews(session)
@@ -214,6 +217,7 @@ function SignedIn() {
   else if (area === 'practice' && first === 'daily') page = dailyShown(plan!) ? <DailyPage /> : <PracticePage />
   else if (area === 'practice' && first === 'exam') page = <ExamPage />
   else if (area === 'practice' && first === 'mistakes') page = <MistakesPage />
+  else if (area === 'practice' && first === 'memory') page = preview ? <MemoryPage /> : <PracticePage />
   else if (area === 'practice' && first === 'formulas') page = <FormulasPage slug={second} />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />

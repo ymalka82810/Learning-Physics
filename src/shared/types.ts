@@ -46,6 +46,10 @@ export interface SubtopicProgress {
   extra?: Record<string, number>
   /** במפתח understanding: הספירה של ההישגים, ראו src/game/feats.ts */
   counts?: Record<string, number>
+  /** במפתח memory: הכי מעט טעויות בלוח זיכרון מלא, לפי רמה */
+  memory?: Record<string, number>
+  /** במפתח memory: נוסחאות שהתבלבלו בהן, לפי ה־slug, כדי שיחזרו בלוחות הבאים */
+  mixups?: Record<string, number>
   /** מהגרסה הראשונה, כשהיה שלב אחד לתת נושא. לא נכתב יותר */
   stars?: number
 }
