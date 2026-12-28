@@ -214,6 +214,12 @@ export function QuestionCard(props: {
                 <TextWithUnits text={unitText(question.unit)} />
               </span>
               <CalcButton onCopy={setRaw} />
+              {/* כשהמקלדת סגורה, למשל אחרי העתקה מהמחשבון, אין ממנה כפתור בדיקה */}
+              {raw !== '' && (
+                <button type="submit" className="button primary answer-check">
+                  בדיקה
+                </button>
+              )}
             </div>
           </form>
           )}

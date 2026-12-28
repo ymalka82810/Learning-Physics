@@ -14,6 +14,10 @@ import './calculator.css'
 /** התוצאה הקודמת. נשמרת בין שאלות וסעיפים, עד שסוגרים את האתר */
 let previous = 0
 
+/** המקשים המדעיים מקופלים, כדי שהשאלה תיראה. מי שפתח אותם מקבל אותם פתוחים עד שסוגרים את האתר */
+let scientific = false
+const SCIENTIFIC = new Set(['SHIFT', 'xⁿ', 'x⁻¹', 'sin', 'cos', 'tan', 'log', 'ln', '(−)', 'π', 'S⇔D'])
+
 const MODES: { mode: Mode; name: string }[] = [
   { mode: 'calc', name: 'חישוב' },
   { mode: 'quadratic', name: 'ריבועית' },
@@ -37,6 +41,7 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
   /** במצבי המשוואה יש כמה שדות, והמקשים כותבים בזה שנבחר. לכל מצב השדות שלו */
   const [allFields, setAllFields] = useState(blank)
   const [active, setActive] = useState(0)
+  const [full, setFull] = useState(scientific)
   const [history, setHistory] = useState(false)
   const found = useContext(FoundContext)
   const screen = useRef<HTMLDivElement>(null)
@@ -167,7 +172,7 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
   }
 
   return (
-    <div ref={sheet} className="keypad calculator" data-open onMouseDown={(e) => e.preventDefault()}>
+    <div ref={sheet} className="keypad calculator" data-compact={full ? undefined : ''} data-open onMouseDown={(e) => e.preventDefault()}>
       <div className="key-board">
         <div className="calc-head">
           <div className="calc-modes">
@@ -286,6 +291,18 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
             <button type="button" aria-pressed={history} onClick={() => setHistory(!history)}>
               היסטוריה
             </button>
+            <button
+              type="button"
+              className="calc-more"
+              aria-pressed={full}
+              onClick={() => {
+                scientific = !full
+                setFull(scientific)
+                setShift(false)
+              }}
+            >
+              מדעי
+            </button>
             {!equation && (
               <>
                 <button type="button" disabled={!sum} onClick={() => convert('÷')} aria-label="מקמ״ש למטר לשנייה">
@@ -321,7 +338,7 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
               </button>
             ))}
           </div>
-          {KEYS.map((key) => {
+          {KEYS.filter((key) => full || !SCIENTIFIC.has(key.label)).map((key) => {
             const now = (shift && key.shift) || key
             return (
               <button
@@ -333,7 +350,7 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
                 aria-pressed={key.name === 'shift' ? shift : undefined}
                 onClick={() => press(now)}
               >
-                {key.shift && <small aria-hidden="true"><Label text={shift ? key.label : key.shift.label} /></small>}
+                {full && key.shift && <small aria-hidden="true"><Label text={shift ? key.label : key.shift.label} /></small>}
                 <Label text={now.label} />
               </button>
             )

@@ -1,0 +1,2 @@
+.new-version { position: fixed; top: calc(var(--strip, 0px) + 8px); inset-inline: 8px; z-index: 20; display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 460px; margin-inline: auto; padding: 8px 12px; border: 2px solid var(--edge); border-radius: 14px; background: var(--card); color: var(--ink); }
+.new-version .button { width: auto; margin: 0; }

@@ -27,6 +27,8 @@
 
 /* כפתור המסך המלא. נשאר בפינה גם בגלילה, בגודל ובגובה של חץ החזרה שמולו */
 .focus-toggle { position: fixed; top: calc(var(--strip) + 23.5px); left: calc(16px + env(safe-area-inset-left)); z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--edge); border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px; background: var(--card); box-shadow: 0 3px 0 var(--edge); color: var(--ink); cursor: pointer; view-transition-name: focus-toggle; }
+/* בתרגיל הוא נגלל עם הכותרת, כדי שלא יכסה מספרים בגרף או את תפריט השאלה */
+:root:has(.question) .focus-toggle { position: absolute; }
 /* בסיפור השורה העליונה צמודה לראש המסך, ובמסך עם כותרת בלבד הכפתור מיושר לאמצע שלה */
 :root:has(.map-top) .focus-toggle { top: calc(var(--strip) + 10px); }
 :root:has(main > h1:first-child:not(.sr)) .focus-toggle { top: calc(var(--strip) + 15px); }
