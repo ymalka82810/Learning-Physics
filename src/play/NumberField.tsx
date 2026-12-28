@@ -4,8 +4,8 @@ import { Keypad } from './Keypad'
 
 const plain = (shown: string) => shown.replaceAll(',', '')
 
-/** מחשב, עם עכבר ומקלדת אמיתית. בינתיים רק אצל מנהלי האתר (data-preview), כמו שאר ההתאמות למחשב */
-const computer = () => document.documentElement.hasAttribute('data-preview') && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+/** מחשב, עם עכבר ומקלדת אמיתית */
+const computer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
 /**
  * שדה מספר עם המקלדת של האתר: היא עולה מתחתית המסך כשנוגעים בשדה, במקום המקלדת של הטלפון.
