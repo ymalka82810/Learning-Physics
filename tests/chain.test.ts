@@ -96,6 +96,37 @@ describe('שאלות בסעיפים: תשובות ידועות', () => {
     // הכוח מפסיק, והחיכוך עוצר: v = 20, a = −2
     expect(run(begin('force'), [step(['v'], ['time', 10]), change('F', { F: 0 }, ['a', 'dt', 'dx'], ['stop']), step(['a', 'v'], ['time', 3])])).toEqual([[20], [-2, 10, 100], [0, 0]])
   })
+  const willMove = (right: number) => ({ words: { text: 'האם הגוף יזוז?', options: ['כן', 'לא'], right } })
+  it('״לא יזוז״ היא תשובה תקינה, בכל נושא ובכל דרך לסיים את הקטע', () => {
+    const still: [string, Record<string, number>][] = [['force', { F: 20 }], ['slope', { angle: 10 }], ['rope', { F: 10 }], ['pulley', { m2: 1 }], ['stack', { F: 5, mus0: 0.3, mu0: 0.2 }], ['atwood', { m1: 4, m2: 4, h2: 2 }], ['lift', { a: 0 }]]
+    for (const [id, values] of still)
+      for (const end of topicOf(id)!.ends) {
+        const start = begin(id, values)
+        const steps = [step([], [end.id, end.start], willMove(1))]
+        const done = solve(start, steps, 10)
+        expect([id, end.id, done[0]!.problem, done[0]!.answers[0]?.value]).toEqual([id, end.id, null, 1])
+        if (done[0]!.stays) expect(leadText(start, steps[0]!, done[0]!, 0)).toBe('')
+      }
+  })
+  it('אחרי שהגוף לא זז השרשרת ממשיכה', () => {
+    const start = begin('force', { F: 20 })
+    const steps = [step([], ['dist', 30], willMove(1)), step(['f', 'a'], ['stop']), change('F', { F: 25 }, [], ['dist', 30], willMove(1)), change('F', { F: 60 }, ['a', 'dt', 'v'], ['dist', 50]), step(['x'], ['time', 1])]
+    // 60 פחות חיכוך קינטי 20, חלקי 10
+    expect(run(start, steps)).toEqual([[1], [20, 0], [1], [4, 5, 20], [72]])
+    expect(solve(start, steps, 10)[3]!.answers[2]!.ask).toMatch(/מהי מהירות הארגז/)
+    expect(run(start, [steps[0]!, { type: 'whatif', asks: [], mode: 'type', whatif: { how: 'set', key: 'F', value: 60, ask: 'a' } }])).toEqual([[1], [4]])
+    // תלמיד שטעה בחיכוך עדיין מקבל את ההמשך
+    expect(solve(start, steps, 10, { given: { '1:f': 5 } }).map((s) => s.problem)).toEqual([null, null, null, null, null])
+    // מה שנמדד לאורך הקטע עדיין לא קיים
+    expect(run(start, [step(['v'], ['dist', 30])])[0]).toMatch(/במנוחה.*לאחר משך זמן/)
+  })
+  it('השאלה במילים לא מגלה אם הגוף זז', () => {
+    for (const F of [20, 60]) {
+      const start = begin('force', { F })
+      const steps = [step([], ['time', 5], willMove(1))]
+      expect(leadText(start, steps[0]!, solve(start, steps, 10)[0]!, 0)).toBe('נתבונן בארגז במשך 5 s.')
+    }
+  })
   it('מישור משופע: יורד, עולה וחוזר, וממשיך למשטח אופקי', () => {
     expect(run(begin('slope', { mus: 0, mu: 0 }), [step(['a', 'N', 'v'], ['time', 2]), change('flat', { mus: 0.3, mu: 0.2 }, ['a', 'dx'], ['stop'])])).toEqual([[5, 86.603, 10], [-2, 25]])
     // נדחף למעלה במהירות 10: מאט ב־5 + 1.732, ואחרי העצירה חוזר בתאוצה 3.268

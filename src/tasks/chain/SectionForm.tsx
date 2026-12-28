@@ -252,8 +252,9 @@ export function SectionForm(props: {
           {solved.past ? (
             <p className="muted">הרגע הזה כבר עבר, ולכן רק שואלים עליו. הסעיף הבא ימשיך מאיפה שהסיפור נמצא עכשיו.</p>
           ) : (
-            step.type === 'ask' && at > 0 && <p className="muted">לשאלה על רגע שכבר עבר בוחרים ״בזמן מסוים״, וכותבים את השנייה.</p>
+            !solved.stays && step.type === 'ask' && at > 0 && <p className="muted">לשאלה על רגע שכבר עבר בוחרים ״בזמן מסוים״, וכותבים את השנייה.</p>
           )}
+          {solved.stays && <p className="muted">הגוף נשאר במנוחה ולא מגיע לסוף הקטע. אפשר לשמור, והשאלה תהיה על הרגע הזה.</p>}
           {end?.unit && (
             <Num
               id="end"
