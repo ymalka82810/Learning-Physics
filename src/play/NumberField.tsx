@@ -4,6 +4,9 @@ import { Keypad } from './Keypad'
 
 const plain = (shown: string) => shown.replaceAll(',', '')
 
+/** מחשב, עם עכבר ומקלדת אמיתית */
+const computer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches
+
 /**
  * שדה מספר עם המקלדת של האתר: היא עולה מתחתית המסך כשנוגעים בשדה, במקום המקלדת של הטלפון.
  * value נשמר בלי פסיקים, והם נוספים רק בתצוגה.
@@ -78,7 +81,8 @@ export function NumberField({ id, value, onChange, done }: { /** כשהשדה ה
         autoComplete="off"
         value={shown}
         onChange={(e) => type(e.target, e.nativeEvent as InputEvent)}
-        onClick={() => setOpen(true)}
+        // במחשב מקלידים במקלדת, והמקלדת של האתר לא עולה
+        onClick={() => !computer() && setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === 'Escape') setOpen(false)
