@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { usePreview } from '../account/preview'
 import { G } from '../physics/dynamics'
 import { NumberField } from '../play/NumberField'
 import { Picker, type Option } from '../play/Picker'
@@ -14,6 +15,8 @@ import { draftOf, GraphForm, graphOf, GraphView, newGraph, OptionalGraph, type G
 import { GRAVITY, lawOf, LAWS, quantityOf, solveLaw } from './laws'
 import { newId } from './parts'
 import { ImageField } from './ImageField'
+import { RunningCalc } from './running/RunningCalc'
+import { useRunning } from './running/useRunning'
 import type { OwnItem } from './tasks'
 import { problemClass } from './problemClass'
 import { FoldArrow } from '../shared/FoldArrow'
@@ -110,6 +113,12 @@ export function OwnForm(props: {
   const parsed = wrong.map(parseAnswer)
   const american = source !== 'words' && how === 'american'
 
+  // המורה רואה את החישוב רץ. בינתיים רק אצל מנהלי האתר
+  const manager = usePreview()
+  const calculated = sum && `${sum.exercise ? `${sum.math} = ` : ''}${showAnswer(sum.value)}${shownUnit && law ? ` ${shownUnit}` : ''}`
+  const solution = read ? read.math : law ? `${find} = ${law.find[find!]} = ${calculated}` : `${calculated}`
+  const run = useRunning(manager, sum ? [{ key: 'own', label: 'התשובה', how: [{ text: law ? `${law.name}:` : 'החישוב:', math: solution }] }] : [], Object.values(numbers))
+
   /** למה עוד אי אפשר להוסיף. null כשהכול מוכן */
   function missing(): string | null {
     const flaw = graph && graphProblem(graph)
@@ -159,6 +168,7 @@ export function OwnForm(props: {
   const replace = (list: string[], i: number, value: string) => list.map((old, j) => (j === i ? value : old))
   return (
     <section className="card task-form">
+      {manager && source !== 'words' && <RunningCalc run={run} />}
       <label>
         {source === 'words' || source === 'sum' ? 'מה השאלה?' : 'מה השאלה? (לא חובה, האתר מנסח לבד)'}
         <textarea
@@ -257,7 +267,7 @@ export function OwnForm(props: {
         <div className="computed" aria-live="polite">
           <strong>האתר חישב:</strong>
           <p className="math" dir="ltr">
-            <Formula math={read ? read.math : `${law ? `${find} = ` : ''}${sum.exercise ? `${sum.math} = ` : ''}${showAnswer(sum.value)}${shownUnit && law ? ` ${shownUnit}` : ''}`} />
+            {run.ready('own') ? <Formula math={read ? read.math : `${law ? `${find} = ` : ''}${calculated}`} /> : <span className="run-wait">…</span>}
           </p>
           <small>גם תשובה מעוגלת מתקבלת, עד הפרש של 1%.</small>
         </div>
