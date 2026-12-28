@@ -8,6 +8,7 @@ import { activeSkins, gameState, type GameState, pts } from '../game/rules'
 import { NerdyNote } from '../nerdy/NerdyNote'
 import { splashShown } from '../nerdy/splash'
 import { addResult, countTry } from '../practice/mastery'
+import { OpenerCard, useOpener } from '../practice/Opener'
 import { pointsStakes, QuestionCard, type Finish } from '../practice/QuestionCard'
 import { clearRound, NEW_ATTEMPT, saveRound, type Attempt } from '../practice/round'
 import { saveAnswer } from '../practice/save'
@@ -72,6 +73,7 @@ function Play({ mission }: { mission: Mission }) {
   const source = useMemo(() => missionTemplate(mission), [mission])
   const key = `story/${session.user.uid}/${source.id}`
   const [started, setStarted] = useState(false)
+  const { opener, waiting, remember, done } = useOpener(subtopicId)
   // מי שפתח את האתר ישר בשלב כבר ראה את מסך הפתיחה, ומי שביקש פחות תנועה נכנס מיד
   const [entering, setEntering] = useState(
     () => !splashShown() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -148,23 +150,31 @@ function Play({ mission }: { mission: Mission }) {
             onEnd={() => setEntering(false)}
           />
         )}
-        {mission.event.map((text) => (
-          <p className="ask" key={text}>
-            {text}
-          </p>
-        ))}
-        {mission.guess && <GuessCard guess={mission.guess} />}
-        <div className="actions">
-          <button
-            className="button primary big"
-            onClick={() => {
-              setStarted(true)
-              window.scrollTo(0, 0)
-            }}
-          >
-            יוצאים לדרך
-          </button>
-        </div>
+        {opener && waiting ? (
+          // בפעם הראשונה בנושא, הניחוש בא לפני הסיפור של השלב
+          <OpenerCard opener={opener} onChoose={remember} onward={done} onwardLabel="לשלב" />
+        ) : (
+          <>
+            {mission.event.map((text) => (
+              <p className="ask" key={text}>
+                {text}
+              </p>
+            ))}
+            {/* בנושא שנפתח בשאלת ניחוש אין ניחוש נוסף בתוך השלב, כדי לא לשאול את אותו הדבר פעמיים */}
+            {mission.guess && !opener && <GuessCard guess={mission.guess} />}
+            <div className="actions">
+              <button
+                className="button primary big"
+                onClick={() => {
+                  setStarted(true)
+                  window.scrollTo(0, 0)
+                }}
+              >
+                יוצאים לדרך
+              </button>
+            </div>
+          </>
+        )}
       </>
     )
 
