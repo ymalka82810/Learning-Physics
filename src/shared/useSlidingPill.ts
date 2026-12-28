@@ -127,6 +127,8 @@ export function useSlidingPill<T extends HTMLElement>({ current, shape, pick, la
   const handlers = {
     onPointerDown(e: PointerEvent) {
       handled.current = false
+      // כשהסרגל הוא עמודה בצד המסך (מחשב) לוחצים על קישור כרגיל, בלי גרירה
+      if (getComputedStyle(bar.current!).flexDirection === 'column') return
       if (!e.isPrimary || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || !(e.target as Element).closest('a')) return
       touching.current = true
       bar.current!.setPointerCapture(e.pointerId)
