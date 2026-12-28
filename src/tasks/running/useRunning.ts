@@ -21,9 +21,9 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
  * מריץ את החישובים של הסעיף בזה אחר זה. מה שכבר רץ לא רץ שוב כשמוסיפים עוד שאלה,
  * ומה שהמספרים שלו השתנו רץ מחדש.
  */
-export function useRunning(on: boolean, answers: Computed[], pool: number[]) {
-  const key = on ? JSON.stringify([answers.map((a) => [a.key, a.label, a.how]), pool]) : ''
-  const groups = useMemo(() => (on ? answers.map((a) => ({ key: a.key, label: a.label, frames: framesOf(a.how, pool) })) : []), [key])
+export function useRunning(answers: Computed[], pool: number[]) {
+  const key = JSON.stringify([answers.map((a) => [a.key, a.label, a.how]), pool])
+  const groups = useMemo(() => answers.map((a) => ({ key: a.key, label: a.label, frames: framesOf(a.how, pool) })), [key])
   const shots = useMemo(() => {
     const all = new Map<string, Shot>()
     for (const { label, frames } of groups) for (const frame of frames) if (!all.has(frame.id)) all.set(frame.id, { ...frame, label })
@@ -36,7 +36,6 @@ export function useRunning(on: boolean, answers: Computed[], pool: number[]) {
   const [step, setStep] = useState({ id: '', pressed: 0 })
 
   useEffect(() => {
-    if (!key) return
     if (calm()) setDone(new Set(shots.map((s) => s.id)))
     else setDone((was) => new Set(shots.filter((s) => was.has(s.id)).map((s) => s.id)))
     const timer = setTimeout(() => setSettled(key), SETTLE)
@@ -69,7 +68,7 @@ export function useRunning(on: boolean, answers: Computed[], pool: number[]) {
     running: !!waiting,
     any: shots.length > 0,
     /** האם מותר כבר להראות את התשובה הזאת */
-    ready: (answer: string) => !on || (groups.find((g) => g.key === answer)?.frames.every((f) => done.has(f.id)) ?? true),
+    ready: (answer: string) => (groups.find((g) => g.key === answer)?.frames.every((f) => done.has(f.id)) ?? true),
     again: () => setDone(new Set()),
     finish: () => setDone(new Set(shots.map((s) => s.id))),
   }
