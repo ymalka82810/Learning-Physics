@@ -7,7 +7,7 @@ import { parseAnswer } from '../questions/engine'
 const FUNCTIONS = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'log', 'ln'] as const
 type Fn = (typeof FUNCTIONS)[number]
 type One = 'negative' | 'root' | 'cbrt' | Fn
-type Node =
+export type Node =
   | { kind: 'number'; value: number }
   | { [K in One]: { kind: K; of: Node } }[One]
   | { kind: '+' | '-' | '*' | '/' | '^'; left: Node; right: Node }
@@ -152,18 +152,23 @@ function show(n: Node): string {
   return `${show(n.left)} ${n.kind === '-' ? '−' : '+'} ${n.kind === '-' || n.right.kind === 'negative' ? loose(n.right) : show(n.right)}`
 }
 
-/** null כשהתרגיל לא שלם, או שאין לו תוצאה, כמו חלוקה באפס */
-export function calculate(text: string): Sum | null {
+/** מבנה התרגיל, או null כשהוא לא שלם */
+export function treeOf(text: string): Node | null {
   const list = tokens(text)
-  if (!list || list.length === 0) return null
   try {
-    const node = parse(list)
-    // שאריות של חישוב בינארי, כמו 0.30000000000000004
-    const result = Number(value(node).toPrecision(12))
-    if (!Number.isFinite(result)) return null
-    const plain = node.kind === 'number' || (node.kind === 'negative' && node.of.kind === 'number')
-    return { value: result, math: show(node), exercise: !plain }
+    return list?.length ? parse(list) : null
   } catch {
     return null
   }
+}
+
+/** null כשהתרגיל לא שלם, או שאין לו תוצאה, כמו חלוקה באפס */
+export function calculate(text: string): Sum | null {
+  const node = treeOf(text)
+  if (!node) return null
+  // שאריות של חישוב בינארי, כמו 0.30000000000000004
+  const result = Number(value(node).toPrecision(12))
+  if (!Number.isFinite(result)) return null
+  const plain = node.kind === 'number' || (node.kind === 'negative' && node.of.kind === 'number')
+  return { value: result, math: show(node), exercise: !plain }
 }

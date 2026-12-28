@@ -1,7 +1,11 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { usePreview } from '../../account/preview'
 import { Picker } from '../../play/Picker'
 import { groupDigits, showAnswer } from '../../questions/engine'
 import { NumberField } from '../../play/NumberField'
+import { Landing } from '../running/Landing'
+import { RunningCalc } from '../running/RunningCalc'
+import { useRunning } from '../running/useRunning'
 import { completeOptions, numberAnswer, wrongProblem, WRONG } from '../choices'
 import { wrongOptions } from './diagnose'
 import { atMoment, drawable, leadText, listable, recapText, solve, whatIfKeys } from './engine'
@@ -138,6 +142,9 @@ export function SectionForm(props: {
   const impossible = missing ? (step.asks.length || words || step.whatif ? null : solved.problem) : solved.problem
   const why = missing ?? impossible ?? wrongBad ?? null
   const live = useLive(start, step, solved, g)
+  // המורה רואה את החישוב רץ. בינתיים רק אצל מנהלי האתר
+  const preview = usePreview()
+  const run = useRunning(preview, why && !wrongBad ? [] : solved.answers, [solved, solved.past].flatMap((s) => (s ? [...Object.values(s.before), ...Object.values(s.after), s.dt] : [])))
   const recap = !whatif && at > 0 && prior ? recapText(start, prior) : ''
 
   /** המורה ראה את האזהרה ורוצה להמשיך: השאלה והתשובות שלו, והאתר לא מחשב */
@@ -204,6 +211,7 @@ export function SectionForm(props: {
 
   return (
     <>
+      {preview && <RunningCalc run={run} />}
       {prior && !whatif && !solved.past && recapText(start, prior) && (
         <p className="now-state">
           בתחילת הסעיף: <Say text={recapText(start, prior).replace(/^ידוע כי /, '')} />
@@ -422,10 +430,15 @@ export function SectionForm(props: {
               אפשר לשמור בכל זאת, עם התשובות שכתבתם. התלמיד לא רואה את האזהרה, וגם לא את סוף הקטע שבחרתם. אם הוא חשוב, כתבו אותו בשאלה.
             </p>
           )}
-          <section className="computed" aria-live="polite">
+          <section className="computed" aria-live="polite" aria-busy={preview && run.running}>
             <strong>{words ? 'כך זה ייראה' : 'התשובות, כפי שהאתר חישב'}</strong>
             <SectionText step={step} lead={leadText(start, step, solved, at)} answers={solved.answers} />
-            <AnswerList answers={solved.answers} />
+            <AnswerList answers={solved.answers} show={preview ? (a) => <Landing answer={a} ready={run.ready(a.key)} /> : undefined} />
+            {preview && run.any && !run.running && (
+              <button type="button" className="button small run-again" onClick={run.again}>
+                להריץ את החישוב שוב
+              </button>
+            )}
           </section>
           {wrongBad && (
             <p ref={reason} className="feedback wrong" role="alert">

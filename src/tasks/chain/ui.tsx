@@ -168,11 +168,12 @@ export function AnswerValue({ answer }: { answer: Pick<Answer, 'value' | 'unit' 
     </bdi>
   )
 }
-export const AnswerList = ({ answers }: { answers: Answer[] }) => (
+/** show: איך להציג את הערך, כשהוא לא פשוט מופיע */
+export const AnswerList = ({ answers, show }: { answers: Answer[]; show?: (answer: Answer) => ReactNode }) => (
   <div className="answers">
     {answers.map((a) => (
       <p key={a.key}>
-        {a.key === 'words' ? 'התשובה' : <Say text={a.label} />}: <AnswerValue answer={a} />
+        {a.key === 'words' ? 'התשובה' : <Say text={a.label} />}: {show ? show(a) : <AnswerValue answer={a} />}
       </p>
     ))}
   </div>
