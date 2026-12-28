@@ -1,5 +1,5 @@
-import { around, circleScene, coneScene, speeding } from '../../src/engine/circle'
-import { loopScene, radialScene, radianScene, rotatingScene } from '../../src/engine/explain-scenes'
+import { coneScene } from '../../src/engine/circle'
+import { hillScene, orbitScene, radialScene, radianScene, rotatingScene, turnsFor, verticalScene, type Orbit } from '../../src/engine/explain-scenes'
 import { G } from '../../src/physics/dynamics'
 import { formatNumber as f } from '../../src/questions/engine'
 import { ANGACC, FREQ, NET, PERIOD, THETA } from '../circle/symbols'
@@ -13,10 +13,41 @@ const R = (start = 2, min = 1, max = 10) => input('הרדיוס', 'מטר', min,
 const T = (start = 4) => input('זמן המחזור', 'שניות', 1, 12, start)
 const speed = (start: number, max = 20) => input('המהירות', 'מטר לשנייה', 1, max, start)
 
+type Look = Partial<Omit<Orbit, 'label' | 'R' | 'angle' | 'duration'>>
+
 /** סיבוב במהירות קבועה v */
-const ride = (radius: number, v: number) => circleScene({ label: 'גוף מסתובב במעגל במהירות קבועה', R: radius, s: around(v), link: 'rope', duration: Math.min(8, (4 * PI * radius) / v), note: `v = ${short(v)} m/s` })
-/** מתחיל ממנוחה ומאיץ לאורך המעגל */
-const spinUp = (radius: number, a: number) => circleScene({ label: 'גוף מסתובב מהר יותר ויותר', R: radius, s: speeding(a), link: 'arm', who: 'ball', duration: 5 })
+const ride = (radius: number, v: number, look: Look = {}) => {
+  const omega = v / radius
+  return orbitScene({
+    label: 'גוף מסתובב במעגל במהירות קבועה',
+    R: radius,
+    angle: (t) => omega * t,
+    duration: turnsFor((2 * PI) / omega),
+    link: 'rope',
+    readout: (now) => [`v = ${short(now.v)} m/s`, `ω = ${short(now.omega)} rad/s`, `t = ${now.t.toFixed(1)} s`],
+    ...look,
+  })
+}
+/** אותו סיבוב, עם החץ של התאוצה אל המרכז */
+const turning = (radius: number, v: number, look: Look = {}) =>
+  ride(radius, v, { towards: 'תאוצה', readout: (now) => [`v = ${short(now.v)} m/s`, `aᵣ = ${short(now.v * now.omega)} m/s²`], ...look })
+/** שתי נקודות על אותה זרוע */
+const pair = (radius: number, v: number) =>
+  ride(radius, v, { inner: true, link: 'arm', readout: (now) => [`ω = ${short(now.omega)} rad/s`, `v = ${short(now.v)} m/s`, `v/2 = ${short(now.v / 2)} m/s`] })
+/** סיבוב בתאוצה זוויתית קבועה, מ־w0 */
+const spinUp = (radius: number, w0: number, al: number, duration: number, look: Look = {}) =>
+  orbitScene({
+    label: 'גוף מסתובב מהר יותר ויותר',
+    R: radius,
+    angle: (t) => w0 * t + (al * t * t) / 2,
+    duration,
+    link: 'arm',
+    along: true,
+    readout: (now) => [`t = ${now.t.toFixed(1)} s`, `ω = ${short(now.omega)} rad/s`, `θ = ${short(now.angle)} rad`],
+    ...look,
+  })
+/** כמה זמן צריך ממנוחה כדי לעשות סיבוב וחצי, ולפחות 5 שניות */
+const enough = (al: number) => Math.max(5, Math.sqrt((6 * PI) / al))
 
 export const circleExplanations: Explanation[] = [
   {
@@ -33,7 +64,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => 1 / n.T!,
       line: (n, r) => `${FREQ} = 1 / ${n.T} = ${r} Hz`,
       watch: 'זמן מחזור ארוך יותר, פחות סיבובים בשנייה.',
-      scene: (n) => ride(2, (4 * PI) / n.T!),
+      scene: (n) => ride(2, (4 * PI) / n.T!, { readout: (now) => [`t = ${now.t.toFixed(1)} s`, `${PERIOD} = ${n.T} s`, `${FREQ} = ${short(1 / n.T!)} Hz`] }),
     },
     life: 'מאוורר שמסתובב 20 פעמים בשנייה: תדירות 20 הרץ, וכל סיבוב נמשך 0.05 שנייה.',
   },
@@ -50,8 +81,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { R: R(3), T: T(6) },
       value: (n) => (2 * PI * n.R!) / n.T!,
       line: (n, r) => `v = (2 · π · ${n.R}) / ${n.T} = ${r} m/s`,
-      watch: 'החץ האדום תמיד משיק: הוא מראה לאן היה הגוף ממשיך.',
-      scene: (n) => ride(n.R!, (2 * PI * n.R!) / n.T!),
+      watch: 'שתי נקודות על אותה זרוע מסיימות סיבוב יחד, אבל לחיצונית חץ מהירות ארוך פי 2.',
+      scene: (n) => pair(n.R!, (2 * PI * n.R!) / n.T!),
     },
     life: 'בקרוסלה, מי שיושב בקצה מרגיש מהר יותר ממי שקרוב לאמצע, אף ששניהם מסיימים סיבוב יחד.',
     see: ['radians', 'tangential-radial'],
@@ -69,8 +100,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { T: T(4) },
       value: (n) => (2 * PI) / n.T!,
       line: (n, r) => `ω = (2 · π) / ${n.T} = ${r} rad/s`,
-      watch: 'הרדיוס לא מופיע בחישוב.',
-      scene: (n) => ride(2, (4 * PI) / n.T!),
+      watch: 'הנקודה הקרובה והרחוקה סורקות את אותה זווית בכל רגע.',
+      scene: (n) => pair(2, (4 * PI) / n.T!),
     },
     life: 'מחוג הדקות עושה סיבוב בשעה. גם הקצה שלו וגם האמצע מסתובבים באותה ω.',
     see: ['angular-velocity', 'radians'],
@@ -88,8 +119,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { w: input('מהירות זוויתית', 'רדיאן לשנייה', 1, 6, 2), R: R(3) },
       value: (n) => n.w! * n.R!,
       line: (n, r) => `v = ${n.w} · ${n.R} = ${r} m/s`,
-      watch: 'הגדילו את הרדיוס: זמן הסיבוב נשאר, והגוף עובר דרך ארוכה יותר.',
-      scene: (n) => ride(n.R!, n.w! * n.R!),
+      watch: 'הנקודה שבחצי הרדיוס נעה בדיוק בחצי מהמהירות.',
+      scene: (n) => pair(n.R!, n.w! * n.R!),
     },
     life: 'קצה של להב מאוורר נע מהר הרבה יותר מהנקודה שליד הציר.',
     see: ['radians'],
@@ -129,8 +160,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { v: speed(6), R: R(4) },
       value: (n) => (n.v! * n.v!) / n.R!,
       line: (n, r) => `aᵣ = ${n.v}² / ${n.R} = ${r} m/s²`,
-      watch: 'עקבו אחרי החץ האדום: הוא מסתובב כל הזמן אל כיוון המרכז, וזה השינוי במהירות.',
-      scene: (n) => ride(n.R!, n.v!),
+      watch: 'החץ הסגול הוא התאוצה. הוא תמיד פונה למרכז, ומסובב את חץ המהירות.',
+      scene: (n) => turning(n.R!, n.v!),
     },
     life: 'בפנייה חדה ומהירה אתם ״נזרקים״ הצידה חזק יותר. פי 2 מהירות, פי 4 תאוצה.',
     see: ['centripetal', 'centrifugal'],
@@ -150,7 +181,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => n.w! * n.w! * n.R!,
       line: (n, r) => `aᵣ = ${n.w}² · ${n.R} = ${r} m/s²`,
       watch: 'כאן רדיוס גדול יותר מגדיל את התאוצה, כי כולם מסתובבים באותה ω.',
-      scene: (n) => ride(n.R!, n.w! * n.R!),
+      scene: (n) => turning(n.R!, n.w! * n.R!),
     },
     life: 'במכונת כביסה בסחיטה, ω גדולה מאוד, ולכן התאוצה גדולה פי מאות מ־g.',
     see: ['centripetal'],
@@ -170,7 +201,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => (n.m! * n.v! * n.v!) / n.R!,
       line: (n, r) => `${NET} = (${n.m} · ${n.v}²) / ${n.R} = ${r} N`,
       watch: 'החוט הוא שמושך אל המרכז. אם ייקרע, הגוף ימשיך בכיוון החץ.',
-      scene: (n) => ride(n.R!, n.v!),
+      scene: (n) => turning(n.R!, n.v!, { towards: 'כוח', readout: (now) => [`v = ${short(now.v)} m/s`, `${NET} = ${short(n.m! * now.v * now.omega)} N`] }),
     },
     life: 'סובבו בעדינות מפתח על שרוך. היד מרגישה שהיא מושכת פנימה כל הזמן.',
     see: ['centripetal', 'centrifugal'],
@@ -189,7 +220,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => (n.m! * n.v! * n.v!) / n.R!,
       line: (n, r) => `f = (${n.m} · ${n.v}²) / ${n.R} = ${r} N`,
       watch: 'מהירות גדולה יותר דורשת הרבה יותר חיכוך.',
-      scene: (n) => circleScene({ label: 'מכונית בפנייה', R: n.R!, s: around(n.v!), who: 'car', note: `v = ${n.v} m/s`, duration: Math.min(8, (4 * PI * n.R!) / n.v!) }),
+      scene: (n) => turning(n.R!, n.v!, { who: 'car', link: 'road', towards: 'חיכוך', readout: (now) => [`v = ${short(now.v)} m/s`, `f = ${short(n.m! * now.v * now.omega)} N`] }),
     },
     life: 'על כביש רטוב או עם חול המכונית ״בורחת״ החוצה בסיבוב, כי אין מספיק חיכוך.',
   },
@@ -209,10 +240,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => Math.sqrt(n.u! * G * n.R!),
       line: (n, r) => `vₘₐₓ = √(${n.u} · ${G} · ${n.R}) = ${r} m/s`,
       watch: 'פנייה רחבה יותר מאפשרת לנסוע מהר יותר.',
-      scene: (n) => {
-        const v = Math.sqrt(n.u! * G * n.R!)
-        return circleScene({ label: 'מכונית בפנייה במהירות המרבית', R: n.R!, s: around(v), who: 'car', note: `v = ${short(v)} m/s`, duration: Math.min(8, (4 * PI * n.R!) / v) })
-      },
+      scene: (n) => turning(n.R!, Math.sqrt(n.u! * G * n.R!), { who: 'car', link: 'road', towards: 'חיכוך' }),
     },
     life: 'זו הסיבה לשלטי ״האט״ לפני עיקול חד, ובמיוחד בגשם.',
   },
@@ -230,7 +258,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => (n.m! * G) / Math.cos(rad(n.a!)),
       line: (n, r) => `T = (${n.m} · ${G}) / cos ${n.a}° = ${r} N`,
       watch: 'ככל שהחוט נוטה יותר, המתיחות גדולה יותר. היא תמיד גדולה מהמשקל.',
-      scene: (n) => coneScene({ label: 'מטוטלת קונית', angle: n.a!, length: 'L', note: `m = ${n.m} kg` }),
+      scene: (n) => ({ ...coneScene({ label: 'מטוטלת קונית', angle: n.a!, length: 'L', note: `m = ${n.m} kg` }), loop: true }),
     },
     life: 'קרוסלת כיסאות תלויים: כשהיא מאיצה הכיסאות מתרוממים הצידה.',
   },
@@ -249,7 +277,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => (Math.atan((n.v! * n.v!) / (G * n.R!)) * 180) / PI,
       line: (n, r) => `θ = arctan(${n.v}² / (${G} · ${n.R})) = ${r}°`,
       watch: 'מהירות גבוהה או סיבוב חד דורשים הגבהה תלולה יותר.',
-      scene: (n) => circleScene({ label: 'מכונית בסיבוב מוגבה, במבט מלמעלה', R: n.R!, s: around(n.v!), who: 'car', note: `v = ${n.v} m/s`, duration: Math.min(8, (4 * PI * n.R!) / n.v!) }),
+      scene: (n) => turning(n.R!, n.v!, { who: 'car', link: 'road' }),
     },
     life: 'מסלולי מירוץ ומחלפים נטויים פנימה. גם רוכב אופניים נשען לתוך הסיבוב מאותה סיבה.',
   },
@@ -267,8 +295,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { al: input('תאוצה זוויתית', 'רדיאן לשנייה בריבוע', 0.5, 3, 1, 0.5), R: R(2) },
       value: (n) => n.al! * n.R!,
       line: (n, r) => `aₜ = ${n.al} · ${n.R} = ${r} m/s²`,
-      watch: 'הגוף מתחיל ממנוחה ומסתובב מהר יותר ויותר.',
-      scene: (n) => spinUp(n.R!, n.al! * n.R!),
+      watch: 'החץ הירוק קבוע, והוא שמאריך את חץ המהירות.',
+      scene: (n) => spinUp(n.R!, 0, n.al!, enough(n.al!)),
     },
     life: 'מאוורר שמדליקים: בשניות הראשונות יש לו תאוצה זוויתית, ואחר כך ω קבועה.',
     see: ['angular-acceleration', 'tangential-radial'],
@@ -287,7 +315,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => n.w0! + n.al! * n.t!,
       line: (n, r) => `ω = ${n.w0} + ${n.al} · ${n.t} = ${r} rad/s`,
       watch: 'כל שנייה מוסיפה אותה תוספת ל־ω.',
-      scene: (n) => circleScene({ label: 'סיבוב בתאוצה זוויתית קבועה', R: 2, s: (t) => 2 * (n.w0! * t + (n.al! * t * t) / 2), link: 'arm', duration: n.t! }),
+      scene: (n) => spinUp(2, n.w0!, n.al!, n.t!),
     },
     life: 'מקדחה שמגבירים בהדרגה.',
     see: ['angular-acceleration'],
@@ -306,7 +334,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => n.w0! * n.t! + (n.al! * n.t! * n.t!) / 2,
       line: (n, r) => `${THETA} = ${n.w0} · ${n.t} + (${n.al} · ${n.t}²) / 2 = ${r} rad`,
       watch: 'חלקו את התוצאה ב־2π כדי לדעת כמה סיבובים זה.',
-      scene: (n) => circleScene({ label: 'סיבוב בתאוצה זוויתית קבועה', R: 2, s: (t) => 2 * (n.w0! * t + (n.al! * t * t) / 2), link: 'arm', duration: n.t! }),
+      scene: (n) => spinUp(2, n.w0!, n.al!, n.t!),
     },
     life: 'גלגל שמתחיל להסתובב: בסיבוב הראשון הוא איטי, ובבאים מהיר יותר.',
     see: ['radians'],
@@ -324,8 +352,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { r: input('תאוצה רדיאלית', 'מטר לשנייה בריבוע', 0, 12, 4), t: input('תאוצה משיקית', 'מטר לשנייה בריבוע', 0, 12, 3) },
       value: (n) => Math.hypot(n.r!, n.t!),
       line: (n, r) => `a = √(${n.r}² + ${n.t}²) = ${r} m/s²`,
-      watch: 'כשהגוף מאיץ, החלק הרדיאלי (v² חלקי R) הולך וגדל.',
-      scene: (n) => spinUp(2, Math.max(0.5, n.t!)),
+      watch: 'החץ הירוק קבוע, והסגול הולך וגדל. התאוצה הכוללת היא שניהם יחד.',
+      scene: (n) => spinUp(2, 0, Math.max(0.5, n.t! / 2), enough(Math.max(0.5, n.t! / 2)), { towards: 'תאוצה' }),
     },
     life: 'מכונית שמאיצה תוך כדי פנייה: הגוף שלכם נלחץ גם אחורה וגם הצידה.',
     see: ['tangential-radial', 'centripetal'],
@@ -343,8 +371,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { m: input('המסה', 'קילוגרם', 40, 100, 60, 10), v: speed(10), R: R(10, 5, 20) },
       value: (n) => n.m! * (G + (n.v! * n.v!) / n.R!),
       line: (n, r) => `N = ${n.m} · (${G} + ${n.v}² / ${n.R}) = ${r} N`,
-      watch: 'החץ של הנורמל ארוך מהמשקל.',
-      scene: (n) => loopScene({ label: 'הכוחות בתחתית המסלול', at: 'bottom', R: n.R!, forces: [{ text: 'N', up: 1 + Math.min(1, (n.v! * n.v!) / n.R! / G) }, { text: 'mg', up: -1 }] }),
+      watch: 'הנורמל משתנה לאורך הסיבוב, והכי גדול בתחתית.',
+      scene: (n) => verticalScene({ label: 'הכוחות לאורך המעגל, עד התחתית', R: n.R!, ratio: (n.v! * n.v!) / (G * n.R!), stop: 0, support: 'N' }),
     },
     life: 'בתחתית של רכבת הרים או של נדנדה אתם ״נמעכים״ אל המושב.',
   },
@@ -362,7 +390,7 @@ export const circleExplanations: Explanation[] = [
       value: (n) => n.m! * (G - (n.v! * n.v!) / n.R!),
       line: (n, r) => `N = ${n.m} · (${G} − ${n.v}² / ${n.R}) = ${r} N`,
       watch: 'תוצאה שלילית אומרת שהמכונית לא נשארת על הכביש וקופצת.',
-      scene: (n) => loopScene({ label: 'הכוחות בראש הגבעה', at: 'top', R: n.R!, forces: [{ text: 'N', up: Math.max(0.1, 1 - (n.v! * n.v!) / n.R! / G) }, { text: 'mg', up: -1 }] }),
+      scene: (n) => hillScene({ label: 'מכונית עולה לראש הגבעה', R: n.R!, ratio: (n.v! * n.v!) / (G * n.R!) }),
     },
     life: 'בנסיעה מהירה על ״במפר״ הבטן ״עולה״ לרגע.',
   },
@@ -379,8 +407,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { m: input('המסה', 'קילוגרם', 1, 5, 2), v: speed(5, 10), R: R(1, 1, 3) },
       value: (n) => (n.m! * n.v! * n.v!) / n.R! - n.m! * G,
       line: (n, r) => `T = (${n.m} · ${n.v}²) / ${n.R} − ${n.m} · ${G} = ${r} N`,
-      watch: 'תוצאה שלילית אומרת שהמהירות קטנה מדי והחוט יתרופף.',
-      scene: (n) => loopScene({ label: 'הכוחות בראש הלולאה', at: 'top', R: n.R!, forces: [{ text: 'T', up: -Math.max(0.1, Math.min(1.4, (n.v! * n.v!) / n.R! / G - 1)) }, { text: 'mg', up: -1 }] }),
+      watch: 'המתיחות קטנה בדרך למעלה, והכי קטנה בראש.',
+      scene: (n) => verticalScene({ label: 'הכוחות לאורך המעגל, עד הראש', R: n.R!, ratio: (n.v! * n.v!) / (G * n.R!), stop: PI, support: 'T' }),
     },
     life: 'דלי מים שמסובבים במעגל אנכי: אם מסובבים מספיק מהר, המים לא נשפכים בראש.',
   },
@@ -398,8 +426,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { R: R(5, 1, 20) },
       value: (n) => Math.sqrt(G * n.R!),
       line: (n, r) => `v꜀ = √(${G} · ${n.R}) = ${r} m/s`,
-      watch: 'בראש נשאר רק חץ אחד, של המשקל.',
-      scene: (n) => loopScene({ label: 'במהירות הקריטית פועל בראש רק המשקל', at: 'top', R: n.R!, forces: [{ text: 'mg', up: -1 }] }),
+      watch: 'בראש המתיחות נעלמת, ונשאר רק המשקל.',
+      scene: (n) => verticalScene({ label: 'במהירות הקריטית המתיחות בראש מתאפסת', R: n.R!, ratio: 1, stop: PI, support: 'T' }),
     },
     life: 'לכן רכבת הרים נכנסת ללולאה במהירות גבוהה: בראש היא חייבת להיות מהירה מספיק.',
   },
@@ -416,8 +444,8 @@ export const circleExplanations: Explanation[] = [
       inputs: { a: input('הזווית מהתחתית', 'מעלות', 0, 180, 90, 15) },
       value: (n) => G * Math.sin(rad(n.a!)),
       line: (n, r) => `aₜ = ${G} · sin ${n.a}° = ${r} m/s²`,
-      watch: 'בצד (90 מעלות) התאוצה המשיקית היא g כולה, ובתחתית ובראש היא אפס.',
-      scene: (n) => loopScene({ label: 'המשקל בנקודה על המעגל', at: 'side', angle: n.a!, R: 2, forces: [{ text: 'mg', up: -1 }] }),
+      watch: 'החץ הסגול מאט את הגוף בעלייה ומאיץ אותו בירידה.',
+      scene: (n) => verticalScene({ label: 'הרכיב המשיקי של המשקל', R: 2, ratio: 1, stop: rad(n.a!) }),
     },
     life: 'בנדנדה המהירות משתנה הכי מהר בקצוות, ובתחתית היא כמעט לא משתנה לרגע.',
     see: ['tangential-radial'],
@@ -465,8 +493,8 @@ export const circleConcepts: Explanation[] = [
       inputs: { n: input('סיבובים בדקה', '', 5, 60, 30, 5) },
       value: (n) => (2 * PI * n.n!) / 60,
       line: (n, r) => `ω = (2 · π · ${n.n}) / 60 = ${r} rad/s`,
-      watch: 'יותר סיבובים בדקה, ω גדולה יותר.',
-      scene: (n) => ride(2, (4 * PI * n.n!) / 60),
+      watch: 'הזווית הצבועה גדלה באותו קצב לשתי הנקודות, והמהירות שלהן שונה.',
+      scene: (n) => pair(2, (4 * PI * n.n!) / 60),
     },
     life: 'תקליט מסתובב 33 פעמים בדקה, בערך 3.5 רדיאן לשנייה.',
     see: ['radians', 'angular-acceleration'],
@@ -488,7 +516,7 @@ export const circleConcepts: Explanation[] = [
       value: (n) => n.w! / n.t!,
       line: (n, r) => `${ANGACC} = ${n.w} / ${n.t} = ${r} rad/s²`,
       watch: 'הסיבוב מתחיל ממנוחה ומתגבר.',
-      scene: (n) => spinUp(2, (2 * n.w!) / n.t!),
+      scene: (n) => spinUp(2, 0, n.w! / n.t!, enough(n.w! / n.t!)),
     },
     life: 'גלגל אופניים הפוך שדוחפים ביד: בזמן הדחיפה יש α חיובית, ואחריה, מהחיכוך, α שלילית.',
     see: ['angular-velocity'],
@@ -532,8 +560,8 @@ export const circleConcepts: Explanation[] = [
       inputs: { v: speed(5, 12), R: R(3) },
       value: (n) => (n.v! * n.v!) / n.R!,
       line: (n, r) => `aᵣ = ${n.v}² / ${n.R} = ${r} m/s²`,
-      watch: 'החוט מושך פנימה, והמהירות (באדום) תמיד בניצב לו.',
-      scene: (n) => ride(n.R!, n.v!),
+      watch: 'החץ הסגול (התאוצה) פונה אל המרכז, והמהירות (באדום) תמיד בניצב לו.',
+      scene: (n) => turning(n.R!, n.v!),
     },
     life: 'הירח מסתובב סביב כדור הארץ כי כוח הכובד הוא הכוח הצנטריפטלי שלו.',
     see: ['centrifugal'],

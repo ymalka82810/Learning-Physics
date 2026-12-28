@@ -70,19 +70,28 @@ export function SceneView({ scene, revealed, skins, full }: {
     if (!playing) return
     let frame = 0
     let last = performance.now()
+    /** כמה שניות כבר מחכים בסוף, לפני שמתחילים מחדש */
+    let held = 0
     const tick = (now: number) => {
+      if (scene.loop && time.current >= end) {
+        held += Math.max(0, now - last) / 1000
+        if (held > 1.2) {
+          held = 0
+          time.current = 0
+        }
+      }
       // הזמן של הפריים הראשון יכול להיות מוקדם מ־last
       time.current = Math.min(end, time.current + (Math.max(0, now - last) / 1000) * rate)
       effects.current.now += Math.max(0, now - last) / 1000
       last = now
       setShown(time.current)
       paint.current()
-      if (time.current >= end) setPlaying(false)
+      if (time.current >= end && !scene.loop) setPlaying(false)
       else frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playing, end, rate])
+  }, [playing, end, rate, scene])
 
   function seek(value: number) {
     setPlaying(false)
