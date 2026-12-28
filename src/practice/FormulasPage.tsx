@@ -6,12 +6,22 @@ import { dayOf, isStudied } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { formulaSheet } from './formula-sheet'
 import './practice.css'
+import { concepts, explanationOf, findExplanation } from '../../content/explain'
+import { usePreview } from '../account/preview'
+import { ExplainPage } from './ExplainPage'
 import { Empty, Framed } from '../shared/Framed'
 import { FoldArrow } from '../shared/FoldArrow'
 
-/** דף נוסחאות אחד לכל החומר, בסימונים של הכיתה */
-export function FormulasPage() {
+/** הפרק שפתוח בדף, כדי שבחזרה מהסבר הוא יהיה פתוח כמו שהשאירו */
+let opened: string | undefined
+
+/** דף נוסחאות אחד לכל החומר, בסימונים של הכיתה. slug: ההסבר שפתוח מתוך הדף */
+export function FormulasPage({ slug }: { slug?: string }) {
   const plan = useStudyPlan()
+  // ההסברים מוצגים בינתיים רק למנהלי האתר
+  const preview = usePreview()
+  const explanation = preview && slug ? findExplanation(slug) : undefined
+  if (explanation) return <ExplainPage key={slug} explanation={explanation} />
   if (plan === undefined) return <Loading />
   const day = dayOf()
   const sheet = formulaSheet((id) => isStudied(plan, id, day))
@@ -22,7 +32,16 @@ export function FormulasPage() {
       <Framed>
         {sheet.map((topic) => (
           // שם משותף: פתיחה של פרק סוגרת את מה שהיה פתוח
-          <details key={topic.id} className="card sheet" name="sheet">
+          <details
+            key={topic.id}
+            className="card sheet"
+            name="sheet"
+            open={opened === topic.id}
+            onToggle={(e) => {
+              if (e.currentTarget.open) opened = topic.id
+              else if (opened === topic.id) opened = undefined
+            }}
+          >
             <summary>
               {topic.title}
               <FoldArrow />
@@ -32,16 +51,39 @@ export function FormulasPage() {
                 <h3>
                   <a href={`#/practice/${s.id}/learn`}>{s.title}</a>
                 </h3>
-                {s.formulas.map((f) => (
-                  <div key={f.math}>
-                    <p className="sheet-math">
-                      <Formula math={f.math} />
-                    </p>
-                    <p className="muted">{said(f.text)}</p>
-                  </div>
-                ))}
+                {s.formulas.map((f) => {
+                  const more = preview ? explanationOf(f.math) : undefined
+                  const shown = (
+                    <>
+                      <p className="sheet-math">
+                        <Formula math={f.math} />
+                      </p>
+                      <p className="muted">{said(f.text)}</p>
+                    </>
+                  )
+                  return more ? (
+                    <a key={f.math} className="sheet-link" href={`#/practice/formulas/${more.slug}`}>
+                      {shown}
+                      <small>להסבר ולהדגמה</small>
+                    </a>
+                  ) : (
+                    <div key={f.math}>{shown}</div>
+                  )
+                })}
               </div>
             ))}
+            {preview && concepts[topic.id] && (
+              <div className="sheet-part">
+                <h4>מושגים, עם הסבר והדגמה</h4>
+                <div className="actions">
+                  {concepts[topic.id]!.map((c) => (
+                    <a key={c.slug} className="button small" href={`#/practice/formulas/${c.slug}`}>
+                      {c.title}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="sheet-part">
               <h4>מה כל סימן אומר</h4>
               <ul>

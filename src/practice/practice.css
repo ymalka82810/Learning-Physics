@@ -43,3 +43,12 @@ dialog.lesson > article > .actions:last-child { position: sticky; bottom: -16px;
 .sheet-math { font-size: 1.3rem; text-align: center; margin: 8px 0 2px; }
 .sheet-part .muted { text-align: center; margin: 0 0 8px; }
 .sheet h4 { margin: 10px 0 0; }
+
+/* הסברים לנוסחאות */
+.sheet-link { display: block; color: inherit; text-decoration: none; padding-bottom: 8px; text-align: center; }
+.sheet-link small { display: block; color: var(--pen); font-weight: 600; text-decoration: none; }
+.sheet-link .muted { margin-bottom: 0; }
+.explain-math { text-align: center; font-size: 1.15rem; margin: 8px 0; }
+.explain-steps { padding-inline-start: 36px; }
+.explain-steps li { margin-bottom: 8px; }
+.explain .scene canvas { width: 100%; }

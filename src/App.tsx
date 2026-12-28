@@ -214,7 +214,7 @@ function SignedIn() {
   else if (area === 'practice' && first === 'daily') page = dailyShown(plan!) ? <DailyPage /> : <PracticePage />
   else if (area === 'practice' && first === 'exam') page = <ExamPage />
   else if (area === 'practice' && first === 'mistakes') page = <MistakesPage />
-  else if (area === 'practice' && first === 'formulas') page = <FormulasPage />
+  else if (area === 'practice' && first === 'formulas') page = <FormulasPage slug={second} />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
   else if (area === 'tasks') page = first === 'class' ? <TasksPage item={third} path={route.slice(4)} />
