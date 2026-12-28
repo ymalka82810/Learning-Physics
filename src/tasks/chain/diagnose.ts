@@ -9,7 +9,7 @@ import type { Answer, Start, State, Step } from './types'
  * למה התשובה יצאה אחרת. המורה מקבל הסבר על התלמיד, והתלמיד מקבל רמז בלי התשובה.
  */
 
-export type Kind = 'right' | 'round' | 'carried' | 'otherG' | 'near' | 'slip' | 'unknown'
+export type Kind = 'right' | 'round' | 'carried' | 'otherG' | 'near' | 'sign' | 'slip' | 'unknown'
 export interface Found {
   kind: Kind
   /** למורה */

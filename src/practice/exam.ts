@@ -1,6 +1,7 @@
 import { findSubtopic, topics } from '../../content/topics'
 import { withG } from '../physics/dynamics'
 import { buildQuestion, checkAnswer, underG } from '../questions/engine'
+import { signNote } from '../questions/sign'
 import { createRng, pick } from '../questions/random'
 import { DIFFICULTIES, type Question } from '../questions/types'
 import { readAnswer } from '../questions/unitText'
@@ -74,12 +75,15 @@ export interface Graded {
   correct: boolean
 }
 
+/** תשובה שהתקבלה אף על פי שהסימן שלה אחר */
+export const signOf = (question: Question, value: number) => signNote({ ask: question.text, context: question.text, unit: question.unit }, value, question.answer)
+
 export function grade(exam: Exam): Graded[] {
   return exam.questions.flatMap((drawn, i) => {
     const question = examQuestion(drawn, exam.g)
     if (!question) return []
     const value = readAnswer(exam.answers[i] ?? '', question.unit)
-    return [{ drawn, question, value, correct: value !== null && checkAnswer(question, value).correct }]
+    return [{ drawn, question, value, correct: value !== null && (checkAnswer(question, value).correct || signOf(question, value) !== null) }]
   })
 }
 

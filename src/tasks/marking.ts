@@ -1,6 +1,8 @@
 import { G_OPTIONS } from '../physics/dynamics'
 import { isClose } from '../questions/engine'
+import { signNote, type Asked } from '../questions/sign'
 import { diagnose, nearly, otherGravity, plainSlip, RIGHT, ROUND, rounded, UNKNOWN, close, type Found } from './chain/diagnose'
+import { givensOf, leadText } from './chain/engine'
 import { rightAnswer } from './grade'
 import { isCarried } from './parts'
 import { chainOf, itemAt, slotsOf, type Slot } from './slots'
@@ -60,12 +62,36 @@ function check(items: Item[], slot: Slot, answers: Answers, rules: Rules, at: nu
 }
 
 const credit = (found: Found, rules: Rules) =>
-  found.kind === 'right' || found.kind === 'round' || (found.kind === 'carried' && rules.carried !== 'deduct') || (found.kind === 'otherG' && rules.anyG) ? 1 : 0
+  found.kind === 'right' || found.kind === 'round' || (found.kind === 'carried' && rules.carried !== 'deduct') || (found.kind === 'otherG' && rules.anyG) || found.kind === 'sign' ? 1 : 0
+
+/** מה נשאל ומה התלמיד רואה, כדי לדעת אם השאלה קבעה כיוון */
+function askedOf(items: Item[], slot: Slot): { asked: Asked; expected: number } | null {
+  if (slot.marks || slot.choices) return null
+  const item = items[slot.at]!
+  if (item.kind === 'chain') {
+    const { start, steps, solved, index, g } = chainOf(items, slot.at)!
+    const answer = solved[index]!.answers.find((a) => a.key === slot.key)!
+    if (answer.words || answer.marks) return null
+    const told = steps.slice(0, index + 1).map((step, i) => leadText(start, step, solved[i]!, i))
+    return { asked: { ask: answer.ask, context: [start.story, ...givensOf(start, g, steps), ...told].join('\n'), unit: answer.unit }, expected: answer.value }
+  }
+  if (item.kind === 'own' && item.by === 'words') return null
+  const question = questionOf(item)!
+  return { asked: { ask: question.text, context: question.text, unit: question.unit }, expected: question.answer }
+}
+
+/** תשובה שנפסלה רק בגלל הסימן, כשהשאלה לא קבעה כיוון */
+function bySign(items: Item[], slot: Slot, mine: number, rules: Rules): Found | null {
+  const found = askedOf(items, slot)
+  const note = found && signNote(found.asked, mine, found.expected, (rules.tolerance ?? 1) / 100)
+  return note ? { kind: 'sign', teacher: 'המספר נכון, עם סימן אחר. השאלה לא קבעה כיוון, ולכן ניתן ניקוד.', student: note } : null
+}
 
 /** undefined כשלא ענו. at: מתי ענו, במילישניות, בשביל שאלה שתוקנה אחרי השליחה */
 export function verdictOf(items: Item[], slot: Slot, answers: Answers, rules: Rules, at = Infinity): Verdict | undefined {
   if (answers[slot.id] === undefined) return undefined
-  const found = check(items, slot, answers, rules, at)
+  const checked = check(items, slot, answers, rules, at)
+  const found = credit(checked, rules) ? checked : (bySign(items, slot, answers[slot.id]!, rules) ?? checked)
   return { ...found, points: credit(found, rules) }
 }
 

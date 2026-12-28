@@ -165,6 +165,7 @@ function Steps(props: SectionedProps) {
           <QuestionCard
             key={index}
             question={question}
+            context={intro}
             subtopic={subtopic}
             skins={skins}
             attempt={attempt}

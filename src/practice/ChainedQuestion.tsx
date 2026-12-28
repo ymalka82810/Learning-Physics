@@ -14,6 +14,7 @@ import { partLetter, sectionQuestion, sectionShare } from '../story/story'
 import { useInExercise } from '../study/activity'
 import { givensOf } from '../tasks/chain/engine'
 import { Say } from '../tasks/chain/ui'
+import { said } from '../shared/notation'
 import { verdictOf, type Verdict } from '../tasks/marking'
 import { AnswerFields, Feedback, useTyped } from '../tasks/Section'
 import { sectionText, slotLabel, slotsOf, type Slot } from '../tasks/slots'
@@ -91,6 +92,11 @@ export function ChainedQuestion(props: SectionedProps) {
     const mine = Object.fromEntries(slots.map((s) => [s.id, typed.answers[s.id]!]))
     // לחיצה כפולה על אותה טעות לא מבזבזת ניסיון
     if (open.every((s) => results[s.id] && results[s.id]!.value === mine[s.id])) return setNotice('אלה אותן תשובות. תקנו את מה שמסומן ובדקו שוב.')
+    // רק הסימן שונה והשאלה לא קבעה כיוון: מסבירים, ולא סופרים ניסיון
+    for (const slot of open) {
+      const verdict = verdictOf(items, slot, mine, {})!
+      if (verdict.kind === 'sign') return setNotice(`${slots.length > 1 ? `${slot.label}: ` : ''}${said(verdict.student)} תקנו ובדקו שוב.`)
+    }
     setNotice(null)
     const next = { ...results }
     for (const slot of open) {

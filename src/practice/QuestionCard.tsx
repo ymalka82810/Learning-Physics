@@ -11,6 +11,7 @@ import type { HelpQuestion } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
 import { InquiryForm } from '../messages/InquiryForm'
 import { checkAnswer, parseAnswer, roundAnswer, showAnswer } from '../questions/engine'
+import { signNote } from '../questions/sign'
 import { Formula, TextWithUnits } from '../questions/Formula'
 import { unitText } from '../questions/unitText'
 import { MenuIcon, QuestionMenu } from './QuestionMenu'
@@ -65,6 +66,8 @@ export function QuestionCard(props: {
   endOnLoss?: boolean
   /** בסיפור: מה קורה כשהתשובה קטנה מדי או גדולה מדי */
   miss?: { low: string; high: string }
+  /** מה שכתוב מעל השאלה, כשהיא סעיף בתוך סיפור */
+  context?: string
   /** משפט מתחת לתשובה, כל עוד השאלה פתוחה */
   note?: string
   /** בשאלה עם סעיפים: האם מותר לראות את כל הציור לפני שהסעיף נגמר ואחריו. בלעדיו, אחרי שעונים */
@@ -78,7 +81,7 @@ export function QuestionCard(props: {
   /** הפתרון פתוח לכולם מההתחלה, בלי רמז או טעות לפניו */
   openSolution?: boolean
 }) {
-  const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, note, guest, endOnLoss, miss, sceneOpen, stakes, help, openSolution } = props
+  const { question, subtopic, noFormulas, skins, attempt, onAttempt, onFinish, after, note, guest, endOnLoss, miss, context, sceneOpen, stakes, help, openSolution } = props
   useInExercise()
   const preview = usePreview()
   const canReport = !guest && subtopic !== undefined
@@ -116,6 +119,9 @@ export function QuestionCard(props: {
 
   function check(value: number) {
     const verdict = checkAnswer(question, value)
+    // רק הסימן שונה והשאלה לא קבעה כיוון: מסבירים, ולא סופרים ניסיון
+    const sign = !verdict.correct && !question.choices && signNote({ ask: question.text, context: `${context ?? ''}\n${question.text}`, unit: question.unit }, value, question.answer)
+    if (sign) return setFeedback(`${said(sign)} תקנו ובדקו שוב.`)
     // כל תשובה, נכונה או לא, מוצגת כסרטון על כל המסך
     film.show(question, value, verdict.correct, !(sceneOpen?.done ?? true))
     if (verdict.correct) {
