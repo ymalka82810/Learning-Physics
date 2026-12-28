@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
 import { findExplanation, type Explanation } from '../../content/explain'
+import { fuller, type FullStep } from '../../content/explain/fuller'
+import { symbolsFor } from '../../content/explain/symbols'
+import { usePreview } from '../account/preview'
 import { SceneView } from '../engine/SceneView'
 import { loadSkins } from '../engine/vehicles'
 import { formatNumber } from '../questions/engine'
 import { Formula, TextWithUnits } from '../questions/Formula'
-import { said } from '../shared/notation'
+import { said, written } from '../shared/notation'
 import { PageHead } from '../shared/PageHead'
 import './practice.css'
 
@@ -13,6 +16,11 @@ const rounded = (x: number) => formatNumber(Math.round(x * 100) / 100 || 0)
 /** הסבר מפורט לנוסחה או למושג: מה זה, איך מגיעים לזה, והדגמה */
 export function ExplainPage({ explanation }: { explanation: Explanation }) {
   const { title, formula, what, how, life, see } = explanation
+  // הפיתוח המפורט מוצג בינתיים רק למנהלי האתר
+  const preview = usePreview()
+  const longer = preview ? fuller[explanation.slug] : undefined
+  const steps: FullStep[] = longer?.how ?? how
+  const symbols = preview ? symbolsFor(explanation) : []
   return (
     <>
       <PageHead to="practice/formulas" place="דף נוסחאות" title={title} came />
@@ -29,14 +37,30 @@ export function ExplainPage({ explanation }: { explanation: Explanation }) {
           </p>
         ))}
         <h2>איך מגיעים לזה</h2>
+        {symbols.length > 0 && (
+          <ul className="card explain-symbols">
+            <li>
+              <strong>מה זה מה</strong>
+            </li>
+            {symbols.map(([sign, meaning]) => (
+              <li key={sign}>
+                <b dir="ltr">{written(sign)}</b>: <TextWithUnits text={meaning!} />
+              </li>
+            ))}
+          </ul>
+        )}
         <ol className="card explain-steps">
-          {how.map((step) => (
+          {steps.map((step) => (
             <li key={step.text + step.math}>
               <TextWithUnits text={step.text} />
-              {step.math && (
-                <p className="explain-math">
-                  <Formula math={step.math} />
-                </p>
+              {step.figure && <Figure draw={step.figure} />}
+              {[step.math, ...(step.then ?? [])].map(
+                (math) =>
+                  math && (
+                    <p key={math} className="explain-math">
+                      <Formula math={math} />
+                    </p>
+                  ),
               )}
             </li>
           ))}
@@ -61,6 +85,14 @@ export function ExplainPage({ explanation }: { explanation: Explanation }) {
     </>
   )
 }
+
+/** שרטוט שלא זז, בתוך צעד של הפיתוח */
+function Figure({ draw }: { draw: NonNullable<FullStep['figure']> }) {
+  const scene = useMemo(draw, [draw])
+  return <SceneView scene={scene} revealed skins={NO_SKINS} />
+}
+
+const NO_SKINS = {}
 
 /** מחוונים, שורת החישוב עם המספרים, וציור שמשתנה איתם */
 function Demo({ explanation }: { explanation: Explanation }) {

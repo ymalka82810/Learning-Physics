@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { fuller } from '../content/explain/fuller'
+import { symbolsFor } from '../content/explain/symbols'
 import { concepts, explanationOf, explanations, findExplanation } from '../content/explain'
 import { formulaSheet } from '../src/practice/formula-sheet'
 import { textOn } from './scene-text'
@@ -57,5 +59,22 @@ describe('הסברים לנוסחאות', () => {
         expect(e.demo.line(n, '1')).not.toMatch(/NaN|undefined/)
       }
     }
+  })
+
+  it('פיתוח מפורט שייך להסבר קיים, ונגמר בנוסחה שלו', () => {
+    for (const [slug, { how }] of Object.entries(fuller)) {
+      const formula = findExplanation(slug)?.formula
+      expect(formula, slug).toBeDefined()
+      const lines = how.flatMap((step) => [step.math, ...(step.then ?? [])])
+      // בשלב הזה הזווית כתובה עם תו שמונע החלפת סימון, ולכן הוא מוסר לפני ההשוואה
+      const plain = (math: string) => math.replaceAll('\u2060', '').replace('v = R · ω', 'v = ω · R')
+      expect(lines.filter(Boolean).map((m) => plain(m!)), slug).toContain(plain(formula!))
+      for (const step of how) if (step.figure) expect(textOn(step.figure(), 1).join(' '), slug).not.toMatch(/NaN|undefined/)
+    }
+  })
+
+  it('כל אות בנוסחה ובפיתוח מוסברת', () => {
+    const missing = explanations.flatMap((e) => symbolsFor(e).flatMap(([sign, meaning]) => (meaning ? [] : [`${e.slug}: ${sign}`])))
+    expect(missing).toEqual([])
   })
 })
