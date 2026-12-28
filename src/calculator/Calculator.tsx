@@ -62,11 +62,11 @@ export function Calculator({ onCopy, onClose }: { onCopy?: (text: string) => voi
 
   useEffect(() => {
     screen.current?.focus({ preventScroll: true })
-    // נגיעה בשדה אחר או במחשבון אחר סוגרת, כדי שלא יהיו שתי מקלדות. בלחיצה ולא בקבלת הסמן:
+    // נגיעה בשדה אחר או במחשבון אחר סוגרת, כדי שלא יהיו שתי מקלדות. הכפתור של המחשבון הזה סוגר בעצמו. בלחיצה ולא בקבלת הסמן:
     // סגירה מוקדמת מזיזה את השדה לפני שהאצבע עלתה, והלחיצה הולכת לאיבוד
     const elsewhere = (e: MouseEvent) => {
       const target = e.target as Element
-      if (!sheet.current?.contains(target) && target.closest('input, textarea, .calc-open')) close.current()
+      if (!sheet.current?.contains(target) && target.closest('input, textarea, .calc-open:not([aria-expanded="true"])')) close.current()
     }
     document.addEventListener('click', elsewhere, true)
     // כפתור החזרה של הטלפון סוגר את המחשבון ולא יוצא מהשאלה, בדפדפנים שתומכים בזה
