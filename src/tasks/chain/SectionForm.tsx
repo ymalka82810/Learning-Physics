@@ -91,7 +91,8 @@ export function SectionForm(props: {
   const [valueText, setValueText] = useState(initial.whatif ? String(initial.whatif.value) : '')
   const [wrongTexts, setWrongTexts] = useState<Record<string, string[]>>(() => Object.fromEntries(Object.entries(initial.wrong ?? {}).map(([key, list]) => [key, list.map(String)])))
   const [showWhy, setShowWhy] = useState(false)
-  const reason = useRef<HTMLParagraphElement>(null)
+  const reason = useRef<HTMLDivElement & HTMLParagraphElement>(null)
+  const wordsBox = useRef<HTMLTextAreaElement>(null)
 
   const earlier = useMemo(() => solve(start, before, g), [start, before, g])
   const prior: State | undefined = earlier.at(-1)?.after
@@ -139,6 +140,13 @@ export function SectionForm(props: {
   const live = useLive(start, step, solved, g)
   const recap = !whatif && at > 0 && prior ? recapText(start, prior) : ''
 
+  /** המורה ראה את האזהרה ורוצה להמשיך: השאלה והתשובות שלו, והאתר לא מחשב */
+  function ownAnswers() {
+    const asked = step.asks.map((id) => topic.asks.find((ask) => ask.id === id)?.name).filter(Boolean)
+    set({ asks: [], whatif: undefined, words: { text: asked.length === 1 ? `${asked[0]!.replace(/ \(.*\)$/, '')}?` : '', options: ['', '', '', ''], right: 0 } })
+    requestAnimationFrame(() => pointAt(wordsBox.current))
+  }
+
   function save() {
     if (why) {
       setShowWhy(true)
@@ -170,7 +178,7 @@ export function SectionForm(props: {
     <>
       <label>
         השאלה
-        <textarea rows={2} maxLength={600} value={words.text} onChange={(e) => set({ words: { ...words, text: e.target.value } })} />
+        <textarea ref={wordsBox} rows={2} maxLength={600} value={words.text} onChange={(e) => set({ words: { ...words, text: e.target.value } })} />
       </label>
       <p className="muted">כתבו כמה תשובות שרוצים, וסמנו בעיגול את הנכונה.</p>
       {words.options.map((option, i) => (
@@ -388,17 +396,32 @@ export function SectionForm(props: {
 
       {/* כשמשהו לא ייתכן אין קופסה ירוקה, כדי שלא ייראה שהכול בסדר */}
       {impossible ? (
-        <p ref={reason} className="feedback wrong" role="alert">
-          <strong>הסעיף לא אפשרי כך, ואי אפשר לשמור אותו.</strong>
+        <div ref={reason} className={solved.missing ? 'feedback wrong' : 'feedback hint'} role="alert">
+          <strong>{solved.missing ? 'חסר נתון, ולכן אי אפשר לשמור.' : 'שימו לב, זה לא הגיוני:'}</strong>
           <br />
           <Say text={impossible} />
-        </p>
+          {!solved.missing && (
+            <>
+              <p>אפשר לשנות את הסעיף, או להמשיך בכל זאת. האתר לא יכול לחשב כאן תשובות, ולכן תכתבו אותן בעצמכם.</p>
+              <button type="button" className="button" onClick={ownAnswers}>
+                להמשיך ולכתוב תשובות בעצמי
+              </button>
+            </>
+          )}
+        </div>
       ) : missing ? (
         <p ref={reason} className={showWhy ? 'feedback wrong' : 'muted'} role="status">
           {missing}
         </p>
       ) : (
         <>
+          {solved.warn && (
+            <p className="feedback hint" role="status">
+              <strong>שימו לב, זה לא הגיוני:</strong> <Say text={solved.warn} />
+              <br />
+              אפשר לשמור בכל זאת, עם התשובות שכתבתם. התלמיד לא רואה את האזהרה, וגם לא את סוף הקטע שבחרתם. אם הוא חשוב, כתבו אותו בשאלה.
+            </p>
+          )}
           <section className="computed" aria-live="polite">
             <strong>{words ? 'כך זה ייראה' : 'התשובות, כפי שהאתר חישב'}</strong>
             <SectionText step={step} lead={leadText(start, step, solved, at)} answers={solved.answers} />
@@ -412,7 +435,7 @@ export function SectionForm(props: {
         </>
       )}
       <Main
-        label={saveLabel}
+        label={solved.warn ? 'לשמור בכל זאת' : saveLabel}
         onClick={save}
         second={
           <button type="button" className="button quiet wide" onClick={onCancel}>
@@ -436,7 +459,7 @@ export function SectionText({ step, lead, answers }: { step: Step; lead: string;
         </p>
       )}
       {asks.map((a) => (
-        <p key={a.key}>{a.words ? <Say own text={a.ask} /> : <Say text={a.ask} />}</p>
+        <p key={a.key}>{a.key === 'words' ? <Say own text={a.ask} /> : <Say text={a.ask} />}</p>
       ))}
       {graph && <p>בנו את גרף המהירות כתלות בזמן, מתחילת התנועה ועד סוף התנועה שתוארה.</p>}
     </>
@@ -474,7 +497,7 @@ function WhatIfForm(props: { start: Start; before: Step[]; g: number; topic: Top
   const base = useMemo(() => solve(start, before, g)[at]?.before ?? { ...topic.begin(start) }, [start, before, g, at])
   const keys = whatIfKeys(topic, base)
   const moving = !!before[at]?.end
-  const asks = topic.asks.filter((ask) => (moving || !ask.timed) && !ask.marks)
+  const asks = topic.asks.filter((ask) => (moving || !ask.timed) && !ask.marks && !ask.words)
   const w = step.whatif
   const field = keys.find((k) => k.key === w?.key)
   const ask = asks.find((a) => a.id === w?.ask)

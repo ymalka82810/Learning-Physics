@@ -262,7 +262,7 @@ function build(start: Start, step: Step, solved: Solved, extra: Extra): Scene | 
 
 /** null כשאין מה להראות, למשל בלי תנועה או כשהסעיף לא אפשרי */
 export function liveScene(start: Start, step: Step, solved: Solved, g: number, extra: Extra = {}): Scene | null {
-  if (step.type === 'whatif' || solved.problem) return null
+  if (step.type === 'whatif' || solved.problem || solved.warn) return null
   const scene = withG(g, () => build(start, step, solved, extra))
   // הציור עצמו מחשב נפילה, ולכן גם הוא רץ עם ה־g של השאלה
   return scene && { ...scene, draw: (c, view) => withG(g, () => scene.draw(c, view)) }

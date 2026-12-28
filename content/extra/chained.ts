@@ -90,7 +90,7 @@ const typeOf = (s: Section): Step['type'] => (s.whatif ? 'whatif' : s.change ? '
 const tidy = (value: number) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-6
 
 const answersOf = (solved: Solved, i: number, id: string): Answer[] => {
-  if (solved.problem) throw new Error(`${id}, סעיף ${i + 1}: ${solved.problem}`)
+  if (solved.problem || solved.warn) throw new Error(`${id}, סעיף ${i + 1}: ${solved.problem ?? solved.warn}`)
   return solved.answers
 }
 
@@ -126,7 +126,7 @@ export function chained<N extends Numbers>(o: {
         const { start: begin, steps } = chain(n)
         return solve(begin, steps, 10)
       })
-      if (solved.some((s) => s.problem)) continue
+      if (solved.some((s) => s.problem || s.warn)) continue
       const values = solved.flatMap((s) => s.answers).filter((a) => !a.words).map((a) => a.value)
       if (values.every((v) => (o.rounded || tidy(v)) && v !== 0) && (o.title ? values.every((v) => v > 0) : values.at(-1)! > 0)) return n
     }

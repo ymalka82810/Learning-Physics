@@ -120,6 +120,42 @@ describe('שאלות בסעיפים: תשובות ידועות', () => {
     // מה שנמדד לאורך הקטע עדיין לא קיים
     expect(run(start, [step(['v'], ['dist', 30])])[0]).toMatch(/במנוחה.*לאחר משך זמן/)
   })
+  it('מצב לא הגיוני: אזהרה בלבד כשהמורה כתב את התשובות', () => {
+    const own = willMove(1)
+    const crash = begin('line', { v0: 10, a: -2 })
+    // בלי תשובות של המורה אין מה לשמור
+    expect(solve(crash, [step(['x'], ['time', 8])], 10)[0]).toMatchObject({ problem: expect.stringMatching(/נעצר/) })
+    const done = solve(crash, [step([], ['time', 8], own), step(['dt'], ['stop'])], 10)
+    expect(done[0]).toMatchObject({ problem: null, warn: expect.stringMatching(/נעצר/) })
+    expect(done[1]!.answers[0]!.value).toBe(5)
+    // שינוי שלא ייתכן, גוף שמתרומם, ונתוני התחלה לא הגיוניים
+    expect(solve(begin('line', { v0: 0, a: 0 }), [change('brake', { a: 2 }, [], ['stop'], own)], 10)[0]!.warn).toMatch(/להאט/)
+    expect(solve(begin('force', { F: 500, angle: 60 }), [step([], ['time', 2], own)], 10)[0]!.warn).toMatch(/מתרומם/)
+    const heavy = begin('atwood', { h1: 0 })
+    expect(solve(heavy, [step([], ['time', 2], own)], 10)[0]).toMatchObject({ problem: null, warn: expect.stringMatching(/לא יזוז/) })
+    expect(solve(heavy, [step(['T'])], 10)[0]!.problem).toMatch(/לא יזוז/)
+    expect(givensOf(heavy, 10, [step([], undefined, own)]).length).toBeGreaterThan(3)
+    // נתון שחסר עדיין עוצר
+    expect(solve(begin('line', { v0: NaN }), [step([], ['time', 2], own)], 10)[0]).toMatchObject({ missing: true })
+    expect(solve(crash, [step([], ['time', NaN], own)], 10)[0]).toMatchObject({ missing: true })
+    expect(solve(crash, [step([], ['time', 8], own)], 10, { given: { '0:words': 0 } })[0]!.problem).toBeNull()
+  })
+  it('״האם הגוף יזוז?״ מוכנה, והאתר מחשב כן או לא', () => {
+    const cases: [string, Record<string, number>, number][] = [['force', { F: 20 }, 1], ['force', { F: 40 }, 0], ['slope', { angle: 10 }, 1], ['slope', { angle: 30 }, 0], ['rope', { F: 10 }, 1], ['rope', { F: 50 }, 0], ['pulley', { m2: 1 }, 1], ['pulley', { m2: 4 }, 0], ['stack', { F: 5, mus0: 0.3, mu0: 0.2 }, 1], ['stack', { F: 60 }, 0]]
+    for (const [id, values, right] of cases) {
+      const steps = [step(['moves'], ['time', 1])]
+      const start = begin(id, values)
+      const done = solve(start, steps, 10)[0]!
+      expect([id, values, done.problem, done.answers[0]?.value]).toEqual([id, values, null, right])
+      expect(done.answers[0]!.words).toEqual(['כן', 'לא'])
+      expect(leadText(start, steps[0]!, done, 0)).toMatch(/^נתבונן/)
+    }
+    const start = begin('force', { F: 20 })
+    expect(solve(start, [step(['moves', 'f'], ['dist', 30])], 10)[0]!.answers.map((a) => a.ask)).toEqual(['האם הארגז יזוז?', expect.stringMatching(/החיכוך/)])
+    expect(solve(begin('force', { v0: 3 }), [step(['moves'])], 10)[0]!.problem).toMatch(/כבר נע/)
+    // הכוח כמעט שווה לחיכוך המרבי, ולכן g קובע
+    expect(givensOf(begin('force', { F: 25 }), 10, [step(['moves'])]).join()).toMatch(/g =/)
+  })
   it('השאלה במילים לא מגלה אם הגוף זז', () => {
     for (const F of [20, 60]) {
       const start = begin('force', { F })

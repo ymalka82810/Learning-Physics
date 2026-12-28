@@ -172,7 +172,7 @@ export const AnswerList = ({ answers }: { answers: Answer[] }) => (
   <div className="answers">
     {answers.map((a) => (
       <p key={a.key}>
-        {a.words ? 'התשובה' : <Say text={a.label} />}: <AnswerValue answer={a} />
+        {a.key === 'words' ? 'התשובה' : <Say text={a.label} />}: <AnswerValue answer={a} />
       </p>
     ))}
   </div>

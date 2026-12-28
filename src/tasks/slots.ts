@@ -105,7 +105,7 @@ function build(items: Item[], i: number, item: Item): Slot[] {
     at: i,
     key: a.key,
     label: a.label,
-    ask: a.words ? '' : a.ask,
+    ask: a.key === 'words' ? '' : a.ask,
     unit: a.unit,
     value: a.value,
     how: a.how,
