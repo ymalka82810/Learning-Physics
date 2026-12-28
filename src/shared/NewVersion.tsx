@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
+import { usePreview, usePreviewMark } from '../account/preview'
+import { bundleOf } from './bundle'
 import './newVersion.css'
-
-/** קובץ הקוד של האתר, ששמו משתנה בכל פרסום */
-export const bundleOf = (html: string) => /assets\/index-[\w-]+\.js/.exec(html)?.[0] ?? null
 
 const EVERY_MS = 10 * 60_000
 
@@ -12,6 +11,8 @@ const EVERY_MS = 10 * 60_000
  */
 export function NewVersion() {
   const [stale, setStale] = useState(false)
+  const preview = usePreview()
+  usePreviewMark(preview)
   useEffect(() => {
     // בפיתוח אין קובץ כזה, ואין מה להשוות
     const mine = bundleOf(document.documentElement.innerHTML)
@@ -34,7 +35,7 @@ export function NewVersion() {
       window.clearInterval(timer)
     }
   }, [])
-  if (!stale) return null
+  if (!stale || !preview) return null
   return (
     <div className="new-version" role="status">
       <span>יש גרסה חדשה של האתר.</span>
