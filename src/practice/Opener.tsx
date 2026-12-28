@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { openers, type Opener } from '../../content/openers'
-import { usePreview } from '../account/preview'
 import { useSession } from '../account/session'
 import { SceneView } from '../engine/SceneView'
 import { Formula, TextWithUnits } from '../questions/Formula'
@@ -8,11 +7,10 @@ import { said } from '../shared/notation'
 
 const NO_SKINS = {}
 
-/** שאלת הפתיחה של תת נושא, ואם כבר ניחשו אותה במכשיר הזה. בינתיים רק למנהלי האתר */
+/** שאלת הפתיחה של תת נושא, ואם כבר ניחשו אותה במכשיר הזה. */
 export function useOpener(subtopicId: string) {
   const { user } = useSession()
-  const preview = usePreview()
-  const opener = preview ? openers[subtopicId] : undefined
+  const opener = openers[subtopicId]
   const key = `opener/${user.uid}/${subtopicId}`
   // נקבע בכניסה, כדי שההדגמה תישאר על המסך אחרי הניחוש
   const [guessed, setGuessed] = useState(() => localStorage.getItem(key) !== null)
