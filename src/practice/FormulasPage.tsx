@@ -7,7 +7,6 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import { formulaSheet } from './formula-sheet'
 import './practice.css'
 import { concepts, explanationOf, findExplanation } from '../../content/explain'
-import { usePreview } from '../account/preview'
 import { ExplainPage } from './ExplainPage'
 import { Empty, Framed } from '../shared/Framed'
 import { FoldArrow } from '../shared/FoldArrow'
@@ -18,9 +17,7 @@ let opened: string | undefined
 /** דף נוסחאות אחד לכל החומר, בסימונים של הכיתה. slug: ההסבר שפתוח מתוך הדף */
 export function FormulasPage({ slug }: { slug?: string }) {
   const plan = useStudyPlan()
-  // ההסברים מוצגים בינתיים רק למנהלי האתר
-  const preview = usePreview()
-  const explanation = preview && slug ? findExplanation(slug) : undefined
+  const explanation = slug ? findExplanation(slug) : undefined
   if (explanation) return <ExplainPage key={slug} explanation={explanation} />
   if (plan === undefined) return <Loading />
   const day = dayOf()
@@ -52,7 +49,7 @@ export function FormulasPage({ slug }: { slug?: string }) {
                   <a href={`#/practice/${s.id}/learn`}>{s.title}</a>
                 </h3>
                 {s.formulas.map((f) => {
-                  const more = preview ? explanationOf(f.math) : undefined
+                  const more = explanationOf(f.math)
                   const shown = (
                     <>
                       <p className="sheet-math">
@@ -72,7 +69,7 @@ export function FormulasPage({ slug }: { slug?: string }) {
                 })}
               </div>
             ))}
-            {preview && concepts[topic.id] && (
+            {concepts[topic.id] && (
               <div className="sheet-part">
                 <h4>מושגים, עם הסבר והדגמה</h4>
                 <div className="actions">
