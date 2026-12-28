@@ -4,6 +4,7 @@ import type { Start } from './chain/types'
 import { newSeed } from '../questions/random'
 import type { Item } from './tasks'
 import { makeVersions } from './makeVersions'
+import { minutesProblem } from './exams'
 
 /** מטלה או מבחן בזמן ההכנה */
 export interface Draft {
@@ -88,7 +89,7 @@ export function orderProblem(opens: Date | null, due: Date | null): string | nul
 export function timesProblem(d: Draft, now: number): string | null {
   const [opens, due] = [opensOf(d), dueOf(d)]
   if (due && due.getTime() <= now) return 'מועד הסיום כבר עבר. צריך לבחור מועד מאוחר יותר.'
-  return orderProblem(opens, due)
+  return orderProblem(opens, due) ?? minutesProblem(d.minutes)
 }
 
 const printOf = (items: Item[], versions: number) => JSON.stringify([versions, items])

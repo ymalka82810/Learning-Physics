@@ -105,6 +105,18 @@ export function withSheet(typed: Typed, sheet: Sheet, unsaved: { has: (id: strin
 }
 
 export const MINUTES = [15, 30, 45, 60, 90, 120]
+/** הזמן הארוך ביותר שאפשר לתת למבחן */
+export const MAX_MINUTES = 300
+
+export const minutesProblem = (minutes: number) =>
+  Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_MINUTES ? null : `זמן למבחן: בין דקה אחת ל־${MAX_MINUTES / 60} שעות, במספרים שלמים.`
+
+/** שעון: 45:00, ומשעה ומעלה 2:05:00 */
+export function clockName(seconds: number) {
+  const two = (n: number) => String(n).padStart(2, '0')
+  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+  return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`
+}
 
 /** מתי נגמר הזמן של מי שהתחיל */
 export function endsAt(exam: Exam, sheet: Sheet, now = Date.now()) {

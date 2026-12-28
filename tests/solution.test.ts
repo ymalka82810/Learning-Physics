@@ -1,4 +1,5 @@
 import { Bytes } from 'firebase/firestore'
+import { clockName, minutesProblem } from '../src/tasks/exams'
 import { describe, expect, it } from 'vitest'
 import { chunksNeeded, freeSlots, isPdf, joinChunks, pageName, SLOTS } from '../src/tasks/solution'
 
@@ -27,5 +28,15 @@ describe('דף פתרון', () => {
   it('מזהה PDF גם בלי סוג', () => {
     expect(isPdf({ type: '', name: 'scan.PDF' })).toBe(true)
     expect(isPdf({ type: 'image/jpeg', name: 'a.jpg' })).toBe(false)
+  })
+})
+
+describe('זמן חופשי למבחן', () => {
+  it('עד חמש שעות, בדקות שלמות', () => {
+    for (const ok of [1, 100, 180, 300]) expect(minutesProblem(ok)).toBeNull()
+    for (const bad of [0, 301, 1.5, NaN, -10]) expect(minutesProblem(bad)).not.toBeNull()
+  })
+  it('שעון עם שעות', () => {
+    expect([59, 2700, 3600, 7505, 18000].map(clockName)).toEqual(['0:59', '45:00', '1:00:00', '2:05:05', '5:00:00'])
   })
 })

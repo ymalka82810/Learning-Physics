@@ -12,7 +12,8 @@ import { PageHead } from '../shared/PageHead'
 import { go } from '../shared/router'
 import { onDue } from './deadline'
 import { deleteExam, loadClassExams, loadExamReport, markExam, updateExam } from './examData'
-import { examGrade, examPoints, examState, examStatus, examVerdict, finalAnswers, itemsFor, MINUTES, slotPoints, type Exam } from './exams'
+import { examGrade, examPoints, examState, examStatus, examVerdict, finalAnswers, itemsFor, minutesProblem, slotPoints, type Exam } from './exams'
+import { DurationPicker } from './DurationPicker'
 import { StudentAnswers } from './Report'
 import { slotLabel, slotsOf } from './slots'
 import { Versions, versionName } from './Versions'
@@ -20,7 +21,6 @@ import { insights } from './makeInsights'
 import { Overview, QuestionStats } from './Insights'
 import { emptyDraft, orderProblem, saveDraft } from './draft'
 import { ItemText } from './ItemText'
-import { Picker } from '../play/Picker'
 import { StartBuilding } from './Builder'
 import { countBoth, isPart, numberOf } from './parts'
 import { helpOff } from './tasks'
@@ -204,16 +204,16 @@ function Extend({ info, exam, onSaved }: { info: ClassInfo; exam: Exam; onSaved:
   const old = exam.due?.toDate()
   const [day, setDay] = useState(old ? dayOf(old) : '')
   const [time, setTime] = useState(old ? old.toTimeString().slice(0, 5) : '20:00')
-  const [minutes, setMinutes] = useState(String(exam.minutes))
+  const [minutes, setMinutes] = useState(exam.minutes)
   const [message, setMessage] = useState<string | null>(null)
 
   async function save() {
     const due = day ? new Date(`${day}T${time || '23:59'}`) : null
-    const problem = orderProblem(exam.opens?.toDate() ?? null, due)
+    const problem = orderProblem(exam.opens?.toDate() ?? null, due) ?? minutesProblem(minutes)
     if (problem) return setMessage(problem)
     setMessage(null)
     try {
-      await updateExam(info.id, exam.id, { title: exam.title, due, minutes: Number(minutes) })
+      await updateExam(info.id, exam.id, { title: exam.title, due, minutes })
       await onSaved()
       setMessage('נשמר.')
     } catch (e) {
@@ -228,7 +228,7 @@ function Extend({ info, exam, onSaved }: { info: ClassInfo; exam: Exam; onSaved:
         <FoldArrow />
       </summary>
       <section className="card">
-        <Picker label="כמה זמן למבחן" value={minutes} options={MINUTES.map((m) => ({ value: String(m), name: `${m} דקות` }))} onChange={setMinutes} />
+        <DurationPicker label="כמה זמן למבחן" value={minutes} onChange={setMinutes} />
         <div className="due">
           <label>
             ננעל ביום
