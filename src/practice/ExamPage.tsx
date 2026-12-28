@@ -24,7 +24,7 @@ import { PageHead } from '../shared/PageHead'
 import { useInExercise } from '../study/activity'
 import { dayOf, isStudied } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
-import { byTopic, clock, COUNTS, drawExam, examQuestion, examTopics, grade, loadExam, MINUTES, storeExam, timeLeftMs, type Exam } from './exam'
+import { byTopic, clock, COUNTS, drawExam, examQuestion, examTopics, grade, loadExam, MINUTES, storeExam, timeLeftMs, type Exam, signOf } from './exam'
 import { addResult } from './mastery'
 import './practice.css'
 import { Framed } from '../shared/Framed'
@@ -329,6 +329,7 @@ function Answered({ index, result, g, skins, open, onToggle }: { index: number; 
           <p className="feedback right">
             התשובה: {showAnswer(question.answer)} {question.unit}
           </p>
+          {correct && value !== null && signOf(question, value) && <p className="feedback hint">{said(signOf(question, value)!)}</p>}
           {!correct && value !== null && <p className="feedback hint">{withG(g, () => explain(question, value))}</p>}
           {value !== null && <FilmButton make={() => questionFilm(question, value, correct, g)} title={`עניתם: ${showAnswer(value)} ${question.unit}`} correct={correct} />}
           <Solution question={question} />
