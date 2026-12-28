@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { usePreview } from '../account/preview'
 import { useSessionState } from '../account/session'
 import { itemHelp } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
@@ -67,10 +66,9 @@ export function Assignment({ task, saved, save, back, saveExtras, files }: { tas
   const [empty, setEmpty] = useState(false)
   const begun = scores.some((s) => s !== undefined)
   useInExercise()
-  const preview = usePreview()
   const session = useSessionState()
   const notes = useNotes(saved?.notes, saveExtras && ((patch) => saveExtras({ notes: patch })))
-  const solution = useSolution(files, preview && at >= total, (count) => void saveExtras?.({ files: count }).catch(() => {}))
+  const solution = useSolution(files, at >= total, (count) => void saveExtras?.({ files: count }).catch(() => {}))
   useLeaveWarning(
     save && !closed && begun && !submitted
       ? {
@@ -160,8 +158,8 @@ export function Assignment({ task, saved, save, back, saveExtras, files }: { tas
           </p>
         )}
         {permission}
-        {preview && !closed && <SolutionUpload solution={files && solution} student={session.status === 'in' ? session.profile.name : ''} kind="task" />}
-        {preview && closed && files && <SolutionView of={files} student={session.status === 'in' ? session.profile.name : ''} />}
+        {!closed && <SolutionUpload solution={files && solution} student={session.status === 'in' ? session.profile.name : ''} kind="task" />}
+        {closed && files && <SolutionView of={files} student={session.status === 'in' ? session.profile.name : ''} />}
         <ul className="list">
           {task.items.map((_, i) => (
             <li key={i}>
@@ -244,7 +242,7 @@ export function Assignment({ task, saved, save, back, saveExtras, files }: { tas
             )
           }}
         />
-        {preview && <NoteField key={at} id={`note-${at}`} value={notes.of(at)} onChange={(text) => notes.set(at, text)} locked={closed} />}
+        <NoteField key={at} id={`note-${at}`} value={notes.of(at)} onChange={(text) => notes.set(at, text)} locked={closed} />
         {notes.error && <p className="feedback wrong">{notes.error}</p>}
         {save && slots[0] && <HelpButton question={itemHelp('task', task.id, at)} />}
       </SectionBody>
