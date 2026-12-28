@@ -27,8 +27,6 @@
 
 /* כפתור המסך המלא. נשאר בפינה גם בגלילה, בגודל ובגובה של חץ החזרה שמולו */
 .focus-toggle { position: fixed; top: calc(var(--strip) + 23.5px); left: calc(16px + env(safe-area-inset-left)); z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--edge); border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px; background: var(--card); box-shadow: 0 3px 0 var(--edge); color: var(--ink); cursor: pointer; view-transition-name: focus-toggle; }
-/* בתרגיל הוא נגלל עם הכותרת, כדי שלא יכסה מספרים בגרף או את תפריט השאלה */
-:root[data-preview]:has(.question) .focus-toggle { position: absolute; }
 /* בסיפור השורה העליונה צמודה לראש המסך, ובמסך עם כותרת בלבד הכפתור מיושר לאמצע שלה */
 :root:has(.map-top) .focus-toggle { top: calc(var(--strip) + 10px); }
 :root:has(main > h1:first-child:not(.sr)) .focus-toggle { top: calc(var(--strip) + 15px); }
@@ -40,6 +38,12 @@
 :root[data-can-focus] :is(.map-top, .me, .page-head, main > h1:first-child) { padding-left: 52px; }
 /* שורת הסיפור מגיעה עד קצה המסך: משאירים משמאל כמו שהחץ תופס מימין, והתפוחים באמצע */
 :root[data-can-focus] .map-top { padding-left: 72px; }
+
+/* הכפתור נגלל עם הדף, כדי שלא יכסה תוכן. רק כשיש פס עליון שנשאר במקום והוא יושב בתוכו, גם הוא נשאר */
+:root[data-preview]:not(:has(.class-bar, .map-top, .exam-top, .chat > header, .grove-screen)) .focus-toggle { position: absolute; }
+/* כותרת של מסך, גם כשהיא עטופה במסגרת: גבוהה כמו הכפתור ומפנה לו מקום, כדי שלא יעלה על מה שמתחתיה */
+:root[data-preview][data-can-focus]:not(:has(.class-bar)) main h1:first-child:not(.sr, .page-head h1, .me h1, header h1) { display: flex; align-items: center; min-height: 47px; margin-bottom: 16px; padding-left: 58px; }
+:root[data-preview][data-can-focus]:not(:has(.class-bar)):has(main h1:first-child:not(.sr, .page-head h1, .me h1, header h1)) .focus-toggle { top: calc(var(--strip) + 22px); }
 
 .focus-offer { width: min(100% - 32px, 400px); padding: 0; overflow: hidden; border: 0; border-radius: 24px; background: var(--card); color: var(--ink); text-align: center; }
 .focus-offer::backdrop { background: rgb(0 0 0 / 0.6); }
