@@ -15,7 +15,7 @@ import { showDue } from './deadline'
 import { clearDraft, dueOf, emptyDraft, extraOf, hasRecap, loadDraft, opensOf, saveDraft, timesProblem, type Draft } from './draft'
 import { changeG, needsG, stampG } from './examG'
 import { giveExam } from './examData'
-import { MINUTES } from './exams'
+import { DurationPicker } from './DurationPicker'
 import { graphProblem } from './graph'
 import { draftOf, graphOf, OptionalGraph } from './GraphForm'
 import { ImageField } from './ImageField'
@@ -772,12 +772,7 @@ function Settings({ exam, word, draft, onChange }: { exam: boolean; word: string
       <section className="card task-form">
         <h2>זמנים</h2>
         {exam && (
-          <Picker
-            label="כמה זמן יש לתלמיד, מרגע שהתחיל"
-            value={String(draft.minutes)}
-            options={MINUTES.map((m) => ({ value: String(m), name: `${m} דקות` }))}
-            onChange={(m) => onChange({ minutes: Number(m) })}
-          />
+          <DurationPicker label="כמה זמן יש לתלמיד, מרגע שהתחיל" value={draft.minutes} onChange={(minutes) => onChange({ minutes })} />
         )}
         {time('מתי זה נפתח?', 'opensDay', 'opensTime', 'בלי תאריך: נפתח מיד כששולחים.')}
         {time('עד מתי?', 'day', 'time', exam ? 'בלי תאריך: נשאר פתוח, וכל תלמיד רואה את התשובות מיד אחרי שהגיש.' : 'בלי תאריך: נשאר פתוח.')}

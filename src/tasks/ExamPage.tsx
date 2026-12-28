@@ -13,7 +13,7 @@ import { Help, Say, StoryView } from './chain/ui'
 import { useTasks } from './data'
 import { onDue, useNow } from './deadline'
 import { loadPaper, saveAnswers, saveExamNotes, startExam, submitExam } from './examData'
-import { answersOpen, endsAt, examGrade, examState, examVerdict, finalAnswers, itemsFor, slotPoints, withSheet, type Change, type Exam, type Paper, type Sheet } from './exams'
+import { answersOpen, clockName, endsAt, examGrade, examState, examVerdict, finalAnswers, itemsFor, slotPoints, withSheet, type Change, type Exam, type Paper, type Sheet } from './exams'
 import { NoteField, NoteText } from './NoteField'
 import { useNotes } from './notes'
 import { SolutionUpload, SolutionView, useSolution } from './Solution'
@@ -247,7 +247,7 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
     <>
       <TopBar dots={dots} at={at} onOpen={open}>
         <span role="timer" aria-label="הזמן שנשאר">
-          ⏱ {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+          ⏱ {clockName(left)}
         </span>
       </TopBar>
       <GravityNote exam={exam} short />
