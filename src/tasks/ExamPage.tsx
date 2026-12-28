@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { usePreview } from '../account/preview'
 import { useSession, useSessionState } from '../account/session'
 import { itemHelp } from '../help/help'
 import { HelpButton } from '../help/HelpButton'
@@ -148,7 +147,6 @@ function useStudentName() {
 /** המבחן עצמו. save ו־submit שומרים, ובתצוגה למורה לא שומרים כלום */
 export function Running({ exam, sheet, items, now, who, warn, save: store, submit, saveNotes, files }: { exam: Exam; sheet: Sheet; items: Item[]; now: number; /** לפיו מערבבים את התשובות */ who: string; /** אזהרה לפני יציאה */ warn?: boolean; save: (change: Change) => Promise<unknown>; submit: (change: Change) => Promise<unknown>; saveNotes?: (patch: Record<string, string>) => Promise<unknown>; files?: SolutionKey }) {
   useInExercise()
-  const preview = usePreview()
   const student = useStudentName()
   const notes = useNotes(sheet.notes, saveNotes)
   useLeaveWarning(
@@ -170,7 +168,7 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
   const total = items.length
   /** total: כל הסעיפים, לפני ההגשה */
   const [at, setAt] = useState(0)
-  const solution = useSolution(files, preview && at >= total)
+  const solution = useSolution(files, at >= total)
   const [ask, setAsk] = useState<{ lock: number; to: number } | 'submit' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const set: typeof type = (id, value, more) => {
@@ -281,7 +279,7 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
               </li>
             ))}
           </ul>
-          {preview && <SolutionUpload solution={files && solution} student={student} kind="exam" />}
+          <SolutionUpload solution={files && solution} student={student} kind="exam" />
         </>
       ) : (
         <>
@@ -289,7 +287,7 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
           {isLocked(at) && <p className="feedback hint">הסעיף נעול. אפשר לקרוא אותו, אבל לא לשנות.</p>}
           <SectionBody key={at} items={items} at={at} answers={answers} noHints={exam.noHints} noFormulas={exam.noFormulas}>
             <AnswerFields items={items} at={at} typed={typed} set={set} who={exam.shuffle ? who : undefined} locked={() => isLocked(at)} />
-            {preview && <NoteField key={at} id={`note-${at}`} value={notes.of(at)} onChange={(text) => notes.set(at, text)} locked={isLocked(at)} />}
+            <NoteField key={at} id={`note-${at}`} value={notes.of(at)} onChange={(text) => notes.set(at, text)} locked={isLocked(at)} />
           </SectionBody>
           {notes.error && <p className="feedback wrong">{notes.error}</p>}
         </>
@@ -325,7 +323,7 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
           await send({ answers: Object.fromEntries(unsaved.current), frozen: newLocks() }, submit)
         }}>
           <p>{missing.length ? `חסרה תשובה ב: ${names(missing)}.` : 'עניתם על הכול.'} אחרי ההגשה אי אפשר לשנות.</p>
-          {preview && files && solution.pages?.length === 0 && <p className="feedback hint">לא צירפתם דף פתרון.</p>}
+          {files && solution.pages?.length === 0 && <p className="feedback hint">לא צירפתם דף פתרון.</p>}
         </Warning>
       )}
       {ask !== null && ask !== 'submit' && (
@@ -340,7 +338,6 @@ export function Running({ exam, sheet, items, now, who, warn, save: store, submi
 
 /** אחרי ההגשה: הציון, וכשמותר גם מה לא היה נכון, למה, ומה היה צריך לעשות */
 export function Done({ exam, sheet, items, now, back, files }: { exam: Exam; sheet: Sheet; items: Item[]; now: number; back?: ReactNode; files?: SolutionKey }) {
-  const preview = usePreview()
   const student = useStudentName()
   const open = answersOpen(exam, now)
   const answers = finalAnswers(sheet)
@@ -350,7 +347,7 @@ export function Done({ exam, sheet, items, now, back, files }: { exam: Exam; she
         סיימתם את המבחן. הציון שלכם: <span className="grade">{examGrade(items, sheet, exam)}</span>
       </p>
       {!open && <p className="feedback hint">התשובות וההסבר על כל טעות ייפתחו כאן אחרי שהמבחן יינעל לכולם, {onDue(exam.due!.toDate())}.</p>}
-      {preview && files && <SolutionView of={files} student={student} />}
+      {files && <SolutionView of={files} student={student} />}
       {items.map((_, i) => {
         const chain = chainOf(items, i)
         const slots = slotsOf(items, i)
@@ -383,7 +380,7 @@ export function Done({ exam, sheet, items, now, back, files }: { exam: Exam; she
                 {open && answers[slot.id] !== undefined && <SlotFilm items={items} at={i} slot={slot} value={answers[slot.id]!} />}
               </div>
             ))}
-            {preview && <NoteText text={sheet.notes?.[i] ?? ''} />}
+            <NoteText text={sheet.notes?.[i] ?? ''} />
             {open && back === undefined && slots.length > 0 && <HelpButton question={itemHelp('exam', exam.id, i, sheet.version)} />}
           </section>
         )
