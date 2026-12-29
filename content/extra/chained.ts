@@ -198,8 +198,11 @@ export function chained<N extends Numbers>(o: {
     if (lines.at(-1)!.math && reached >= 0) lines.length = reached + 1
     const last = lines.at(-1)!
     last.math ??= `${NAMES[a.unit] ?? ''} = ${result}`.replace(/^ = /, '')
-    return lines.filter((l, i) => i === lines.length - 1 || !l.text.startsWith('משך הקטע') || lines.slice(i + 1).some((later) => !later.extra && later.math?.includes(l.math!.split('= ').at(-1)!.split(' ')[0]!)))
+    return lines.filter((l, i) => i === lines.length - 1 || !l.text.startsWith('משך הקטע') || lines.slice(i + 1).some((later) => !later.extra && usesNumber(later.math, l.math!.split('= ').at(-1)!.split(' ')[0]!)))
   }
+
+  /** המספר כולו, ולא כחלק ממספר אחר: 5 לא נמצא בתוך 250 */
+  const usesNumber = (math: string | undefined, value: string) => !!math && new RegExp(`(?<![\\d.,])${value.replace('.', '\\.')}(?![\\d.,])`).test(math)
 
   const shown = (value: number) => (o.rounded ? Math.round(value * 10) / 10 : value)
   const sample = numbers(createRng(1))
