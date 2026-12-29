@@ -65,6 +65,8 @@
 .face-down:is(:hover, :focus-visible) { translate: 0 -8px; }
 .offered { display: flex; justify-content: center; gap: 10px; margin: 8px 0 14px; }
 .card-set { margin-block: 14px; }
+.cards-ahead { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; padding: 0; text-align: center; }
+.cards-ahead > li { display: grid; align-content: start; gap: 4px; min-width: 0; }
 .card-set h4 { margin: 0 0 6px; font-size: 1.1rem; }
 .card-set[data-full='true'] h4 small { color: #a87400; font-weight: 700; }
 .world-trophy { display: grid; justify-items: center; gap: 4px; margin-bottom: 1rem; }

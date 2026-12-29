@@ -39,10 +39,8 @@
 .qmenu:not(:has(.qmenu-list button)) { display: none; }
 .qmenu svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .qmenu-toggle svg { stroke-width: 3.4; }
-/* שלוש נקודות לבדן לא אומרות שיש שם רמז. בינתיים למנהלי האתר */
-.qmenu-label { display: none; }
-:root[data-preview] .qmenu-toggle { gap: 6px; }
-:root[data-preview] .qmenu-label { display: inline; }
+/* שלוש נקודות לבדן לא אומרות שיש שם רמז */
+.qmenu-toggle { gap: 6px; }
 .qmenu-list { position: absolute; top: 100%; left: 0; z-index: 3; display: grid; gap: 6px; min-width: 170px; padding: 8px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); }
 .qmenu-list[hidden] { display: none; }
 .qmenu-list .button { justify-content: flex-start; gap: 10px; }

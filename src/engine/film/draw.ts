@@ -216,9 +216,9 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
     const size = (46 * v) / fastest
     if (Math.abs(size) > 4 && at < w - 10) arrow(c, at - size / 2, floor - height - 12, at + size / 2, floor - height - 12, BLUE)
   }
-  // תשובה של כמה מטרים על ציר בקילומטרים מעוגלת ל־0.01 ק״מ, ולכן כותבים אותה במטרים. בינתיים למנהלי האתר
+  // תשובה של כמה מטרים על ציר בקילומטרים מעוגלת ל־0.01 ק״מ, ולכן כותבים אותה במטרים
   const written = (x: number) =>
-    unit === 'km' && x !== 0 && Math.abs(x) < 0.1 && globalThis.document?.documentElement.hasAttribute('data-preview') ? `${f(x * 1000)} m` : `${f(x)} ${unit}`
+    unit === 'km' && x !== 0 && Math.abs(x) < 0.1 ? `${f(x * 1000)} m` : `${f(x)} ${unit}`
   if (mine.flag !== undefined) {
     if (mine.since !== undefined) {
       const [a, b] = [px(mine.since), px(mine.flag)]

@@ -51,9 +51,12 @@ export function PracticePage() {
         <Tile href="#/practice/formulas" name="נוסחאות" picture={<Doodle name="graph" />}>
           הכול בדף
         </Tile>
-        <Tile href="#/practice/extra" name="השלמות" picture={<Doodle name="spring" />}>
-          {weak === 0 ? 'אין כרגע' : weak === 1 ? 'נושא אחד' : `${weak} נושאים`}
-        </Tile>
+        {/* כשאין מה להשלים המשבצת לא מוצגת */}
+        {weak > 0 && (
+          <Tile href="#/practice/extra" name="השלמות" picture={<Doodle name="spring" />}>
+            {weak === 1 ? 'נושא אחד' : `${weak} נושאים`}
+          </Tile>
+        )}
         <Tile href="#/practice/types" name="הבנה" picture={<Doodle name="atom" />}>
           לפי סוג
         </Tile>
