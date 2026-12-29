@@ -38,7 +38,7 @@ export function PracticePage() {
   const suggested = here ? [{ subtopic: here, why: `כאן אתם בסיפור, שלב ${stageNumber(mission!)}` }] : []
   return (
     <>
-      <PageHead to="" place="לומדים" title="תרגול" />
+      <PageHead to={preview ? 'games' : ''} place={preview ? 'משחקים' : 'לומדים'} title="תרגול" />
       <Framed>
       <DailyCard plan={plan} day={day} />
       <Tiles compact={3}>
@@ -57,11 +57,6 @@ export function PracticePage() {
         <Tile href="#/practice/types" name="הבנה" picture={<Doodle name="atom" />}>
           לפי סוג
         </Tile>
-        {preview && (
-          <Tile href="#/practice/memory" name="זיכרון" picture={<Doodle name="block" />}>
-            עם נוסחאות
-          </Tile>
-        )}
       </Tiles>
       {suggested.length > 0 && (
         <>

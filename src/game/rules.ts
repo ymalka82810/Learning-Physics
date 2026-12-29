@@ -33,8 +33,8 @@ export const EXTRA_POINTS = 200
 /** שלב בונוס שווה כמו שלב בינוני במפה */
 export const BONUS_DIFFICULTY: Difficulty = 'medium'
 
-/** לוח זיכרון ברמה אחת, בלי טעויות או עם טעות אחת. משתלם רק על שיפור השיא, ולכן חזרות לא צוברות */
-export const MEMORY_POINTS: Record<string, number> = { name: 600, case: 900, other: 1200 }
+/** הנקודות מהגרסה הראשונה של משחק הזוגות, למי ששיחק בה. היום השיא עצמו הוא הנקודות (src/games/pairs.ts) */
+const MEMORY_POINTS: Record<string, number> = { name: 600, case: 900, other: 1200 }
 
 /** הנקודות לפי השיא: עד טעות אחת הכול, עד ארבע שני שלישים, ויותר מזה שליש */
 export const memoryPoints = (level: string, mistakes: number) => ((MEMORY_POINTS[level] ?? 0) * (mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1)) / 3
@@ -111,7 +111,9 @@ function allPoints(progress: Record<string, SubtopicProgress>) {
   for (const subtopic of Object.values(progress)) {
     for (const halves of Object.values(subtopic.extra ?? {})) points += Math.round((EXTRA_POINTS * halves) / 2)
     points += dailyPoints(subtopic.daily ?? 0)
-    for (const [level, mistakes] of Object.entries(subtopic.memory ?? {})) points += memoryPoints(level, mistakes)
+    // משחק הזוגות משלם רק על שיפור השיא, ולכן חזרות לא צוברות
+    for (const record of Object.values(subtopic.records ?? {})) points += record
+    for (const [level, mistakes] of Object.entries(subtopic.memory ?? {})) points += Math.max(0, memoryPoints(level, mistakes) - (subtopic.records?.[`all:${level}`] ?? 0))
     const halves = practiceHalves(subtopic)
     for (const difficulty of DIFFICULTIES) points += practicePoints(difficulty, halves[difficulty] ?? 0)
   }
