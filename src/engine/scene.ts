@@ -8,8 +8,7 @@ import type { ThingName } from './things'
 import type { Skins } from './vehicles'
 
 /** ציור של אירוע לפי זמן. draw מצייר את המצב ברגע t, ולא זוכר דבר בין ציור לציור. */
-/** whole: הגרף מצויר במלואו, ורק הנקודה עליו זזה עם הזמן */
-type View = { w: number; h: number; t: number; skins: Skins; whole?: boolean }
+type View = { w: number; h: number; t: number; skins: Skins }
 
 /** גודל שהציור יודע להראות לפי תשובה של תלמיד. value הוא הערך הנכון שלו */
 export interface Tried {

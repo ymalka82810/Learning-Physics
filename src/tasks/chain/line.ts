@@ -28,7 +28,7 @@ export function firstRoot(x0: number, v: number, a: number): number | null {
 
 export const field = (key: string, name: string, unit: string, start: number, more: Partial<Field> = {}): Field => ({ key, name, unit, start, gender: 'f', ...more })
 
-/** שלבים שמוצגים רק בפתרון המפורט */
+/** שלבים שנוספו לפירוט */
 export const extra = (lines: Line[]): Line[] => lines.map((l) => ({ ...l, extra: true }))
 
 /** פתרון המשוואה A·t² + B·t + C = 0, בנוסחת השורשים, עד לזמן שחיפשנו */

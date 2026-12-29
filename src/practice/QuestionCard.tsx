@@ -16,7 +16,7 @@ import { unitText } from '../questions/unitText'
 import { MenuIcon, QuestionMenu } from './QuestionMenu'
 import { said } from '../shared/notation'
 import { Letters } from '../questions/Letters'
-import { useSteps } from '../questions/useSteps'
+import { shownSteps } from '../questions/shownSteps'
 import type { Question, Subtopic } from '../questions/types'
 import { unitSlip } from '../game/feats'
 import { Formulas } from './LessonPage'
@@ -298,7 +298,7 @@ function deviation(question: Question, given: number) {
 }
 
 export function Solution({ question }: { question: Question }) {
-  const { steps, letters } = useSteps(question.solution)
+  const { steps, letters } = shownSteps(question.solution)
   return (
     <section className="solution">
       <h2>הפתרון, שלב אחר שלב</h2>

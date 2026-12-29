@@ -10,7 +10,7 @@ import { Formula, TextWithUnits } from '../questions/Formula'
 import { readAnswer, unitText } from '../questions/unitText'
 import { said } from '../shared/notation'
 import { Letters } from '../questions/Letters'
-import { useSteps } from '../questions/useSteps'
+import { shownSteps } from '../questions/shownSteps'
 import { AnswerValue, Live, Say, StoryView, useMySkins } from './chain/ui'
 import { LETTERS } from './chain/say'
 import { GraphView } from './GraphForm'
@@ -308,7 +308,7 @@ export function Feedback({ slot, value, verdict, points, open, byHand }: { slot:
   const right = points === 1
   // בתשובה מדויקת אין מה להוסיף
   const why = verdict && verdict.kind !== 'right' ? verdict.student : null
-  const { steps: lines, letters } = useSteps(slot.how)
+  const { steps: lines, letters } = shownSteps(slot.how)
   const steps = open && lines.length > 0 && (
     <>
       <Letters letters={letters} />
