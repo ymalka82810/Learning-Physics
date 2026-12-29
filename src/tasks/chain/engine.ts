@@ -180,15 +180,17 @@ function wholeHow(c: Context, id: string): Line[] {
     const when = `בקטע שבין t = ${q(before.t!, 's')} לבין t = ${q(after.t!, 's')}.`
     const value = one.value(m) as number
     const own = one.how(m)
-    return { dt, value: id === 'path' && after.path !== undefined ? after.path - before.path! : value, lines: own.map((l, i) => (i ? l : { ...l, text: `${when} ${l.text}` })) }
+    return { dt, value: id === 'path' && after.path !== undefined ? after.path - before.path! : value, lines: [{ text: `${when} משך הקטע:`, math: `t = ${q(dt, 's')}` }, ...own] }
   })
   const sum = (values: number[]) => values.map((v) => n(v)).join(' + ')
   const total = (values: number[]) => values.reduce((a, b) => a + b, 0)
   const ways = parts.map((p) => p.value)
   const times = parts.map((p) => p.dt)
   const [text, sign] = id === 'path' || id === 'sAll' || id === 'dispAll' ? ['מחברים את הדרך של כל הקטעים:', id === 'path' ? 's' : 'Δs'] : ['ההעתק בכל הקטעים יחד:', 'Δx']
+  const before = ways.slice(0, -1)
   return extra([
     ...parts.flatMap((p) => p.lines),
+    ...(id === 'path' && before.length > 1 ? [{ text: 'מחברים את הדרך של כל הקטעים שלפני האחרון:', math: `s = ${sum(before)} = ${q(total(before), 'm')}` }] : []),
     { text, math: `${sign} = ${sum(ways)} = ${q(total(ways), 'm')}` },
     ...(id === 'avgAll' ? [{ text: 'הזמן של כל הקטעים יחד:', math: `t = ${sum(times)} = ${q(total(times), 's')}` }] : []),
   ])

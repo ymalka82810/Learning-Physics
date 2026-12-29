@@ -86,7 +86,11 @@ function reduce(node: Node): Node {
 
 function print(node: Node): string {
   if (isNumber(node)) return node.text ?? (node.n < 0 ? `(${showAnswer(node.n)})` : showAnswer(node.n))
-  if (node.op === '()') return `(${print(node.a).replace(/^\((−[\d.,]+)\)$/, '$1')})`
+  if (node.op === '()') {
+    const value = leaf(node.a)
+    // סוגריים סביב מספר נשארים רק כשהוא שלילי
+    return value !== null && value >= 0 ? print(node.a) : `(${print(node.a).replace(/^\((−[\d.,]+)\)$/, '$1')})`
+  }
   if (node.op === '-') return `−${print(node.a)}`
   if (node.op === '√') return `√${print(node.a)}`
   if (node.op === '²') return `${print(node.a)}²`
@@ -147,6 +151,7 @@ const MORE: Record<string, string> = {
   x: 'המקום',
   'x₀': 'המקום בהתחלה',
   d: 'המרחק',
+  L: 'כל הדרך',
   'v̄': 'המהירות הממוצעת',
   'v₀ₓ': 'הרכיב האופקי של המהירות בהתחלה',
   'fₛ': 'כוח החיכוך הסטטי',
