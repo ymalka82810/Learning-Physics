@@ -73,3 +73,20 @@ export function parseFormula(math: string): Part[] {
   }
   return parts
 }
+
+/** איפה מותר לרדת שורה: אחרי השוויון הראשון, ואחריו לפני כל חיבור או חיסור שאינו בתוך סוגריים. */
+export function formulaLines(parts: Part[]): Part[][] {
+  const equals = parts.findIndex((p) => p.kind === 'text' && /^[=≤≥≈]$/.test(p.text))
+  if (equals < 0) return [parts]
+  const lines: Part[][] = [parts.slice(0, equals + 1)]
+  let depth = 0
+  for (const part of parts.slice(equals + 1)) {
+    const text = part.kind === 'text' ? part.text : ''
+    if (lines.length === 1 || (depth === 0 && /^[+−-]$/.test(text))) lines.push([])
+    lines.at(-1)!.push(part)
+    // סוגריים שיש בתוכם שבר מגיעים כחלקים נפרדים
+    if (text === '(') depth++
+    else if (text.startsWith(')')) depth--
+  }
+  return lines
+}

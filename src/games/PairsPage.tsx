@@ -80,9 +80,9 @@ function Game({ topic, open }: { topic: Topic; open: (subtopicId: string) => boo
   /** עולה בכל לוח חדש, כדי שהקלפים יחולקו מחדש */
   const [round, setRound] = useState(0)
   const [summary, setSummary] = useState(() => done(board))
-  /** מה שהיה לפני הלוח שנגמר: השיא הקודם, ומה הרווחתם */
   /** לפני לוח ברמה שעוד לא סיימו: קודם לומדים את הזוגות שיהיו בו */
   const [learning, setLearning] = useState(() => board.seen.length === 0 && records[recordKey(topic.id, board.level)] === undefined)
+  /** מה שהיה לפני הלוח שנגמר: השיא הקודם, ומה הרווחתם */
   const [result, setResult] = useState<{ best: number | undefined; reward: Reward } | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -191,7 +191,7 @@ function Learn({ board, onReady }: { board: Board; onReady: () => void }) {
       <ul className="pairs-learned">
         {board.pairs.map((p) => (
           <li key={p.slug}>
-            <Formula math={p.formula} />
+            <Formula tidy math={p.formula} />
             <Face card={matchOf(board.level, p)} />
             <ToExplanation pair={p} />
           </li>
@@ -233,7 +233,7 @@ function Says({ board }: { board: Board }) {
       ) : (
         pair && (
           <>
-            <Formula math={pair.formula} />
+            <Formula tidy math={pair.formula} />
             <span>
               {last.kind === 'mistake' && 'כבר ראיתם את הזוג שלה. '}
               {last.kind === 'miss' && 'לא זוג. הנוסחה הזאת: '}
@@ -327,7 +327,7 @@ function Cards({ board, onTap }: { board: Board; onTap: (at: number) => void }) 
                     <Doodle name={card.side === 'formula' ? 'atom' : 'cards'} />
                     <small>{card.side === 'formula' ? 'נוסחה' : back}</small>
                   </span>
-                  <span className="pairs-front" aria-hidden={!shown}>
+                  <span className="pairs-front" ref={fit} aria-hidden={!shown}>
                     <Face card={card} />
                   </span>
                 </span>
@@ -343,7 +343,25 @@ function Cards({ board, onTap }: { board: Board; onTap: (at: number) => void }) 
   )
 }
 
-const Face = ({ card }: { card: Pick<Card, 'math' | 'value'> }) => (card.math ? <Formula math={card.value} /> : <span><TextWithUnits text={card.value} /></span>)
+/** מקטין נוסחה שהשורה הארוכה שלה רחבה מהקלף, כדי שתיכנס שלמה */
+function fit(front: HTMLElement | null) {
+  const formula = front?.querySelector<HTMLElement>(':scope > .formula')
+  if (!front || !formula) return
+  const measure = () => {
+    formula.style.removeProperty('--fit')
+    const { paddingLeft, paddingRight } = getComputedStyle(front)
+    const room = front.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)
+    const widest = Math.max(...[...formula.querySelectorAll<HTMLElement>('.line')].map((line) => line.offsetWidth))
+    if (widest > room) formula.style.setProperty('--fit', String(Math.floor((room / widest) * 100) / 100))
+  }
+  const watch = new ResizeObserver(measure)
+  watch.observe(front)
+  // הגופן יכול להיטען אחרי הקלפים
+  void document.fonts.ready.then(measure)
+  return () => watch.disconnect()
+}
+
+const Face = ({ card }: { card: Pick<Card, 'math' | 'value'> }) => (card.math ? <Formula tidy math={card.value} /> : <span><TextWithUnits text={card.value} /></span>)
 
 /** אחרי הלוח: הניקוד, וכל הנוסחאות שהיו בו עם מה שהן אומרות */
 function Summary({ board, result, saveError, next, onStart }: { board: Board; result: { best: number | undefined; reward: Reward } | null; saveError: string | null; next?: Level; onStart: (level: Level) => void }) {
@@ -391,7 +409,7 @@ function Summary({ board, result, saveError, next, onStart }: { board: Board; re
       <ul className="pairs-learned">
         {pairs.map((p) => (
           <li key={p.slug} data-missed={!!board.missed[p.slug]}>
-            <Formula math={p.formula} />
+            <Formula tidy math={p.formula} />
             <span>
               {board.missed[p.slug] && <small>כאן התבלבלתם</small>}
               <TextWithUnits text={p.text} />
