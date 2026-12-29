@@ -180,7 +180,9 @@ function wholeHow(c: Context, id: string): Line[] {
     const when = `בקטע שבין t = ${q(before.t!, 's')} לבין t = ${q(after.t!, 's')}.`
     const value = one.value(m) as number
     const own = one.how(m)
-    return { dt, value: id === 'path' && after.path !== undefined ? after.path - before.path! : value, lines: [{ text: `${when} משך הקטע:`, math: `t = ${q(dt, 's')}` }, ...own] }
+    // בגרף הפירוט של השטח כבר אומר את הזמנים
+    const lines = graphKind(topic.id) ? own.filter((l) => !l.basic) : [{ text: `${when} משך הקטע:`, math: `t = ${q(dt, 's')}` }, ...own]
+    return { dt, value: id === 'path' && after.path !== undefined ? after.path - before.path! : value, lines }
   })
   const sum = (values: number[]) => values.map((v) => n(v)).join(' + ')
   const total = (values: number[]) => values.reduce((a, b) => a + b, 0)

@@ -133,8 +133,8 @@ export const detailed = (steps: Step[]): Shown[] => steps.map(spread)
 export function lettersOf(steps: Step[]): [string, string][] {
   const found = new Map<string, string>()
   for (const { math } of steps) {
-    // רק חלקים בלי מספרים: נוסחה, ולא הצבה או תוצאה עם יחידות
-    for (const part of (math ?? '').split('=').filter((p) => !/\d/.test(p))) {
+    // בלי מספרים ויחידות: נשארות רק האותות של הנוסחה
+    for (const part of (math ?? '').split('=').map((p) => p.replace(/\d[\d.,]*(\s?[A-Za-z°][A-Za-z/²³]*)?/g, ' '))) {
       for (const [sign] of part.replace(/sin|cos|tan|max/g, ' ').matchAll(/[ΣΔ]?[A-Za-zα-ω][₀-₉ᵣₜₓᵧ̄]*/g)) {
         const meaning = COMMON[sign] ?? MORE[sign]
         if (meaning) found.set(sign, meaning)

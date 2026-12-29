@@ -198,7 +198,7 @@ export function chained<N extends Numbers>(o: {
     if (lines.at(-1)!.math && reached >= 0) lines.length = reached + 1
     const last = lines.at(-1)!
     last.math ??= `${NAMES[a.unit] ?? ''} = ${result}`.replace(/^ = /, '')
-    return lines.filter((l, i) => i === lines.length - 1 || !l.text.startsWith('משך הקטע') || lines.slice(i + 1).some((later) => later.math?.includes(l.math!.split('= ').at(-1)!.split(' ')[0]!)))
+    return lines.filter((l, i) => i === lines.length - 1 || !l.text.startsWith('משך הקטע') || lines.slice(i + 1).some((later) => !later.extra && later.math?.includes(l.math!.split('= ').at(-1)!.split(' ')[0]!)))
   }
 
   const shown = (value: number) => (o.rounded ? Math.round(value * 10) / 10 : value)
@@ -265,7 +265,7 @@ export function chained<N extends Numbers>(o: {
     solution: (n) => {
       const lines: Line[] = parts.slice(0, parts.indexOf(final) + 1).filter((p) => !p.choices).flatMap((p) => p.solution(n))
       // התאוצה, למשל, מחושבת מחדש בכל סעיף. מספיק פעם אחת, והשורה האחרונה תמיד נשארת
-      const same = (p: Line, r: Line) => p.text === r.text && p.math === r.math
+      const same = (p: Line, r: Line) => p.text === r.text && p.math === r.math && !p.extra === !r.extra
       return lines.filter((line, i) => i === lines.length - 1 || !lines.slice(0, i).some((earlier) => same(earlier, line)))
     },
     // כל הסעיפים בזה אחר זה, בלי לחזור על אותה הדגמה

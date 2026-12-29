@@ -6,5 +6,6 @@ import type { Step } from './types'
 export function useSteps(steps: Step[]): { steps: Shown[]; letters: [string, string][] } {
   const preview = usePreview()
   if (!preview) return { steps: steps.filter((step) => !step.extra), letters: [] }
-  return { steps: detailed(steps), letters: lettersOf(steps) }
+  const full = steps.filter((step) => !step.basic)
+  return { steps: detailed(full), letters: lettersOf(full) }
 }
