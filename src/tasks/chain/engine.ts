@@ -193,10 +193,14 @@ function wholeHow(c: Context, id: string): Line[] {
   return extra([
     ...parts.flatMap((p) => p.lines),
     ...(id === 'path' && before.length > 1 ? [{ text: 'מחברים את הדרך של כל הקטעים שלפני האחרון:', math: `s = ${sum(before)} = ${q(total(before), 'm')}` }] : []),
-    { text, math: `${sign} = ${sum(ways)} = ${q(total(ways), 'm')}` },
+    // ב־path שורת הסיכום היא של השאלה עצמה: מה שלפני הקטע האחרון ועוד הקטע האחרון
+    ...(id === 'path' ? [] : [{ text, math: `${sign} = ${sum(ways)} = ${q(total(ways), 'm')}` }]),
     ...(id === 'avgAll' ? [{ text: 'הזמן של כל הקטעים יחד:', math: `t = ${sum(times)} = ${q(total(times), 's')}` }] : []),
   ])
 }
+
+/** משך הקטע האחרון כבר כתוב בפירוט הקטעים (או לא נחוץ), ולכן לא חוזרים עליו אחרי הסיכום */
+const withWhole = (whole: Line[], own: Line[]) => (whole.length ? [...whole, ...own.filter((l) => !l.text.startsWith('משך הקטע'))] : own)
 
 function answer(c: Context, id: string, answers: Answer[]): string | null {
   const { topic, start, g, before, after, dt, step, when } = c
@@ -214,7 +218,7 @@ function answer(c: Context, id: string, answers: Answer[]): string | null {
       const added = answers.at(-1)!
       const own = added.how
       let full: Line[] | undefined
-      Object.defineProperty(added, 'how', { enumerable: true, get: () => (full ??= [...wholeHow(c, ask.id), ...own]) })
+      Object.defineProperty(added, 'how', { enumerable: true, get: () => (full ??= withWhole(wholeHow(c, ask.id), own)) })
     }
     return null
   }

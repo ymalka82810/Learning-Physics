@@ -141,6 +141,11 @@ export function lettersOf(steps: Step[]): [string, string][] {
       }
     }
   }
+  // בשטח שמתחת לגרף v₁ ו־v₂ הם שני קצוות של אותו קטע, ולא שני גופים
+  if (steps.some((s) => /השטח הוא (טרפז|משולש)/.test(s.text))) {
+    if (found.has('v₁')) found.set('v₁', 'המהירות בתחילת הקטע')
+    if (found.has('v₂')) found.set('v₂', 'המהירות בסוף הקטע')
+  }
   return [...found]
 }
 

@@ -80,7 +80,7 @@ function pieces(points: Point[], from: number, to: number): Line[] {
       const t = end - start
       const area = ((a + b) * t) / 2
       areas.push(area)
-      const when = `בין t = ${q(start, 's')} לבין t = ${q(end, 's')}`
+      const when = `בין t = ${q(start, 's')} לבין t = ${q(end, 's')}, במשך ${q(t, 's')},`
       if (Math.abs(a - b) < 1e-9) return line(`${when} השטח הוא מלבן, מהירות כפול זמן:`, 'Δx', 'v · t', `${n(a)} · ${n(t)}`, area, 'm')
       const shape = Math.abs(a) < 1e-9 || Math.abs(b) < 1e-9 ? 'משולש' : 'טרפז'
       return line(`${when} השטח הוא ${shape}, ממוצע המהירויות כפול הזמן:`, 'Δx', '((v₁ + v₂) · t) / 2', `((${n(a)} + ${n(b)}) · ${n(t)}) / 2`, area, 'm')
