@@ -8,7 +8,8 @@ import type { ThingName } from './things'
 import type { Skins } from './vehicles'
 
 /** ציור של אירוע לפי זמן. draw מצייר את המצב ברגע t, ולא זוכר דבר בין ציור לציור. */
-type View = { w: number; h: number; t: number; skins: Skins }
+/** whole: הגרף מצויר במלואו, ורק הנקודה עליו זזה עם הזמן */
+type View = { w: number; h: number; t: number; skins: Skins; whole?: boolean }
 
 /** גודל שהציור יודע להראות לפי תשובה של תלמיד. value הוא הערך הנכון שלו */
 export interface Tried {
@@ -53,7 +54,7 @@ export interface Scene {
   loop?: boolean
   /** תיאור לקוראי מסך */
   label: string
-  draw: (c: CanvasRenderingContext2D, view: { w: number; h: number; t: number; skins: Skins }) => void
+  draw: (c: CanvasRenderingContext2D, view: View) => void
 }
 
 export const INK = '#0d2438'

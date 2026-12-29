@@ -232,10 +232,12 @@ export function graphScene(input: {
     revealUntil: duration,
     graph: true,
     label: input.label,
-    draw(c, { w, h, t, skins }) {
+    draw(c, { w, h, t, skins, whole }) {
       const x0 = 44
       const y0 = h - 30
       const strip = rider ? 50 : 0
+      // עד איפה מצויר הגרף. whole: כולו, כי כל הנתונים שלו נחוצים לשאלה
+      const upto = whole ? duration : t
       const px = (time: number) => x0 + (time / duration) * (w - x0 - 34)
       const py = (v: number) => y0 - (v / top) * (h - 78 - strip)
       c.fillStyle = '#fff'
@@ -264,23 +266,29 @@ export function graphScene(input: {
 
       const seen: [number, number][] = []
       for (const [i, point] of points.entries()) {
-        if (point[0] <= t) seen.push(point)
+        if (point[0] <= upto) seen.push(point)
         else {
           const [t0, v0] = points[i - 1]!
-          seen.push([t, v0 + ((point[1] - v0) * (t - t0)) / (point[0] - t0)])
+          seen.push([upto, v0 + ((point[1] - v0) * (upto - t0)) / (point[0] - t0)])
           break
         }
       }
+      // הנקודה של הרגע הנוכחי על הגרף השלם
+      const now = whole ? Math.min(t, duration) : upto
+      const next = Math.max(1, points.findIndex((p) => p[0] >= now))
+      const [[ta, va], [tb, vb]] = [points[next - 1]!, points[next]!]
+      const here = tb === ta ? vb : va + ((vb - va) * (now - ta)) / (tb - ta)
       if (area) {
         c.fillStyle = '#cfe3fb'
         c.beginPath()
         c.moveTo(px(0), y0)
-        for (const [time, v] of seen) c.lineTo(px(time), py(v))
-        c.lineTo(px(seen.at(-1)![0]), y0)
+        for (const [time, v] of seen) if (time < now) c.lineTo(px(time), py(v))
+        c.lineTo(px(now), py(here))
+        c.lineTo(px(now), y0)
         c.fill()
       }
       const marked = new Set<number>()
-      for (const [time, v] of points.filter((p) => p[0] <= t)) {
+      for (const [time, v] of points.filter((p) => p[0] <= upto)) {
         c.strokeStyle = '#9fb4c2'
         c.lineWidth = 1
         c.setLineDash([4, 4])
@@ -300,6 +308,12 @@ export function graphScene(input: {
       c.beginPath()
       for (const [i, [time, v]] of seen.entries()) i ? c.lineTo(px(time), py(v)) : c.moveTo(px(time), py(v))
       c.stroke()
+      if (whole && now < duration) {
+        c.fillStyle = BLUE
+        c.beginPath()
+        c.arc(px(now), py(here), 6, 0, Math.PI * 2)
+        c.fill()
+      }
     },
   }
 }

@@ -15,6 +15,8 @@ import { Formula, TextWithUnits } from '../questions/Formula'
 import { unitText } from '../questions/unitText'
 import { MenuIcon, QuestionMenu } from './QuestionMenu'
 import { said } from '../shared/notation'
+import { Letters } from '../questions/Letters'
+import { useSteps } from '../questions/useSteps'
 import type { Question, Subtopic } from '../questions/types'
 import { unitSlip } from '../game/feats'
 import { Formulas } from './LessonPage'
@@ -296,22 +298,27 @@ function deviation(question: Question, given: number) {
 }
 
 export function Solution({ question }: { question: Question }) {
+  const { steps, letters } = useSteps(question.solution)
   return (
     <section className="solution">
       <h2>הפתרון, שלב אחר שלב</h2>
       {Math.abs(question.answer - Number(question.answer.toFixed(2))) > 1e-9 && (
         <p className="muted">תוצאות עם הרבה ספרות אחרי הנקודה מעוגלות לשתי ספרות, ולכן ייתכן הפרש קטן בין השלבים.</p>
       )}
+      <Letters letters={letters} />
       <ol className="steps">
-        {question.solution.map((step, i) => (
+        {steps.map((step, i) => (
           <li key={i}>
             <span>
               <Words question={question} text={step.text} />
             </span>
-            {step.math && (
-              <p className="math" dir="ltr">
-                <Formula math={step.math} />
-              </p>
+            {[step.math, ...(step.then ?? [])].map(
+              (math, at) =>
+                math && (
+                  <p key={at} className="math" dir="ltr">
+                    <Formula math={math} />
+                  </p>
+                ),
             )}
           </li>
         ))}

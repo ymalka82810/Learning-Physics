@@ -1,7 +1,7 @@
 import type { Step as Line } from '../../questions/types'
 import type { TaskGraph } from '../graph'
-import { placed, still } from './line'
-import { f, q, sectionName, the } from './say'
+import { extra, placed, still } from './line'
+import { f, n, q, sectionName, the } from './say'
 import { topicOf } from './topics'
 import { changed, newClock, told, whenOf, type When } from './when'
 import { givenGraph, graphKind } from './topics/graphs'
@@ -149,6 +149,8 @@ interface Context {
   after: State
   dt: number
   when: When
+  /** הקטעים שלפני זה, לפתרון של מה שנמדד מתחילת התנועה */
+  earlier?: Solved[]
 }
 
 function solution(c: Omit<Context, 'when'>, ask: AskDef, moment: Moment, value: number, unit: string): Line[] {
@@ -166,6 +168,32 @@ function solution(c: Omit<Context, 'when'>, ask: AskDef, moment: Moment, value: 
   return lines.length ? lines : [{ text: 'הערך כתוב בשאלה:', math: q(value, unit) }]
 }
 
+/** ״הדרך מתחילת התנועה״ ודומותיה: איך חישבו כל קטע, ולא רק את הסכום */
+const WHOLE = ['path', 'dxAll', 'avgAll', 'sAll', 'dispAll']
+function wholeHow(c: Context, id: string): Line[] {
+  const { topic, start, g } = c
+  const one = askOf(topic, topic.id === 'circle' ? 's' : 'dx')
+  const moving = c.earlier?.filter((s) => s.dt > 0) ?? []
+  if (!WHOLE.includes(id) || !one || !moving.length || !(c.dt > 0)) return []
+  const parts = [...moving, { before: c.before, after: c.after, dt: c.dt }].map(({ before, after, dt }) => {
+    const m: Moment = { names: start.names, before, after, dt, g, start }
+    const when = `בקטע שבין t = ${q(before.t!, 's')} לבין t = ${q(after.t!, 's')}.`
+    const value = one.value(m) as number
+    const own = one.how(m)
+    return { dt, value: id === 'path' && after.path !== undefined ? after.path - before.path! : value, lines: own.map((l, i) => (i ? l : { ...l, text: `${when} ${l.text}` })) }
+  })
+  const sum = (values: number[]) => values.map((v) => n(v)).join(' + ')
+  const total = (values: number[]) => values.reduce((a, b) => a + b, 0)
+  const ways = parts.map((p) => p.value)
+  const times = parts.map((p) => p.dt)
+  const [text, sign] = id === 'path' || id === 'sAll' || id === 'dispAll' ? ['מחברים את הדרך של כל הקטעים:', id === 'path' ? 's' : 'Δs'] : ['ההעתק בכל הקטעים יחד:', 'Δx']
+  return extra([
+    ...parts.flatMap((p) => p.lines),
+    { text, math: `${sign} = ${sum(ways)} = ${q(total(ways), 'm')}` },
+    ...(id === 'avgAll' ? [{ text: 'הזמן של כל הקטעים יחד:', math: `t = ${sum(times)} = ${q(total(times), 's')}` }] : []),
+  ])
+}
+
 function answer(c: Context, id: string, answers: Answer[]): string | null {
   const { topic, start, g, before, after, dt, step, when } = c
   const ask = askOf(topic, id)
@@ -177,6 +205,13 @@ function answer(c: Context, id: string, answers: Answer[]): string | null {
     if (!Number.isFinite(value)) return `אי אפשר לחשב את ״${ask.name}״ במצב הזה.`
     const unit = typeof ask.unit === 'string' ? ask.unit : ask.unit(m)
     answers.push({ key, label, ask: text, unit, value: exact(value), how: solution(c, ask, m, value, unit), ...(ask.marks && { marks: ask.marks(m) }), ...(ask.words && { words: ask.words }) })
+    // הפירוט של הקטעים הקודמים נבנה רק כשקוראים את הפתרון, כדי לא להאט את הגרלת המספרים
+    if (WHOLE.includes(ask.id)) {
+      const added = answers.at(-1)!
+      const own = added.how
+      let full: Line[] | undefined
+      Object.defineProperty(added, 'how', { enumerable: true, get: () => (full ??= [...wholeHow(c, ask.id), ...own]) })
+    }
     return null
   }
   const [many, between] = [id.startsWith(LIST), id.startsWith(BETWEEN)]
@@ -506,7 +541,7 @@ export function solve(start: Start, steps: Step[], g: number, options: Options =
     const when = whenOf(clock, topic, start, shown)
     done.push(solved)
     last = { prior, step, index: i, when }
-    const context: Context = { topic, start, step: shown, g, before, after, dt, when }
+    const context: Context = { topic, start, step: shown, g, before, after, dt, when, earlier: done.slice(0, -1) }
     if (step.words) {
       if (!step.words.text.trim() || step.words.options.filter((o) => o.trim()).length < 2 || !step.words.options[step.words.right]?.trim()) solved.problem = 'כתבו שאלה, לפחות שתי תשובות, וסמנו את הנכונה.'
       else solved.answers.push(wordsAnswer(step))

@@ -19,7 +19,7 @@ export function buildQuestion(source: Template, seed: number): Question {
     unit: source.unit,
     answer,
     hint: groupDigits(source.hint(n)),
-    solution: source.solution(n).map((step) => ({ text: groupDigits(step.text), math: step.math && groupDigits(step.math) })),
+    solution: source.solution(n).map((step) => ({ ...step, text: groupDigits(step.text), math: step.math && groupDigits(step.math) })),
     // במספרים מסוימים טעות יכולה לתת במקרה את התשובה הנכונה, ואז אין מה להסביר. שתי טעויות עם אותה תוצאה מקבלות את ההסבר הראשון
     mistakes: (source.mistakes?.(n) ?? [])
       .filter((m, i, all) => !isClose(m.value, answer) && !all.slice(0, i).some((earlier) => isClose(m.value, earlier.value)))

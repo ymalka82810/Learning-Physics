@@ -23,7 +23,7 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
  */
 export function useRunning(answers: Computed[], pool: number[]) {
   const key = JSON.stringify([answers.map((a) => [a.key, a.label, a.how]), pool])
-  const groups = useMemo(() => answers.map((a) => ({ key: a.key, label: a.label, frames: framesOf(a.how, pool) })), [key])
+  const groups = useMemo(() => answers.map((a) => ({ key: a.key, label: a.label, frames: framesOf(a.how.filter((line) => !line.extra), pool) })), [key])
   const shots = useMemo(() => {
     const all = new Map<string, Shot>()
     for (const { label, frames } of groups) for (const frame of frames) if (!all.has(frame.id)) all.set(frame.id, { ...frame, label })

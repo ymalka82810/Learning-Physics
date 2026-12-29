@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { usePreview } from '../account/preview'
 import type { Scene } from './scene'
 import { setEffectClock } from './effects'
 import { loadSkins, type Skins } from './vehicles'
@@ -13,6 +14,7 @@ export function SceneView({ scene, revealed, skins, full }: {
 }) {
   const whole = full || scene.still
   const canvas = useRef<HTMLCanvasElement>(null)
+  const preview = usePreview()
   const time = useRef(0)
   const [shown, setShown] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -41,7 +43,7 @@ export function SceneView({ scene, revealed, skins, full }: {
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
     c.clearRect(0, 0, w, h)
     setEffectClock(effects.current.now, effects.current.now - effects.current.start)
-    scene.draw(c, { w, h, t: time.current, skins })
+    scene.draw(c, { w, h, t: time.current, skins, whole: preview })
   }
 
   useEffect(() => {
