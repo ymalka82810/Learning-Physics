@@ -184,7 +184,22 @@ export function AwardsPage({ part }: { part: 'cups' | 'cards' }) {
               <ul className="card-strip" tabIndex={0} aria-label={`הקלפים של ${name}`}>{cards.map(slot)}</ul>
             </section>
           ))}
-          {ahead > 0 && <p className="muted">{ahead === 1 ? 'עוד מדען אחד מחכה' : `עוד ${ahead} מדענים מחכים`} לכם בהמשך הדרך.</p>}
+          {ahead > 0 && (
+            <section className="card-set">
+              <p className="muted">{ahead === 1 ? 'עוד מדען אחד מחכה' : `עוד ${ahead} מדענים מחכים`} לכם בהמשך הדרך.</p>
+              {/* צללית לכל מדען שעוד לא פגשתם, כמו בסקינים */}
+              <ul className="cards-ahead">
+                {scientists
+                  .filter((s) => !met.includes(s))
+                  .map(({ id, name, cards }) => (
+                    <li key={id}>
+                      {show(`${name}, עוד לא פגשתם`, { title: 'עוד לא שלכם', art: <HiddenCard />, why: <p>{howCard(cards.find((c) => c.kind === 'first') ?? cards[0]!)}</p> }, <HiddenCard />)}
+                      <small>{name}</small>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          )}
           {owned.length > 0 && (
             <section className="card-set">
               <h4>מהעולמות הבאים</h4>
