@@ -262,25 +262,22 @@ export function graphScene(input: {
       label(c, value, x0 + 6, 21 + strip, INK, 'left')
       label(c, 't [s]', w - 8, y0 - 8, INK, 'right')
 
-      const seen: [number, number][] = []
-      for (const [i, point] of points.entries()) {
-        if (point[0] <= t) seen.push(point)
-        else {
-          const [t0, v0] = points[i - 1]!
-          seen.push([t, v0 + ((point[1] - v0) * (t - t0)) / (point[0] - t0)])
-          break
-        }
-      }
+      // הגרף מצויר תמיד במלואו, כי כל הנתונים שלו נחוצים לשאלה. רק הנקודה והשטח זזים עם הזמן
+      const now = Math.min(t, duration)
+      const next = Math.max(1, points.findIndex((p) => p[0] >= now))
+      const [[ta, va], [tb, vb]] = [points[next - 1]!, points[next]!]
+      const here = tb === ta ? vb : va + ((vb - va) * (now - ta)) / (tb - ta)
       if (area) {
         c.fillStyle = '#cfe3fb'
         c.beginPath()
         c.moveTo(px(0), y0)
-        for (const [time, v] of seen) c.lineTo(px(time), py(v))
-        c.lineTo(px(seen.at(-1)![0]), y0)
+        for (const [time, v] of points) if (time < now) c.lineTo(px(time), py(v))
+        c.lineTo(px(now), py(here))
+        c.lineTo(px(now), y0)
         c.fill()
       }
       const marked = new Set<number>()
-      for (const [time, v] of points.filter((p) => p[0] <= t)) {
+      for (const [time, v] of points) {
         c.strokeStyle = '#9fb4c2'
         c.lineWidth = 1
         c.setLineDash([4, 4])
@@ -298,8 +295,14 @@ export function graphScene(input: {
       c.lineWidth = 3.5
       c.lineJoin = 'round'
       c.beginPath()
-      for (const [i, [time, v]] of seen.entries()) i ? c.lineTo(px(time), py(v)) : c.moveTo(px(time), py(v))
+      for (const [i, [time, v]] of points.entries()) i ? c.lineTo(px(time), py(v)) : c.moveTo(px(time), py(v))
       c.stroke()
+      if (now < duration) {
+        c.fillStyle = BLUE
+        c.beginPath()
+        c.arc(px(now), py(here), 6, 0, Math.PI * 2)
+        c.fill()
+      }
     },
   }
 }

@@ -1,4 +1,4 @@
-import { field, firstRoot, lineAsks, lineEnds, placed, speedChanges, startMotion, still, stopEvent, timeAsks, timeEnds, wholeAsks, type Axis } from '../line'
+import { extra, quadratic, field, firstRoot, lineAsks, lineEnds, placed, speedChanges, startMotion, still, stopEvent, timeAsks, timeEnds, wholeAsks, type Axis } from '../line'
 import { by, f, line, n, q, the } from '../say'
 import { did, labelOf } from '../when'
 import type { AskDef, Name, State, Topic } from '../types'
@@ -106,6 +106,8 @@ const meet: Topic = {
           text: `כותבים את המיקום של כל אחד${s.wait! > 0 ? `, והשני נע ${q(s.wait!, 's')} פחות` : ''}, ופותרים:`,
           math: `${n(s.x1!)} + ${n(s.v1!)} · t${still(s.a1!) ? '' : ` + (${n(s.a1!)} · t²) / 2`} = ${n(s.x2!)}${dt <= s.wait! ? '' : s.wait! > 0 ? ` + ${n(s.v2!)} · (t − ${n(s.wait!)})${still(s.a2!) ? '' : ` + (${n(s.a2!)} · (t − ${n(s.wait!)})²) / 2`}` : ` + ${n(s.v2!)} · t${still(s.a2!) ? '' : ` + (${n(s.a2!)} · t²) / 2`}`}`,
         },
+        // אחרי שהשני יצא ההפרש ביניהם הוא תנועה אחת, ומפתחים אותה רק כשהוא יוצא יחד עם הראשון
+        ...(s.wait! > 0 ? [] : quadratic((s.a1! - s.a2!) / 2, s.v1! - s.v2!, s.x1! - s.x2!, dt)),
         { text: 'הזמן עד המפגש:', math: `t = ${q(dt, 's')}` },
       ],
     },
@@ -122,7 +124,12 @@ const meet: Topic = {
       ask: (m) => `מה המרחק בין ${pair(m.names)} בסוף הקטע?`,
       unit: 'm',
       value: (m) => Math.abs(m.after.x1! - m.after.x2!),
-      how: (m) => [line('המרחק הוא ההפרש בין המיקומים:', 'd', '|x₁ − x₂|', `|${n(m.after.x1!)} − ${n(m.after.x2!)}|`, Math.abs(m.after.x1! - m.after.x2!), 'm')],
+      how: (m) => [
+        ...[
+          ['x₁', m.before.x1!, m.before.v1!, m.before.a1!, m.dt, m.after.x1!, m.names[0]!] as const,
+          ['x₂', m.before.x2!, m.before.v2!, m.before.a2!, ran(m.before, m.dt), m.after.x2!, m.names[1]!] as const,
+        ].flatMap(([sign, x0, v0, a, t, x, name]) => extra([line(`המקום של ${the(name)} בסוף הקטע:`, sign, 'x₀ + v₀ · t + (a · t²) / 2', `${n(x0)} + ${n(v0)} · ${n(t)} + (${n(a)} · ${n(t)}²) / 2`, x, 'm')])),
+        line('המרחק הוא ההפרש בין המיקומים:', 'd', '|x₁ − x₂|', `|${n(m.after.x1!)} − ${n(m.after.x2!)}|`, Math.abs(m.after.x1! - m.after.x2!), 'm')],
       timed: true,
     },
     ...renamed(ONE, 0),
@@ -154,6 +161,7 @@ const landed = (dt: number) => `הגוף פוגע בקרקע לאחר ${q(dt, 's
 const ON_GROUND = 'הגוף כבר על הקרקע.'
 const groundHow = (v: string) => (s: State, _: number, dt: number) => [
   { text: 'בפגיעה בקרקע הגובה הוא 0:', math: `0 = ${n(s.y!)} + ${n(s[v]!)} · t − (${n(-s.ay!)} · t²) / 2` },
+  ...quadratic(s.ay! / 2, s[v]!, s.y!, dt),
   { text: 'פותרים, ולוקחים את הזמן החיובי:', math: `t = ${q(dt, 's')}` },
 ]
 const heightAsk = (v: string): AskDef => ({

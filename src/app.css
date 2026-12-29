@@ -261,9 +261,9 @@ form > label[for='answer'] { margin-bottom: 6px; }
 .solution h2 { text-align: center; }
 /* כל צעד בכרטיס משלו, עם מספר בעיגול, והחישוב ממורכז מתחתיו */
 .solution .steps { list-style: none; padding: 0; counter-reset: step; }
-.solution li { counter-increment: step; display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: start; margin: 0 0 12px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
-.solution li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--mark); color: var(--on-mark); font-weight: 600; }
-.solution li .math { grid-column: 1 / -1; margin: 0; border: 0; background: var(--bg); text-align: center; }
+.solution .steps li { counter-increment: step; display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: start; margin: 0 0 12px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.solution .steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--mark); color: var(--on-mark); font-weight: 600; }
+.solution .steps li .math { grid-column: 1 / -1; margin: 0; border: 0; background: var(--bg); text-align: center; }
 /* סיום שלב: הסיפור, התפוחים, הנקודות והכפתורים בכרטיס אחד */
 .result { text-align: center; }
 .result .apples svg { width: 170px; }

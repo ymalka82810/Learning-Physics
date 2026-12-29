@@ -1,3 +1,4 @@
+import type { Step as Line } from '../../questions/types'
 import { by, f, line, n, q, the } from './say'
 import { did } from './when'
 import type { AskDef, ChangeDef, EndDef, Event, Field, Moment, Name, State } from './types'
@@ -26,6 +27,25 @@ export function firstRoot(x0: number, v: number, a: number): number | null {
 }
 
 export const field = (key: string, name: string, unit: string, start: number, more: Partial<Field> = {}): Field => ({ key, name, unit, start, gender: 'f', ...more })
+
+/** שלבים שנוספו לפירוט */
+export const extra = (lines: Line[]): Line[] => lines.map((l) => ({ ...l, extra: true }))
+
+/** פתרון המשוואה A·t² + B·t + C = 0, בנוסחת השורשים, עד לזמן שחיפשנו */
+export function quadratic(A: number, B: number, C: number, t: number): Line[] {
+  if (still(A)) return still(B) ? [] : extra([line('מבודדים את הזמן:', 't', `−C / B`, `${f(-C)} / ${n(B)}`, t, 's')])
+  const D = B * B - 4 * A * C
+  if (D < -EPS) return []
+  const root = Math.max(0, D)
+  const sign = Math.abs((-B + Math.sqrt(root)) / (2 * A) - t) < Math.abs((-B - Math.sqrt(root)) / (2 * A) - t) ? '+' : '−'
+  return extra([
+    { text: 'מסדרים את המשוואה לצורה A · t² + B · t + C = 0, וקוראים ממנה:', math: `A = ${f(A)}` },
+    { text: '', math: `B = ${f(B)}` },
+    { text: '', math: `C = ${f(C)}` },
+    line('מחשבים את מה שבתוך השורש:', 'D', 'B² − 4 · A · C', `${n(B)}² − 4 · ${n(A)} · ${n(C)}`, D, ''),
+    line('מציבים בנוסחת השורשים:', 't', `(−B ${sign} √D) / (2 · A)`, `(${f(-B)} ${sign} √${n(root)}) / (2 · ${n(A)})`, t, 's'),
+  ])
+}
 
 /** הציר: אילו מפתחות במצב הם המיקום, המהירות והתאוצה שלו, ועל איזה גוף מדובר */
 export interface Axis {
@@ -75,9 +95,11 @@ export function lineEnds(axis: Axis, options: { place?: string } = {}): EndDef[]
   const fromWay = (s: State, _: number, dt: number) => {
     const [v0, acc] = [s[v]!, s[a]!]
     const way = v0 * dt + (acc * dt * dt) / 2
-    if (still(acc)) return [line('במהירות קבועה, הזמן הוא:', 't', 'Δx / v', `${n(way)} / ${n(v0)}`, dt, 's')]
+    const [from, to] = [s[x]!, s[x]! + way]
+    const moved = extra([line('ההעתק הוא המקום בסוף פחות המקום בתחילת הקטע:', 'Δx', 'x − x₀', `${n(to)} − ${n(from)}`, way, 'm')])
+    if (still(acc)) return [...moved, line('במהירות קבועה, הזמן הוא:', 't', 'Δx / v', `${n(way)} / ${n(v0)}`, dt, 's')]
     const root = acc * dt + v0 < 0 ? '−' : '+'
-    return [{ text: `ההעתק הוא ${q(way, 'm')}, ובתאוצה קבועה:`, math: 'Δx = v₀ · t + (a · t²) / 2' }, line('פותרים ומוצאים את הזמן:', 't', `(−v₀ ${root} √(v₀² + 2 · a · Δx)) / a`, `(${f(-v0)} ${root} √(${n(v0)}² + 2 · ${n(acc)} · ${n(way)})) / ${n(acc)}`, dt, 's')]
+    return [...moved, { text: `ההעתק הוא ${q(way, 'm')}, ובתאוצה קבועה:`, math: 'Δx = v₀ · t + (a · t²) / 2' }, line('פותרים ומוצאים את הזמן:', 't', `(−v₀ ${root} √(v₀² + 2 · a · Δx)) / a`, `(${f(-v0)} ${root} √(${n(v0)}² + 2 · ${n(acc)} · ${n(way)})) / ${n(acc)}`, dt, 's')]
   }
   const fromSpeed = (s: State, value: number, dt: number) => [line('הזמן מתוך השינוי במהירות:', 't', '(v − v₀) / a', `(${n(value)} − ${n(s[v]!)}) / ${n(s[a]!)}`, dt, 's')]
   const reach = (s: State, way: number) => {

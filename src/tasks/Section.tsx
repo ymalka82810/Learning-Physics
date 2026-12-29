@@ -9,6 +9,8 @@ import { Formulas } from '../practice/LessonPage'
 import { Formula, TextWithUnits } from '../questions/Formula'
 import { readAnswer, unitText } from '../questions/unitText'
 import { said } from '../shared/notation'
+import { Letters } from '../questions/Letters'
+import { shownSteps } from '../questions/shownSteps'
 import { AnswerValue, Live, Say, StoryView, useMySkins } from './chain/ui'
 import { LETTERS } from './chain/say'
 import { GraphView } from './GraphForm'
@@ -306,17 +308,22 @@ export function Feedback({ slot, value, verdict, points, open, byHand }: { slot:
   const right = points === 1
   // בתשובה מדויקת אין מה להוסיף
   const why = verdict && verdict.kind !== 'right' ? verdict.student : null
-  const steps = open && slot.how.length > 0 && (
+  const { steps: lines, letters } = shownSteps(slot.how)
+  const steps = open && lines.length > 0 && (
     <>
-      {slot.how.map((line, i) => (
+      <Letters letters={letters} />
+      {lines.map((line, i) => (
         <div key={i}>
           <p>
             <Say text={line.text} />
           </p>
-          {line.math && (
-            <p className="step" dir="ltr">
-              <Formula math={line.math} />
-            </p>
+          {[line.math, ...(line.then ?? [])].map(
+            (math, at) =>
+              math && (
+                <p key={at} className="step" dir="ltr">
+                  <Formula math={math} />
+                </p>
+              ),
           )}
         </div>
       ))}

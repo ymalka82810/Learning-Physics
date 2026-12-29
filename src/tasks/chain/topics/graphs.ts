@@ -1,5 +1,6 @@
+import type { Step as Line } from '../../../questions/types'
 import { areaUnder, shownPoints, valueAt, type GraphKind, type Point, type TaskGraph } from '../../graph'
-import { field, lineAsks, placed, timeAsks, timeEnds, wholeAsks, type Axis } from '../line'
+import { extra, field, lineAsks, placed, timeAsks, timeEnds, wholeAsks, type Axis } from '../line'
 import { by, line, n, q, the } from '../say'
 import type { AskDef, Moment, Start, State, Topic } from '../types'
 import { car, goes } from './motion'
@@ -68,6 +69,28 @@ function slope(m: Moment, after: number, bent: string) {
 const rise = (m: Moment, after: number) => `(${n(after)} − ${n(valueAt(seenPoints(m.start), m.before.t!) ?? 0)}) / (${n(m.after.t!)} − ${n(m.before.t!)})`
 const read = (sign: string, value: number, unit: string) => [{ text: 'קוראים מהגרף את הערך ברגע המבוקש:', math: `${sign} = ${q(value, unit)}` }]
 
+/** השטח שמתחת לגרף המהירות, חלק אחרי חלק: מלבן, משולש או טרפז */
+function pieces(points: Point[], from: number, to: number): Line[] {
+  const cuts = [from, ...points.map((p) => p.t).filter((t, i, all) => t > from && t < to && t !== all[i - 1]), to]
+  const areas: number[] = []
+  const lines = extra(
+    cuts.slice(1).map((end, i) => {
+      const start = cuts[i]!
+      const [a, b] = [valueAt(points, start)!, endValue(points, end)]
+      const t = end - start
+      const area = ((a + b) * t) / 2
+      areas.push(area)
+      const when = `בין t = ${q(start, 's')} לבין t = ${q(end, 's')}`
+      if (Math.abs(a - b) < 1e-9) return line(`${when} השטח הוא מלבן, מהירות כפול זמן:`, 'Δx', 'v · t', `${n(a)} · ${n(t)}`, area, 'm')
+      const shape = Math.abs(a) < 1e-9 || Math.abs(b) < 1e-9 ? 'משולש' : 'טרפז'
+      return line(`${when} השטח הוא ${shape}, ממוצע המהירויות כפול הזמן:`, 'Δx', '((v₁ + v₂) · t) / 2', `((${n(a)} + ${n(b)}) · ${n(t)}) / 2`, area, 'm')
+    }),
+  )
+  if (areas.length < 2) return lines
+  const total = areas.reduce((x, y) => x + y, 0)
+  return [...lines, ...extra([line('מחברים את השטחים:', 'Δx', areas.map(n).join(' + '), '', total, 'm')])]
+}
+
 /* ---------- מהירות־זמן ---------- */
 
 const X: Axis = { x: 'x', v: 'v', a: 'a' }
@@ -79,7 +102,7 @@ const speedAsks: AskDef[] = [
       const short = (l: { text: string; math?: string }) => ({ ...l, math: l.math?.replace(/^(.*?) = (.*?) = .*$/, '$1 = $2') })
       if (ask.id === 'v') return sized({ ...ask, name: 'מהירות ברגע הסיום', how: (m) => read('v', m.after.v!, 'm/s') }, 'גודל המהירות בסוף הקטע', (m) => `מה גודל מהירות ${the(m.names[0]!)} בסוף הקטע?`)
       const { how } = ask
-      return vectorOnly({ ...ask, how: (m) => [short(area(m)), ...how(m).slice(1)] })
+      return vectorOnly({ ...ask, how: (m) => [...pieces(seenPoints(m.start), m.before.t!, m.after.t!), { ...short(area(m)), basic: true }, ...how(m).slice(1)] })
     }),
   sized(
     {

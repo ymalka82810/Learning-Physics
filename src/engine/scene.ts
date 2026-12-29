@@ -53,7 +53,7 @@ export interface Scene {
   loop?: boolean
   /** תיאור לקוראי מסך */
   label: string
-  draw: (c: CanvasRenderingContext2D, view: { w: number; h: number; t: number; skins: Skins }) => void
+  draw: (c: CanvasRenderingContext2D, view: View) => void
 }
 
 export const INK = '#0d2438'

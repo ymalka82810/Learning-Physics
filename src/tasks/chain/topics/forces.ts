@@ -1,5 +1,5 @@
 import type { Step as Line } from '../../../questions/types'
-import { field, lineAsks, lineEnds, placed, speedChanges, startMotion, still, stopEvent, timeAsks, timeEnds, wholeAsks, type Axis } from '../line'
+import { extra, quadratic, field, lineAsks, lineEnds, placed, speedChanges, startMotion, still, stopEvent, timeAsks, timeEnds, wholeAsks, type Axis } from '../line'
 import { by, f, line, n, q, the } from '../say'
 import { did, forceNow, forceThen, labelOf } from '../when'
 import type { AskDef, ChangeDef, Moment, Name, State, Topic } from '../types'
@@ -389,6 +389,7 @@ const ROPE2: Axis = { x: 'x2', v: 'v2', a: 'a2', who: 1 }
 /** הגוף האחורי מאט אחרי הניתוק ונעצר לפני סוף הקטע */
 const slideTime = (s: State, dt: number) => (s.a2! * s.v2! < -EPS ? Math.min(dt, -s.v2! / s.a2!) : dt)
 const total = (s: State) => s.m1! + s.m2!
+const totalMass = (s: State) => extra([line('המסה של שני הגופים יחד:', 'm', 'm₁ + m₂', `${n(s.m1!)} + ${n(s.m2!)}`, total(s), 'kg')])
 const ropeHow = (s: State, g: number): Line[] => {
   if (s.cut) return gripHow({ push: s.F!, N: s.m1! * g, v: s.v!, mus: s.mus!, mu: s.mu!, m: s.m1!, f: s.f!, a: s.a!, rest: !!s.rest, M: 'm₁' })
   return [
@@ -500,6 +501,7 @@ const pulleyHow = (s: State, g: number): Line[] => {
   const M = s.cut ? s.m1! : total(s)
   return [
     ...(s.angle ? [line('רכיב הכובד של הגוף שעל המישור:', 'Wₓ', 'm₁ · g · sin θ', `${n(s.m1!)} · ${n(g)} · sin ${f(s.angle)}°`, s.m1! * g * sin(s), 'N')] : []),
+    ...(s.cut ? [] : totalMass(s)),
     ...(s.cut ? [] : [{ text: `החוט מתוח, ולשני הגופים אותה תאוצה. הכוח שמנסה להזיז את המערכת:`, math: `m₂ · g${s.angle ? ' − Wₓ' : ''} = ${q(pullUp(s, g), 'N')}` }]),
     ...(s.mus || s.mu ? [line('הכוח הנורמלי על הגוף שעל המשטח:', 'N', s.angle ? 'm₁ · g · cos θ' : 'm₁ · g', `${n(s.m1!)} · ${n(g)}${s.angle ? ` · cos ${f(s.angle)}°` : ''}`, s.N!, 'N')] : []),
     ...gripHow({ push: pullUp(s, g), N: s.N!, v: s.v!, mus: s.mus!, mu: s.mu!, m: M, f: s.f!, a: s.a!, rest: !!s.rest, M: s.cut ? 'm₁' : '(m₁ + m₂)' }),
@@ -508,6 +510,7 @@ const pulleyHow = (s: State, g: number): Line[] => {
 const toFloor = (y: number, v: number, a: number) => (y <= EPS ? null : still(a) ? (v < -EPS ? -y / v : null) : v * v - 2 * a * y < 0 ? null : ([(-v - Math.sqrt(v * v - 2 * a * y)) / a, (-v + Math.sqrt(v * v - 2 * a * y)) / a].filter((t) => t > EPS).sort((p, r) => p - r)[0] ?? null))
 const fallHow = (y: string, v: string, a: string) => (s: State, _: number, dt: number): Line[] => [
   { text: 'בפגיעה ברצפה הגובה הוא 0:', math: `0 = ${n(s[y]!)} + ${n(s[v]!)} · t + (${n(s[a]!)} · t²) / 2` },
+  ...quadratic(s[a]! / 2, s[v]!, s[y]!, dt),
   { text: 'פותרים, ולוקחים את הזמן החיובי:', math: `t = ${q(dt, 's')}` },
 ]
 const pulley: Topic = {
@@ -606,6 +609,7 @@ const atwoodHow = (s: State, g: number): Line[] =>
   s.cut
     ? [{ text: 'החוט לא מתוח, ועל גוף באוויר פועל רק כוח הכובד:', math: `a = −g = ${q(-g, 'm/s²')}` }]
     : [
+        ...totalMass(s),
         { text: 'החוט מתוח, ולשני הגופים אותו גודל תאוצה. הכוח שמניע את המערכת הוא הפרש המשקלים:', math: `(m₁ − m₂) · g = ${q((s.m1! - s.m2!) * g, 'N')}` },
         line('לפי החוק השני של ניוטון:', 'a', '|m₁ − m₂| · g / (m₁ + m₂)', `${f(Math.abs(s.m1! - s.m2!))} · ${n(g)} / ${n(total(s))}`, Math.abs(s.a1!), 'm/s²'),
       ]
@@ -751,6 +755,7 @@ const stackHow = (s: State, g: number): Line[] => {
   const max = s.mus! * s.m1! * g
   const lines: Line[] = []
   if (s.mu0 || s.mus0) lines.push(line(`החיכוך עם הרצפה, ${s.rest0 ? 'סטטי' : 'קינטי'}:`, s.rest0 ? 'f₀ ≤ μₛ · N' : 'f₀ = μₖ · N', s.rest0 ? '' : `${f(s.mu0!)} · ${n(total(s) * g)}`, '', Math.abs(s.f0!), 'N'))
+  lines.push(...totalMass(s))
   if (s.rest) {
     lines.push(line('מניחים שהגופים נעים יחד, כגוף אחד:', 'a', 'ΣF / (m₁ + m₂)', `(${n(s.F!)}${s.f0 ? ` − ${f(Math.abs(s.f0))}` : ''}) / ${n(total(s))}`, s.a1!, 'm/s²'))
     lines.push(line('בודקים: החיכוך הסטטי שדרוש לעליון הוא', 'fₛ', s.onTop ? 'F − m₁ · a' : 'm₁ · a', '', Math.abs(s.f!), 'N'))
