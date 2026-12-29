@@ -15,6 +15,8 @@ import { useMyCard } from './game/card'
 import { ClassHubPage } from './game/ClassHubPage'
 import { ClassPage } from './game/ClassPage'
 import { GrovePage } from './game/GrovePage'
+import { GamesPage } from './games/GamesPage'
+import { PairsPage } from './games/PairsPage'
 import { HelpPage } from './help/HelpPage'
 import { HomePage } from './home/HomePage'
 import { GuestInfoPage, infoRoute } from './info/InfoPage'
@@ -33,7 +35,6 @@ import { CompletionPage } from './practice/CompletionPage'
 import { DailyPage } from './practice/DailyPage'
 import { ExamPage } from './practice/ExamPage'
 import { FormulasPage } from './practice/FormulasPage'
-import { MemoryPage } from './practice/MemoryPage'
 import { MistakesPage } from './practice/MistakesPage'
 import { PracticePage } from './practice/PracticePage'
 import { QuestionPage } from './practice/QuestionPage'
@@ -119,6 +120,8 @@ function currentRoute(route: string[]) {
   if (route[0] === 'admin' && route[2] === 'tasks') return ['tasks', 'class', route[1]!, ...route.slice(3)]
   // ציר הלימוד היה לשונית בניהול
   if (route[0] === 'admin' && route[2] === 'plan') return ['practice', 'class', route[1]!]
+  // משחק הזוגות היה בתוך התרגול
+  if (route[0] === 'practice' && route[1] === 'memory') return ['games', 'pairs']
   if (route[0] === 'account') return ['me', 'settings']
   if (isInfo(route[0])) return ['me', route[0]]
   return route
@@ -204,6 +207,7 @@ function SignedIn() {
   else if (session.role && (area === 'story' || area === 'bonus')) page = <StoryArea />
   else if (session.role && area === 'practice') page = <PracticeArea />
   else if (session.role && area === 'guide') page = <Guide />
+  else if (preview && !session.role && area === 'games') page = first === 'pairs' ? <PairsPage key={second ?? ''} topicId={second} /> : <GamesPage />
   // מה שהמורה הסתיר לא נפתח גם מקישור ישן
   else if (plan === undefined && (area === 'story' || area === 'bonus' || (area === 'practice' && first === 'daily'))) page = <Loading />
   else if ((area === 'story' || area === 'bonus') && !storyShown(plan!)) page = home
@@ -217,7 +221,6 @@ function SignedIn() {
   else if (area === 'practice' && first === 'daily') page = dailyShown(plan!) ? <DailyPage /> : <PracticePage />
   else if (area === 'practice' && first === 'exam') page = <ExamPage />
   else if (area === 'practice' && first === 'mistakes') page = <MistakesPage />
-  else if (area === 'practice' && first === 'memory') page = preview ? <MemoryPage /> : <PracticePage />
   else if (area === 'practice' && first === 'formulas') page = <FormulasPage slug={second} />
   else if (area === 'practice' && first) page = <QuestionPage key={first} subtopicId={first} wanted={second} />
   else if (area === 'practice') page = <PracticePage />
@@ -231,7 +234,7 @@ function SignedIn() {
   else page = home
 
   // לכל המשבצות של אזור כפתור אחד בסרגל
-  const active = area === 'story' || area === 'bonus' || area === 'practice' || area === 'tasks' || area === 'guide' ? '' : area === 'messages' && first === 'site' ? 'me' : area === 'messages' || area === 'admin' ? 'class' : area
+  const active = area === 'games' || area === 'story' || area === 'bonus' || area === 'practice' || area === 'tasks' || area === 'guide' ? '' : area === 'messages' && first === 'site' ? 'me' : area === 'messages' || area === 'admin' ? 'class' : area
 
   // התמונה של המשתמש בסרגל. כשכבר נמצאים באזור שלו, לחיצה עליה מחליפה בין שני המסכים
   const onSettings = !session.role && active === 'me' && first === 'settings'
@@ -255,7 +258,7 @@ function SignedIn() {
   ]
 
   // לא במפה, שיש לה ציורים משלה, ולא באמצע שאלה או צ'אט
-  const hasNote = !(session.role && (area === 'practice' || area === 'tasks')) && area !== 'story' && area !== 'bonus' && area !== 'admin' && area !== 'guide' && !isInfo(first) && !((area === 'practice' || area === 'tasks') && first && first !== 'class') && !chatOpen && !helpId
+  const hasNote = !(session.role && (area === 'practice' || area === 'tasks')) && area !== 'story' && area !== 'bonus' && area !== 'admin' && area !== 'guide' && !isInfo(first) && !((area === 'practice' || area === 'tasks' || area === 'games') && first && first !== 'class') && !chatOpen && !helpId
 
   return (
     <div className="app">

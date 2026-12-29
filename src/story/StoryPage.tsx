@@ -1,3 +1,4 @@
+import { usePreview } from '../account/preview'
 import { useSession } from '../account/session'
 import { Apple } from './Apples'
 import { BackButton } from '../shared/PageHead'
@@ -7,13 +8,14 @@ import { currentMission, MAX_STARS, missions, starsOf, stageNumber, mainMissions
 /** הסיפור הוא מפת העולם. למעלה כמה תפוחים נאספו, ולמטה כפתור אחד לשלב הבא. */
 export function StoryPage() {
   const { progress } = useSession().profile
+  const preview = usePreview()
   const mission = currentMission(progress)
   const stars = missions.reduce((sum, m) => sum + starsOf(progress, m), 0)
   return (
     <>
       <h1 className="sr">סיפור</h1>
       <div className="map-top">
-        <BackButton to="" place="לומדים" />
+        <BackButton to={preview ? 'games' : ''} place={preview ? 'משחקים' : 'לומדים'} />
         <a href="#/me">
           <span>
             <Apple />{' '}

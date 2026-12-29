@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { explanationOf } from '../content/explain'
 import { memoryCards, NOT_PLAYED } from '../content/memory'
-import { gameState, memoryPoints } from '../src/game/rules'
+import { gameState } from '../src/game/rules'
 import { formulaSheet } from '../src/practice/formula-sheet'
 import { EMPTY } from '../src/practice/mastery'
-import { afterBoard, deal, done, flip, LEVELS, MEMORY_KEY, PAIRS, pickPairs, pool, type Board } from '../src/practice/memory'
+import { afterBoard, deal, flip, isUnlocked, LEVELS, MEMORY_KEY, MIXED, nextLevel, pairPoints, PAIRS, pickPairs, pool, topicsToPlay, type Board } from '../src/games/pairs'
 import { inNotation, NOTATION, QUANTITIES, toNotation } from '../src/questions/notation'
 import { createRng } from '../src/questions/random'
 
@@ -77,7 +77,7 @@ function agrees(original: string, other: string) {
   return checked === 20
 }
 
-describe('התוכן של משחק הזיכרון', () => {
+describe('התוכן של מצאו את הזוג', () => {
   it('לכל נוסחה בנוסחאון יש קלפים, ואין קלפים מיותרים', () => {
     expect(Object.keys(memoryCards).sort()).toEqual(slugs.filter((s) => !NOT_PLAYED.includes(s)).sort())
   })
@@ -150,6 +150,8 @@ describe('הלוח', () => {
     // עוד לא ראו את בן הזוג, ולכן זה ניחוש ולא טעות
     expect(miss.mistakes).toBe(0)
     expect(flip(miss, at(b, two!.slug, 'match')).open).toEqual([at(b, two!.slug, 'match')])
+    // הקשה על קלף שכבר פתוח משאירה אותו כראשון בתור הבא
+    expect(flip(miss, at(b, two!.slug, 'formula')).open).toEqual([at(b, two!.slug, 'formula')])
   })
 
   it('פספוס של זוג שכבר ראו הוא טעות', () => {
@@ -163,34 +165,40 @@ describe('הלוח', () => {
 })
 
 describe('שיא ונקודות', () => {
-  const solve = (b: Board, mistakes = 0): Board => ({
-    ...b.pairs.reduce((now, p) => flip(flip(now, at(now, p.slug, 'formula')), at(now, p.slug, 'match')), b),
-    mistakes,
+  const solve = (b: Board): Board => b.pairs.reduce((now, p) => flip(flip(now, at(now, p.slug, 'formula')), at(now, p.slug, 'match')), b)
+
+  it('רצף בלי טעות מגדיל את הניקוד, ולוח מושלם נותן 600, 900 או 1,200', () => {
+    expect(LEVELS.map((l) => solve(board(l.id)).score)).toEqual([600, 900, 1200])
+    expect(pairPoints('name', 1)).toBe(40)
+    expect(pairPoints('name', 2)).toBe(60)
+    expect(pairPoints('name', 9)).toBe(160)
   })
 
-  it('לוח שלם נגמר, והשיא הוא הכי מעט טעויות', () => {
-    const b = solve(board(), 3)
-    expect(done(b)).toBe(true)
-    const first = afterBoard(EMPTY, b)
-    expect(first.memory).toEqual({ name: 3 })
-    expect(afterBoard(first, solve(board(), 6)).memory).toEqual({ name: 3 })
-    expect(afterBoard(first, solve(board(), 0)).memory).toEqual({ name: 0 })
-    expect(first.answered).toBe(0)
+  it('טעות מאפסת את הרצף, וניחוש של קלף חדש לא', () => {
+    const b = board()
+    const [one, two, three] = b.pairs
+    const first = flip(flip(b, at(b, one!.slug, 'formula')), at(b, one!.slug, 'match'))
+    const guess = flip(flip(first, at(b, two!.slug, 'formula')), at(b, three!.slug, 'match'))
+    expect(guess).toMatchObject({ streak: 1, last: { kind: 'miss' } })
+    // הזוג של הנוסחה השלישית כבר נראה
+    const wrong = flip(flip(guess, at(b, three!.slug, 'formula')), at(b, two!.slug, 'match'))
+    expect(wrong).toMatchObject({ streak: 0, score: 40, last: { kind: 'mistake', slug: three!.slug } })
   })
 
-  it('נקודות רק על שיפור', () => {
-    expect([memoryPoints('name', 0), memoryPoints('name', 4), memoryPoints('name', 9)]).toEqual([600, 400, 200])
-    expect(memoryPoints('other', 1)).toBe(1200)
-    const points = (mistakes: number[]) => gameState({ [MEMORY_KEY]: mistakes.reduce((p, m) => afterBoard(p, solve(board(), m)), EMPTY) }).points
-    expect(points([3])).toBe(400)
-    expect(points([3, 3, 8])).toBe(400)
-    expect(points([3, 0])).toBe(600)
+  it('השיא נשמר לכל נושא ורמה, ורק שיפור מוסיף נקודות', () => {
+    const points = (scores: number[]) =>
+      gameState({ [MEMORY_KEY]: scores.reduce((p, score) => afterBoard(p, { ...board(), topic: 'velocity', score }), EMPTY) }).points
+    expect(afterBoard(EMPTY, solve(board())).records).toEqual({ 'all:name': 600 })
+    expect(points([300])).toBe(300)
+    expect(points([300, 300, 100])).toBe(300)
+    expect(points([300, 600])).toBe(600)
     expect(gameState({ [MEMORY_KEY]: afterBoard(EMPTY, solve(board('case'))) })).toMatchObject({ points: 900, wins: 0, losses: 0 })
   })
 
-  it('לוח קטן לא נותן נקודות', () => {
-    const small = deal('name', pool('name', (id) => id === 'velocity-2'), createRng(1))
-    expect(afterBoard(EMPTY, solve(small)).memory).toBeUndefined()
+  it('מי ששיחק בגרסה הראשונה לא מפסיד נקודות', () => {
+    const old = { ...EMPTY, memory: { name: 0 } }
+    expect(gameState({ [MEMORY_KEY]: old }).points).toBe(600)
+    expect(gameState({ [MEMORY_KEY]: afterBoard(old, { ...board(), score: 240 }) }).points).toBe(600)
   })
 
   it('מה שהתבלבלו בו נרשם, ויורד כשמצליחים', () => {
@@ -199,5 +207,30 @@ describe('שיא ונקודות', () => {
     const missed = afterBoard(EMPTY, solve({ ...b, missed: { [slug]: 2 } }))
     expect(missed.mixups).toEqual({ [slug]: 2 })
     expect(afterBoard(missed, solve(b)).mixups).toEqual({ [slug]: 1 })
+  })
+})
+
+describe('הלוחות', () => {
+  it('לוח לכל נושא שיש בו מספיק נוסחאות, ואחד שמערבב הכול', () => {
+    expect(topicsToPlay(open).map((t) => t.id)).toEqual(['math', 'velocity', 'fall', 'newton', 'circle', MIXED])
+    for (const topic of topicsToPlay(open)) expect(topic.levels).toHaveLength(3)
+    // תת נושא אחד פתוח: אין מספיק ללוח
+    expect(topicsToPlay((id) => id === 'velocity-2')).toEqual([])
+    expect(topicsToPlay((id) => id.startsWith('velocity-')).map((t) => t.id)).toEqual(['velocity'])
+  })
+
+  it('בלוח של נושא יש רק נוסחאות שלו', () => {
+    expect(pool('name', open, 'fall').map((p) => p.slug)).toContain('fall-speed')
+    expect(pool('name', open, 'fall').map((p) => p.slug)).not.toContain('weight')
+  })
+
+  it('רמה נפתחת אחרי שמסיימים את הקודמת', () => {
+    const topic = topicsToPlay(open)[1]!
+    expect([isUnlocked(topic, 'name'), isUnlocked(topic, 'case')]).toEqual([true, false])
+    expect(nextLevel(topic)).toBe('name')
+    const records = { 'velocity:name': 200 }
+    expect([isUnlocked(topic, 'case', records), isUnlocked(topic, 'other', records)]).toEqual([true, false])
+    expect(nextLevel(topic, records)).toBe('case')
+    expect(nextLevel(topic, { ...records, 'velocity:case': 1, 'velocity:other': 1 })).toBeNull()
   })
 })

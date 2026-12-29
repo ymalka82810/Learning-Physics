@@ -111,6 +111,13 @@ const drawings = {
       <circle className="r" cx="94" cy="47" r="1.5" />
     </>
   ),
+  cards: (
+    <>
+      <path d="M20 20l34-8 14 56-34 8zM66 16l36 4-7 58-36-4" />
+      <path className="b" d="M34 34l14-3M37 46l14-3M42 40l2 0" />
+      <path className="r" d="M78 36c1-8 13-7 12 1-1 6-8 6-8 13M81 59v1" />
+    </>
+  ),
   house: (
     <>
       <path d="M18 44v34h56V44M10 48l36-32 36 32M38 78V58h16v20M8 78h104" />

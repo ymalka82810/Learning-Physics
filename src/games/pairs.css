@@ -1,0 +1,51 @@
+.pairs-levels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
+.pairs-levels .button { display: grid; justify-items: center; align-content: center; gap: 0; margin: 0; padding: 6px 4px; line-height: 1.3; }
+
+.pairs-score { display: flex; justify-content: center; gap: 28px; margin: 0; text-align: center; }
+.pairs-score dt { color: var(--soft); font-size: 0.8rem; line-height: 1.2; }
+.pairs-score dd { margin: 0; font-family: var(--hand); font-size: 1.4rem; font-weight: 700; line-height: 1.3; animation: pairs-pop 0.35s ease-out; }
+.pairs-score [data-hot='true'] dd { color: var(--right); }
+
+/* גובה קבוע, כדי שהלוח לא יזוז כשההסבר מתחלף */
+.pairs-says { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 104px; padding: 4px 6px; text-align: center; line-height: 1.4; text-wrap: balance; }
+.pairs-says[data-kind='found'] .formula { color: var(--right); }
+
+.pairs-area { position: relative; }
+.pairs-board { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.pairs-board li { display: grid; animation: pairs-deal 0.4s ease-out backwards; animation-delay: calc(var(--i) * 45ms); }
+.pairs-card { position: relative; display: grid; min-width: 0; min-height: 96px; padding: 0; border: 0; background: none; color: inherit; font: inherit; perspective: 700px; cursor: pointer; }
+.pairs-flip { display: grid; transform-style: preserve-3d; transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1); }
+.pairs-card:not([data-state='closed']) .pairs-flip { transform: rotateY(180deg); }
+.pairs-flip > * { grid-area: 1 / 1; display: grid; place-items: center; align-content: center; min-width: 0; padding: 6px 4px; border: 2px solid var(--edge); border-radius: 14px 9px 15px 10px / 10px 15px 9px 14px; box-shadow: 0 4px 0 var(--edge); backface-visibility: hidden; }
+.pairs-back { background: var(--mark); }
+.pairs-back .doodle { width: 58%; }
+.pairs-back .doodle * { stroke: var(--on-mark); }
+.pairs-front { transform: rotateY(180deg); background: var(--card); color: var(--ink); font-size: 0.86rem; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+.pairs-card[data-state='found'] { cursor: default; }
+.pairs-card[data-state='found'] .pairs-front { background: var(--right-bg); border-color: var(--right); box-shadow: 0 4px 0 var(--right); transition: background-color 0.3s 0.8s, border-color 0.3s 0.8s, box-shadow 0.3s 0.8s; }
+.pairs-card[data-miss='true'] { animation: pairs-shake 0.4s 0.42s; }
+.pairs-gain { position: absolute; z-index: 4; padding: 0 12px; border: 2px solid var(--edge); border-radius: 14px 9px 15px 10px; background: var(--mark); color: var(--on-mark); font-family: var(--hand); font-size: 1.3rem; font-weight: 700; opacity: 0; pointer-events: none; }
+
+.pairs-confetti { position: fixed; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
+.pairs-end { text-align: center; animation: pairs-pop 0.4s ease-out; }
+.pairs-end h2 { margin: 0; font-size: 1.4rem; }
+.pairs-end .actions { justify-content: center; }
+.pairs-total { margin: 4px 0; font-family: var(--hand); font-size: 2rem; font-weight: 700; line-height: 1.3; }
+.pairs-learned { display: grid; gap: 10px; list-style: none; margin: 0 0 20px; padding: 0; }
+.pairs-learned li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 10px 14px; border: 2px solid var(--edge); border-radius: 18px 13px 20px 12px / 13px 20px 12px 18px; background: var(--card); }
+.pairs-learned li > :is(.formula, span) { grid-column: 1; justify-self: start; }
+.pairs-learned li > .button { grid-area: 1 / 2 / span 2; margin: 0; }
+.pairs-learned small { display: block; color: var(--wrong); }
+
+@media (min-width: 900px) {
+  .pairs-board { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .pairs-front { font-size: 1rem; }
+  .pairs-learned { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pairs-flip { transition: none; }
+  .pairs-board li, .pairs-card[data-miss='true'], .pairs-score dd, .pairs-end { animation-name: none; }
+}
+@keyframes pairs-deal { from { opacity: 0; transform: translateY(-46px) rotate(-9deg); } }
+@keyframes pairs-pop { from { scale: 0.6; } 60% { scale: 1.12; } }
+@keyframes pairs-shake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
