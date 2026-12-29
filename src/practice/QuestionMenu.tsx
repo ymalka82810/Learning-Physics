@@ -38,6 +38,7 @@ export function QuestionMenu({ children }: { children: ReactNode }) {
     <div className="qmenu" ref={root}>
       <button type="button" className="button small qmenu-toggle" aria-label="רמז, פתרון, נוסחה ועזרה" aria-expanded={open} onClick={() => setOpen(!open)}>
         <MenuIcon name="dots" />
+        <span className="qmenu-label">רמז ועזרה</span>
       </button>
       <div className="qmenu-list" hidden={!open} onClick={() => setOpen(false)}>
         {children}

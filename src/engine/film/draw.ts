@@ -216,13 +216,16 @@ export function drawLine(c: C, { w, h, t, skins }: View, { mine, real, world, ba
     const size = (46 * v) / fastest
     if (Math.abs(size) > 4 && at < w - 10) arrow(c, at - size / 2, floor - height - 12, at + size / 2, floor - height - 12, BLUE)
   }
+  // תשובה של כמה מטרים על ציר בקילומטרים מעוגלת ל־0.01 ק״מ, ולכן כותבים אותה במטרים. בינתיים למנהלי האתר
+  const written = (x: number) =>
+    unit === 'km' && x !== 0 && Math.abs(x) < 0.1 && globalThis.document?.documentElement.hasAttribute('data-preview') ? `${f(x * 1000)} m` : `${f(x)} ${unit}`
   if (mine.flag !== undefined) {
     if (mine.since !== undefined) {
       const [a, b] = [px(mine.since), px(mine.flag)]
       dashed(c, [[a, floor - 66], [b, floor - 66]], MINE, 3)
       dashed(c, [[a, floor], [a, floor - 72]], MINE)
-      pennant(c, b, floor, angle ? long : w, `${f(Math.abs(mine.flag - mine.since))} ${unit}`, MINE, 66)
-    } else pennant(c, px(mine.flag), floor, angle ? Math.max(long, px(mine.flag) + 30) : w, `${f(mine.flag)} ${unit}`, MINE, height + 34)
+      pennant(c, b, floor, angle ? long : w, written(Math.abs(mine.flag - mine.since)), MINE, 66)
+    } else pennant(c, px(mine.flag), floor, angle ? Math.max(long, px(mine.flag) + 30) : w, written(mine.flag), MINE, height + 34)
   }
   if (at > w + 4 && !angle) label(c, 'שלכם: מחוץ לתמונה →', w - 8, ground - height - 28, MINE, 'right')
   if (at < -4 && !angle) label(c, '← שלכם: מחוץ לתמונה', 8, ground - height - 28, MINE, 'left')
