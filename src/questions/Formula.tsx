@@ -1,14 +1,36 @@
 import './formula.css'
 import { said, written } from '../shared/notation'
 import { groupDigits } from './engine'
-import { parseFormula, splitUnits, type Part, type Unit } from './formulaParts'
+import { formulaLines, parseFormula, splitUnits, type Part, type Unit } from './formulaParts'
 
-/** מציג נוסחה בסימונים שהמורה קבע לכיתה. */
-export function Formula({ math }: { math: string }) {
+/**
+ * מציג נוסחה בסימונים שהמורה קבע לכיתה.
+ * tidy: במקום צר יורדים שורה רק אחרי השוויון, ואם גם זה לא מספיק, לפני חיבור או חיסור
+ */
+export function Formula({ math, tidy }: { math: string; tidy?: boolean }) {
   const own = groupDigits(written(math))
+  const parts = parseFormula(own)
+  const [left, ...terms] = tidy ? formulaLines(parts) : []
   return (
-    <span className="formula" role="math" aria-label={own}>
-      <Parts parts={parseFormula(own)} />
+    <span className={left ? 'formula tidy' : 'formula'} role="math" aria-label={own}>
+      {left ? (
+        <>
+          <span className="formula line">
+            <Parts parts={left} />
+          </span>
+          {terms.length > 0 && (
+            <span className="formula">
+              {terms.map((term, i) => (
+                <span key={i} className="formula line">
+                  <Parts parts={term} />
+                </span>
+              ))}
+            </span>
+          )}
+        </>
+      ) : (
+        <Parts parts={parts} />
+      )}
     </span>
   )
 }

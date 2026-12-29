@@ -1,3 +1,4 @@
+import { usePreview } from '../account/preview'
 import { Formula, TextWithUnits } from '../questions/Formula'
 import { said, written } from '../shared/notation'
 import { PageHead } from '../shared/PageHead'
@@ -7,6 +8,7 @@ import { useStudyPlan } from '../study/useStudyPlan'
 import { formulaSheet } from './formula-sheet'
 import './practice.css'
 import { concepts, explanationOf, findExplanation } from '../../content/explain'
+import { more, moreOf } from '../../content/explain/more'
 import { ExplainPage } from './ExplainPage'
 import { Empty, Framed } from '../shared/Framed'
 import { FoldArrow } from '../shared/FoldArrow'
@@ -17,7 +19,9 @@ let opened: string | undefined
 /** דף נוסחאות אחד לכל החומר, בסימונים של הכיתה. slug: ההסבר שפתוח מתוך הדף */
 export function FormulasPage({ slug }: { slug?: string }) {
   const plan = useStudyPlan()
-  const explanation = slug ? findExplanation(slug) : undefined
+  // הנוסחאות שנוספו לזריקה משופעת ולתנועה מעגלית, בינתיים רק אצל מנהלי האתר
+  const preview = usePreview()
+  const explanation = slug && (preview || !more.some((e) => e.slug === slug)) ? findExplanation(slug) : undefined
   if (explanation) return <ExplainPage key={slug} explanation={explanation} />
   if (plan === undefined) return <Loading />
   const day = dayOf()
@@ -48,8 +52,8 @@ export function FormulasPage({ slug }: { slug?: string }) {
                 <h3>
                   <a href={`#/practice/${s.id}/learn`}>{s.title}</a>
                 </h3>
-                {s.formulas.map((f) => {
-                  const more = explanationOf(f.math)
+                {[...s.formulas, ...(preview ? moreOf(s.id) : []).map((e) => ({ math: e.formula, text: e.text }))].map((f) => {
+                  const page = explanationOf(f.math) ?? more.find((e) => e.formula === f.math)
                   const shown = (
                     <>
                       <p className="sheet-math">
@@ -58,8 +62,8 @@ export function FormulasPage({ slug }: { slug?: string }) {
                       <p className="muted">{said(f.text)}</p>
                     </>
                   )
-                  return more ? (
-                    <a key={f.math} className="sheet-link" href={`#/practice/formulas/${more.slug}`}>
+                  return page ? (
+                    <a key={f.math} className="sheet-link" href={`#/practice/formulas/${page.slug}`}>
                       {shown}
                       <small>להסבר ולהדגמה</small>
                     </a>

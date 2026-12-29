@@ -18,9 +18,17 @@
 .pairs-card:not([data-state='closed']) .pairs-flip { transform: rotateY(180deg); }
 .pairs-flip > * { grid-area: 1 / 1; display: grid; place-items: center; align-content: center; min-width: 0; padding: 6px 4px; border: 2px solid var(--edge); border-radius: 14px 9px 15px 10px / 10px 15px 9px 14px; box-shadow: 0 4px 0 var(--edge); backface-visibility: hidden; }
 .pairs-back { background: var(--mark); }
-.pairs-back .doodle { width: 58%; }
+.pairs-back .doodle { width: 52%; }
+.pairs-back small { color: var(--on-mark); font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
+/* שני צבעים: מכל צבע הופכים קלף אחד */
+.pairs-card[data-side='match'] .pairs-back { background: color-mix(in srgb, var(--pen) 24%, var(--card)); }
+.pairs-card[data-side='match'] .pairs-back small { color: var(--ink); }
+.pairs-card[data-side='match'] .pairs-back .doodle * { stroke: var(--ink); }
 .pairs-back .doodle * { stroke: var(--on-mark); }
-.pairs-front { transform: rotateY(180deg); background: var(--card); color: var(--ink); font-size: 0.86rem; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+.pairs-front { transform: rotateY(180deg); background: var(--card); color: var(--ink); font-size: 0.9rem; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+/* --fit: כמה להקטין נוסחה שגם בשורות נפרדות רחבה מהקלף */
+.pairs-front > .formula { justify-content: center; max-width: 100%; font-size: calc(0.9rem * var(--fit, 1)); }
+.pairs-front > .formula > .formula, .pairs-says > .formula, .pairs-says > .formula > .formula { justify-content: center; }
 .pairs-card[data-state='found'] { cursor: default; }
 .pairs-card[data-state='found'] .pairs-front { background: var(--right-bg); border-color: var(--right); box-shadow: 0 4px 0 var(--right); transition: background-color 0.3s 0.8s, border-color 0.3s 0.8s, box-shadow 0.3s 0.8s; }
 .pairs-card[data-miss='true'] { animation: pairs-shake 0.4s 0.42s; }
@@ -35,11 +43,13 @@
 .pairs-learned li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 10px 14px; border: 2px solid var(--edge); border-radius: 18px 13px 20px 12px / 13px 20px 12px 18px; background: var(--card); }
 .pairs-learned li > :is(.formula, span) { grid-column: 1; justify-self: start; }
 .pairs-learned li > .button { grid-area: 1 / 2 / span 2; margin: 0; }
+.pairs-ready { position: sticky; bottom: 8px; justify-content: center; }
 .pairs-learned small { display: block; color: var(--wrong); }
 
 @media (min-width: 900px) {
   .pairs-board { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .pairs-front { font-size: 1rem; }
+  .pairs-front > .formula { font-size: calc(0.95rem * var(--fit, 1)); }
   .pairs-learned { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {

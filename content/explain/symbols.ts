@@ -1,6 +1,8 @@
 import { formulaSheet } from '../../src/practice/formula-sheet'
 import { THETA } from '../circle/symbols'
-import { fuller } from './fuller'
+import { complete } from './complete'
+import { fuller, type FullStep } from './fuller'
+import { more } from './more'
 import type { Explanation } from './types'
 
 /*
@@ -69,21 +71,27 @@ const OWN: Record<string, Record<string, string>> = {
 }
 
 /** אות, אולי עם Δ לפניה, ועם הסימנים הקטנים שאחריה */
-const SIGN = /[ΔΣ]?[A-Za-zθαμωπℓ][\u2060\u0304₀-₉ₐ-ₜᵢᵣᵤᵥₓᵧ꜀↑↓]*/g
+const SIGN = /[ΔΣ]?[A-Za-zθαγμωπℓ][\u2060\u0304₀-₉ₐ-ₜᵢᵣᵤᵥₓᵧ꜀↑↓]*/g
 const FUNCTIONS = /\b(sin|cos|tan)(?=θ| )|\b(sin|cos|tan)\b/g
 /** מספר והיחידה שלו: ביחידות אין מה להסביר */
 const UNITS = /(\d|n°)[\d.]* ?(km\/h|m\/s|rad|km|m|h|s|N|kg)\b|\b(km\/h|m\/s)\b/g
 
 export const signsIn = (math: string) => math.replace(UNITS, '$1').replace(FUNCTIONS, '').match(SIGN) ?? []
 
-export function symbolsFor(explanation: Explanation): [sign: string, meaning: string | undefined][] {
-  const full = fuller[explanation.slug]
-  if (full?.symbols) return full.symbols
-  const math = [explanation.formula, ...(full?.how ?? explanation.how).flatMap((step) => [step.math, ...(('then' in step && (step.then as string[])) || [])])]
+/** הצעדים שמוצגים. full: הפיתוח השלם, שבינתיים מוצג רק למנהלי האתר */
+export const stepsOf = (explanation: Explanation, full = false): FullStep[] => (full && complete[explanation.slug]?.how) || (fuller[explanation.slug]?.how ?? explanation.how)
+
+export function symbolsFor(explanation: Explanation, full = false): [sign: string, meaning: string | undefined][] {
+  const { slug } = explanation
+  const extra = more.find((e) => e.slug === slug)
+  const whole = full ? complete[slug] : undefined
+  const listed = fuller[slug]?.symbols
+  if (listed && !whole) return listed
+  const math = [explanation.formula, ...stepsOf(explanation, full).flatMap((step) => [step.math, ...(step.then ?? [])])]
   const signs = [...new Set(math.flatMap((line) => (line ? signsIn(line) : [])))].filter((sign) => sign !== 'π')
   const lesson = formulaSheet()
     .flatMap((topic) => topic.subtopics.map((s) => ({ s, symbols: topic.symbols })))
     .find(({ s }) => s.formulas.some((f) => f.math === explanation.formula))
   const taught = new Map(lesson?.symbols.map((s) => [s.sign, s.meaning]))
-  return signs.map((sign) => [sign, OWN[explanation.slug]?.[sign] ?? taught.get(sign) ?? COMMON[sign]])
+  return signs.map((sign) => [sign, extra?.signs[sign] ?? whole?.signs?.[sign] ?? OWN[slug]?.[sign] ?? taught.get(sign) ?? COMMON[sign]])
 }
