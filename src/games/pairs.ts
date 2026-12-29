@@ -9,10 +9,11 @@ import { formulaSheet } from '../practice/formula-sheet'
 /** ההתקדמות במשחק נשמרת בתוך progress, במפתח שאינו תת נושא. answered נשאר 0, ולכן היא לא נספרת כשאלות */
 export const MEMORY_KEY = 'memory'
 
+/** back: מה כתוב על הגב של הקלפים שאינם הנוסחה עצמה */
 export const LEVELS = [
-  { id: 'name', title: 'מה מחשבים', hint: 'לכל נוסחה, מה היא מחשבת' },
-  { id: 'case', title: 'איזה מצב', hint: 'לכל מצב, הנוסחה שמתאימה לו' },
-  { id: 'other', title: 'צורה אחרת', hint: 'לכל נוסחה, אותה נוסחה כשמבודדים משתנה אחר' },
+  { id: 'name', title: 'מה מחשבים', hint: 'לכל נוסחה, מה היא מחשבת', back: 'מה מחשבים' },
+  { id: 'case', title: 'איזה מצב', hint: 'לכל מצב, הנוסחה שמתאימה לו', back: 'מצב' },
+  { id: 'other', title: 'צורה אחרת', hint: 'לכל נוסחה, אותה נוסחה כשמבודדים משתנה אחר', back: 'צורה אחרת' },
 ] as const
 
 export type Level = (typeof LEVELS)[number]['id']
@@ -142,18 +143,21 @@ export interface Board {
 }
 
 export function deal(level: Level, pairs: Pair[], rng: Rng, topic: string = MIXED): Board {
-  const cards = pairs.flatMap((p): Card[] => {
-    const match =
-      level === 'name' ? { math: false, value: p.title } : level === 'case' ? { math: false, value: memoryCards[p.slug]!.case } : { math: true, value: memoryCards[p.slug]!.other! }
-    return [
-      { slug: p.slug, side: 'formula', math: true, value: p.formula },
-      { slug: p.slug, side: 'match', ...match },
-    ]
-  })
+  const cards = pairs.flatMap((p): Card[] => [
+    { slug: p.slug, side: 'formula', math: true, value: p.formula },
+    { slug: p.slug, side: 'match', ...matchOf(level, p) },
+  ])
   return { topic, level, pairs, cards: shuffle(cards, rng), open: [], found: [], seen: [], mistakes: 0, missed: {}, streak: 0, score: 0, last: null }
 }
 
 export const done = (board: Board) => board.found.length === board.pairs.length
+
+/** הקלף שמתאים לנוסחה ברמה הזאת. משמש את הלוח, ואת הרשימה שלומדים ממנה לפני הלוח */
+export function matchOf(level: Level, pair: Pair): { math: boolean; value: string } {
+  if (level === 'name') return { math: false, value: pair.title }
+  const card = memoryCards[pair.slug]!
+  return level === 'case' ? { math: false, value: card.case } : { math: true, value: card.other! }
+}
 
 /** הופכים קלף. שניים שלא התאימו נשארים פתוחים עד ההקשה הבאה, כדי שלא יהיה שעון */
 export function flip(board: Board, at: number): Board {

@@ -9,14 +9,14 @@ const PI = Math.PI
 const rad = (degrees: number) => (degrees * PI) / 180
 const short = (x: number) => f(Math.round(x * 100) / 100)
 
-const R = (start = 2, min = 1, max = 10) => input('הרדיוס', 'מטר', min, max, start)
-const T = (start = 4) => input('זמן המחזור', 'שניות', 1, 12, start)
-const speed = (start: number, max = 20) => input('המהירות', 'מטר לשנייה', 1, max, start)
+export const R = (start = 2, min = 1, max = 10) => input('הרדיוס', 'מטר', min, max, start)
+export const T = (start = 4) => input('זמן המחזור', 'שניות', 1, 12, start)
+export const speed = (start: number, max = 20) => input('המהירות', 'מטר לשנייה', 1, max, start)
 
 type Look = Partial<Omit<Orbit, 'label' | 'R' | 'angle' | 'duration'>>
 
 /** סיבוב במהירות קבועה v */
-const ride = (radius: number, v: number, look: Look = {}) => {
+export const ride = (radius: number, v: number, look: Look = {}) => {
   const omega = v / radius
   return orbitScene({
     label: 'גוף מסתובב במעגל במהירות קבועה',
@@ -29,13 +29,13 @@ const ride = (radius: number, v: number, look: Look = {}) => {
   })
 }
 /** אותו סיבוב, עם החץ של התאוצה אל המרכז */
-const turning = (radius: number, v: number, look: Look = {}) =>
+export const turning = (radius: number, v: number, look: Look = {}) =>
   ride(radius, v, { towards: 'תאוצה', readout: (now) => [`v = ${short(now.v)} m/s`, `aᵣ = ${short(now.v * now.omega)} m/s²`], ...look })
 /** שתי נקודות על אותה זרוע */
-const pair = (radius: number, v: number) =>
+export const pair = (radius: number, v: number) =>
   ride(radius, v, { inner: true, link: 'arm', readout: (now) => [`ω = ${short(now.omega)} rad/s`, `v = ${short(now.v)} m/s`, `v/2 = ${short(now.v / 2)} m/s`] })
 /** סיבוב בתאוצה זוויתית קבועה, מ־w0 */
-const spinUp = (radius: number, w0: number, al: number, duration: number, look: Look = {}) =>
+export const spinUp = (radius: number, w0: number, al: number, duration: number, look: Look = {}) =>
   orbitScene({
     label: 'גוף מסתובב מהר יותר ויותר',
     R: radius,
@@ -47,7 +47,7 @@ const spinUp = (radius: number, w0: number, al: number, duration: number, look: 
     ...look,
   })
 /** כמה זמן צריך ממנוחה כדי לעשות סיבוב וחצי, ולפחות 5 שניות */
-const enough = (al: number) => Math.max(5, Math.sqrt((6 * PI) / al))
+export const enough = (al: number) => Math.max(5, Math.sqrt((6 * PI) / al))
 
 export const circleExplanations: Explanation[] = [
   {

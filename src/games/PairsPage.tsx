@@ -15,7 +15,7 @@ import { PageHead } from '../shared/PageHead'
 import { Tile, Tiles } from '../shared/Tiles'
 import { dayOf, isStudied } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
-import { afterBoard, deal, done, flip, isUnlocked, LEVELS, MEMORY_KEY, MIXED, nextLevel, pickPairs, pool, recordKey, topicsToPlay, type Board, type Card, type Level, type Topic } from './pairs'
+import { afterBoard, deal, done, flip, isUnlocked, LEVELS, matchOf, MEMORY_KEY, MIXED, nextLevel, pickPairs, pool, recordKey, topicsToPlay, type Board, type Card, type Level, type Topic } from './pairs'
 import '../practice/practice.css'
 import './pairs.css'
 
@@ -70,13 +70,19 @@ function Game({ topic, open }: { topic: Topic; open: (subtopicId: string) => boo
     const rng = createRng(Math.floor(Math.random() * 2 ** 31))
     return deal(level, pickPairs(pool(level, open, topic.id), saved.mixups ?? {}, rng), rng, topic.id)
   }
-  const [board, setBoard] = useState<Board>(() =>
-    kept?.uid === user.uid && kept.board.topic === topic.id ? kept.board : fresh(nextLevel(topic, records) ?? topic.levels[0]!),
-  )
+  const [board, setBoard] = useState<Board>(() => {
+    if (kept?.uid === user.uid && kept.board.topic === topic.id) return kept.board
+    // נשמר כבר עכשיו, כדי שמי שפותח הסבר לפני המשחק יחזור לאותם זוגות
+    const first = fresh(nextLevel(topic, records) ?? topic.levels[0]!)
+    kept = { uid: user.uid, board: first }
+    return first
+  })
   /** עולה בכל לוח חדש, כדי שהקלפים יחולקו מחדש */
   const [round, setRound] = useState(0)
   const [summary, setSummary] = useState(() => done(board))
   /** מה שהיה לפני הלוח שנגמר: השיא הקודם, ומה הרווחתם */
+  /** לפני לוח ברמה שעוד לא סיימו: קודם לומדים את הזוגות שיהיו בו */
+  const [learning, setLearning] = useState(() => board.seen.length === 0 && records[recordKey(topic.id, board.level)] === undefined)
   const [result, setResult] = useState<{ best: number | undefined; reward: Reward } | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -88,6 +94,7 @@ function Game({ topic, open }: { topic: Topic; open: (subtopicId: string) => boo
     keep(fresh(level))
     setRound(round + 1)
     setSummary(false)
+    setLearning(records[recordKey(topic.id, level)] === undefined)
     setResult(null)
     setSaveError(null)
     window.scrollTo(0, 0)
@@ -133,9 +140,25 @@ function Game({ topic, open }: { topic: Topic; open: (subtopicId: string) => boo
       </div>
       {summary ? (
         <Summary board={board} result={result} saveError={saveError} next={following} onStart={start} />
+      ) : learning ? (
+        <Learn
+          board={board}
+          onReady={() => {
+            setLearning(false)
+            window.scrollTo(0, 0)
+          }}
+        />
       ) : (
         <>
           <dl className="pairs-score">
+            <div>
+              <dt>זוגות</dt>
+              <dd key={board.found.length}>
+                <bdi dir="ltr">
+                  {board.found.length}/{board.pairs.length}
+                </bdi>
+              </dd>
+            </div>
             <div>
               <dt>ניקוד</dt>
               <dd key={board.score}>{formatPoints(board.score)}</dd>
@@ -144,10 +167,12 @@ function Game({ topic, open }: { topic: Topic; open: (subtopicId: string) => boo
               <dt>ברצף</dt>
               <dd key={board.streak}>{board.streak}</dd>
             </div>
-            <div>
-              <dt>שיא</dt>
-              <dd>{best === undefined ? '-' : formatPoints(best)}</dd>
-            </div>
+            {best !== undefined && (
+              <div>
+                <dt>שיא</dt>
+                <dd>{formatPoints(best)}</dd>
+              </div>
+            )}
           </dl>
           <Says board={board} />
           <Cards key={round} board={board} onTap={tap} />
@@ -157,39 +182,72 @@ function Game({ topic, open }: { topic: Topic; open: (subtopicId: string) => boo
   )
 }
 
-/** שורה אחת מעל הלוח, בגובה קבוע: מה עושים, ואחרי כל זוג מה הנוסחה אומרת */
+/** לפני הלוח: כל נוסחה ליד מה שמתאים לה, כדי שהמשחק יחזור על מה שכבר ראו ולא יהיה ניחוש */
+function Learn({ board, onReady }: { board: Board; onReady: () => void }) {
+  return (
+    <Framed>
+      <h2>קודם מכירים את הזוגות</h2>
+      <p>קראו כל זוג, ואז מצאו אותם על הלוח. מה שלא ברור, פותחים ב״להסבר״.</p>
+      <ul className="pairs-learned">
+        {board.pairs.map((p) => (
+          <li key={p.slug}>
+            <Formula math={p.formula} />
+            <Face card={matchOf(board.level, p)} />
+            <ToExplanation pair={p} />
+          </li>
+        ))}
+      </ul>
+      <div className="actions pairs-ready">
+        <button className="button primary" onClick={onReady}>
+          למשחק
+        </button>
+      </div>
+    </Framed>
+  )
+}
+
+const ToExplanation = ({ pair }: { pair: Board['pairs'][number] }) => (
+  <a className="button small" href={`#/practice/formulas/${pair.slug}`} aria-label={`הסבר והדגמה: ${pair.title}`}>
+    להסבר
+  </a>
+)
+
+/** שורה אחת מעל הלוח, בגובה קבוע: מה עושים, ואחרי כל תור מה הנוסחה שנחשפה אומרת */
 function Says({ board }: { board: Board }) {
   const { last } = board
-  const pair = last && board.pairs.find((p) => p.slug === last.slug)
+  const level = LEVELS.find((l) => l.id === board.level)!
+  // בטעות מסבירים את הנוסחה שהתבלבלו בה. בפספוס רגיל, את הנוסחה שעל אחד משני הקלפים
+  const two = board.open.map((at) => board.cards[at]!)
+  const slug = last?.kind === 'miss' ? two.find((c) => c.side === 'formula')?.slug : last?.slug
+  const pair = board.pairs.find((p) => p.slug === slug)
+  const same = last?.kind === 'miss' && two.length === 2 && two[0]!.side === two[1]!.side
   return (
     <div className="pairs-says" data-kind={last?.kind} aria-live="polite">
-      {!last || !pair ? (
-        board.found.length === 0 ? (
-          <>
-            <span>הופכים שני קלפים ומחפשים זוג.</span>
-            <strong>{LEVELS.find((l) => l.id === board.level)!.hint}</strong>
-          </>
-        ) : (
-          <span>
-            נמצאו {board.found.length} מתוך {board.pairs.length} זוגות
-          </span>
-        )
-      ) : last.kind === 'miss' ? (
-        <span>לא זוג. זכרו איפה כל אחד מהם.</span>
-      ) : (
+      {!last ? (
         <>
-          <Formula math={pair.formula} />
-          <span>
-            {last.kind === 'mistake' && 'כבר ראיתם את הזוג שלה. '}
-            <TextWithUnits text={pair.text} />
-          </span>
+          <span>{board.open.length === 1 ? 'עכשיו קלף מהצבע השני.' : 'הופכים קלף אחד מכל צבע.'}</span>
+          <strong>{level.hint}</strong>
         </>
+      ) : same ? (
+        <span>שני הקלפים מאותו צבע. זוג הוא קלף אחד מכל צבע.</span>
+      ) : (
+        pair && (
+          <>
+            <Formula math={pair.formula} />
+            <span>
+              {last.kind === 'mistake' && 'כבר ראיתם את הזוג שלה. '}
+              {last.kind === 'miss' && 'לא זוג. הנוסחה הזאת: '}
+              <TextWithUnits text={pair.text} />
+            </span>
+          </>
+        )
       )}
     </div>
   )
 }
 
 function Cards({ board, onTap }: { board: Board; onTap: (at: number) => void }) {
+  const { back } = LEVELS.find((l) => l.id === board.level)!
   const list = useRef<HTMLUListElement>(null)
   const gain = useRef<HTMLSpanElement>(null)
   const found = board.found.length
@@ -258,14 +316,16 @@ function Cards({ board, onTap }: { board: Board; onTap: (at: number) => void }) 
             <li key={at} style={{ '--i': at } as CSSProperties}>
               <button
                 className="pairs-card"
+                data-side={card.side}
                 data-state={isFound ? 'found' : shown ? 'open' : 'closed'}
                 data-miss={shown && !isFound && board.open.length === 2}
-                aria-label={shown ? undefined : `קלף ${at + 1}, סגור`}
+                aria-label={shown ? undefined : `קלף ${at + 1}, ${card.side === 'formula' ? 'נוסחה' : back}, סגור`}
                 onClick={() => onTap(at)}
               >
                 <span className="pairs-flip">
                   <span className="pairs-back" aria-hidden="true">
-                    <Doodle name="atom" />
+                    <Doodle name={card.side === 'formula' ? 'atom' : 'cards'} />
+                    <small>{card.side === 'formula' ? 'נוסחה' : back}</small>
                   </span>
                   <span className="pairs-front" aria-hidden={!shown}>
                     <Face card={card} />
@@ -283,7 +343,7 @@ function Cards({ board, onTap }: { board: Board; onTap: (at: number) => void }) 
   )
 }
 
-const Face = ({ card }: { card: Card }) => (card.math ? <Formula math={card.value} /> : <span><TextWithUnits text={card.value} /></span>)
+const Face = ({ card }: { card: Pick<Card, 'math' | 'value'> }) => (card.math ? <Formula math={card.value} /> : <span><TextWithUnits text={card.value} /></span>)
 
 /** אחרי הלוח: הניקוד, וכל הנוסחאות שהיו בו עם מה שהן אומרות */
 function Summary({ board, result, saveError, next, onStart }: { board: Board; result: { best: number | undefined; reward: Reward } | null; saveError: string | null; next?: Level; onStart: (level: Level) => void }) {
@@ -336,9 +396,7 @@ function Summary({ board, result, saveError, next, onStart }: { board: Board; re
               {board.missed[p.slug] && <small>כאן התבלבלתם</small>}
               <TextWithUnits text={p.text} />
             </span>
-            <a className="button small" href={`#/practice/formulas/${p.slug}`} aria-label={`הסבר והדגמה: ${p.title}`}>
-              להסבר
-            </a>
+            <ToExplanation pair={p} />
           </li>
         ))}
       </ul>

@@ -36,7 +36,9 @@ function words(math: string) {
       word = ''
     } else word += char
   }
-  return word ? [...found, word] : found
+  if (word) found.push(word)
+  // "cos θ" הוא גורם אחד: ב־"1 / cos θ" גם הזווית נמצאת במכנה
+  return found.reduce<string[]>((list, next) => (/^(sin|cos|tan)$/.test(list.at(-1) ?? '') ? [...list.slice(0, -1), `${list.at(-1)} ${next}`] : [...list, next]), [])
 }
 
 const inner = (word: string) => (word.startsWith('(') && word.endsWith(')') ? word.slice(1, -1) : word)

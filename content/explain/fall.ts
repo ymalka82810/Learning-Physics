@@ -12,14 +12,14 @@ const toss = (v0: number) => flightScene({ label: 'כדור נזרק ישר למ
 /** זריקה אופקית מגובה h */
 const level = (h: number, v0: number) => flightScene({ label: 'זריקה אופקית ממצוק', duration: root((2 * h) / G), from: h, across: v0, reveal: 1, span: Math.max(20, 1.3 * v0) * root((2 * h) / G) })
 /** זריקה משופעת מהקרקע */
-const slant = (v0: number, a: number) => {
+export const slant = (v0: number, a: number) => {
   const up = v0 * Math.sin(rad(a))
   const across = v0 * Math.cos(rad(a))
   return flightScene({ label: 'זריקה משופעת', duration: (2 * up) / G, up, across, reveal: 1, look: 'ball', span: 1.25 * across * ((2 * up) / G) })
 }
 
-const v0 = () => input('מהירות הזריקה', 'מטר לשנייה', 5, 30, 20, 5)
-const angle = (start: number) => input('זווית הזריקה', 'מעלות', 15, 75, start, 5)
+export const v0 = () => input('מהירות הזריקה', 'מטר לשנייה', 5, 30, 20, 5)
+export const angle = (start: number) => input('זווית הזריקה', 'מעלות', 15, 75, start, 5)
 
 export const fallExplanations: Explanation[] = [
   {
