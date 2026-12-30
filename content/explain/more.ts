@@ -13,7 +13,7 @@ import { input, type Explanation } from './types'
 
 /*
  * נוסחאות שמשתמשים בהן בתרגילים ולא היו בדף הנוסחאות: זריקה משופעת ותנועה מעגלית.
- * בינתיים רק אצל מנהלי האתר. כשיוחאי מאשר, הן עוברות ל־formulas של תת הנושא.
+ * בינתיים רק אצל מנהלי האתר, חוץ ממה שמסומן open. כשיוחאי מאשר הכול, הן עוברות ל־formulas של תת הנושא.
  */
 
 export interface More extends Explanation {
@@ -25,6 +25,8 @@ export interface More extends Explanation {
   /** מה אומרות האותיות שבדף הזה */
   signs: Record<string, string>
   how: FullStep[]
+  /** יוחאי אישר לפתוח לכולם */
+  open?: true
 }
 
 const PI = Math.PI
@@ -333,6 +335,7 @@ const circle: More[] = [
   },
   {
     slug: 'period-speed',
+    open: true,
     subtopic: 'circle-1',
     formula: `${PERIOD} = (2 · π · R) / v`,
     text: 'זמן מחזור לפי ההיקף והמהירות',
@@ -358,7 +361,7 @@ const circle: More[] = [
       scene: (n) => ride(n.R!, n.v!, { readout: (now) => [`t = ${now.t.toFixed(1)} s`, `${PERIOD} = ${short((2 * PI * n.R!) / n.v!)} s`] }),
     },
     life: 'רצים באצטדיון: הקפה של 400 מטר, במהירות של 4 מטר בשנייה, נמשכת 100 שניות.',
-    see: ['linear-speed', 'period-count'],
+    see: ['linear-speed', 'frequency'],
   },
   {
     slug: 'speed-frequency',
@@ -410,6 +413,7 @@ const circle: More[] = [
   },
   {
     slug: 'omega-degrees',
+    open: true,
     subtopic: 'circle-1',
     formula: 'ω = (n° · π) / 180',
     text: 'מהירות זוויתית כשנתון כמה מעלות עוברים בשנייה',
