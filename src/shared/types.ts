@@ -46,7 +46,7 @@ export interface SubtopicProgress {
   extra?: Record<string, number>
   /** במפתח understanding: הספירה של ההישגים, ראו src/game/feats.ts */
   counts?: Record<string, number>
-  /** במפתח memory: השיא במצאו את הזוג, בנקודות, לפי נושא ורמה (recordKey ב־src/games/pairs.ts) */
+  /** במפתח memory: השיא במצאו את הזוג, בנקודות, לפי נושא ורמה (recordKey ב־src/games/pairs.ts). במפתח target: השיא בפגיעה במטרה, לפי רמה */
   records?: Record<string, number>
   /** מהגרסה הראשונה של המשחק: הכי מעט טעויות לפי רמה. לא נכתב יותר */
   memory?: Record<string, number>

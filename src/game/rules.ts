@@ -111,7 +111,7 @@ function allPoints(progress: Record<string, SubtopicProgress>) {
   for (const subtopic of Object.values(progress)) {
     for (const halves of Object.values(subtopic.extra ?? {})) points += Math.round((EXTRA_POINTS * halves) / 2)
     points += dailyPoints(subtopic.daily ?? 0)
-    // משחק הזוגות משלם רק על שיפור השיא, ולכן חזרות לא צוברות
+    // משחק הזוגות ופגיעה במטרה משלמים רק על שיפור השיא, ולכן חזרות לא צוברות
     for (const record of Object.values(subtopic.records ?? {})) points += record
     for (const [level, mistakes] of Object.entries(subtopic.memory ?? {})) points += Math.max(0, memoryPoints(level, mistakes) - (subtopic.records?.[`all:${level}`] ?? 0))
     const halves = practiceHalves(subtopic)

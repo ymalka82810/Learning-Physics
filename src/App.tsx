@@ -17,6 +17,7 @@ import { ClassPage } from './game/ClassPage'
 import { GrovePage } from './game/GrovePage'
 import { GamesPage } from './games/GamesPage'
 import { PairsPage } from './games/PairsPage'
+import { TargetPage } from './games/TargetPage'
 import { HelpPage } from './help/HelpPage'
 import { HomePage } from './home/HomePage'
 import { GuestInfoPage, infoRoute } from './info/InfoPage'
@@ -207,7 +208,7 @@ function SignedIn() {
   else if (session.role && (area === 'story' || area === 'bonus')) page = <StoryArea />
   else if (session.role && area === 'practice') page = <PracticeArea />
   else if (session.role && area === 'guide') page = <Guide />
-  else if (preview && !session.role && area === 'games') page = first === 'pairs' ? <PairsPage key={second ?? ''} topicId={second} /> : <GamesPage />
+  else if (preview && !session.role && area === 'games') page = first === 'pairs' ? <PairsPage key={second ?? ''} topicId={second} /> : first === 'target' ? <TargetPage /> : <GamesPage />
   // מה שהמורה הסתיר לא נפתח גם מקישור ישן
   else if (plan === undefined && (area === 'story' || area === 'bonus' || (area === 'practice' && first === 'daily'))) page = <Loading />
   else if ((area === 'story' || area === 'bonus') && !storyShown(plan!)) page = home
