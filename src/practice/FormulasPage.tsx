@@ -19,9 +19,9 @@ let opened: string | undefined
 /** דף נוסחאות אחד לכל החומר, בסימונים של הכיתה. slug: ההסבר שפתוח מתוך הדף */
 export function FormulasPage({ slug }: { slug?: string }) {
   const plan = useStudyPlan()
-  // הנוסחאות שנוספו לזריקה משופעת ולתנועה מעגלית, בינתיים רק אצל מנהלי האתר
+  // הנוסחאות שנוספו לזריקה משופעת ולתנועה מעגלית: מה שלא מסומן open, בינתיים רק אצל מנהלי האתר
   const preview = usePreview()
-  const explanation = slug && (preview || !more.some((e) => e.slug === slug)) ? findExplanation(slug) : undefined
+  const explanation = slug && (preview || !more.some((e) => e.slug === slug && !e.open)) ? findExplanation(slug) : undefined
   if (explanation) return <ExplainPage key={slug} explanation={explanation} />
   if (plan === undefined) return <Loading />
   const day = dayOf()
@@ -52,7 +52,7 @@ export function FormulasPage({ slug }: { slug?: string }) {
                 <h3>
                   <a href={`#/practice/${s.id}/learn`}>{s.title}</a>
                 </h3>
-                {[...s.formulas, ...(preview ? moreOf(s.id) : []).map((e) => ({ math: e.formula, text: e.text }))].map((f) => {
+                {[...s.formulas, ...moreOf(s.id).filter((e) => preview || e.open).map((e) => ({ math: e.formula, text: e.text }))].map((f) => {
                   const page = explanationOf(f.math) ?? more.find((e) => e.formula === f.math)
                   const shown = (
                     <>

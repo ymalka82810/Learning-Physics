@@ -184,7 +184,8 @@ describe('הפיתוחים השלמים והנוסחאות שנוספו', () => 
       for (const slug of e.see ?? []) expect(all.some((x) => x.slug === slug), `${e.slug} → ${slug}`).toBe(true)
     }
     // דף שפתוח לכולם לא מוביל לנוסחה שעוד לא נפתחה
-    for (const e of explanations) for (const slug of e.see ?? []) expect(more.some((x) => x.slug === slug), `${e.slug} → ${slug}`).toBe(false)
+    for (const e of explanations) for (const slug of e.see ?? []) expect(more.some((x) => x.slug === slug && !x.open), `${e.slug} → ${slug}`).toBe(false)
+    for (const e of more.filter((x) => x.open)) for (const slug of e.see ?? []) expect(more.some((x) => x.slug === slug && !x.open), `${e.slug} → ${slug}`).toBe(false)
   })
 
   it.each(more.map((e) => [e.slug, e] as const))('ההדגמה של %s: תשובה ידועה, וציור תקין בקצוות', (slug, e) => {
