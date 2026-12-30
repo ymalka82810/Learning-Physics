@@ -39,7 +39,7 @@ export function TargetPage() {
   return (
     <>
       <PageHead to="games" place="משחקים" title="פגיעה במטרה" />
-      {levels.length === 0 ? <Empty picture="parabola">המשחק ייפתח כשתלמדו בכיתה זריקה אופקית.</Empty> : <Play levels={levels} />}
+      {levels.length === 0 ? <Empty picture="parabola">המשחק הזה עוד לא נפתח בכיתה.</Empty> : <Play levels={levels} />}
     </>
   )
 }

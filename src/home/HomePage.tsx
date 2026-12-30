@@ -10,11 +10,11 @@ import { useNow } from '../tasks/deadline'
 import { useTasks, waitingExams, waitingTasks } from '../tasks/data'
 import { useStudyPlan } from '../study/useStudyPlan'
 
-/** מסך הבית של התלמיד: סיפור, תרגול, מטלות ומבחנים, ועל כל משבצת מה מחכה בה. */
+/** מסך הבית של התלמיד: סיפור, תרגול, משחקים, מטלות ומבחנים, ועל כל משבצת מה מחכה בה. */
 export function HomePage() {
   const session = useSession()
   const { progress, daily } = session.profile
-  // אזור המשחקים מחליף את הסיפור והתרגול. בינתיים רק אצל מנהלי האתר
+  // אזור המשחקים מוצג בינתיים רק אצל מנהלי האתר
   const games = usePreview()
   // מסך שנשאר פתוח מתעדכן כשעובר יום או כשעובר מועד
   const now = useNow()
@@ -43,19 +43,17 @@ export function HomePage() {
       )}
       <h1>מה לומדים עכשיו?</h1>
       <Tiles>
-        {games && (
-          <Tile wide href="#/games" name="משחקים" picture={<Doodle name="mountain" />}>
-            {story ? 'סיפור, תרגול ומצאו את הזוג' : 'תרגול ומצאו את הזוג'}
-          </Tile>
-        )}
-        {!games && story && (
+        {story && (
           <Tile href="#/story" name="סיפור" picture={<Doodle name="mountain" />}>
             {mission ? `שלב ${stageNumber(mission)}: ${mission.title}` : 'עברתם את כל השלבים'}
           </Tile>
         )}
-        {!games && (
-          <Tile wide={!story} href="#/practice" name="תרגול" picture={<Doodle name="graph" />}>
-            {!review ? 'שאלות לפי נושא' : review.finished ? 'החזרה היומית בוצעה' : `חזרה יומית: ${review.done} מתוך ${review.all}`}
+        <Tile wide={!story && !games} href="#/practice" name="תרגול" picture={<Doodle name="graph" />}>
+          {!review ? 'שאלות לפי נושא' : review.finished ? 'החזרה היומית בוצעה' : `חזרה יומית: ${review.done} מתוך ${review.all}`}
+        </Tile>
+        {games && (
+          <Tile wide={story} href="#/games" name="משחקים" picture={<Doodle name="cards" />}>
+            לומדים פיזיקה תוך כדי משחק
           </Tile>
         )}
         {/* מי שלא בכיתה לא מקבל מטלות ומבחנים */}

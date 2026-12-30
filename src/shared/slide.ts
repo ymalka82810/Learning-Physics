@@ -3,15 +3,15 @@ import { flushSync } from 'react-dom'
 export type Way = 'forward' | 'back'
 
 /** סדר הכפתורים בסרגל התחתון, מימין לשמאל. עמודים שנפתחים מתוך אזור שייכים אליו. classes ו־inbox הם של מנהל האתר */
-const AREAS = [['', 'games', 'tasks', 'classes'], ['class', 'messages', 'admin', 'inbox'], ['me', 'account']]
+const AREAS = [['', 'tasks', 'classes'], ['class', 'messages', 'admin', 'inbox'], ['me', 'account']]
 
 /** ההודעות והניהול נמצאים בתוך אזור הכיתה, והפניות על האתר בתוך ההגדרות, מדרגה אחת פנימה */
 const parts = (hash: string) => {
   const found = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
   // עולם בונוס נמצא מדרגה אחת פנימה מהמפה, באותה מדרגה של שלב
-  if (found[0] === 'story' && found[1] === 'world') return ['games', 'story', 'world']
-  // הסיפור והתרגול נמצאים בתוך אזור המשחקים
-  if (['story', 'bonus', 'practice'].includes(found[0]!)) return ['games', ...found]
+  if (found[0] === 'story' && found[1] === 'world') return ['', 'story', 'world']
+  // הסיפור, התרגול והמשחקים הם שלושה אזורים נפרדים, מדרגה אחת פנימה ממסך הבית
+  if (['story', 'bonus', 'practice', 'games'].includes(found[0]!)) return ['', ...found]
   if (found[0] === 'messages' && found[1] === 'site') return ['me', 'settings', ...found.slice(1)]
   return found[0] === 'messages' || found[0] === 'admin' ? ['class', ...found] : found
 }

@@ -74,7 +74,8 @@ export function makeRounds(level: LevelId, rng: Rng, trial: boolean): Round[] {
   const rounds: Round[] = []
   for (const step of steps) {
     let next = make(level, step, rng)
-    while (next.d < 5 || rounds.some((r) => r.d === next.d && r.h === next.h)) next = make(level, step, rng)
+    // פיגום גבוה מול מרחק קטן מקטין את כל הציור, ואז לא רואים את המטרה
+    while (next.d < 5 || next.h > next.d * 1.5 || rounds.some((r) => r.d === next.d && r.h === next.h)) next = make(level, step, rng)
     rounds.push(next)
   }
   return rounds
