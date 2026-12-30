@@ -849,7 +849,7 @@ export function pulleyScene(input: {
 }
 
 /** קו מידה עם חצים בשני הקצוות */
-function measure(c: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number) {
+export function measure(c: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number) {
   const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2]
   arrow(c, mx, my, x1, y1, INK)
   arrow(c, mx, my, x2, y2, INK)

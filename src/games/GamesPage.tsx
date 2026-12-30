@@ -9,6 +9,7 @@ import { dayOf, isStudied, storyShown } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
 import { useNow } from '../tasks/deadline'
 import { MEMORY_KEY, nextLevel, topicsToPlay } from './pairs'
+import { levelsToPlay, nextLevel as nextTargetLevel, TARGET_KEY } from './target'
 
 /** אזור המשחקים: הסיפור, התרגול וכל משחק שנוסיף. משחק חדש הוא עוד משבצת כאן. */
 export function GamesPage() {
@@ -22,6 +23,8 @@ export function GamesPage() {
   const review = dailyState(daily, plan, day)
   const topics = topicsToPlay((id) => isStudied(plan, id, day))
   const finished = topics.filter((t) => nextLevel(t, progress[MEMORY_KEY]?.records) === null).length
+  const targets = levelsToPlay((id) => isStudied(plan, id, day))
+  const aim = nextTargetLevel(targets, progress[TARGET_KEY]?.records)
   return (
     <>
       <PageHead to="" place="לומדים" title="משחקים" />
@@ -36,6 +39,9 @@ export function GamesPage() {
         </Tile>
         <Tile wide href="#/games/pairs" name="מצאו את הזוג" picture={<Doodle name="cards" />}>
           {finished > 0 ? `סיימתם ${finished} מתוך ${topics.length} לוחות` : 'לכל נוסחה יש קלף שמתאים לה'}
+        </Tile>
+        <Tile wide href="#/games/target" name="פגיעה במטרה" picture={<Doodle name="parabola" />}>
+          {targets.length === 0 ? 'ייפתח כשתלמדו זריקה אופקית' : aim ? `רמה ${targets.indexOf(aim) + 1} מתוך ${targets.length}` : 'עברתם את כל הרמות'}
         </Tile>
       </Tiles>
     </>
