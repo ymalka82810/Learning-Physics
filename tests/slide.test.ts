@@ -17,10 +17,10 @@ describe('כיוון ההחלקה בין מסכים', () => {
     expect(direction('#/', '#/practice', false)).toBe('forward')
     expect(direction('#/practice', '#/', false)).toBe('back')
   })
-  it('אזור המשחקים נמצא בין מסך הבית לסיפור ולתרגול', () => {
+  it('אזור המשחקים נפתח ממסך הבית, לצד הסיפור והתרגול', () => {
     expect(direction('#/', '#/games', false)).toBe('forward')
-    expect(direction('#/games', '#/story', false)).toBe('forward')
-    expect(direction('#/practice', '#/games', false)).toBe('back')
+    expect(direction('#/games', '#/', false)).toBe('back')
+    expect(direction('#/games', '#/games/pairs', false)).toBe('forward')
     expect(direction('#/games/pairs', '#/games', false)).toBe('back')
   })
   it('מאזור הכיתה נכנסים קדימה להודעות, ומשם חוזרים אחורה', () => {
