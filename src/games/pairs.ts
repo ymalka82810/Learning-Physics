@@ -9,11 +9,10 @@ import { formulaSheet } from '../practice/formula-sheet'
 /** ההתקדמות במשחק נשמרת בתוך progress, במפתח שאינו תת נושא. answered נשאר 0, ולכן היא לא נספרת כשאלות */
 export const MEMORY_KEY = 'memory'
 
-/** back: מה כתוב על הגב של הקלפים שאינם הנוסחה עצמה */
 export const LEVELS = [
-  { id: 'name', title: 'מה מחשבים', hint: 'לכל נוסחה, מה היא מחשבת', back: 'מה מחשבים' },
-  { id: 'case', title: 'איזה מצב', hint: 'לכל מצב, הנוסחה שמתאימה לו', back: 'מצב' },
-  { id: 'other', title: 'צורה אחרת', hint: 'לכל נוסחה, אותה נוסחה כשמבודדים משתנה אחר', back: 'צורה אחרת' },
+  { id: 'name', title: 'מה מחשבים', hint: 'לכל נוסחה, מה היא מחשבת' },
+  { id: 'case', title: 'איזה מצב', hint: 'לכל מצב, הנוסחה שמתאימה לו' },
+  { id: 'other', title: 'צורה אחרת', hint: 'לכל נוסחה, אותה נוסחה כשמבודדים משתנה אחר' },
 ] as const
 
 export type Level = (typeof LEVELS)[number]['id']
@@ -126,12 +125,10 @@ export interface Board {
   level: Level
   pairs: Pair[]
   cards: Card[]
-  /** קלפים פתוחים שעוד לא נמצא להם זוג: אחד, או שניים שלא התאימו */
-  open: number[]
+  /** קלפים שנבחרו ועוד לא נמצא להם זוג: אחד, או שניים שלא התאימו */
+  picked: number[]
   found: string[]
-  /** קלפים שכבר נחשפו פעם */
-  seen: number[]
-  /** טעות היא פספוס של זוג שכבר ראו את שני הצדדים שלו, ולא ניחוש של קלף חדש */
+  /** טעות היא בחירה בשני קלפים, אחד מכל צבע, שאינם זוג */
   mistakes: number
   /** כמה טעויות היו בכל נוסחה */
   missed: Record<string, number>
@@ -139,7 +136,7 @@ export interface Board {
   streak: number
   score: number
   /** מה קרה עכשיו, ועל איזו נוסחה. gain: כמה נקודות נתן הזוג */
-  last: { kind: 'found' | 'miss' | 'mistake'; slug: string; gain: number } | null
+  last: { kind: 'found' | 'miss'; slug: string; gain: number } | null
 }
 
 export function deal(level: Level, pairs: Pair[], rng: Rng, topic: string = MIXED): Board {
@@ -147,7 +144,7 @@ export function deal(level: Level, pairs: Pair[], rng: Rng, topic: string = MIXE
     { slug: p.slug, side: 'formula', math: true, value: p.formula },
     { slug: p.slug, side: 'match', ...matchOf(level, p) },
   ])
-  return { topic, level, pairs, cards: shuffle(cards, rng), open: [], found: [], seen: [], mistakes: 0, missed: {}, streak: 0, score: 0, last: null }
+  return { topic, level, pairs, cards: shuffle(cards, rng), picked: [], found: [], mistakes: 0, missed: {}, streak: 0, score: 0, last: null }
 }
 
 export const done = (board: Board) => board.found.length === board.pairs.length
@@ -159,33 +156,33 @@ export function matchOf(level: Level, pair: Pair): { math: boolean; value: strin
   return level === 'case' ? { math: false, value: card.case } : { math: true, value: card.other! }
 }
 
-/** הופכים קלף. שניים שלא התאימו נשארים פתוחים עד ההקשה הבאה, כדי שלא יהיה שעון */
-export function flip(board: Board, at: number): Board {
+/**
+ * בוחרים קלף. כל הקלפים פתוחים. קלף מאותו צבע מחליף את הבחירה, ולחיצה נוספת על הנבחר מבטלת אותה.
+ * שניים שלא התאימו נשארים מסומנים עד הבחירה הבאה, כדי שלא יהיה שעון
+ */
+export function pick(board: Board, at: number): Board {
   const card = board.cards[at]
   if (!card || board.found.includes(card.slug)) return board
-  // הקשה על אחד מהשניים שפתוחים מתחילה ממנו את התור הבא
-  if (board.open.length === 2) return flip({ ...board, open: [] }, at)
-  if (board.open.includes(at)) return board
-  const seen = board.seen.includes(at) ? board.seen : [...board.seen, at]
-  const first = board.open[0]
-  if (first === undefined) return { ...board, open: [at], seen, last: null }
-  const other = board.cards[first]!
+  // אחרי פספוס הבחירה מתחילה מחדש
+  if (board.picked.length === 2) return pick({ ...board, picked: [] }, at)
+  const first = board.picked[0]
+  if (first === at) return { ...board, picked: [] }
+  const other = first === undefined ? undefined : board.cards[first]!
+  if (!other || other.side === card.side) return { ...board, picked: [at], last: null }
   if (other.slug === card.slug) {
     const streak = board.streak + 1
     const gain = pairPoints(board.level, streak)
-    return { ...board, open: [], seen, found: [...board.found, card.slug], streak, score: board.score + gain, last: { kind: 'found', slug: card.slug, gain } }
+    return { ...board, picked: [], found: [...board.found, card.slug], streak, score: board.score + gain, last: { kind: 'found', slug: card.slug, gain } }
   }
-  const partner = board.cards.findIndex((c, i) => i !== first && c.slug === other.slug)
-  // כבר ראו איפה בן הזוג של הקלף הראשון, ובכל זאת בחרו קלף אחר
-  if (!board.seen.includes(partner)) return { ...board, open: [first, at], seen, last: { kind: 'miss', slug: other.slug, gain: 0 } }
+  // הטעות נרשמת על הנוסחה, גם כשבחרו קודם את הקלף שמולה
+  const { slug } = card.side === 'formula' ? card : other
   return {
     ...board,
-    open: [first, at],
-    seen,
+    picked: [first!, at],
     mistakes: board.mistakes + 1,
-    missed: { ...board.missed, [other.slug]: (board.missed[other.slug] ?? 0) + 1 },
+    missed: { ...board.missed, [slug]: (board.missed[slug] ?? 0) + 1 },
     streak: 0,
-    last: { kind: 'mistake', slug: other.slug, gain: 0 },
+    last: { kind: 'miss', slug, gain: 0 },
   }
 }
 

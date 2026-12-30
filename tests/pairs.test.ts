@@ -4,7 +4,7 @@ import { memoryCards, NOT_PLAYED } from '../content/memory'
 import { gameState } from '../src/game/rules'
 import { formulaSheet } from '../src/practice/formula-sheet'
 import { EMPTY } from '../src/practice/mastery'
-import { afterBoard, deal, flip, isUnlocked, LEVELS, MEMORY_KEY, MIXED, nextLevel, pairPoints, PAIRS, pickPairs, pool, topicsToPlay, type Board } from '../src/games/pairs'
+import { afterBoard, deal, pick, isUnlocked, LEVELS, MEMORY_KEY, MIXED, nextLevel, pairPoints, PAIRS, pickPairs, pool, topicsToPlay, type Board } from '../src/games/pairs'
 import { inNotation, NOTATION, QUANTITIES, toNotation } from '../src/questions/notation'
 import { createRng } from '../src/questions/random'
 
@@ -139,33 +139,38 @@ describe('הלוח', () => {
     }
   })
 
-  it('זוג נכון נשאר פתוח, וזוג לא נכון נסגר בהקשה הבאה', () => {
+  it('זוג נכון יורד מהלוח, וזוג לא נכון נשאר מסומן עד הבחירה הבאה', () => {
     const b = board()
-    const [one, two] = b.pairs
-    const match = flip(flip(b, at(b, one!.slug, 'formula')), at(b, one!.slug, 'match'))
+    const [one, two, three] = b.pairs
+    const match = pick(pick(b, at(b, one!.slug, 'formula')), at(b, one!.slug, 'match'))
     expect(match.found).toEqual([one!.slug])
-    expect(match.open).toEqual([])
-    const miss = flip(flip(match, at(b, two!.slug, 'formula')), at(b, b.pairs[2]!.slug, 'match'))
-    expect(miss.open).toHaveLength(2)
-    // עוד לא ראו את בן הזוג, ולכן זה ניחוש ולא טעות
-    expect(miss.mistakes).toBe(0)
-    expect(flip(miss, at(b, two!.slug, 'match')).open).toEqual([at(b, two!.slug, 'match')])
-    // הקשה על קלף שכבר פתוח משאירה אותו כראשון בתור הבא
-    expect(flip(miss, at(b, two!.slug, 'formula')).open).toEqual([at(b, two!.slug, 'formula')])
+    expect(match.picked).toEqual([])
+    // קלף שירד כבר לא נבחר
+    expect(pick(match, at(b, one!.slug, 'match'))).toBe(match)
+    const miss = pick(pick(match, at(b, two!.slug, 'formula')), at(b, three!.slug, 'match'))
+    expect(miss.picked).toHaveLength(2)
+    expect(pick(miss, at(b, two!.slug, 'match')).picked).toEqual([at(b, two!.slug, 'match')])
   })
 
-  it('פספוס של זוג שכבר ראו הוא טעות', () => {
+  it('קלף מאותו צבע מחליף את הבחירה, ולחיצה נוספת מבטלת אותה', () => {
     const b = board()
     const [one, two] = b.pairs
-    let now = flip(flip(b, at(b, one!.slug, 'match')), at(b, two!.slug, 'match'))
-    now = flip(flip(now, at(b, one!.slug, 'formula')), at(b, two!.slug, 'formula'))
-    expect(now.mistakes).toBe(1)
-    expect(now.missed).toEqual({ [one!.slug]: 1 })
+    const first = pick(b, at(b, one!.slug, 'formula'))
+    const second = pick(first, at(b, two!.slug, 'formula'))
+    expect(second).toMatchObject({ picked: [at(b, two!.slug, 'formula')], mistakes: 0 })
+    expect(pick(second, at(b, two!.slug, 'formula')).picked).toEqual([])
+  })
+
+  it('כל פספוס הוא טעות, והיא נרשמת על הנוסחה', () => {
+    const b = board()
+    const [one, two] = b.pairs
+    const now = pick(pick(b, at(b, one!.slug, 'match')), at(b, two!.slug, 'formula'))
+    expect(now).toMatchObject({ mistakes: 1, missed: { [two!.slug]: 1 }, last: { kind: 'miss', slug: two!.slug } })
   })
 })
 
 describe('שיא ונקודות', () => {
-  const solve = (b: Board): Board => b.pairs.reduce((now, p) => flip(flip(now, at(now, p.slug, 'formula')), at(now, p.slug, 'match')), b)
+  const solve = (b: Board): Board => b.pairs.reduce((now, p) => pick(pick(now, at(now, p.slug, 'formula')), at(now, p.slug, 'match')), b)
 
   it('רצף בלי טעות מגדיל את הניקוד, ולוח מושלם נותן 600, 900 או 1,200', () => {
     expect(LEVELS.map((l) => solve(board(l.id)).score)).toEqual([600, 900, 1200])
@@ -174,15 +179,14 @@ describe('שיא ונקודות', () => {
     expect(pairPoints('name', 9)).toBe(160)
   })
 
-  it('טעות מאפסת את הרצף, וניחוש של קלף חדש לא', () => {
+  it('טעות מאפסת את הרצף', () => {
     const b = board()
     const [one, two, three] = b.pairs
-    const first = flip(flip(b, at(b, one!.slug, 'formula')), at(b, one!.slug, 'match'))
-    const guess = flip(flip(first, at(b, two!.slug, 'formula')), at(b, three!.slug, 'match'))
-    expect(guess).toMatchObject({ streak: 1, last: { kind: 'miss' } })
-    // הזוג של הנוסחה השלישית כבר נראה
-    const wrong = flip(flip(guess, at(b, three!.slug, 'formula')), at(b, two!.slug, 'match'))
-    expect(wrong).toMatchObject({ streak: 0, score: 40, last: { kind: 'mistake', slug: three!.slug } })
+    const first = pick(pick(b, at(b, one!.slug, 'formula')), at(b, one!.slug, 'match'))
+    const wrong = pick(pick(first, at(b, three!.slug, 'formula')), at(b, two!.slug, 'match'))
+    expect(wrong).toMatchObject({ streak: 0, score: 40 })
+    const again = pick(pick(wrong, at(b, two!.slug, 'formula')), at(b, two!.slug, 'match'))
+    expect(again).toMatchObject({ streak: 1, score: 80 })
   })
 
   it('השיא נשמר לכל נושא ורמה, ורק שיפור מוסיף נקודות', () => {
