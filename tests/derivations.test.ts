@@ -126,7 +126,7 @@ const WORLDS: Record<string, World> = {
   'slant-peak-time': thrown(flight / 2), 'slant-flight-time': thrown(flight, { y: 0 }), 'slant-x': thrown(1), 'slant-y': thrown(1), 'slant-speed': thrown(2), 'slant-direction': thrown(2),
   'slant-vy-height': thrown(1), 'slant-range-direct': thrown(1), 'slant-path': thrown(1.3),
   frequency: round(), 'linear-speed': round({ t: one, Δs: 6 * Math.PI }), 'angular-speed': round({ t: one, θ: 2 * Math.PI }), 'linear-angular': round(), arc: round(),
-  'period-count': round(), 'period-speed': round({ t: one, Δs: 6 * Math.PI }), 'frequency-count': round(), 'speed-frequency': round(), 'omega-frequency': round(), 'omega-angle': round(),
+  'period-count': round(), 'period-speed': round({ t: one, Δs: 6 * Math.PI }), 'frequency-count': round(), 'speed-frequency': round(), 'omega-frequency': round(), 'omega-angle': round(), 'omega-degrees': round({ 'n°': (1.7 * 180) / Math.PI }),
   'centripetal-force': round(), 'force-speed': round(), 'force-omega': round(), 'centripetal-period': round(), 'flat-bend': round(), 'bend-max': limit, 'bend-mu': round(),
   'cone-vertical': cone(), 'cone-horizontal': cone(), 'cone-radius': cone(), 'cone-speed': cone(), 'cone-period': cone(), banking: bank,
   'total-accel': { 'aᵣ': 4, 'aₜ': 3, a: 5 }, 'omega-time': faster(), 'tangential-speed': faster(), 'arc-time': faster(), 'angle-average': faster(), 'omega-no-time': faster(), turns: faster(),
@@ -146,7 +146,7 @@ const WORLDS: Record<string, World> = {
 
 const START: Record<string, number> = {
   'slant-peak-time': 1, 'slant-flight-time': 2, 'slant-x': 20, 'slant-y': 5, 'slant-speed': 50, 'slant-direction': 36.206, 'slant-vy-height': 0, 'slant-range-direct': 40, 'slant-path': 10,
-  'period-count': 4, 'period-speed': 3.77, 'frequency-count': 0.5, 'speed-frequency': 6.283, 'omega-frequency': 3.142, 'omega-angle': 2, 'force-speed': 8, 'force-omega': 36, 'centripetal-period': 9.87,
+  'period-count': 4, 'period-speed': 3.77, 'frequency-count': 0.5, 'speed-frequency': 6.283, 'omega-frequency': 3.142, 'omega-angle': 2, 'omega-degrees': 0.524, 'force-speed': 8, 'force-omega': 36, 'centripetal-period': 9.87,
   'bend-mu': 0.2, 'cone-horizontal': 25.456, 'cone-radius': 1, 'cone-speed': 10, 'cone-period': 3.142, 'tangential-speed': 10, 'arc-time': 24, 'angle-average': 16, 'omega-no-time': 6, turns: 2.865,
   'loop-top-normal': 600, 'rope-bottom': 70, 'rope-angle': 26,
 }
