@@ -15,15 +15,18 @@ import { PageHead } from '../shared/PageHead'
 import { Tile, Tiles } from '../shared/Tiles'
 import { dayOf, isStudied } from '../study/plan'
 import { useStudyPlan } from '../study/useStudyPlan'
-import { afterBoard, deal, done, flip, isUnlocked, LEVELS, matchOf, MEMORY_KEY, MIXED, nextLevel, pickPairs, pool, recordKey, topicsToPlay, type Board, type Card, type Level, type Topic } from './pairs'
+import { afterBoard, deal, done, isUnlocked, LEVELS, matchOf, MEMORY_KEY, MIXED, nextLevel, pick, pickPairs, pool, recordKey, topicsToPlay, type Board, type Card, type Level, type Topic } from './pairs'
 import '../practice/practice.css'
 import './pairs.css'
 
 /** הלוח שבאמצע, כדי שמי שיצא מהמסך יחזור לאותו לוח */
 let kept: { uid: string; board: Board } | null = null
 
-/** כמה זמן הזוג האחרון מתחבר לפני שעוברים לסיכום, במילישניות */
-const JOIN_MS = 1500
+/** כמה זמן הזוג האחרון מתנגש לפני שעוברים לסיכום, במילישניות */
+const JOIN_MS = 1200
+/** מתי שני הקלפים נפגשים, ומתי הם כבר נעלמו, במילישניות */
+const HIT_MS = 430
+const GONE_MS = 900
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const PICTURES: Record<string, DoodleName> = { math: 'incline', velocity: 'graph', fall: 'parabola', newton: 'block', circle: 'atom', [MIXED]: 'cards' }
@@ -81,7 +84,7 @@ function Game({ topic, open }: { topic: Topic; open: (subtopicId: string) => boo
   const [round, setRound] = useState(0)
   const [summary, setSummary] = useState(() => done(board))
   /** לפני לוח ברמה שעוד לא סיימו: קודם לומדים את הזוגות שיהיו בו */
-  const [learning, setLearning] = useState(() => board.seen.length === 0 && records[recordKey(topic.id, board.level)] === undefined)
+  const [learning, setLearning] = useState(() => board.found.length === 0 && board.mistakes === 0 && records[recordKey(topic.id, board.level)] === undefined)
   /** מה שהיה לפני הלוח שנגמר: השיא הקודם, ומה הרווחתם */
   const [result, setResult] = useState<{ best: number | undefined; reward: Reward } | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -100,7 +103,7 @@ function Game({ topic, open }: { topic: Topic; open: (subtopicId: string) => boo
     window.scrollTo(0, 0)
   }
   const tap = (at: number) => {
-    const next = flip(board, at)
+    const next = pick(board, at)
     keep(next)
     if (!done(next) || done(board)) return
     const progress = afterBoard(saved, next)
@@ -216,26 +219,20 @@ const ToExplanation = ({ pair }: { pair: Board['pairs'][number] }) => (
 function Says({ board }: { board: Board }) {
   const { last } = board
   const level = LEVELS.find((l) => l.id === board.level)!
-  // בטעות מסבירים את הנוסחה שהתבלבלו בה. בפספוס רגיל, את הנוסחה שעל אחד משני הקלפים
-  const two = board.open.map((at) => board.cards[at]!)
-  const slug = last?.kind === 'miss' ? two.find((c) => c.side === 'formula')?.slug : last?.slug
-  const pair = board.pairs.find((p) => p.slug === slug)
-  const same = last?.kind === 'miss' && two.length === 2 && two[0]!.side === two[1]!.side
+  // בפספוס מסבירים את הנוסחה שנבחרה
+  const pair = board.pairs.find((p) => p.slug === last?.slug)
   return (
     <div className="pairs-says" data-kind={last?.kind} aria-live="polite">
       {!last ? (
         <>
-          <span>{board.open.length === 1 ? 'עכשיו קלף מהצבע השני.' : 'הופכים קלף אחד מכל צבע.'}</span>
+          <span>{board.picked.length === 1 ? 'עכשיו קלף מהצבע השני.' : 'בוחרים קלף אחד מכל צבע.'}</span>
           <strong>{level.hint}</strong>
         </>
-      ) : same ? (
-        <span>שני הקלפים מאותו צבע. זוג הוא קלף אחד מכל צבע.</span>
       ) : (
         pair && (
           <>
             <Formula tidy math={pair.formula} />
             <span>
-              {last.kind === 'mistake' && 'כבר ראיתם את הזוג שלה. '}
               {last.kind === 'miss' && 'לא זוג. הנוסחה הזאת: '}
               <TextWithUnits text={pair.text} />
             </span>
@@ -247,13 +244,13 @@ function Says({ board }: { board: Board }) {
 }
 
 function Cards({ board, onTap }: { board: Board; onTap: (at: number) => void }) {
-  const { back } = LEVELS.find((l) => l.id === board.level)!
   const list = useRef<HTMLUListElement>(null)
   const gain = useRef<HTMLSpanElement>(null)
+  const bang = useRef<HTMLSpanElement>(null)
   const found = board.found.length
   const before = useRef(found)
 
-  // שני הקלפים של הזוג יוצאים מהמקום, נצמדים זה לזה, וחוזרים
+  // שני הקלפים של הזוג מתנגשים זה בזה ונעלמים. המקום שלהם נשאר ריק, כדי ששאר הקלפים לא יזוזו
   useLayoutEffect(() => {
     if (found <= before.current) return
     before.current = found
@@ -269,10 +266,10 @@ function Cards({ board, onTap }: { board: Board; onTap: (at: number) => void }) 
     const [a, b] = places as [(typeof places)[0], (typeof places)[0]]
     const x = Math.min(area.offsetWidth - a.w, Math.max(a.w, (a.x + b.x) / 2))
     const y = (a.y + b.y) / 2
+    const still = calm()
     const label = gain.current!
     label.style.left = `${x}px`
     label.style.top = `${y - a.h / 2}px`
-    const still = calm()
     label.animate(
       still
         ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
@@ -282,26 +279,42 @@ function Cards({ board, onTap }: { board: Board; onTap: (at: number) => void }) 
             { opacity: 1, translate: '-50% -70%', scale: 1, offset: 0.75 },
             { opacity: 0, translate: '-50% -140%', scale: 1 },
           ],
-      { duration: 900, delay: still ? 0 : 700, fill: 'backwards', easing: 'ease-out' },
+      { duration: 900, delay: still ? 0 : HIT_MS, fill: 'backwards', easing: 'ease-out' },
     )
-    if (still) return
+    // visibility: הקלף שנמצא מוסתר בעיצוב, ונראה רק עד שהתנועה נגמרת
+    const seen = 'visible' as const
+    if (still) {
+      two.forEach((el) => el.animate([{ visibility: seen, opacity: 1 }, { visibility: seen, opacity: 0 }], { duration: 500 }))
+      return
+    }
+    const flash = bang.current!
+    flash.style.left = `${x}px`
+    flash.style.top = `${y}px`
+    flash.animate(
+      [
+        { opacity: 1, scale: 0.2, rotate: '0deg' },
+        { opacity: 1, scale: 1.1, rotate: '12deg', offset: 0.4 },
+        { opacity: 0, scale: 1.6, rotate: '20deg' },
+      ],
+      { duration: 450, delay: HIT_MS, easing: 'ease-out' },
+    )
     two.forEach((el, i) => {
       const mine = places[i]!
       const other = places[1 - i]!
       // כל קלף נשאר בצד שלו
       const side = mine.x === other.x ? (i === 0 ? 1 : -1) : mine.x > other.x ? 1 : -1
       const to = `${x + (side * mine.w) / 2 - mine.x}px ${y - mine.y}px`
-      const near = `${x + side * (mine.w / 2 + 14) - mine.x}px ${y - mine.y}px`
+      const near = `${x + side * (mine.w / 2 + 18) - mine.x}px ${y - mine.y}px`
+      const tilt = `${side * 14}deg`
       el.animate(
         [
-          { translate: '0 0', scale: 1, zIndex: 3, easing: 'ease-in-out' },
-          { translate: near, scale: 1.06, zIndex: 3, offset: 0.4, easing: 'ease-in' },
-          { translate: to, scale: 1.06, zIndex: 3, offset: 0.5 },
-          { translate: to, scale: 1.06, zIndex: 3, offset: 0.72, easing: 'ease-in-out' },
-          { translate: '0 0', scale: 1, zIndex: 3 },
+          { visibility: seen, translate: '0 0', scale: '1 1', rotate: '0deg', opacity: 1, zIndex: 3, easing: 'ease-in-out' },
+          { visibility: seen, translate: near, scale: '1.06 1.06', rotate: '0deg', opacity: 1, zIndex: 3, offset: 0.35, easing: 'ease-in' },
+          { visibility: seen, translate: to, scale: '1.06 1.06', rotate: '0deg', opacity: 1, zIndex: 3, offset: HIT_MS / GONE_MS },
+          { visibility: seen, translate: to, scale: '0.8 1.14', rotate: '0deg', opacity: 1, zIndex: 3, offset: 0.62, easing: 'ease-out' },
+          { visibility: seen, translate: to, scale: '0.1 0.1', rotate: tilt, opacity: 0, zIndex: 3 },
         ],
-        // קודם הקלף השני מסיים להתהפך
-        { duration: 1100, delay: 320 },
+        { duration: GONE_MS },
       )
     })
   }, [found])
@@ -311,31 +324,27 @@ function Cards({ board, onTap }: { board: Board; onTap: (at: number) => void }) 
       <ul className="pairs-board" ref={list}>
         {board.cards.map((card, at) => {
           const isFound = board.found.includes(card.slug)
-          const shown = isFound || board.open.includes(at)
+          const picked = board.picked.includes(at)
           return (
             <li key={at} style={{ '--i': at } as CSSProperties}>
               <button
                 className="pairs-card"
                 data-side={card.side}
-                data-state={isFound ? 'found' : shown ? 'open' : 'closed'}
-                data-miss={shown && !isFound && board.open.length === 2}
-                aria-label={shown ? undefined : `קלף ${at + 1}, ${card.side === 'formula' ? 'נוסחה' : back}, סגור`}
+                data-state={isFound ? 'found' : picked ? 'picked' : 'free'}
+                data-miss={picked && board.picked.length === 2}
+                aria-pressed={picked}
+                disabled={isFound}
                 onClick={() => onTap(at)}
               >
-                <span className="pairs-flip">
-                  <span className="pairs-back" aria-hidden="true">
-                    <Doodle name={card.side === 'formula' ? 'atom' : 'cards'} />
-                    <small>{card.side === 'formula' ? 'נוסחה' : back}</small>
-                  </span>
-                  <span className="pairs-front" ref={fit} aria-hidden={!shown}>
-                    <Face card={card} />
-                  </span>
+                <span className="pairs-front" ref={fit}>
+                  <Face card={card} />
                 </span>
               </button>
             </li>
           )
         })}
       </ul>
+      <span className="pairs-bang" ref={bang} aria-hidden="true" />
       <span className="pairs-gain" ref={gain} aria-hidden="true">
         <bdi dir="ltr">+{board.last?.gain ?? 0}</bdi>
       </span>
