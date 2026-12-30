@@ -1,5 +1,4 @@
 import { topics } from '../../content/topics'
-import { usePreview } from '../account/preview'
 import { useSession } from '../account/session'
 import { DAILY_POINTS, dailyPoints, pts } from '../game/rules'
 import { Loading } from '../nerdy/Loading'
@@ -25,7 +24,6 @@ const unfolded = new Set<string>()
 export function PracticePage() {
   const { profile } = useSession()
   const plan = useStudyPlan()
-  const preview = usePreview()
   // מסך שנשאר פתוח מתעדכן כשעובר יום
   const day = dayOf(new Date(useNow()))
   if (plan === undefined) return <Loading />
@@ -38,7 +36,7 @@ export function PracticePage() {
   const suggested = here ? [{ subtopic: here, why: `כאן אתם בסיפור, שלב ${stageNumber(mission!)}` }] : []
   return (
     <>
-      <PageHead to={preview ? 'games' : ''} place={preview ? 'משחקים' : 'לומדים'} title="תרגול" />
+      <PageHead to="" place="לומדים" title="תרגול" />
       <Framed>
       <DailyCard plan={plan} day={day} />
       <Tiles compact={3}>

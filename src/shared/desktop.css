@@ -27,6 +27,12 @@
   /* ארבע משבצות (מסך הכיתה של מורה): כולן באותו גודל, בשורה אחת */
   :root:root .app .tiles:not([data-compact]):has(> .tile:nth-child(4):last-child) > .tile.wide { grid-column: auto; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; text-align: center; min-height: 230px; padding: 18px 12px; }
   :root:root .app .tiles:has(> .tile:nth-child(4):last-child) > .tile.wide .doodle { grid-row: auto; width: min(100%, 130px); }
+  /* מסך הבית עם אזור המשחקים: שלושה אזורים בשורה, ומתחתיהם מטלות ומבחנים */
+  :root:root .app .tiles:has(> .tile.wide:nth-child(3)):has(> .tile:nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :root:root .app .tiles:has(> .tile.wide:nth-child(3)):has(> .tile:nth-child(5):last-child) > .tile { grid-column: span 2; }
+  :root:root .app .tiles:has(> .tile.wide:nth-child(3)):has(> .tile:nth-child(5):last-child) > .tile:nth-child(n + 4) { grid-column: span 3; }
+  :root:root .app .tiles:has(> .tile.wide:nth-child(3)):has(> .tile:nth-child(5):last-child) > .tile.wide { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; text-align: center; min-height: 230px; padding: 18px 12px; }
+  :root:root .app .tiles:has(> .tile.wide:nth-child(3)):has(> .tile:nth-child(5):last-child) > .tile.wide .doodle { grid-row: auto; width: min(100%, 130px); }
   :root:root .app .tile:not(:active):hover { translate: 0 -2px; box-shadow: 0 7px 0 var(--edge); }
 
   :root:root .app .list.cards:has(> li:nth-child(3)) { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: stretch; }
